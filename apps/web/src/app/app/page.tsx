@@ -144,7 +144,7 @@ export default function PrototypeAppPage() {
           <div className="koma-grid">
             {filteredRestaurants.map((r) => (
               <article key={r.id} className="koma-card" style={{ padding: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
-                <div style={{ position: 'relative', aspectRatio: '16 / 9', background: 'var(--koma-surface-raised)' }}>
+                <div style={{ position: 'relative', height: 184, flexShrink: 0, background: 'var(--koma-surface-raised)' }}>
                   <img src={r.heroImageUrl} alt={r.name} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                   <button
                     type="button"

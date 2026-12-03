@@ -34,19 +34,19 @@ export function SiteHeader() {
           <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--koma-accent-text)' }}>Local</span>
         </Link>
 
-        <nav aria-label="Navegação principal" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <Link href="/app" className="koma-btn-secondary" style={{ padding: '8px 12px', fontSize: 13 }}>
-            Protótipo
+        <nav aria-label="Navegação principal" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <Link href="/app" className="koma-btn-secondary" style={{ padding: '6px 10px', fontSize: 12 }}>
+            App
           </Link>
-          <Link href="/campaigns" className="koma-btn-secondary" style={{ padding: '8px 12px', fontSize: 13 }}>
-            QR Campaigns
+          <Link href="/campaigns" className="koma-btn-secondary" style={{ padding: '6px 10px', fontSize: 12 }}>
+            QRs
           </Link>
           <button
             type="button"
             onClick={toggleTheme}
             className="koma-btn-secondary"
             aria-label={theme === 'dark' ? 'Ativar tema claro' : 'Ativar tema escuro'}
-            style={{ width: 44, padding: 0 }}
+            style={{ width: 44, padding: 0, flexShrink: 0 }}
           >
             {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
           </button>

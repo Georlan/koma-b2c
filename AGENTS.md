@@ -5,7 +5,10 @@
 - **Tasklist Canônica:** `docs/B2C_TASKLIST.md` (`C0–C14`)
 - **Contratos Comerciais:** `contracts/b2c-commercial-contract.json` e `contracts/order-attribution-contract.json`
 
-## Regras Invioláveis de Arquitetura e Governança
+## Regras Invioláveis de Arquitetura, Design e Governança
+0. **Design System, UI/UX e Mobile-First (`docs/DESIGN_SYSTEM.md`):**
+   - Proibido emojis na UI, `backdrop-blur` decorativo, cores hardcoded fora dos tokens `--koma-*` (`packages/design-tokens`) e texto/preço sem `tabular-nums`.
+   - Obrigatório alvos de toque >= `44x44px`, `:focus-visible`, contraste WCAG AA (>= 4.5:1), suporte a tema claro/escuro e validação visual em `390x844` (mobile) e `1366x768` (desktop).
 1. **Proteção Absoluta do KÔMA PDV (`sistema-gourmet-bistro`):**
    - Banco PostgreSQL 17 fisicamente separado (projeto Supabase #2).
    - Proibido acessar diretamente tabelas operacionais, pools (`DB_POOL_SIZE=4`), credenciais ou sessões do PDV.

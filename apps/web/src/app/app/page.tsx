@@ -281,12 +281,12 @@ export default function PrototypeAppPage() {
         </section>
       )}
 
-      <nav style={{ position: 'fixed', bottom: 0, left: 0, right: 0, background: 'var(--koma-surface-panel)', borderTop: '1px solid var(--koma-border-default)', display: 'flex', justifyContent: 'space-around', padding: '10px 6px', zIndex: 20 }}>
-        <button type="button" className={tab === 'inicio' ? 'koma-btn' : 'koma-btn-secondary'} style={{ padding: '8px 10px', fontSize: 12 }} onClick={() => setTab('inicio')}><Home size={15} /> Início</button>
-        <button type="button" className={tab === 'explorar' ? 'koma-btn' : 'koma-btn-secondary'} style={{ padding: '8px 10px', fontSize: 12 }} onClick={() => setTab('explorar')}><Compass size={15} /> Explorar</button>
-        <button type="button" className={tab === 'registrar' ? 'koma-btn' : 'koma-btn-secondary'} style={{ padding: '8px 10px', fontSize: 12 }} onClick={() => setTab('registrar')}><BookOpen size={15} /> Registrar</button>
-        <button type="button" className={tab === 'pedidos' ? 'koma-btn' : 'koma-btn-secondary'} style={{ padding: '8px 10px', fontSize: 12 }} onClick={() => setTab('pedidos')}><ShoppingBag size={15} /> Pedidos ({totalCount})</button>
-        <button type="button" className={tab === 'perfil' ? 'koma-btn' : 'koma-btn-secondary'} style={{ padding: '8px 10px', fontSize: 12 }} onClick={() => setTab('perfil')}><User size={15} /> Perfil</button>
+      <nav style={{ position: 'fixed', bottom: 0, left: 0, right: 0, background: 'var(--koma-surface-panel)', borderTop: '1px solid var(--koma-border-default)', display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 4, padding: '8px 6px', zIndex: 20 }}>
+        <button type="button" className={tab === 'inicio' ? 'koma-btn' : 'koma-btn-secondary'} style={{ flexDirection: 'column', gap: 2, padding: '6px 2px', fontSize: 11 }} onClick={() => setTab('inicio')}><Home size={15} /><span>Início</span></button>
+        <button type="button" className={tab === 'explorar' ? 'koma-btn' : 'koma-btn-secondary'} style={{ flexDirection: 'column', gap: 2, padding: '6px 2px', fontSize: 11 }} onClick={() => setTab('explorar')}><Compass size={15} /><span>Explorar</span></button>
+        <button type="button" className={tab === 'registrar' ? 'koma-btn' : 'koma-btn-secondary'} style={{ flexDirection: 'column', gap: 2, padding: '6px 2px', fontSize: 11 }} onClick={() => setTab('registrar')}><BookOpen size={15} /><span>Registrar</span></button>
+        <button type="button" className={tab === 'pedidos' ? 'koma-btn' : 'koma-btn-secondary'} style={{ flexDirection: 'column', gap: 2, padding: '6px 2px', fontSize: 11 }} onClick={() => setTab('pedidos')}><ShoppingBag size={15} /><span>Pedidos ({totalCount})</span></button>
+        <button type="button" className={tab === 'perfil' ? 'koma-btn' : 'koma-btn-secondary'} style={{ flexDirection: 'column', gap: 2, padding: '6px 2px', fontSize: 11 }} onClick={() => setTab('perfil')}><User size={15} /><span>Perfil</span></button>
       </nav>
     </main>
   );

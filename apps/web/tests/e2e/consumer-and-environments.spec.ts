@@ -48,7 +48,7 @@ test.describe('KÔMA Local — Consumer App, Environments, A11y & Responsive', (
     await favBtn.click();
 
     // Open DishDetailSheet and customize
-    await page.locator('button:has-text("Pedir")').first().click();
+    await page.getByLabel(/Pedir /).first().click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
     await dialog.locator('button:has-text("Adicionar")').click();

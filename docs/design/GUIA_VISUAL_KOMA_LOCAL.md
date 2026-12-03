@@ -16,6 +16,12 @@
    - *O que NÃO copiar:* roxo da referência.
 
 ## 2. Paleta, Tipografia e Movimento
-- **Marca & Ação:** `#05c49d` (Dark) / `#00745f` (Light); **Acento Gastronômico Auxiliar:** âmbar quente `#f59e0b` (Dark) / `#d97706` (Light) apenas para estrelas verificadas e selos de destaque.
+- **Marca & Ação:** `#05c49d` (Dark) / `#00745f` (Light); **Superfície Clara Quente:** `#faf7f2` (`--koma-surface-page` no tema claro) + `#ffffff` em cards com sombra discreta (`--koma-shadow-card`); **Tema Escuro:** `#0b100e` (`--koma-surface-page`) + `#161f1c` em cards. **Acento Gastronômico Auxiliar:** âmbar quente `#f59e0b` (Dark) / `#b45309` (Light) para estrelas verificadas e selos.
 - **Tipografia:** `Space Grotesk` (display/títulos/números) + `Inter` (leitura/controles), `tabular-nums` obrigatório em preços e contadores.
-- **Movimento:** `fast: 120ms`, `normal: 200ms`, `spring: { damping: 18, stiffness: 220 }`. Animações curtas que não bloqueiam toque e desligam sob `reducedMotion`.
+- **Movimento:** `fast: 120ms`, `normal: 220ms`, `spring: { damping: 18, stiffness: 220 }`. Animações curtas que não bloqueiam toque e desligam sob `reducedMotion`.
+
+## 3. Composição Editorial da Home (Referência Principal — Estudo In-N-Out)
+- **KomaHeader:** Logo KÔMA Local + notificações/perfil + barra unificada de cidade e busca.
+- **HeroBanner:** Fundo esmeralda profundo com curva orgânica sutil, tipografia display expressiva em poucas palavras, CTA em pílula contrastante e fotografia gastronômica em destaque (sem copiar marca, embalagem ou paleta vermelha da referência).
+- **CategoryItem:** Ilustrações SVG originais em blocos arredondados com rótulo conciso abaixo.
+- **RestaurantCard + DishCard + ClubStrip:** Restaurantes protagonistas na primeira dobra em `360 × 800`, pratos populares com foto ampla e preço claro + botão `+`, Clube em faixa compacta não intrusiva e sacola contextual flutuante quando houver itens.

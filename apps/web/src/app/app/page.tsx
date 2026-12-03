@@ -2,18 +2,23 @@
 
 import { useEffect, useState } from 'react';
 import {
-  ArrowLeft, Bell, Bookmark, BookOpen, CheckCircle2, Clock, Coffee, Compass, Flame, Home,
-  MapPin, Minus, Moon, Monitor, Plus, QrCode, RotateCcw, Search, ShieldCheck, ShoppingBag,
-  Sparkles, Star, Sun, User, Utensils, UtensilsCrossed
+  ArrowLeft, Bookmark, BookOpen, CheckCircle2, Clock, Compass, Home,
+  Minus, Moon, Monitor, Plus, QrCode, RotateCcw, Search, ShieldCheck, ShoppingBag,
+  Sparkles, Star, Sun, User
 } from 'lucide-react';
 import {
   CATEGORIES, KOMA_CLUBE_PLANS, SYNTHETIC_RESTAURANTS,
   type PrototypeMenuItem, type PrototypeRestaurant
 } from '@koma-b2c/domain';
-import { HeroBanner } from '@/components/ds/HeroBanner';
+import { CategoryItem } from '@/components/ds/CategoryItem';
+import { ClubStrip } from '@/components/ds/ClubStrip';
+import { DishCard } from '@/components/ds/DishCard';
 import { DishDetailSheet } from '@/components/ds/DishDetailSheet';
+import { HeroBanner } from '@/components/ds/HeroBanner';
+import { KomaHeader } from '@/components/ds/KomaHeader';
 import { KomaTabBarWeb, type KomaTabItem } from '@/components/ds/KomaTabBarWeb';
-import { applyThemePreference, type ThemePreference } from '@/components/ThemeSync';
+import { RestaurantCard } from '@/components/ds/RestaurantCard';
+import { applyThemePreference, resolveTheme, type ThemePreference } from '@/components/ThemeSync';
 
 type ConsumerTab = 'inicio' | 'explorar' | 'registrar' | 'pedidos' | 'perfil';
 
@@ -25,14 +30,6 @@ interface CartItem {
   qty: number;
   summary?: string;
 }
-
-const CATEGORY_ICONS: Record<string, typeof Utensils> = {
-  Todas: UtensilsCrossed,
-  Hamburgueria: Flame,
-  Marmitaria: Utensils,
-  Regional: MapPin,
-  Cafeteria: Coffee,
-};
 
 export default function ConsumerAppPage() {
   const [tab, setTab] = useState<ConsumerTab>('inicio');
@@ -53,10 +50,17 @@ export default function ConsumerAppPage() {
   ]);
   const [toastMsg, setToastMsg] = useState<string>('');
   const [themePref, setThemePref] = useState<ThemePreference>('system');
+  const [resolvedTheme, setResolvedTheme] = useState<'light' | 'dark'>('light');
 
   useEffect(() => {
-    const saved = (localStorage.getItem('koma-theme-pref') as ThemePreference | null) || 'system';
-    setThemePref(saved);
+    const sync = () => {
+      const saved = (localStorage.getItem('koma-theme-pref') as ThemePreference | null) || 'system';
+      setThemePref(saved);
+      setResolvedTheme(resolveTheme(saved));
+    };
+    sync();
+    window.addEventListener('koma-theme-change', sync);
+    return () => window.removeEventListener('koma-theme-change', sync);
   }, []);
 
   function showToast(msg: string) {
@@ -67,6 +71,7 @@ export default function ConsumerAppPage() {
   function handleThemeSelect(pref: ThemePreference) {
     setThemePref(pref);
     applyThemePreference(pref);
+    setResolvedTheme(resolveTheme(pref));
     showToast(`Tema atualizado: ${pref === 'system' ? 'Sistema' : pref === 'light' ? 'Claro' : 'Escuro'}`);
   }
 
@@ -82,7 +87,7 @@ export default function ConsumerAppPage() {
   });
 
   const popularDishes = SYNTHETIC_RESTAURANTS.flatMap((r) =>
-    r.menu.map((item) => ({ item, rest: r }))
+    r.menu.map((item) => ({ item, rest: r })),
   );
 
   const recommendedRestaurants = SYNTHETIC_RESTAURANTS.filter((r) => r.verifiedRating && r.verifiedRating >= 4.8);
@@ -121,34 +126,19 @@ export default function ConsumerAppPage() {
   ];
 
   return (
-    <main className="koma-container" style={{ paddingTop: 14, paddingBottom: 112 }}>
-      {/* 1. Consumer Header: City Selector + Notifications */}
-      <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 12 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, flex: 1 }}>
-          <MapPin size={17} color="var(--koma-action-bg)" style={{ flexShrink: 0 }} />
-          <select
-            aria-label="Selecionar cidade"
-            className="koma-input"
-            style={{ width: 'auto', minWidth: 0, maxWidth: '100%', fontWeight: 700, padding: '8px 12px', fontSize: 14 }}
-            value={cityFilter}
-            onChange={(e) => setCityFilter(e.target.value)}
-          >
-            <option value="Todas">Todas as cidades</option>
-            <option value="Limoeiro do Norte">Limoeiro do Norte — CE</option>
-            <option value="Russas">Russas — CE</option>
-          </select>
-        </div>
-
-        <button
-          type="button"
-          aria-label="Notificações"
-          className="koma-btn-secondary"
-          style={{ width: 44, padding: 0, flexShrink: 0 }}
-          onClick={() => showToast('Nenhuma nova notificação no momento')}
-        >
-          <Bell size={18} />
-        </button>
-      </header>
+    <main className="koma-container" style={{ paddingTop: 12, paddingBottom: totalCount > 0 && tab !== 'pedidos' ? 148 : 112 }}>
+      <KomaHeader
+        resolvedTheme={resolvedTheme}
+        cityFilter={cityFilter}
+        onCityChange={setCityFilter}
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        onNotifyClick={() => showToast('Nenhuma nova notificação no momento')}
+        onProfileClick={() => {
+          setSelectedRest(null);
+          setTab('perfil');
+        }}
+      />
 
       {toastMsg && (
         <div role="status" className="koma-card" style={{ marginBottom: 12, padding: '10px 14px', borderColor: 'var(--koma-action-bg)', color: 'var(--koma-accent-text)', fontWeight: 600, fontSize: 13 }}>
@@ -219,132 +209,69 @@ export default function ConsumerAppPage() {
         </section>
       )}
 
-      {/* Home Tab: Marketplace Protagonist Hierarchy */}
+      {/* Home Tab: Editorial Gastronomic Composition */}
       {tab === 'inicio' && !selectedRest && (
-        <section style={{ display: 'grid', gap: 14 }}>
-          {/* 2. Search Bar */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'var(--koma-surface-card)', border: '1px solid var(--koma-border-default)', borderRadius: 14, padding: '2px 12px' }}>
-            <Search size={17} color="var(--koma-action-bg)" />
-            <input
-              className="koma-input"
-              style={{ border: 'none', background: 'transparent', padding: '8px 4px', fontSize: 14 }}
-              aria-label="Buscar pratos ou restaurantes"
-              placeholder="Buscar pratos ou restaurantes..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-          </div>
-
-          {/* 3. Compact Gastronomic Highlight */}
+        <section style={{ display: 'grid', gap: 16 }}>
           <HeroBanner
-            badge="Descoberta Local"
-            title="Sabores da sua cidade"
-            subtitle="Peça nos melhores locais sem taxa extra de serviço."
-            ctaLabel="Explorar pratos"
+            title="Sabores da sua cidade."
+            subtitle="Peça direto dos restaurantes locais. Sem taxa extra."
+            ctaLabel="Explorar agora"
             imageUrl="/images/smash-duplo.jpg"
             onAction={() => setTab('explorar')}
           />
 
-          {/* 4. Categories with Visual Identity */}
-          <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 2 }}>
-            {CATEGORIES.map((cat) => {
-              const CatIcon = CATEGORY_ICONS[cat.id] || Utensils;
-              const active = categoryFilter === cat.id;
-              return (
-                <button
-                  key={cat.id}
-                  type="button"
-                  onClick={() => setCategoryFilter(cat.id)}
-                  className={active ? 'koma-btn' : 'koma-btn-secondary'}
-                  style={{ flexShrink: 0, minHeight: 40, padding: '6px 12px', fontSize: 13 }}
-                >
-                  <CatIcon size={14} /> {cat.label}
-                </button>
-              );
-            })}
+          {/* Illustrated Category Rail */}
+          <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 4 }}>
+            {CATEGORIES.map((cat) => (
+              <CategoryItem
+                key={cat.id}
+                id={cat.id}
+                label={cat.label}
+                active={categoryFilter === cat.id}
+                onSelect={() => setCategoryFilter(cat.id)}
+              />
+            ))}
           </div>
 
-          {/* 5. Nearby Restaurants (Visible in First Fold on 360x800) */}
+          {/* Protagonist Restaurants */}
           <div style={{ display: 'grid', gap: 10 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h2 style={{ fontSize: 19, margin: 0 }}>Restaurantes próximos</h2>
+              <h2 style={{ fontSize: 18, margin: 0 }}>Restaurantes próximos</h2>
               <button type="button" className="koma-btn-secondary" style={{ minHeight: 34, padding: '4px 10px', fontSize: 12 }} onClick={() => setTab('explorar')}>
                 Ver todos
               </button>
             </div>
             <div className="koma-grid">
               {filteredRestaurants.map((r) => (
-                <article key={r.id} className="koma-card" style={{ padding: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
-                  <div style={{ position: 'relative', height: 156, flexShrink: 0, background: 'var(--koma-surface-raised)' }}>
-                    <img src={r.heroImageUrl} alt={r.name} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-                    <button
-                      type="button"
-                      aria-label={`Salvar ${r.name} em Quero Provar`}
-                      onClick={() => toggleSaved(r.id)}
-                      style={{
-                        position: 'absolute', top: 10, right: 10, width: 44, height: 44, borderRadius: '50%',
-                        border: '1px solid var(--koma-border-default)', background: 'var(--koma-surface-panel)',
-                        color: savedIds.includes(r.id) ? 'var(--koma-action-bg)' : 'var(--koma-text-primary)',
-                        display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer',
-                      }}
-                    >
-                      <Bookmark size={17} fill={savedIds.includes(r.id) ? 'currentColor' : 'none'} />
-                    </button>
-                  </div>
-
-                  <div style={{ padding: 14, display: 'grid', gap: 8, flex: 1 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                      <strong style={{ fontSize: 16 }}>{r.name}</strong>
-                      {r.verifiedRating && (
-                        <span className="koma-num" style={{ display: 'inline-flex', alignItems: 'center', gap: 3, color: 'var(--koma-warm-accent)', fontWeight: 700, fontSize: 13 }}>
-                          <Star size={13} fill="currentColor" /> {r.verifiedRating}
-                        </span>
-                      )}
-                    </div>
-                    <div className="koma-num" style={{ fontSize: 12, color: 'var(--koma-text-muted)' }}>
-                      {r.category} · {r.neighborhood} · {r.priceTier}
-                    </div>
-                    {r.clubOfferLabel && (
-                      <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--koma-accent-text)', background: 'var(--koma-accent-soft)', padding: '5px 9px', borderRadius: 8 }}>
-                        {r.clubOfferLabel}
-                      </div>
-                    )}
-                    <button type="button" className="koma-btn-secondary" style={{ width: '100%', marginTop: 'auto' }} onClick={() => setSelectedRest(r)}>
-                      {r.menu.length > 0 ? 'Ver cardápio' : 'Ver detalhes'}
-                    </button>
-                  </div>
-                </article>
+                <RestaurantCard
+                  key={r.id}
+                  restaurant={r}
+                  saved={savedIds.includes(r.id)}
+                  onToggleSave={() => toggleSaved(r.id)}
+                  onOpen={() => setSelectedRest(r)}
+                />
               ))}
             </div>
           </div>
 
-          {/* 6. Popular Dishes */}
+          {/* Compact Popular Dishes Showcase */}
           <div style={{ display: 'grid', gap: 10 }}>
-            <h2 style={{ fontSize: 19, margin: 0 }}>Pratos populares</h2>
-            <div className="koma-grid">
+            <h2 style={{ fontSize: 18, margin: 0 }}>Pratos populares</h2>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(144px, 1fr))', gap: 10 }}>
               {popularDishes.map(({ item, rest }) => (
-                <div key={item.id} className="koma-card" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 12 }}>
-                  {item.imageUrl && (
-                    <img src={item.imageUrl} alt={item.name} style={{ width: 68, height: 68, borderRadius: 12, objectFit: 'cover', flexShrink: 0 }} />
-                  )}
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontWeight: 700, fontSize: 15 }}>{item.name}</div>
-                    <div style={{ fontSize: 12, color: 'var(--koma-text-muted)' }}>{rest.name}</div>
-                    <div className="koma-num" style={{ fontSize: 13, fontWeight: 700, color: 'var(--koma-accent-text)', marginTop: 3 }}>
-                      R$ {(item.priceCents / 100).toFixed(2)}
-                    </div>
-                  </div>
-                  <button type="button" className="koma-btn" style={{ minHeight: 40, padding: '6px 14px' }} onClick={() => setActiveDish({ item, restName: rest.name })}>
-                    Pedir
-                  </button>
-                </div>
+                <DishCard
+                  key={item.id}
+                  item={item}
+                  restaurantName={rest.name}
+                  onOrder={() => setActiveDish({ item, restName: rest.name })}
+                />
               ))}
             </div>
           </div>
 
-          {/* 7. Recommendations */}
+          {/* Recommendations */}
           <div style={{ display: 'grid', gap: 10 }}>
-            <h2 style={{ fontSize: 19, margin: 0 }}>Recomendações da cidade</h2>
+            <h2 style={{ fontSize: 18, margin: 0 }}>Recomendações da cidade</h2>
             <div className="koma-grid">
               {recommendedRestaurants.map((r) => (
                 <div key={`rec-${r.id}`} className="koma-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: 14 }}>
@@ -360,18 +287,11 @@ export default function ConsumerAppPage() {
             </div>
           </div>
 
-          {/* 8. Complementary Clube Benefits Card (compact, non-blocking) */}
-          <div className="koma-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, padding: 14, background: 'var(--koma-accent-soft)' }}>
-            <div>
-              <strong style={{ fontSize: 15 }}>Benefícios do KÔMA Clube</strong>
-              <div className="koma-num" style={{ fontSize: 12, color: 'var(--koma-text-secondary)', marginTop: 2 }}>
-                A partir de R$ {(KOMA_CLUBE_PLANS.monthlyCents / 100).toFixed(2)}/mês com vantagens em parceiros locais.
-              </div>
-            </div>
-            <button type="button" className="koma-btn-secondary" onClick={() => setTab('perfil')}>
-              Conhecer
-            </button>
-          </div>
+          {/* Compact Complementary Clube Strip */}
+          <ClubStrip
+            monthlyPriceLabel={`R$ ${(KOMA_CLUBE_PLANS.monthlyCents / 100).toFixed(2).replace('.', ',')}`}
+            onLearnMore={() => setTab('perfil')}
+          />
         </section>
       )}
 
@@ -407,7 +327,7 @@ export default function ConsumerAppPage() {
         </section>
       )}
 
-      {/* Registrar Tab (Diário + Check-in de consumo por QR, sem gestão de campanhas) */}
+      {/* Registrar Tab */}
       {tab === 'registrar' && (
         <section style={{ display: 'grid', gap: 14 }}>
           <div className="koma-card" style={{ display: 'grid', gap: 12 }}>
@@ -510,7 +430,7 @@ export default function ConsumerAppPage() {
         </section>
       )}
 
-      {/* Perfil Tab (inclui Configurações de Tema do Consumidor) */}
+      {/* Perfil Tab */}
       {tab === 'perfil' && (
         <section style={{ display: 'grid', gap: 14 }}>
           <div className="koma-card" style={{ display: 'grid', gap: 12 }}>
@@ -562,11 +482,47 @@ export default function ConsumerAppPage() {
         </section>
       )}
 
-      {/* Discrete non-intrusive development indicator */}
       {process.env.NODE_ENV !== 'production' && (
         <p style={{ marginTop: 24, textAlign: 'center', fontSize: 11, color: 'var(--koma-text-muted)' }}>
           Ambiente de demonstração · dados sintéticos locais
         </p>
+      )}
+
+      {/* Contextual Cart Bar (only when cart has items & outside Pedidos tab) */}
+      {totalCount > 0 && tab !== 'pedidos' && (
+        <div
+          style={{
+            position: 'fixed',
+            bottom: 84,
+            left: 16,
+            right: 16,
+            zIndex: 25,
+            display: 'flex',
+            justifyContent: 'center',
+            pointerEvents: 'none',
+          }}
+        >
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedRest(null);
+              setTab('pedidos');
+            }}
+            className="koma-btn"
+            style={{
+              pointerEvents: 'auto',
+              width: '100%',
+              maxWidth: 420,
+              justifyContent: 'space-between',
+              borderRadius: 999,
+              boxShadow: '0 8px 24px rgba(0, 0, 0, 0.22)',
+              padding: '10px 18px',
+            }}
+          >
+            <span className="koma-num">{totalCount} {totalCount === 1 ? 'item' : 'itens'} na sacola</span>
+            <span className="koma-num">Ver · R$ {(totalCents / 100).toFixed(2)}</span>
+          </button>
+        </div>
       )}
 
       {activeDish && (

@@ -1,0 +1,34 @@
+{
+  "version": "2026-12-campaign-attribution-v1.0",
+  "purpose": "marketing_acquisition_analytics_only",
+  "triggers_marketplace_commission": false,
+  "rules": {
+    "separation_from_order_commission": "A leitura de QR Code de campanha ou cadastro via landing page NUNCA converte pedidos futuros de canal próprio em pedidos comissionáveis.",
+    "allowed_redirect_hosts": [
+      "komafood.com.br",
+      "www.komafood.com.br",
+      "local.komafood.com.br",
+      "app.komafood.com.br"
+    ],
+    "collect_precise_consumer_geolocation": false,
+    "allow_qr_id_reuse_for_new_location": false,
+    "allow_ai_generated_qr_codes": false
+  },
+  "qr_classes_isolation": {
+    "campaign_qr": "Publico; apenas redireciona e registra evento de marketing. Zero autoridade financeira/consumo.",
+    "operational_table_qr": "Operacional do PDV/cardapio; canal proprio 0% comissao.",
+    "consumption_verification_qr": "Dinamico HMAC-SHA256 TTL 60-90s com nonce unico."
+  },
+  "events": [
+    "campaign_qr_accessed",
+    "campaign_landing_viewed",
+    "campaign_cta_clicked",
+    "campaign_lead_started",
+    "campaign_lead_submitted",
+    "campaign_demo_requested",
+    "campaign_merchant_registered",
+    "campaign_pdv_converted",
+    "campaign_consumer_registered",
+    "campaign_first_order"
+  ]
+}

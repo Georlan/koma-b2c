@@ -1,8 +1,9 @@
-# Guia Mestre KÔMA Local (B2C) — v1.0 Canônica
+# Guia Mestre KÔMA Local (B2C) — v1.1 Canônica (Preserva v1.0)
 
-**Data:** 03/12/2026 | **Referência PDV (`sistema-gourmet-bistro`):** `origin/main` @ `2e4e86cc48ae9cc1f1f94caf71a8473e59ea2c02` (`product-contract.json`: `2026-11-business-v4`)
+**Data v1.0:** 03/12/2026 | **Data v1.1:** 03/12/2026 | **Referência PDV (`sistema-gourmet-bistro`):** `origin/main` @ `2e4e86cc48ae9cc1f1f94caf71a8473e59ea2c02` (`product-contract.json`: `2026-11-business-v4`)
 
-> **Classificação usada neste documento:** `[Decisão aprovada]` · `[Recomendação]` · `[Hipótese]` · `[Evidência comprovada]` · `[Pendente de validação]` · `[Roadmap]`.
+> **Classificação usada neste documento:** `[Decisão aprovada]` · `[Recomendação]` · `[Hipótese]` · `[Evidência comprovada]` · `[Pendente de validação]` · `[Roadmap]`.  
+> **Histórico v1.0 → v1.1:** Todas as decisões comerciais, arquiteturais e de escopo da `v1.0` permanecem preservadas integralmente. A `v1.1` incorpora a frente de aquisição física **KÔMA pela Cidade** (`KÔMA Campaigns`), o gerenciador próprio de QR Codes editáveis, as 4 landing pages e a fundação técnica `C12.01–C12.03`.
 
 ---
 
@@ -30,9 +31,14 @@
 - **Comunidade futura:** Feeds `Seguindo` e `Explorar`, seguidores, curtidas e comentários ficam para etapa posterior `[Roadmap]`.
 - **Retenção:** Desafios semanais/mensais, alertas de promoção (opt-in), cards compartilháveis e coleta de dados preparada para Wrapped anual `[Decisão aprovada]`.
 
-## C4 — Aquisição de Consumidores
+## C4 — Aquisição de Consumidores & KÔMA pela Cidade (v1.1)
 - **100% Orgânica no início:** QR Codes em mesas/embalagens, parceiros, Instagram, WhatsApp, perfis locais, Komandinha, cards compartilháveis e links públicos indexáveis (compra web sem exigir app) `[Decisão aprovada]`.
 - **Regra de Ouro:** Não redirecionar obrigatoriamente o checkout existente do PDV `[Decisão aprovada]`.
+- **KÔMA pela Cidade (`KÔMA Campaigns` — v1.1):** Canal físico de aquisição pré-lançamento e pós-lançamento usando QR Codes convencionais com destino editável no servidor (`komafood.com.br/q/{codigo}`), instalados somente em locais autorizados (barbearias, academias, faculdades, supermercados, distribuidoras, lojas de embalagens, contabilidades, restaurantes, feiras) `[Decisão aprovada]`.
+  - **6 Campanhas iniciais:** (A) *"Você conhece mesmo sua cidade?"*, (B) *"Tá com fome?"*, (C) *"Venda mais sem trocar de sistema."*, (D) *"Seu sistema complica mais do que ajuda?"* (PDV), (E) *"Comer bem não precisa custar tanto."* (Clube), (F) *"Algo está chegando à sua cidade."* `[Decisão aprovada]`.
+  - **Tabuleiro do Norte** pode servir como laboratório inicial de marketing, sem substituir automaticamente **Limoeiro do Norte** como candidata prioritária ao lançamento do marketplace `[Decisão aprovada]`.
+  - **Separação obrigatória:** Atribuição de campanha de marketing (`contracts/campaign-attribution-contract.json`) **nunca** gera comissão em pedidos de canal próprio (`order-attribution-contract.json`) `[Decisão aprovada]`.
+  - **3 Classes de QR isoladas:** (1) QR de Campanha (público, sem autoridade financeira), (2) QR Operacional de Mesa/Cardápio (0% comissão), (3) QR Dinâmico HMAC de Consumo/Clube `[Decisão aprovada]`.
 
 ## C5 — Ecossistema de Restaurantes e Anti-Canibalização
 - **Fluxo A (Com KÔMA PDV):** Catálogo/horários sincronizados, pedidos integrados no PDV autoritativo, comissão `4%` marketplace / `0%` canal próprio `[Decisão aprovada]`.

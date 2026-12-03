@@ -1,0 +1,17 @@
+name: Tarefa KÔMA B2C
+description: Abrir ou rastrear tarefa da tasklist C0-C14
+title: "[C12.xx] "
+labels: ["koma-b2c"]
+body:
+  - type: input
+    id: task_id
+    attributes:
+      label: ID da Tarefa (ex. C4.21, C12.05)
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Critério de Aceitação e Evidência
+    validations:
+      required: true

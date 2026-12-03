@@ -66,7 +66,19 @@ def test_attribution_contract() -> None:
     assert len(data["immutable_order_snapshot_fields"]) == 13
 
 
+def test_campaign_attribution_contract() -> None:
+    data = json.loads((CONTRACTS / "campaign-attribution-contract.json").read_text(encoding="utf-8"))
+    assert data["triggers_marketplace_commission"] is False
+    assert data["rules"]["collect_precise_consumer_geolocation"] is False
+    assert data["rules"]["allow_qr_id_reuse_for_new_location"] is False
+    assert data["rules"]["allow_ai_generated_qr_codes"] is False
+    assert "komafood.com.br" in data["rules"]["allowed_redirect_hosts"]
+    assert "campaign_qr_accessed" in data["events"]
+    assert "campaign_lead_submitted" in data["events"]
+
+
 if __name__ == "__main__":
     test_commercial_contract()
     test_attribution_contract()
+    test_campaign_attribution_contract()
     print("ALL_CONTRACT_TESTS_PASSED")

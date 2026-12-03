@@ -1,0 +1,65 @@
+@import "@koma-b2c/design-tokens/tokens.css";
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--koma-surface-page);
+  color: var(--koma-text-primary);
+  font-family: var(--koma-font-body);
+}
+h1, h2, h3 {
+  font-family: var(--koma-font-display);
+  margin-top: 0;
+}
+a { color: inherit; text-decoration: none; }
+.koma-container { max-width: 960px; margin: 0 auto; padding: 24px 16px 64px; }
+.koma-card {
+  background: var(--koma-surface-card);
+  border: 1px solid var(--koma-border-default);
+  border-radius: 16px;
+  padding: 20px;
+}
+.koma-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--koma-action-bg);
+  color: var(--koma-action-text);
+  font-weight: 700;
+  border: none;
+  border-radius: 12px;
+  padding: 12px 18px;
+  cursor: pointer;
+}
+.koma-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--koma-surface-raised);
+  color: var(--koma-text-primary);
+  border: 1px solid var(--koma-border-default);
+  border-radius: 12px;
+  padding: 10px 16px;
+  cursor: pointer;
+}
+.koma-input {
+  width: 100%;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--koma-border-default);
+  background: var(--koma-surface-canvas);
+  color: var(--koma-text-primary);
+  font-size: 15px;
+}
+.koma-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+.koma-badge {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--koma-accent-text);
+  border: 1px solid var(--koma-border-default);
+  border-radius: 999px;
+  padding: 4px 10px;
+}

@@ -21,6 +21,13 @@ export const KOMA_TOKENS = {
   motion: {
     fastMs: 120,
     normalMs: 220,
+    tapMs: 120,
+    microMs: 200,
+    tabMs: 300,
+    expandMs: 340,
+    cartMs: 380,
+    scalePress: 0.97,
+    translateYSheet: 24,
     spring: { damping: 18, stiffness: 220, mass: 0.9 },
   },
   touchTargetMin: 44,

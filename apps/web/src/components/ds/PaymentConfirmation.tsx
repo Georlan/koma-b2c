@@ -1,0 +1,71 @@
+'use client';
+
+import { CheckCircle2, RotateCcw } from 'lucide-react';
+
+interface PaymentConfirmationProps {
+  orderCode: string;
+  totalCents: number;
+  modality: 'delivery' | 'retirada' | 'presencial';
+  operationalStatus: string;
+  onBackToHome: () => void;
+}
+
+export function PaymentConfirmation({
+  orderCode,
+  totalCents,
+  modality,
+  operationalStatus,
+  onBackToHome,
+}: PaymentConfirmationProps) {
+  return (
+    <section
+      aria-label="Confirmação simulada do pedido"
+      className="koma-card koma-confirm-pop"
+      style={{
+        display: 'grid',
+        gap: 14,
+        textAlign: 'center',
+        padding: '28px 20px',
+        borderColor: 'var(--koma-action-bg)',
+      }}
+    >
+      <div style={{ display: 'flex', justifyContent: 'center' }}>
+        <span
+          style={{
+            width: 56,
+            height: 56,
+            borderRadius: '50%',
+            background: 'var(--koma-accent-soft)',
+            color: 'var(--koma-action-bg)',
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <CheckCircle2 size={28} />
+        </span>
+      </div>
+
+      <span className="koma-badge" style={{ margin: '0 auto' }}>
+        Simulação demonstrativa · sem cobrança real
+      </span>
+
+      <div>
+        <div className="koma-num" style={{ fontSize: 30, fontWeight: 800, color: 'var(--koma-text-primary)' }}>
+          R$ {(totalCents / 100).toFixed(2)}
+        </div>
+        <h3 style={{ margin: '6px 0 4px', fontSize: 18 }}>Pedido #{orderCode} registrado</h3>
+        <p style={{ margin: 0, fontSize: 13, color: 'var(--koma-text-muted)' }}>
+          Modalidade: <strong>{modality.toUpperCase()}</strong> · Pagamento: <strong>simulado (não liquidado)</strong>
+        </p>
+        <p style={{ margin: '4px 0 0', fontSize: 13, color: 'var(--koma-accent-text)', fontWeight: 600 }}>
+          Status operacional: {operationalStatus}
+        </p>
+      </div>
+
+      <button type="button" className="koma-btn-secondary" style={{ margin: '4px auto 0' }} onClick={onBackToHome}>
+        <RotateCcw size={15} /> Voltar ao início
+      </button>
+    </section>
+  );
+}

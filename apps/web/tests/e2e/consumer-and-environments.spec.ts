@@ -65,7 +65,7 @@ test.describe('KÔMA Local — Consumer App, Environments, A11y & Responsive', (
     await expect(page.getByText('Sua Sacola')).toBeVisible();
     await page.getByLabel(/Aumentar/).first().click();
     await page.locator('button:has-text("Finalizar Pedido")').click();
-    await expect(page.getByText(/Pedido simulado confirmado/)).toBeVisible();
+    await expect(page.getByText(/Simulação demonstrativa/)).toBeVisible();
 
     // Theme switching in Perfil
     await page.getByRole('tab', { name: /Perfil/i }).click();
@@ -73,6 +73,40 @@ test.describe('KÔMA Local — Consumer App, Environments, A11y & Responsive', (
     await expect(page.locator('html')).toHaveAttribute('data-koma-theme', 'dark');
     await page.locator('button:has-text("Claro")').click();
     await expect(page.locator('html')).toHaveAttribute('data-koma-theme', 'light');
+  });
+
+  test('executes 10-step vertical slice: Home -> Menu -> DishDetail -> FloatingCart -> PaymentConfirmation', async ({ page }) => {
+    await page.goto('/app');
+
+    // 1-2. Select restaurant from Home
+    await page.locator('button:has-text("Ver cardápio")').first().click();
+    await expect(page.locator('h1')).toContainText('Brasa do Vale Burger');
+
+    // 3. Navigate menu categories and toggle density (grid/list)
+    await page.getByLabel('Visualização em lista').click();
+    await page.getByLabel('Visualização em grade horizontal').click();
+
+    // 4-6. Quick-add simple item with integrated QuantityStepper + open DishDetail for configurable item
+    await page.getByLabel('Adicionar Limonada com Hortelã').click();
+    await expect(page.getByLabel('Aumentar Limonada com Hortelã')).toBeVisible();
+
+    await page.getByLabel('Adicionar Smash Duplo da Casa').click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByText('Ingredientes cadastrados')).toBeVisible();
+    await dialog.locator('button:has-text("Triplo 270g")').click();
+    await dialog.locator('button:has-text("Adicionar")').click();
+
+    // 7. FloatingCart reacts and opens Cart Review
+    const floatingCart = page.getByLabel(/Abrir sacola com 2 itens/);
+    await expect(floatingCart).toBeVisible();
+    await floatingCart.click();
+
+    // 8-10. Demonstrative Checkout -> Simulated PaymentConfirmation
+    await expect(page.getByText('Sua Sacola')).toBeVisible();
+    await page.locator('button:has-text("Finalizar Pedido (Simulado)")').click();
+    await expect(page.getByText(/Simulação demonstrativa · sem cobrança real/)).toBeVisible();
+    await expect(page.getByText(/Status operacional: aguardando aceite do restaurante/)).toBeVisible();
   });
 
   test('bottom tab bar does not overlap main content at bottom of page', async ({ page }) => {

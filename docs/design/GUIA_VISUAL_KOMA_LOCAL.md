@@ -25,3 +25,9 @@
 - **HeroBanner:** Fundo esmeralda profundo com curva orgânica sutil, tipografia display expressiva em poucas palavras, CTA em pílula contrastante e fotografia gastronômica em destaque (sem copiar marca, embalagem ou paleta vermelha da referência).
 - **CategoryItem:** Ilustrações SVG originais em blocos arredondados com rótulo conciso abaixo.
 - **RestaurantCard + DishCard + ClubStrip:** Restaurantes protagonistas na primeira dobra em `360 × 800`, pratos populares com foto ampla e preço claro + botão `+`, Clube em faixa compacta não intrusiva e sacola contextual flutuante quando houver itens.
+
+## 4. Padrão de Fotografia, Ativos e Placeholder
+- **Enquadramento e Proporção:** Cards de restaurante em `16:9` / `156px` de altura; cards de prato em `4:3` ou `1:1`; produto expandido em `16:10` (`220px`). Sempre `object-fit: cover` para fotos reais de restaurante e fundo neutro quando recortado.
+- **Iluminação e Qualidade:** Priorizar luz natural, cores fiéis da gastronomia brasileira e compressão WebP/JPEG leve para 3G/4G no interior.
+- **Carregamento e Cache:** `loading="eager"` no `HeroBanner`; `loading="lazy"` nos cards abaixo da dobra; cache imutável no Cloudflare R2 em produção.
+- **Ausência de Fotografia (Fallback Honesto):** Quando um restaurante catalogado não tiver foto própria, exibir superfície neutra `--koma-surface-raised` com ícone gastronômico da categoria — nunca gerar foto enganosa de prato real.

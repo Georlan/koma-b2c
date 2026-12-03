@@ -88,3 +88,51 @@ select:focus-visible {
   border-radius: 999px;
   padding: 4px 10px;
 }
+
+@keyframes komaSheetIn {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes komaCartPulse {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.04); }
+  100% { transform: scale(1); }
+}
+
+@keyframes komaConfirmPop {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.koma-sheet-in {
+  animation: komaSheetIn var(--koma-motion-expand) var(--koma-ease-standard) both;
+}
+
+.koma-cart-pulse {
+  animation: komaCartPulse var(--koma-motion-cart) var(--koma-ease-standard);
+}
+
+.koma-confirm-pop {
+  animation: komaConfirmPop var(--koma-motion-expand) var(--koma-ease-standard) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .koma-sheet-in,
+  .koma-cart-pulse,
+  .koma-confirm-pop {
+    animation: none !important;
+  }
+}

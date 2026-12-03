@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft, Bookmark, BookOpen, CheckCircle2, Clock, Compass, Home,
-  Minus, Moon, Monitor, Plus, QrCode, RotateCcw, Search, ShieldCheck, ShoppingBag,
+  LayoutGrid, List, Moon, Monitor, QrCode, RotateCcw, Search, ShieldCheck, ShoppingBag,
   Sparkles, Star, Sun, User
 } from 'lucide-react';
 import {
@@ -13,10 +13,14 @@ import {
 import { CategoryItem } from '@/components/ds/CategoryItem';
 import { ClubStrip } from '@/components/ds/ClubStrip';
 import { DishCard } from '@/components/ds/DishCard';
-import { DishDetailSheet } from '@/components/ds/DishDetailSheet';
+import { DishDetail } from '@/components/ds/DishDetail';
+import { EditorialDishCard } from '@/components/ds/EditorialDishCard';
+import { FloatingCart } from '@/components/ds/FloatingCart';
 import { HeroBanner } from '@/components/ds/HeroBanner';
 import { KomaHeader } from '@/components/ds/KomaHeader';
 import { KomaTabBarWeb, type KomaTabItem } from '@/components/ds/KomaTabBarWeb';
+import { PaymentConfirmation } from '@/components/ds/PaymentConfirmation';
+import { QuantityStepper } from '@/components/ds/QuantityStepper';
 import { RestaurantCard } from '@/components/ds/RestaurantCard';
 import { applyThemePreference, resolveTheme, type ThemePreference } from '@/components/ThemeSync';
 
@@ -24,6 +28,7 @@ type ConsumerTab = 'inicio' | 'explorar' | 'registrar' | 'pedidos' | 'perfil';
 
 interface CartItem {
   id: string;
+  baseItemId: string;
   name: string;
   unitPriceCents: number;
   restName: string;
@@ -34,6 +39,8 @@ interface CartItem {
 export default function ConsumerAppPage() {
   const [tab, setTab] = useState<ConsumerTab>('inicio');
   const [selectedRest, setSelectedRest] = useState<PrototypeRestaurant | null>(null);
+  const [menuCategory, setMenuCategory] = useState<string>('Todas');
+  const [menuDensity, setMenuDensity] = useState<'grid' | 'list'>('grid');
   const [activeDish, setActiveDish] = useState<{ item: PrototypeMenuItem; restName: string } | null>(null);
   const [cityFilter, setCityFilter] = useState<string>('Limoeiro do Norte');
   const [categoryFilter, setCategoryFilter] = useState<string>('Todas');
@@ -41,9 +48,11 @@ export default function ConsumerAppPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [savedIds, setSavedIds] = useState<string[]>(['rest-01']);
   const [cart, setCart] = useState<CartItem[]>([]);
+  const [cartPulseKey, setCartPulseKey] = useState(0);
   const [modality, setModality] = useState<'delivery' | 'retirada' | 'presencial'>('delivery');
-  const [lastOrderCode, setLastOrderCode] = useState<string>('1042');
-  const [lastOrderStatus, setLastOrderStatus] = useState<string>('aguardando confirmação');
+  const [lastOrder, setLastOrder] = useState<{ code: string; totalCents: number; modality: 'delivery' | 'retirada' | 'presencial'; status: string } | null>(null);
+  const [showConfirmed, setShowConfirmed] = useState(false);
+  const [checkoutLock, setCheckoutLock] = useState(false);
   const [diaryNote, setDiaryNote] = useState('');
   const [diaryLogs, setDiaryLogs] = useState<string[]>([
     'Brasa do Vale Burger — Smash Duplo da Casa · Verificado por pedido · 5,0',
@@ -51,6 +60,7 @@ export default function ConsumerAppPage() {
   const [toastMsg, setToastMsg] = useState<string>('');
   const [themePref, setThemePref] = useState<ThemePreference>('system');
   const [resolvedTheme, setResolvedTheme] = useState<'light' | 'dark'>('light');
+  const menuScrollYRef = useRef(0);
 
   useEffect(() => {
     const sync = () => {
@@ -95,23 +105,72 @@ export default function ConsumerAppPage() {
   function addConfiguredDish(
     payload: { id: string; name: string; unitPriceCents: number; qty: number; summary: string },
     restName: string,
+    baseItemId?: string,
   ) {
     setCart((prev) => {
       const existing = prev.find((c) => c.id === payload.id);
       if (existing) {
         return prev.map((c) => (c.id === payload.id ? { ...c, qty: c.qty + payload.qty } : c));
       }
-      return [...prev, { id: payload.id, name: payload.name, unitPriceCents: payload.unitPriceCents, qty: payload.qty, summary: payload.summary, restName }];
+      return [
+        ...prev,
+        {
+          id: payload.id,
+          baseItemId: baseItemId || payload.id,
+          name: payload.name,
+          unitPriceCents: payload.unitPriceCents,
+          qty: payload.qty,
+          summary: payload.summary,
+          restName,
+        },
+      ];
     });
+    setCartPulseKey((k) => k + 1);
+    setShowConfirmed(false);
     showToast(`${payload.qty}x ${payload.name} adicionado à sacola`);
   }
 
   function updateQty(id: string, delta: number) {
     setCart((prev) => prev.map((c) => (c.id === id ? { ...c, qty: c.qty + delta } : c)).filter((c) => c.qty > 0));
+    if (delta > 0) setCartPulseKey((k) => k + 1);
   }
 
   function toggleSaved(id: string) {
     setSavedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  }
+
+  function openDishWithScrollRestore(item: PrototypeMenuItem, restName: string) {
+    menuScrollYRef.current = typeof window !== 'undefined' ? window.scrollY : 0;
+    setActiveDish({ item, restName });
+  }
+
+  function closeDishAndRestoreScroll() {
+    const savedY = menuScrollYRef.current;
+    setActiveDish(null);
+    if (typeof window !== 'undefined') {
+      requestAnimationFrame(() => window.scrollTo(0, savedY));
+    }
+  }
+
+  function handleOpenRestaurant(r: PrototypeRestaurant) {
+    setSelectedRest(r);
+    setMenuCategory('Todas');
+    if (typeof window !== 'undefined') window.scrollTo(0, 0);
+  }
+
+  function handleSimulateCheckout() {
+    if (checkoutLock || cart.length === 0) return;
+    setCheckoutLock(true);
+    const code = String(Math.floor(1043 + Math.random() * 50));
+    setLastOrder({
+      code,
+      totalCents,
+      modality,
+      status: 'aguardando aceite do restaurante',
+    });
+    setCart([]);
+    setShowConfirmed(true);
+    setTimeout(() => setCheckoutLock(false), 600);
   }
 
   const totalCents = cart.reduce((acc, item) => acc + item.unitPriceCents * item.qty, 0);
@@ -124,6 +183,15 @@ export default function ConsumerAppPage() {
     { id: 'pedidos', label: 'Pedidos', badgeCount: totalCount || undefined, icon: ShoppingBag },
     { id: 'perfil', label: 'Perfil', icon: User },
   ];
+
+  // Menu sections grouped by category for the selected restaurant
+  const restaurantCategories = selectedRest
+    ? ['Todas', ...Array.from(new Set(selectedRest.menu.map((m) => m.category)))]
+    : ['Todas'];
+
+  const visibleMenuCategories = selectedRest
+    ? restaurantCategories.filter((c) => c !== 'Todas' && (menuCategory === 'Todas' || c === menuCategory))
+    : [];
 
   return (
     <main className="koma-container" style={{ paddingTop: 12, paddingBottom: totalCount > 0 && tab !== 'pedidos' ? 148 : 112 }}>
@@ -146,66 +214,124 @@ export default function ConsumerAppPage() {
         </div>
       )}
 
-      {/* Storefront Detail Screen */}
+      {/* Restaurant Menu View (Japanese reference inspiration) */}
       {tab === 'inicio' && selectedRest && (
-        <section className="koma-card" style={{ padding: 0, overflow: 'hidden' }}>
-          <div style={{ position: 'relative', height: 210, background: 'var(--koma-surface-raised)' }}>
-            <img src={selectedRest.heroImageUrl} alt={selectedRest.name} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-            <button type="button" onClick={() => setSelectedRest(null)} aria-label="Voltar" className="koma-btn-secondary" style={{ position: 'absolute', top: 12, left: 12 }}>
-              <ArrowLeft size={16} /> Voltar
-            </button>
-          </div>
-          <div style={{ padding: 20, display: 'grid', gap: 14 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-              <h1 style={{ margin: 0, fontSize: 24 }}>{selectedRest.name}</h1>
-              <button type="button" className="koma-btn-secondary" onClick={() => toggleSaved(selectedRest.id)}>
-                <Bookmark size={16} fill={savedIds.includes(selectedRest.id) ? 'currentColor' : 'none'} />
-                {savedIds.includes(selectedRest.id) ? 'Salvo em Quero Provar' : 'Quero Provar'}
+        <section style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 16 }}>
+          <div className="koma-card" style={{ padding: 0, overflow: 'hidden' }}>
+            <div style={{ position: 'relative', height: 200, background: 'var(--koma-surface-raised)' }}>
+              <img src={selectedRest.heroImageUrl} alt={selectedRest.name} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+              <button type="button" onClick={() => setSelectedRest(null)} aria-label="Voltar" className="koma-btn-secondary" style={{ position: 'absolute', top: 12, left: 12 }}>
+                <ArrowLeft size={16} /> Voltar
               </button>
             </div>
-            <div className="koma-num" style={{ display: 'flex', flexWrap: 'wrap', gap: 10, fontSize: 13, color: 'var(--koma-text-muted)' }}>
-              <span>{selectedRest.category} · {selectedRest.neighborhood}, {selectedRest.city}</span>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Clock size={13} /> {selectedRest.hoursLabel}</span>
-              <span>{selectedRest.modalities.join(' · ')}</span>
-              {selectedRest.verifiedRating && (
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--koma-warm-accent)', fontWeight: 700 }}>
-                  <Star size={13} fill="currentColor" /> {selectedRest.verifiedRating} ({selectedRest.verifiedCount} verificadas)
-                </span>
+            <div style={{ padding: 16, display: 'grid', gap: 10 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+                <h1 style={{ margin: 0, fontSize: 22 }}>{selectedRest.name}</h1>
+                <button type="button" className="koma-btn-secondary" onClick={() => toggleSaved(selectedRest.id)}>
+                  <Bookmark size={16} fill={savedIds.includes(selectedRest.id) ? 'currentColor' : 'none'} />
+                  {savedIds.includes(selectedRest.id) ? 'Salvo' : 'Quero Provar'}
+                </button>
+              </div>
+              <div className="koma-num" style={{ display: 'flex', flexWrap: 'wrap', gap: 10, fontSize: 13, color: 'var(--koma-text-muted)' }}>
+                <span>{selectedRest.category} · {selectedRest.neighborhood}, {selectedRest.city}</span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Clock size={13} /> {selectedRest.hoursLabel}</span>
+                {selectedRest.verifiedRating && (
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--koma-warm-accent)', fontWeight: 700 }}>
+                    <Star size={13} fill="currentColor" /> {selectedRest.verifiedRating} ({selectedRest.verifiedCount})
+                  </span>
+                )}
+              </div>
+              {selectedRest.clubOfferLabel && (
+                <div style={{ padding: '8px 12px', borderRadius: 10, background: 'var(--koma-accent-soft)', color: 'var(--koma-accent-text)', fontWeight: 600, fontSize: 13 }}>
+                  {selectedRest.clubOfferLabel}
+                </div>
               )}
             </div>
-            {selectedRest.clubOfferLabel && (
-              <div style={{ padding: '10px 12px', borderRadius: 10, background: 'var(--koma-accent-soft)', color: 'var(--koma-accent-text)', fontWeight: 600, fontSize: 13 }}>
-                {selectedRest.clubOfferLabel}
-              </div>
-            )}
-            {selectedRest.menu.length > 0 ? (
-              <div style={{ display: 'grid', gap: 10 }}>
-                <h2 style={{ fontSize: 18, margin: '4px 0 0' }}>Cardápio</h2>
-                {selectedRest.menu.map((item) => (
-                  <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: 12, borderRadius: 14, background: 'var(--koma-surface-raised)' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                      {item.imageUrl && (
-                        <img src={item.imageUrl} alt={item.name} style={{ width: 64, height: 64, borderRadius: 10, objectFit: 'cover', flexShrink: 0 }} />
-                      )}
-                      <div>
-                        <div style={{ fontWeight: 700 }}>{item.name}</div>
-                        <div style={{ fontSize: 12, color: 'var(--koma-text-muted)', marginTop: 2 }}>{item.description}</div>
-                        <div className="koma-num" style={{ fontSize: 13, marginTop: 4, color: 'var(--koma-accent-text)', fontWeight: 700 }}>
-                          R$ {(item.priceCents / 100).toFixed(2)}
-                          {item.clubPriceCents ? ` · Clube R$ ${(item.clubPriceCents / 100).toFixed(2)}` : ''}
-                        </div>
-                      </div>
-                    </div>
-                    <button type="button" className="koma-btn" onClick={() => setActiveDish({ item, restName: selectedRest.name })}>
-                      Escolher
-                    </button>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p style={{ color: 'var(--koma-text-muted)', margin: 0 }}>Estabelecimento catalogado para avaliações e diário (sem pedidos online).</p>
-            )}
           </div>
+
+          {selectedRest.menu.length > 0 ? (
+            <>
+              {/* Category Quick Jump + Density Toggle */}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 2, flex: 1, minWidth: 0 }}>
+                  {restaurantCategories.map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setMenuCategory(cat)}
+                      className={menuCategory === cat ? 'koma-btn' : 'koma-btn-secondary'}
+                      style={{ flexShrink: 0, minHeight: 38, padding: '6px 12px', fontSize: 13 }}
+                    >
+                      {cat}
+                    </button>
+                  ))}
+                </div>
+                <div style={{ display: 'flex', gap: 4, flexShrink: 0 }}>
+                  <button
+                    type="button"
+                    aria-label="Visualização em grade horizontal"
+                    className={menuDensity === 'grid' ? 'koma-btn' : 'koma-btn-secondary'}
+                    style={{ width: 40, minHeight: 40, padding: 0 }}
+                    onClick={() => setMenuDensity('grid')}
+                  >
+                    <LayoutGrid size={16} />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Visualização em lista"
+                    className={menuDensity === 'list' ? 'koma-btn' : 'koma-btn-secondary'}
+                    style={{ width: 40, minHeight: 40, padding: 0 }}
+                    onClick={() => setMenuDensity('list')}
+                  >
+                    <List size={16} />
+                  </button>
+                </div>
+              </div>
+
+              {/* Categorized Dish Sections */}
+              {visibleMenuCategories.map((cat) => {
+                const items = selectedRest.menu.filter((m) => m.category === cat);
+                return (
+                  <div key={cat} style={{ display: 'grid', gap: 10 }}>
+                    <h2 style={{ fontSize: 18, margin: 0 }}>{cat}</h2>
+                    <div
+                      style={
+                        menuDensity === 'grid'
+                          ? { display: 'flex', gap: 12, overflowX: 'auto', paddingBottom: 4 }
+                          : { display: 'grid', gap: 10 }
+                      }
+                    >
+                      {items.map((item) => {
+                        const directCartItem = cart.find((c) => c.id === item.id);
+                        return (
+                          <EditorialDishCard
+                            key={item.id}
+                            item={item}
+                            cartQty={directCartItem?.qty ?? 0}
+                            layout={menuDensity}
+                            onOpenDetail={() => openDishWithScrollRestore(item, selectedRest.name)}
+                            onQuickAdd={() =>
+                              addConfiguredDish(
+                                { id: item.id, name: item.name, unitPriceCents: item.priceCents, qty: 1, summary: '' },
+                                selectedRest.name,
+                                item.id,
+                              )
+                            }
+                            onDecrement={() => updateQty(item.id, -1)}
+                            onIncrement={() => updateQty(item.id, 1)}
+                          />
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </>
+          ) : (
+            <p className="koma-card" style={{ color: 'var(--koma-text-muted)', margin: 0 }}>
+              Estabelecimento catalogado para avaliações e diário (sem pedidos online).
+            </p>
+          )}
         </section>
       )}
 
@@ -220,7 +346,6 @@ export default function ConsumerAppPage() {
             onAction={() => setTab('explorar')}
           />
 
-          {/* Illustrated Category Rail */}
           <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 4 }}>
             {CATEGORIES.map((cat) => (
               <CategoryItem
@@ -233,7 +358,6 @@ export default function ConsumerAppPage() {
             ))}
           </div>
 
-          {/* Protagonist Restaurants */}
           <div style={{ display: 'grid', gap: 10 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <h2 style={{ fontSize: 18, margin: 0 }}>Restaurantes próximos</h2>
@@ -248,13 +372,12 @@ export default function ConsumerAppPage() {
                   restaurant={r}
                   saved={savedIds.includes(r.id)}
                   onToggleSave={() => toggleSaved(r.id)}
-                  onOpen={() => setSelectedRest(r)}
+                  onOpen={() => handleOpenRestaurant(r)}
                 />
               ))}
             </div>
           </div>
 
-          {/* Compact Popular Dishes Showcase */}
           <div style={{ display: 'grid', gap: 10 }}>
             <h2 style={{ fontSize: 18, margin: 0 }}>Pratos populares</h2>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(144px, 1fr))', gap: 10 }}>
@@ -263,13 +386,12 @@ export default function ConsumerAppPage() {
                   key={item.id}
                   item={item}
                   restaurantName={rest.name}
-                  onOrder={() => setActiveDish({ item, restName: rest.name })}
+                  onOrder={() => openDishWithScrollRestore(item, rest.name)}
                 />
               ))}
             </div>
           </div>
 
-          {/* Recommendations */}
           <div style={{ display: 'grid', gap: 10 }}>
             <h2 style={{ fontSize: 18, margin: 0 }}>Recomendações da cidade</h2>
             <div className="koma-grid">
@@ -281,13 +403,12 @@ export default function ConsumerAppPage() {
                       {r.verifiedRating} estrelas · {r.verifiedCount} avaliações verificadas
                     </div>
                   </div>
-                  <button type="button" className="koma-btn-secondary" onClick={() => setSelectedRest(r)}>Abrir</button>
+                  <button type="button" className="koma-btn-secondary" onClick={() => handleOpenRestaurant(r)}>Abrir</button>
                 </div>
               ))}
             </div>
           </div>
 
-          {/* Compact Complementary Clube Strip */}
           <ClubStrip
             monthlyPriceLabel={`R$ ${(KOMA_CLUBE_PLANS.monthlyCents / 100).toFixed(2).replace('.', ',')}`}
             onLearnMore={() => setTab('perfil')}
@@ -364,69 +485,83 @@ export default function ConsumerAppPage() {
         </section>
       )}
 
-      {/* Pedidos Tab */}
+      {/* Pedidos Tab: Review + Demonstrative Checkout + PaymentConfirmation */}
       {tab === 'pedidos' && (
         <section style={{ display: 'grid', gap: 14 }}>
-          <div className="koma-card" style={{ display: 'grid', gap: 14 }}>
-            <h2>Sua Sacola</h2>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              {(['delivery', 'retirada', 'presencial'] as const).map((m) => (
-                <button key={m} type="button" onClick={() => setModality(m)} className={modality === m ? 'koma-btn' : 'koma-btn-secondary'}>
-                  {m.toUpperCase()}
-                </button>
-              ))}
-            </div>
-            {cart.length === 0 ? (
-              <p style={{ color: 'var(--koma-text-muted)', margin: 0 }}>Sacola vazia. Escolha um prato na aba Início.</p>
-            ) : (
-              <>
-                {cart.map((c) => (
-                  <div key={c.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: 10, borderRadius: 12, background: 'var(--koma-surface-raised)' }}>
-                    <div>
-                      <div style={{ fontWeight: 600 }}>{c.name}</div>
-                      <div style={{ fontSize: 12, color: 'var(--koma-text-muted)' }}>{c.restName}{c.summary ? ` · ${c.summary}` : ''}</div>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <button type="button" className="koma-btn-secondary" style={{ width: 44, padding: 0 }} aria-label={`Diminuir ${c.name}`} onClick={() => updateQty(c.id, -1)}><Minus size={14} /></button>
-                      <strong className="koma-num">{c.qty}</strong>
-                      <button type="button" className="koma-btn-secondary" style={{ width: 44, padding: 0 }} aria-label={`Aumentar ${c.name}`} onClick={() => updateQty(c.id, 1)}><Plus size={14} /></button>
-                      <strong className="koma-num" style={{ minWidth: 72, textAlign: 'right' }}>R$ {((c.unitPriceCents * c.qty) / 100).toFixed(2)}</strong>
-                    </div>
-                  </div>
-                ))}
-                <div className="koma-num" style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14 }}>
-                  <span>Taxa de serviço KÔMA</span>
-                  <strong style={{ color: 'var(--koma-accent-text)' }}>R$ 0,00</strong>
+          {showConfirmed && lastOrder ? (
+            <PaymentConfirmation
+              orderCode={lastOrder.code}
+              totalCents={lastOrder.totalCents}
+              modality={lastOrder.modality}
+              operationalStatus={lastOrder.status}
+              onBackToHome={() => {
+                setShowConfirmed(false);
+                setTab('inicio');
+              }}
+            />
+          ) : (
+            <>
+              <div className="koma-card" style={{ display: 'grid', gap: 14 }}>
+                <h2>Sua Sacola</h2>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  {(['delivery', 'retirada', 'presencial'] as const).map((m) => (
+                    <button key={m} type="button" onClick={() => setModality(m)} className={modality === m ? 'koma-btn' : 'koma-btn-secondary'}>
+                      {m.toUpperCase()}
+                    </button>
+                  ))}
                 </div>
-                <div className="koma-num" style={{ display: 'flex', justifyContent: 'space-between', fontSize: 18 }}>
-                  <strong>Total ({modality})</strong>
-                  <strong>R$ {(totalCents / 100).toFixed(2)}</strong>
-                </div>
-                <button
-                  type="button"
-                  className="koma-btn"
-                  onClick={() => {
-                    setLastOrderCode(String(Math.floor(1043 + Math.random() * 50)));
-                    setLastOrderStatus('enviado ao restaurante (simulado)');
-                    setCart([]);
-                    showToast('Pedido simulado confirmado');
-                  }}
-                >
-                  <CheckCircle2 size={16} /> Finalizar Pedido (Simulado)
-                </button>
-              </>
-            )}
-          </div>
+                {cart.length === 0 ? (
+                  <p style={{ color: 'var(--koma-text-muted)', margin: 0 }}>Sacola vazia. Escolha um prato na aba Início.</p>
+                ) : (
+                  <>
+                    {cart.map((c) => (
+                      <div key={c.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: 10, borderRadius: 12, background: 'var(--koma-surface-raised)' }}>
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ fontWeight: 600 }}>{c.name}</div>
+                          <div style={{ fontSize: 12, color: 'var(--koma-text-muted)' }}>{c.restName}{c.summary ? ` · ${c.summary}` : ''}</div>
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+                          <QuantityStepper
+                            compact
+                            qty={c.qty}
+                            itemName={c.name}
+                            onDecrement={() => updateQty(c.id, -1)}
+                            onIncrement={() => updateQty(c.id, 1)}
+                          />
+                          <strong className="koma-num" style={{ minWidth: 68, textAlign: 'right' }}>
+                            R$ {((c.unitPriceCents * c.qty) / 100).toFixed(2)}
+                          </strong>
+                        </div>
+                      </div>
+                    ))}
+                    <div className="koma-num" style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14 }}>
+                      <span>Taxa de serviço KÔMA</span>
+                      <strong style={{ color: 'var(--koma-accent-text)' }}>R$ 0,00</strong>
+                    </div>
+                    <div className="koma-num" style={{ display: 'flex', justifyContent: 'space-between', fontSize: 22 }}>
+                      <strong>Total ({modality})</strong>
+                      <strong>R$ {(totalCents / 100).toFixed(2)}</strong>
+                    </div>
+                    <button type="button" className="koma-btn" disabled={checkoutLock} onClick={handleSimulateCheckout}>
+                      <CheckCircle2 size={16} /> Finalizar Pedido (Simulado)
+                    </button>
+                  </>
+                )}
+              </div>
 
-          <div className="koma-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
-            <div>
-              <strong>Último pedido #{lastOrderCode}</strong>
-              <div style={{ fontSize: 13, color: 'var(--koma-text-muted)' }}>Status: {lastOrderStatus}</div>
-            </div>
-            <button type="button" className="koma-btn-secondary" onClick={() => setTab('inicio')}>
-              <RotateCcw size={15} /> Pedir novamente
-            </button>
-          </div>
+              {lastOrder && (
+                <div className="koma-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+                  <div>
+                    <strong>Último pedido #{lastOrder.code}</strong>
+                    <div style={{ fontSize: 13, color: 'var(--koma-text-muted)' }}>Status operacional: {lastOrder.status}</div>
+                  </div>
+                  <button type="button" className="koma-btn-secondary" onClick={() => setTab('inicio')}>
+                    <RotateCcw size={15} /> Pedir novamente
+                  </button>
+                </div>
+              )}
+            </>
+          )}
         </section>
       )}
 
@@ -488,49 +623,24 @@ export default function ConsumerAppPage() {
         </p>
       )}
 
-      {/* Contextual Cart Bar (only when cart has items & outside Pedidos tab) */}
-      {totalCount > 0 && tab !== 'pedidos' && (
-        <div
-          style={{
-            position: 'fixed',
-            bottom: 84,
-            left: 16,
-            right: 16,
-            zIndex: 25,
-            display: 'flex',
-            justifyContent: 'center',
-            pointerEvents: 'none',
+      {tab !== 'pedidos' && (
+        <FloatingCart
+          totalCount={totalCount}
+          totalCents={totalCents}
+          pulseKey={cartPulseKey}
+          onOpenCart={() => {
+            setSelectedRest(null);
+            setTab('pedidos');
           }}
-        >
-          <button
-            type="button"
-            onClick={() => {
-              setSelectedRest(null);
-              setTab('pedidos');
-            }}
-            className="koma-btn"
-            style={{
-              pointerEvents: 'auto',
-              width: '100%',
-              maxWidth: 420,
-              justifyContent: 'space-between',
-              borderRadius: 999,
-              boxShadow: '0 8px 24px rgba(0, 0, 0, 0.22)',
-              padding: '10px 18px',
-            }}
-          >
-            <span className="koma-num">{totalCount} {totalCount === 1 ? 'item' : 'itens'} na sacola</span>
-            <span className="koma-num">Ver · R$ {(totalCents / 100).toFixed(2)}</span>
-          </button>
-        </div>
+        />
       )}
 
       {activeDish && (
-        <DishDetailSheet
+        <DishDetail
           item={activeDish.item}
           restaurantName={activeDish.restName}
-          onClose={() => setActiveDish(null)}
-          onAdd={(payload) => addConfiguredDish(payload, activeDish.restName)}
+          onClose={closeDishAndRestoreScroll}
+          onAdd={(payload) => addConfiguredDish(payload, activeDish.restName, activeDish.item.id)}
         />
       )}
 

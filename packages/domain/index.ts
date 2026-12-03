@@ -13,6 +13,9 @@ export interface PrototypeMenuItem {
   category: string;
   imageUrl?: string;
   prepMinutes: number;
+  available?: boolean;
+  requiresConfiguration?: boolean;
+  ingredients?: string[];
   sizes?: DishOption[];
   addons?: DishOption[];
 }
@@ -73,6 +76,9 @@ export const SYNTHETIC_RESTAURANTS: PrototypeRestaurant[] = [
         category: 'Burgers',
         imageUrl: '/images/smash-duplo.jpg',
         prepMinutes: 22,
+        available: true,
+        requiresConfiguration: true,
+        ingredients: ['Pão brioche', '2x Blend bovino 90g', 'Queijo prato', 'Cebola caramelizada', 'Molho da casa'],
         sizes: [
           { id: 'sz-simples', label: 'Duplo 180g (Padrão)', priceDeltaCents: 0 },
           { id: 'sz-triplo', label: 'Triplo 270g', priceDeltaCents: 800 },
@@ -90,10 +96,25 @@ export const SYNTHETIC_RESTAURANTS: PrototypeRestaurant[] = [
         category: 'Acompanhamentos',
         imageUrl: '/images/porcao-fritas.jpg',
         prepMinutes: 15,
+        available: true,
+        requiresConfiguration: false,
+        ingredients: ['Batata rústica', 'Páprica defumada', 'Alecrim', 'Sal marinho'],
         sizes: [
           { id: 'sz-ind', label: 'Individual', priceDeltaCents: 0 },
           { id: 'sz-comp', label: 'Para dividir', priceDeltaCents: 900 },
         ],
+      },
+      {
+        id: 'item-04',
+        name: 'Limonada com Hortelã',
+        description: 'Suco natural de limão-taiti batido na hora com folhas de hortelã fresca (400 ml).',
+        priceCents: 950,
+        category: 'Bebidas',
+        imageUrl: '/images/drink-combo.jpg',
+        prepMinutes: 5,
+        available: true,
+        requiresConfiguration: false,
+        ingredients: ['Limão-taiti', 'Hortelã fresca', 'Água filtrada', 'Gelo'],
       },
     ],
   },

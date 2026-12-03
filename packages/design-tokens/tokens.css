@@ -9,6 +9,11 @@
   --koma-radius-xl: 24px;
   --koma-motion-fast: 120ms;
   --koma-motion-normal: 220ms;
+  --koma-motion-tap: 120ms;
+  --koma-motion-micro: 200ms;
+  --koma-motion-tab: 300ms;
+  --koma-motion-expand: 340ms;
+  --koma-motion-cart: 380ms;
   --koma-ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
 }
 

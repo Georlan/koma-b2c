@@ -5,6 +5,7 @@ import {
   CATEGORIES, KOMA_CLUBE_PLANS, SYNTHETIC_RESTAURANTS,
   type PrototypeMenuItem, type PrototypeRestaurant,
 } from '@koma-b2c/domain';
+import { findPrototypePromotion } from '@koma-b2c/domain/prototype-promotion';
 import { CategoryItem } from '@/components/ds/CategoryItem';
 import { ClubStrip } from '@/components/ds/ClubStrip';
 import { DishCard } from '@/components/ds/DishCard';
@@ -117,6 +118,7 @@ export default function ConsumerAppPage() {
     (tab !== 'explorar' || priceFilter === 'Todos' || entry.priceTier === priceFilter) &&
     (!query || normalize(`${entry.name} ${entry.category} ${entry.neighborhood} ${entry.menu.map((item) => item.name).join(' ')}`).includes(query))
   ));
+  const promotion = !query && category === 'Todas' ? findPrototypePromotion(restaurants) : null;
   const featured = restaurants.flatMap((entry) => ordersAvailable(entry)
     ? entry.menu.filter((item) => item.available !== false && (
         !query || normalize(`${item.name} ${entry.name} ${entry.category} ${entry.neighborhood}`).includes(query)
@@ -228,22 +230,18 @@ export default function ConsumerAppPage() {
 
         {(tab === 'explorar' || (tab === 'inicio' && !restaurant)) && (
           <section className="local-home">
-            {tab === 'inicio' ? (
-              <div className="local-hero">
-                <div className="local-hero-copy">
-                  <p className="local-hero-label">GUIA DE BAIRRO</p>
-                  <h1><span>Sabores da</span>{' '}<span>sua cidade.</span></h1>
-                  <p>Guia em demonstração</p>
-                </div>
-                <div className="local-hero-art">
-                  <svg className="local-hero-map" viewBox="0 0 180 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-                    <path d="M-10 110 58 62 125 104l68-49M25-10l18 34 53 19 29 61 16 50M103-10l9 27 53 26 33 61M-12 69l55-45m15 130 32-48 35-2" />
-                    <circle cx="125" cy="104" r="3" />
-                  </svg>
-                  <KomandinhaLocal wave />
-                </div>
-              </div>
-            ) : (
+            {tab === 'inicio' && promotion && (
+              <button type="button" className="local-promo"
+                onClick={() => setActiveDish({ item: promotion.item, restaurant: promotion.restaurant })}>
+                <span className="local-promo-copy">
+                  <span className="local-promo-label">Oferta de demonstração</span>
+                  <strong>{promotion.item.name}</strong>
+                  <span className="local-promo-link">Ver prato <KomaIcon name="arrow" size={15} /></span>
+                </span>
+                <span className="local-promo-art" aria-hidden="true"><KomaIcon name="offer" size={44} treatment="editorial" /></span>
+              </button>
+            )}
+            {tab === 'explorar' && (
               <div>
                 <h1 style={{ marginBottom: 8 }}>Explorar</h1>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
@@ -264,7 +262,9 @@ export default function ConsumerAppPage() {
 
             <section className="local-section" aria-labelledby="local-restaurants">
               <div className="local-section-head">
-                <h2 id="local-restaurants">{query ? 'Restaurantes encontrados' : 'Restaurantes próximos'}</h2>
+                {tab === 'inicio'
+                  ? <h1 id="local-restaurants">{query ? 'Restaurantes encontrados' : 'Restaurantes próximos'}</h1>
+                  : <h2 id="local-restaurants">{query ? 'Restaurantes encontrados' : 'Restaurantes próximos'}</h2>}
                 {tab === 'inicio' && !query && (
                   <button className="local-text-button" type="button" onClick={() => { setCategory('Todas'); openTab('explorar'); }}>
                     Ver todos <KomaIcon name="arrow" size={16} />

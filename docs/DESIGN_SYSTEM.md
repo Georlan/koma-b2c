@@ -18,3 +18,13 @@
 - **Foco visível:** `:focus-visible` com `outline: 2px solid var(--koma-focus-ring); outline-offset: 2px;`.
 - **Semântica:** `<header>`, `<nav>`, `<main>`, `<section>`, `<article>`, `aria-label` em botões só-ícone e `aspect-ratio` explícito em imagens para evitar CLS.
 - **Ativos oficiais:** wordmark e símbolo em `apps/web/public/brand/koma-*.svg` (`on-dark` para fundo escuro, `on-light` para fundo claro).
+
+
+## Filosofia da home: cada espaço precisa justificar sua presença
+
+Na primeira tela do celular, dê caminho para encontrar, decidir ou agir. Tire textos, banners e enfeites que não ajudem a realizar uma dessas tarefas. Nunca mantenha um bloco vazio só para preencher a composição.
+
+- A área acima dos restaurantes é opcional. Mostra uma oferta apenas se ela estiver vigente, aplicável à cidade/loja e ao produto, com regras e ação claras. Se não houver oferta elegível, os restaurantes sobem.
+- Use no máximo uma oferta visível de cada vez. Movimento curto e funcional, sem rotação automática, sem vídeo pesado e respeitando a opção de reduzir movimento. Nunca dependa da animação para explicar o benefício.
+- Oferta é um benefício para a pessoa; publicidade é exposição paga. Não as confunda. Posicionamento pago segue seu próprio roadmap e exige identificação explícita.
+- A implementação de protótipo é identificada como demonstração e abre o prato existente. Não publica desconto, não altera preço e não substitui a validação comercial no servidor.

@@ -2,14 +2,14 @@ import { useEffect, useState } from 'react';
 import { Tabs, useRouter } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View, useColorScheme, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { FadeIn, ReduceMotion, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { KOMA_TOKENS } from '@koma-b2c/design-tokens';
 import { VITRINES_PALETTE } from '@koma-b2c/design-tokens/icons/vitrines';
 import { CATEGORIES, SYNTHETIC_RESTAURANTS, type PrototypeRestaurant } from '@koma-b2c/domain';
+import { findPrototypePromotion } from '@koma-b2c/domain/prototype-promotion';
 import { usePrototype } from '../../src/PrototypeContext';
 import { KomaIcon, komaCategoryIcon } from '../../src/components/KomaIcon';
 import { KomaCatalogArt, type LocalTheme } from '../../src/components/KomaNativeEditorialArt';
-import { KomandinhaLocal } from '../../src/components/KomandinhaLocal';
 import { NativeDishRow, NativeLocalMenu, canOrderLocally, formatLocalMoney, type LocalSelection } from '../../src/components/NativeLocalMenu';
 
 const CITY_OPTIONS = ['Limoeiro do Norte', 'Russas', 'Todas as cidades'];
@@ -132,6 +132,7 @@ export default function InicioScreen() {
     (category === 'Todas' || restaurant.category === category) &&
     (!orderableOnly || canOrderLocally(restaurant)),
   );
+  const promotion = category === 'Todas' ? findPrototypePromotion(restaurants) : null;
   const picks = restaurants.flatMap((restaurant) => canOrderLocally(restaurant)
     ? restaurant.menu.filter((item) => item.available !== false).slice(0, 1).map((item) => ({ restaurant, item }))
     : []);
@@ -176,16 +177,20 @@ export default function InicioScreen() {
             ))}
           </View>
         )}
-        <View style={[styles.hero, { backgroundColor: KOMA_TOKENS.dark.accentSoft }]}>
-          <View style={styles.heroArt} pointerEvents="none">
-            <KomandinhaLocal />
-          </View>
-          <View style={styles.heroCopy}>
-            <Text style={[styles.heroLabel, { color: KOMA_TOKENS.dark.accentText }]}>GUIA DE BAIRRO</Text>
-            <Text accessibilityRole="header" style={[styles.heroTitle, { color: KOMA_TOKENS.light.page }]}>Sabores da{'\n'}sua cidade.</Text>
-            <Text style={[styles.meta, { color: KOMA_TOKENS.dark.textSecondary }]}>Guia em demonstração</Text>
-          </View>
-        </View>
+        {promotion && (
+          <Pressable accessibilityRole="button" accessibilityLabel={`Oferta de demonstração, ${promotion.item.name}, Ver prato`}
+            onPress={() => setSelection({ restaurant: promotion.restaurant, item: promotion.item })}
+            style={[styles.promotion, { backgroundColor: KOMA_TOKENS.dark.accentSoft }]}>
+            <View style={styles.promotionCopy}>
+              <Text style={[styles.meta, styles.semibold, { color: KOMA_TOKENS.dark.accentText }]}>Oferta de demonstração</Text>
+              <Text style={[styles.promotionTitle, { color: KOMA_TOKENS.light.page }]}>{promotion.item.name}</Text>
+              <Text style={[styles.meta, styles.semibold, { color: KOMA_TOKENS.dark.textSecondary }]}>Ver prato</Text>
+            </View>
+            <Animated.View entering={FadeIn.duration(300).reduceMotion(ReduceMotion.System)} pointerEvents="none">
+              <KomaIcon name="offer" size={46} treatment="editorial" />
+            </Animated.View>
+          </Pressable>
+        )}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
           {CATEGORIES.map((entry) => {
             const selected = category === entry.id;
@@ -283,11 +288,9 @@ const styles = StyleSheet.create({
   cityButton: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 4 },
   cityList: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 10 },
   cityOption: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  hero: { position: 'relative', overflow: 'hidden', justifyContent: 'center', minHeight: 112, borderTopLeftRadius: 12, borderTopRightRadius: 12, borderBottomLeftRadius: 12, borderBottomRightRadius: 42 },
-  heroArt: { position: 'absolute', top: 0, bottom: 0, right: 0, left: '65%', alignItems: 'center', justifyContent: 'center' },
-  heroCopy: { paddingVertical: 12, paddingHorizontal: 15, gap: 6, width: '64%' },
-  heroLabel: { fontSize: 9, letterSpacing: 1.6, fontWeight: '700' },
-  heroTitle: { fontSize: 27, lineHeight: 29, fontWeight: '900', letterSpacing: -1.8 },
+  promotion: { minHeight: 100, flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 12, borderBottomRightRadius: 30, padding: 13 },
+  promotionCopy: { flex: 1, minWidth: 0, gap: 3 },
+  promotionTitle: { fontSize: 20, lineHeight: 23, fontWeight: '800', letterSpacing: -0.5 },
   feedSection: { gap: 9 },
   sectionHeading: { fontSize: 23, fontWeight: '800', letterSpacing: -0.75 },
   filters: { gap: 11, paddingHorizontal: 1 },

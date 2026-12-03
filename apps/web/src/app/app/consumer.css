@@ -172,7 +172,7 @@
   gap: 8px;
   margin-bottom: 7px;
 }
-.local-section-head h2 { margin: 0; font-size: clamp(19px, 4.8vw, 29px); letter-spacing: -.045em; line-height: 1.05; }
+.local-section-head :is(h1, h2) { margin: 0; font-size: clamp(19px, 4.8vw, 29px); letter-spacing: -.045em; line-height: 1.05; }
 .local-text-button {
   display: inline-flex;
   align-items: center;
@@ -477,4 +477,26 @@ html:has(.local-dialog[open]) { overflow: hidden; }
 @media (min-width: 680px) {
   .local-hero { min-height: 153px; }
   .local-hero-art { inset-inline-start: 64%; }
+}
+
+
+/* Optional promo. Removing the button removes the slot, not just its artwork. */
+.local-promo {
+  width: 100%; min-height: 104px; overflow: hidden; position: relative;
+  display: grid; grid-template-columns: minmax(0, 1fr) clamp(60px, 23%, 160px);
+  align-items: center; color: var(--koma-editorial-paper); background: var(--koma-editorial-ink);
+  border: 0; border-radius: 12px 12px 30px 12px; padding: 12px 14px; text-align: start;
+  cursor: pointer;
+}
+.local-promo-copy { min-width: 0; display: grid; gap: 4px; }
+.local-promo-label { color: var(--koma-editorial-mint); font-size: 10px; font-weight: 700; letter-spacing: .045em; }
+.local-promo strong { font-family: var(--koma-font-display); font-size: clamp(17px, 5vw, 30px); line-height: 1.12; }
+.local-promo-link { display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; }
+.local-promo-art { justify-self: center; display: grid; place-items: center; width: 57px; height: 57px; }
+@media (prefers-reduced-motion: no-preference) {
+  .local-promo-art { animation: local-offer-entrance 360ms ease-out 100ms 1 both; }
+}
+@keyframes local-offer-entrance {
+  from { transform: translateY(5px) rotate(-7deg); opacity: .65; }
+  to { transform: translateY(0) rotate(0); opacity: 1; }
 }

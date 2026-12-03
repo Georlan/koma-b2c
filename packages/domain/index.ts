@@ -5,6 +5,7 @@ export interface PrototypeMenuItem {
   priceCents: number;
   clubPriceCents?: number;
   category: string;
+  imageUrl?: string;
 }
 
 export interface PrototypeRestaurant {
@@ -19,6 +20,7 @@ export interface PrototypeRestaurant {
   isOpen: boolean;
   verifiedRating: number | null;
   verifiedCount: number;
+  heroImageUrl: string;
   clubOfferLabel?: string;
   menu: PrototypeMenuItem[];
 }
@@ -36,6 +38,7 @@ export const SYNTHETIC_RESTAURANTS: PrototypeRestaurant[] = [
     isOpen: true,
     verifiedRating: 4.9,
     verifiedCount: 42,
+    heroImageUrl: '/images/burger-hero.jpg',
     clubOfferLabel: '20% OFF no Smash Duplo (KÔMA Clube)',
     menu: [
       {
@@ -45,6 +48,7 @@ export const SYNTHETIC_RESTAURANTS: PrototypeRestaurant[] = [
         priceCents: 3000,
         clubPriceCents: 2400,
         category: 'Burgers',
+        imageUrl: '/images/smash-duplo.jpg',
       },
       {
         id: 'item-02',
@@ -52,6 +56,7 @@ export const SYNTHETIC_RESTAURANTS: PrototypeRestaurant[] = [
         description: 'Porção individual crocante.',
         priceCents: 1600,
         category: 'Acompanhamentos',
+        imageUrl: '/images/porcao-fritas.jpg',
       },
     ],
   },
@@ -67,6 +72,7 @@ export const SYNTHETIC_RESTAURANTS: PrototypeRestaurant[] = [
     isOpen: true,
     verifiedRating: 4.8,
     verifiedCount: 29,
+    heroImageUrl: '/images/drink-combo.jpg',
     clubOfferLabel: '15% OFF na Marmita M (KÔMA Clube)',
     menu: [
       {
@@ -76,6 +82,7 @@ export const SYNTHETIC_RESTAURANTS: PrototypeRestaurant[] = [
         priceCents: 2200,
         clubPriceCents: 1870,
         category: 'Marmitas',
+        imageUrl: '/images/drink-combo.jpg',
       },
     ],
   },
@@ -91,6 +98,7 @@ export const SYNTHETIC_RESTAURANTS: PrototypeRestaurant[] = [
     isOpen: true,
     verifiedRating: null,
     verifiedCount: 0,
+    heroImageUrl: '/images/porcao-fritas.jpg',
     menu: [],
   },
 ];

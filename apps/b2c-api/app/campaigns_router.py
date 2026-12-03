@@ -1,8 +1,11 @@
-"""KÔMA Campaigns API: Editable QR Manager, safe redirector, SVG/PNG export & LGPD leads."""
+"""KÔMA Campaigns API: Editable QR Manager, safe redirector, rate-limit, SVG/PNG export & LGPD leads."""
+from collections import defaultdict, deque
 import hashlib
+import hmac
 import io
 import os
 import re
+import time
 from datetime import datetime, timezone
 from urllib.parse import urlparse
 
@@ -28,13 +31,25 @@ ALLOWED_HOSTS = {
     "localhost",
     "127.0.0.1",
 }
-SAFE_FALLBACK_URL = os.getenv("B2C_SAFE_FALLBACK_URL", "https://komafood.com.br/para-voce?status=inactive")
-PUBLIC_BASE_URL = os.getenv("B2C_PUBLIC_QR_BASE_URL", "https://komafood.com.br/q")
+SAFE_FALLBACK_URL = os.getenv("B2C_SAFE_FALLBACK_URL", "https://local.komafood.com.br/para-voce?status=inactive")
+PUBLIC_BASE_URL = os.getenv("B2C_PUBLIC_QR_BASE_URL", "https://local.komafood.com.br/q")
 BOT_UA_RE = re.compile(r"(bot|crawler|spider|curl|wget|headless|uptime)", re.I)
+
+_RATE_BUCKETS: dict[str, deque[float]] = defaultdict(deque)
+
+
+def check_rate_limit(bucket_key: str, max_requests: int, window_seconds: int = 60) -> None:
+    now = time.monotonic()
+    q = _RATE_BUCKETS[bucket_key]
+    while q and q[0] <= now - window_seconds:
+        q.popleft()
+    if len(q) >= max_requests:
+        raise HTTPException(status_code=429, detail="Rate limit exceeded")
+    q.append(now)
 
 
 def require_admin(x_admin_token: str | None = Header(default=None)):
-    if x_admin_token != ADMIN_TOKEN:
+    if not x_admin_token or not hmac.compare_digest(x_admin_token, ADMIN_TOKEN):
         raise HTTPException(status_code=401, detail="Admin token required")
 
 
@@ -66,6 +81,7 @@ class CampaignCreate(BaseModel):
     name: str = Field(min_length=2, max_length=120)
     target_audience: str = Field(pattern="^(consumer|merchant_b2c|pdv|club)$")
     headline: str = Field(min_length=4, max_length=180)
+    is_demo: bool = False
 
 
 class QRCreate(BaseModel):
@@ -107,6 +123,14 @@ class LeadCreate(BaseModel):
     current_system: str | None = None
     source_qr_code: str | None = None
     consent_marketing: bool
+    is_demo: bool = False
+
+
+class PublicEventCreate(BaseModel):
+    event_name: str = Field(pattern="^(campaign_landing_viewed|campaign_cta_clicked|campaign_lead_started)$")
+    public_code: str | None = None
+    city: str | None = None
+    landing_kind: str | None = None
 
 
 @router.post("/api/campaigns", dependencies=[Depends(require_admin)], status_code=201)
@@ -117,7 +141,7 @@ def create_campaign(payload: CampaignCreate, db: Session = Depends(get_db)):
     db.add(camp)
     db.commit()
     db.refresh(camp)
-    return {"id": camp.id, "code": camp.code, "name": camp.name}
+    return {"id": camp.id, "code": camp.code, "name": camp.name, "is_demo": camp.is_demo}
 
 
 @router.post("/api/campaigns/qr", dependencies=[Depends(require_admin)], status_code=201)
@@ -215,6 +239,8 @@ def mark_installed(public_code: str, install_location: str | None = None, db: Se
 
 @router.get("/q/{public_code}")
 def redirect_qr(public_code: str, request: Request, db: Session = Depends(get_db)):
+    ip = request.client.host if request.client else "unknown"
+    check_rate_limit(f"qr:{ip}", max_requests=60)
     qr = db.scalar(select(CampaignQRCode).where(CampaignQRCode.public_code == public_code))
     ua = request.headers.get("user-agent", "")
     is_bot = bool(BOT_UA_RE.search(ua))
@@ -247,7 +273,7 @@ def export_qr_image(public_code: str, fmt: str = Query(default="svg", pattern="^
         buf = io.BytesIO()
         img.save(buf)
         return Response(content=buf.getvalue(), media_type="image/svg+xml")
-    qr_obj = qrcode.QRCode(border=4, box_size=12, error_correction=qrcode.constants.ERROR_CORRECT_M)
+    qr_obj = qrcode.QRCode(border=4, box_size=12, error_correction=qrcode.constants.ERROR_CORRECT_H)
     qr_obj.add_data(url)
     qr_obj.make(fit=True)
     pil_img = qr_obj.make_image(fill_color="#071c17", back_color="#ffffff")
@@ -256,8 +282,26 @@ def export_qr_image(public_code: str, fmt: str = Query(default="svg", pattern="^
     return Response(content=buf.getvalue(), media_type="image/png")
 
 
+@router.post("/api/campaigns/events", status_code=201)
+def record_public_event(payload: PublicEventCreate, request: Request, db: Session = Depends(get_db)):
+    ip = request.client.host if request.client else "unknown"
+    check_rate_limit(f"evt:{ip}", max_requests=60)
+    ua = request.headers.get("user-agent", "")
+    db.add(CampaignEvent(
+        event_name=payload.event_name,
+        public_code=payload.public_code,
+        city=payload.city,
+        landing_kind=payload.landing_kind,
+        is_suspected_bot=bool(BOT_UA_RE.search(ua)),
+    ))
+    db.commit()
+    return {"recorded": True}
+
+
 @router.post("/api/campaigns/leads", status_code=201)
-def submit_lead(payload: LeadCreate, db: Session = Depends(get_db)):
+def submit_lead(payload: LeadCreate, request: Request, db: Session = Depends(get_db)):
+    ip = request.client.host if request.client else "unknown"
+    check_rate_limit(f"lead:{ip}", max_requests=15)
     if not payload.consent_marketing:
         raise HTTPException(status_code=400, detail="Explicit LGPD consent is required")
     normalized = payload.contact.strip().lower()
@@ -266,6 +310,7 @@ def submit_lead(payload: LeadCreate, db: Session = Depends(get_db)):
         select(CampaignLead).where(
             CampaignLead.contact_hash == contact_hash,
             CampaignLead.lead_type == payload.lead_type,
+            CampaignLead.is_demo.is_(payload.is_demo),
             CampaignLead.deleted_at.is_(None),
         )
     )
@@ -280,6 +325,7 @@ def submit_lead(payload: LeadCreate, db: Session = Depends(get_db)):
         current_system=payload.current_system,
         source_qr_code=payload.source_qr_code,
         consent_marketing=payload.consent_marketing,
+        is_demo=payload.is_demo,
     )
     db.add(lead)
     db.add(CampaignEvent(
@@ -293,7 +339,29 @@ def submit_lead(payload: LeadCreate, db: Session = Depends(get_db)):
     return {"id": lead.id, "deduplicated": False, "contact_masked": lead.contact_masked}
 
 
-@router.delete("/api/campaigns/leads/{lead_id}")
+@router.get("/api/campaigns/leads", dependencies=[Depends(require_admin)])
+def list_leads(include_demo: bool = False, db: Session = Depends(get_db)):
+    stmt = select(CampaignLead).where(CampaignLead.deleted_at.is_(None))
+    if not include_demo:
+        stmt = stmt.where(CampaignLead.is_demo.is_(False))
+    leads = db.scalars(stmt.order_by(CampaignLead.id.desc())).all()
+    return [
+        {
+            "id": ld.id,
+            "lead_type": ld.lead_type,
+            "name_or_business": ld.name_or_business,
+            "city": ld.city,
+            "contact_masked": ld.contact_masked,
+            "current_system": ld.current_system,
+            "source_qr_code": ld.source_qr_code,
+            "is_demo": ld.is_demo,
+            "created_at": ld.created_at.isoformat(),
+        }
+        for ld in leads
+    ]
+
+
+@router.delete("/api/campaigns/leads/{lead_id}", dependencies=[Depends(require_admin)])
 def delete_lead_lgpd(lead_id: int, db: Session = Depends(get_db)):
     lead = db.get(CampaignLead, lead_id)
     if not lead or lead.deleted_at is not None:
@@ -308,7 +376,7 @@ def delete_lead_lgpd(lead_id: int, db: Session = Depends(get_db)):
 
 
 @router.get("/api/campaigns/report", dependencies=[Depends(require_admin)])
-def campaigns_report(db: Session = Depends(get_db)):
+def campaigns_report(include_demo: bool = False, db: Session = Depends(get_db)):
     qrs = db.scalars(select(CampaignQRCode)).all()
     raw_accesses = db.scalar(
         select(func.count(CampaignEvent.id)).where(CampaignEvent.event_name == "campaign_qr_accessed")
@@ -319,13 +387,18 @@ def campaigns_report(db: Session = Depends(get_db)):
             CampaignEvent.is_suspected_bot.is_(False),
         )
     ) or 0
-    valid_leads = db.scalar(
-        select(func.count(CampaignLead.id)).where(CampaignLead.deleted_at.is_(None))
+    landing_views = db.scalar(
+        select(func.count(CampaignEvent.id)).where(CampaignEvent.event_name == "campaign_landing_viewed")
     ) or 0
+    lead_stmt = select(func.count(CampaignLead.id)).where(CampaignLead.deleted_at.is_(None))
+    if not include_demo:
+        lead_stmt = lead_stmt.where(CampaignLead.is_demo.is_(False))
+    valid_leads = db.scalar(lead_stmt) or 0
     return {
         "total_qr_codes": len(qrs),
         "raw_accesses": raw_accesses,
         "estimated_human_accesses": human_accesses,
+        "landing_views": landing_views,
         "valid_leads": valid_leads,
         "codes": [
             {

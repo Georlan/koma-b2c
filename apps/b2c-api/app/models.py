@@ -17,6 +17,7 @@ class Campaign(Base):
     name: Mapped[str] = mapped_column(String(120))
     target_audience: Mapped[str] = mapped_column(String(40))  # consumer | merchant_b2c | pdv | club
     headline: Mapped[str] = mapped_column(String(180))
+    is_demo: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
@@ -74,6 +75,7 @@ class CampaignLead(Base):
     current_system: Mapped[str | None] = mapped_column(String(64), nullable=True)
     source_qr_code: Mapped[str | None] = mapped_column(String(32), nullable=True)
     consent_marketing: Mapped[bool] = mapped_column(Boolean, default=False)
+    is_demo: Mapped[bool] = mapped_column(Boolean, default=False)
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

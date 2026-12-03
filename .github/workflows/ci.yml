@@ -38,7 +38,21 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Install workspace dependencies
-        run: npm install
+          cache: "npm"
+      - name: Clean install with lockfile
+        run: npm ci
       - name: Typecheck & build web
-        run: npm run lint && npm run build --workspace=@koma-b2c/web
+        run: npm run lint:web && npm run build:web
+
+  mobile-typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - name: Clean install with lockfile
+        run: npm ci
+      - name: Typecheck mobile (Expo)
+        run: npm run lint:mobile

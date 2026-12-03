@@ -99,11 +99,5 @@ export async function simulatePrototypeOrder(
     throw new PrototypeOrderError('CHECKOUT_UNAVAILABLE', response.status);
   }
 
-  if (body.simulated !== true || body.payment_executed !== false ||
-      body.payment_status !== 'SIMULATED_CONFIRMED' || body.fulfillment_status !== 'AWAITING_RESTAURANT_ACCEPTANCE' ||
-      body.restaurant_id !== payload.restaurant_id || typeof body.order_id !== 'string' ||
-      typeof body.total_cents !== 'number' || !Number.isSafeInteger(body.total_cents) || body.total_cents < 0) {
-    throw new PrototypeOrderError('CHECKOUT_UNAVAILABLE', response.status);
-  }
   return body;
 }

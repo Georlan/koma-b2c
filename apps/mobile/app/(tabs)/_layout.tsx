@@ -1,6 +1,7 @@
 import { Tabs } from 'expo-router';
 import { useColorScheme } from 'react-native';
 import { KOMA_TOKENS } from '@koma-b2c/design-tokens';
+import { KomaTabBar } from '../../src/components/KomaTabBar';
 
 export default function TabsLayout() {
   const scheme = useColorScheme() === 'light' ? 'light' : 'dark';
@@ -8,12 +9,11 @@ export default function TabsLayout() {
 
   return (
     <Tabs
+      tabBar={(props) => <KomaTabBar {...props} />}
       screenOptions={{
         headerStyle: { backgroundColor: palette.panel },
         headerTintColor: palette.textPrimary,
-        tabBarStyle: { backgroundColor: palette.panel, borderTopColor: palette.border },
-        tabBarActiveTintColor: palette.actionBg,
-        tabBarInactiveTintColor: palette.textMuted,
+        animation: 'none',
       }}
     >
       <Tabs.Screen name="index" options={{ title: 'Início' }} />

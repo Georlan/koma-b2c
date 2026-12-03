@@ -11,6 +11,18 @@ export const KOMA_TOKENS = {
     lg: 24,
     xl: 32,
   },
+  radii: {
+    sm: 10,
+    md: 14,
+    lg: 18,
+    xl: 24,
+    pill: 999,
+  },
+  motion: {
+    fastMs: 120,
+    normalMs: 220,
+    spring: { damping: 18, stiffness: 220, mass: 0.9 },
+  },
   touchTargetMin: 44,
   dark: {
     page: '#0a0d0c',
@@ -27,6 +39,8 @@ export const KOMA_TOKENS = {
     actionText: '#071c17',
     accentText: '#81dfcb',
     accentSoft: '#14352d',
+    warmAccent: '#f59e0b',
+    warmSoft: 'rgba(245, 158, 11, 0.14)',
   },
   light: {
     page: '#eef3f4',
@@ -43,5 +57,7 @@ export const KOMA_TOKENS = {
     actionText: '#ffffff',
     accentText: '#006c57',
     accentSoft: '#e0f4ed',
+    warmAccent: '#b45309',
+    warmSoft: '#fef3c7',
   },
 } as const;

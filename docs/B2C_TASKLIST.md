@@ -33,9 +33,9 @@
 | ID | Objetivo | Prior. | Resp. | Dep. | Critério / Teste / Evidência | Estado |
 |---|---|---|---|---|---|---|
 | **C12.00** | Guia Mestre v1.0 canônico + contratos locais | P0 | CTO/Equipe | — | `docs/GUIA_MESTRE_B2C.md` + `tests/validate_contracts.py` verdes | **IMPLEMENTADO** |
-| **C12.01** | Repositório `koma-b2c` (Turborepo) e template Expo/Next | P0 | Mobile/Web | C12.00 | Monorepo inicializado com lint/typecheck/CI | **ESPECIFICADO** |
-| **C12.02** | Design system `--koma-*` (claro/escuro, sem emojis) | P0 | Mobile | C12.01 | Tokens compartilhados Web + NativeWind v4 | **PENDENTE** |
-| **C12.03** | Protótipo navegável 5 abas (dados sintéticos) | P1 | Mobile | C12.02 | Fluxos no celular Android modesto | **PENDENTE** |
+| **C12.01** | Repositório `koma-b2c` (Turborepo) e template Expo/Next | P0 | Mobile/Web | C12.00 | Monorepo inicializado com lint/typecheck/CI | **IMPLEMENTADO** *(local)* |
+| **C12.02** | Design system `--koma-*` (claro/escuro, sem emojis) | P0 | Mobile | C12.01 | Tokens compartilhados Web + Mobile (`KOMA_TOKENS` + `tokens.css`) + Guia Visual v2 | **IMPLEMENTADO** *(local)* |
+| **C12.03** | Protótipo navegável 5 abas (dados sintéticos) | P1 | Mobile | C12.02 | Fluxos 5 abas + `KomaTabBar` + `HeroBanner` + `DishDetailSheet` (Web validado; build nativo Android/iOS **PENDENTE** por ambiente local sem Android SDK/Xcode) | **IMPLEMENTADO** *(web/tsc; nativo PENDENTE)* |
 | **C12.04** | Validação do protótipo (C9) | P1 | Fundador | C12.03 | Feedback real documentado | **PENDENTE** |
 | **C12.05** | Banco Supabase #2, PostGIS, Supabase Auth e LGPD | P0 | Backend | C12.01 | Migrations + testes RLS/export/delete | **PENDENTE** |
 | **C12.06** | Catálogo amplo e Gestor de Pedidos Web/PWA (Fluxo B) | P0 | Web/Ops | C12.05 | Aceite/recusa, alerta sonoro, status, impressão manual | **PENDENTE** |

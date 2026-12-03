@@ -3,6 +3,13 @@
   --koma-brand-reference: #05c49d;
   --koma-font-body: "Inter", ui-sans-serif, system-ui, sans-serif;
   --koma-font-display: "Space Grotesk", ui-sans-serif, sans-serif;
+  --koma-radius-sm: 10px;
+  --koma-radius-md: 14px;
+  --koma-radius-lg: 18px;
+  --koma-radius-xl: 24px;
+  --koma-motion-fast: 120ms;
+  --koma-motion-normal: 220ms;
+  --koma-ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 :root,
@@ -25,8 +32,11 @@
   --koma-action-text: #071c17;
   --koma-accent-text: #81dfcb;
   --koma-accent-soft: #14352d;
+  --koma-warm-accent: #f59e0b;
+  --koma-warm-soft: rgba(245, 158, 11, 0.14);
   --koma-focus-ring: #81dfcb;
   --koma-danger-text: #fca5a5;
+  --koma-shadow-card: 0 6px 20px rgba(0, 0, 0, 0.32);
 }
 
 [data-koma-theme="light"] {
@@ -48,8 +58,11 @@
   --koma-action-text: #ffffff;
   --koma-accent-text: #006c57;
   --koma-accent-soft: #e0f4ed;
+  --koma-warm-accent: #b45309;
+  --koma-warm-soft: #fef3c7;
   --koma-focus-ring: #00745f;
   --koma-danger-text: #b91c1c;
+  --koma-shadow-card: 0 6px 20px rgba(15, 23, 42, 0.08);
 }
 
 @media (prefers-color-scheme: light) {
@@ -72,7 +85,18 @@
     --koma-action-text: #ffffff;
     --koma-accent-text: #006c57;
     --koma-accent-soft: #e0f4ed;
+    --koma-warm-accent: #b45309;
+    --koma-warm-soft: #fef3c7;
     --koma-focus-ring: #00745f;
     --koma-danger-text: #b91c1c;
+    --koma-shadow-card: 0 6px 20px rgba(15, 23, 42, 0.08);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

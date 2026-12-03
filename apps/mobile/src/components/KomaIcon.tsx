@@ -15,13 +15,12 @@ export function KomaIcon({ name, size = 24, color = KOMA_TOKENS.brand }: KomaIco
 
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" accessible={false}>
-      {glyph.pixels && <Path d={glyph.pixels} fill={color} />}
       {glyph.shade && <Path d={glyph.shade} fill={color} opacity={0.18} />}
       {glyph.cut && <Path d={glyph.cut} fill={color} />}
       {glyph.outline && <Path
         d={glyph.outline}
         stroke={color}
-        strokeWidth={1.65}
+        strokeWidth={1.7}
         strokeLinecap="round"
         strokeLinejoin="round"
       />}

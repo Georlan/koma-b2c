@@ -31,13 +31,12 @@ export function KomaIcon({
       aria-hidden={title ? undefined : true}
       focusable="false"
     >
-      {glyph.pixels && <path d={glyph.pixels} fill={color} />}
       {glyph.shade && <path d={glyph.shade} fill={color} opacity={0.18} />}
       {glyph.cut && <path d={glyph.cut} fill={color} />}
       {glyph.outline && <path
         d={glyph.outline}
         stroke={color}
-        strokeWidth={1.65}
+        strokeWidth={1.7}
         strokeLinecap="round"
         strokeLinejoin="round"
       />}

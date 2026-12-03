@@ -406,3 +406,13 @@ html:has(.local-dialog[open]) { overflow: hidden; }
   .local-restaurant-art { height: 155px; }
   .local-restaurant-info { padding-top: 0; }
 }
+
+/* Descoberta primeiro: o cabeçalho editorial apresenta a cidade sem empurrar as lojas. */
+.local-hero { min-height: 108px; padding-block: 14px; }
+.local-hero h1 { font-size: clamp(24px, 7vw, 40px); margin-bottom: 6px; }
+.local-hero-art { inset-inline-start: 57%; }
+.local-discovery-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.local-discovery-filters button { font-size: 13px; min-height: 44px; }
+.local-discovery-filters button[aria-pressed="true"] {
+  color: var(--koma-action-text); background: var(--koma-action-bg); border-color: var(--koma-action-bg);
+}

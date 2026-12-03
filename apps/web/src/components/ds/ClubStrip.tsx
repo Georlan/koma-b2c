@@ -8,7 +8,7 @@ export function ClubStrip({ monthlyPriceLabel, onLearnMore }: { monthlyPriceLabe
       <KomaIcon name="club" size={43} />
       <div>
         <strong>KÔMA Clube</strong>
-        <span className="koma-num">{monthlyPriceLabel}/mês</span>
+        <span className="koma-num">{monthlyPriceLabel}/mês · Em demonstração</span>
       </div>
       <button type="button" className="local-text-button" onClick={onLearnMore}>
         Conhecer <KomaIcon name="arrow" size={17} />

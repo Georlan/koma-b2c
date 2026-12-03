@@ -4,7 +4,7 @@ import { KOMA_TOKENS } from '@koma-b2c/design-tokens';
 import { komaCategoryIcon } from '@koma-b2c/design-tokens/icons';
 import {
   KOMA_EDITORIAL_VIEWBOX,
-  KOMA_PIXEL_PALETTE,
+  KOMA_ART_PALETTE,
   komaEditorialShapes,
   komaEditorialVariant,
   type KomaEditorialVariant,
@@ -27,13 +27,14 @@ export function KomaNativeEditorialArt({ theme, variant }: {
   return (
     <Svg width="100%" height="100%" viewBox={KOMA_EDITORIAL_VIEWBOX} preserveAspectRatio="xMidYMid slice" accessible={false}>
       {variant !== 'cover' && <Path d="M0 0h360v216H0Z" fill={palette.raised} />}
-      {komaEditorialShapes(variant).map(({ d, tone, stroke, opacity }) => (
+      {komaEditorialShapes(variant).map(({ d, tone, stroke, opacity, transform }) => (
         <Path
           key={d}
           d={d}
           opacity={opacity}
-          fill={stroke ? 'none' : KOMA_PIXEL_PALETTE[tone]}
-          stroke={stroke ? KOMA_PIXEL_PALETTE[tone] : undefined}
+          transform={transform}
+          fill={stroke ? 'none' : KOMA_ART_PALETTE[tone]}
+          stroke={stroke ? KOMA_ART_PALETTE[tone] : undefined}
           strokeWidth={stroke}
           strokeLinecap="round"
           strokeLinejoin="round"

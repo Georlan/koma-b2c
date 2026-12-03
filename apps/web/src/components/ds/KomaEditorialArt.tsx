@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react';
 import { komaCategoryIcon } from '@koma-b2c/design-tokens/icons';
 import {
   KOMA_EDITORIAL_VIEWBOX,
-  KOMA_PIXEL_PALETTE,
+  KOMA_ART_PALETTE,
   komaEditorialShapes,
   komaEditorialVariant,
   type KomaEditorialVariant,
@@ -40,13 +40,14 @@ export function KomaEditorialArt({ variant, className, style, title }: KomaEdito
       focusable="false"
     >
       <path d="M0 0h360v216H0Z" />
-      {shapes.map(({ d, tone, stroke, opacity }) => (
+      {shapes.map(({ d, tone, stroke, opacity, transform }) => (
         <path
           key={d}
           d={d}
           opacity={opacity}
-          fill={stroke ? 'none' : KOMA_PIXEL_PALETTE[tone]}
-          stroke={stroke ? KOMA_PIXEL_PALETTE[tone] : undefined}
+          transform={transform}
+          fill={stroke ? 'none' : KOMA_ART_PALETTE[tone]}
+          stroke={stroke ? KOMA_ART_PALETTE[tone] : undefined}
           strokeWidth={stroke}
           strokeLinecap="round"
           strokeLinejoin="round"

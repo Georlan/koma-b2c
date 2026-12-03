@@ -28,7 +28,7 @@ function RestaurantPoster({ theme, restaurant, saved, width, onOpen, onSave }: {
     ? restaurant.verifiedRating.toLocaleString('pt-BR', { minimumFractionDigits: 1 })
     : null;
 
-  const action = restaurant.menu.length ? 'Ver cardápio' : 'Ver detalhes';
+  const action = restaurant.isPartner && restaurant.menu.length ? 'Ver cardápio' : 'Ver detalhes';
   const status = [state, rating && `${rating} de 5 em avaliações verificadas`].filter(Boolean).join('. ');
 
   return (
@@ -117,6 +117,7 @@ export default function InicioScreen() {
   const palette = KOMA_TOKENS[theme];
   const router = useRouter();
   const { width } = useWindowDimensions();
+  const [orderableOnly, setOrderableOnly] = useState(false);
   const [category, setCategory] = useState<Category>('Todas');
   const [city, setCity] = useState(CITY_OPTIONS[0]);
   const [choosingCity, setChoosingCity] = useState(false);
@@ -126,7 +127,8 @@ export default function InicioScreen() {
   const bagTotalCents = bag?.lines.reduce((total, line) => total + line.quantity * line.unitPriceCents, 0) ?? 0;
   const restaurants = SYNTHETIC_RESTAURANTS.filter((restaurant) =>
     (city === 'Todas as cidades' || restaurant.city === city) &&
-    (category === 'Todas' || restaurant.category === category),
+    (category === 'Todas' || restaurant.category === category) &&
+    (!orderableOnly || canOrderLocally(restaurant)),
   );
   const picks = restaurants.flatMap((restaurant) => canOrderLocally(restaurant)
     ? restaurant.menu.filter((item) => item.available !== false).slice(0, 1).map((item) => ({ restaurant, item }))
@@ -202,6 +204,19 @@ export default function InicioScreen() {
         </ScrollView>
         <View style={styles.feedSection}>
           <Text accessibilityRole="header" style={[styles.sectionHeading, { color: palette.textPrimary }]}>Restaurantes</Text>
+          <View style={[styles.inline, { paddingHorizontal: 16, flexWrap: 'wrap' }]}>
+            {([false, true] as const).map((only) => (
+              <Pressable key={String(only)} accessibilityRole="button"
+                accessibilityState={{ selected: orderableOnly === only }}
+                onPress={() => setOrderableOnly(only)}
+                style={{ minHeight: 44, justifyContent: 'center', borderRadius: 12, paddingHorizontal: 12,
+                  backgroundColor: orderableOnly === only ? palette.actionBg : palette.raised }}>
+                <Text style={[styles.semibold, { color: orderableOnly === only ? palette.actionText : palette.textPrimary }]}>
+                  {only ? 'Aceita pedidos agora' : 'Todos'}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
           {restaurants.length > 0 ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.posters}>
               {restaurants.map((restaurant) => (
@@ -219,13 +234,13 @@ export default function InicioScreen() {
           ) : (
             <View style={styles.inline}>
               <KomaIcon name="empty-search" size={22} color={palette.accentText} />
-              <Text style={[styles.body, { color: palette.textMuted }]}>Sem restaurantes nesta categoria.</Text>
+              <Text style={[styles.body, { color: palette.textMuted }]}>{orderableOnly ? 'Nenhum restaurante aceita pedidos agora com estes filtros.' : 'Sem restaurantes nesta categoria.'}</Text>
             </View>
           )}
         </View>
         {picks.length > 0 && (
           <View style={styles.feedSection}>
-            <Text accessibilityRole="header" style={[styles.sectionHeading, { color: palette.textPrimary }]}>Pratos em destaque</Text>
+            <Text accessibilityRole="header" style={[styles.sectionHeading, { color: palette.textPrimary }]}>Da cozinha local</Text>
             {picks.map(({ restaurant, item }) => (
               <NativeDishRow key={item.id} theme={theme} item={item} restaurantName={restaurant.name} onPress={() => setSelection({ restaurant, item })} />
             ))}
@@ -239,7 +254,7 @@ export default function InicioScreen() {
           <KomaIcon name="club" size={32} color={palette.accentText} />
           <View style={styles.screen}>
             <Text style={[styles.semibold, { color: palette.textPrimary }]}>KÔMA Clube</Text>
-            <Text style={[styles.meta, { color: palette.textMuted }]}>Ver o Clube em demonstração</Text>
+            <Text style={[styles.meta, { color: palette.textMuted }]}>Benefícios de parceiros · Em demonstração</Text>
           </View>
           <KomaIcon name="arrow" size={18} color={palette.accentText} />
         </Pressable>
@@ -265,10 +280,10 @@ const styles = StyleSheet.create({
   cityButton: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 4 },
   cityList: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 10 },
   cityOption: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  hero: { position: 'relative', overflow: 'hidden', justifyContent: 'center', minHeight: 145, borderTopLeftRadius: 12, borderTopRightRadius: 12, borderBottomLeftRadius: 12, borderBottomRightRadius: 42 },
+  hero: { position: 'relative', overflow: 'hidden', justifyContent: 'center', minHeight: 112, borderTopLeftRadius: 12, borderTopRightRadius: 12, borderBottomLeftRadius: 12, borderBottomRightRadius: 42 },
   heroArt: { position: 'absolute', top: 0, bottom: 0, right: 0, left: '45%' },
-  heroCopy: { paddingVertical: 17, paddingHorizontal: 15, gap: 6, width: '64%' },
-  heroTitle: { fontSize: 32, lineHeight: 34, fontWeight: '900', letterSpacing: -1.8 },
+  heroCopy: { paddingVertical: 12, paddingHorizontal: 15, gap: 6, width: '64%' },
+  heroTitle: { fontSize: 27, lineHeight: 29, fontWeight: '900', letterSpacing: -1.8 },
   feedSection: { gap: 9 },
   sectionHeading: { fontSize: 23, fontWeight: '800', letterSpacing: -0.75 },
   filters: { gap: 11, paddingHorizontal: 1 },

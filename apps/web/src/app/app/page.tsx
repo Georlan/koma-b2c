@@ -49,6 +49,7 @@ export default function ConsumerAppPage() {
   const [activeDish, setActiveDish] = useState<{ item: PrototypeMenuItem; restaurant: PrototypeRestaurant } | null>(null);
   const [city, setCity] = useState('Limoeiro do Norte');
   const [category, setCategory] = useState('Todas');
+  const [orderableOnly, setOrderableOnly] = useState(false);
   const [priceFilter, setPriceFilter] = useState('Todos');
   const [searchQuery, setSearchQuery] = useState('');
   const [savedIds, setSavedIds] = useState(['rest-01']);
@@ -59,6 +60,7 @@ export default function ConsumerAppPage() {
   const [resolvedTheme, setResolvedTheme] = useState<'light' | 'dark'>('light');
   const toastTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const restaurantScroll = useRef(0);
+  const restaurantOrigin = useRef<'inicio' | 'explorar'>('inicio');
   const cart = useConsumerCart(showToast);
 
   useEffect(() => {
@@ -89,6 +91,7 @@ export default function ConsumerAppPage() {
 
   function openRestaurant(value: PrototypeRestaurant) {
     restaurantScroll.current = window.scrollY;
+    restaurantOrigin.current = tab === 'explorar' ? 'explorar' : 'inicio';
     setTab('inicio');
     setMenuCategory('Todas');
     setRestaurant(value);
@@ -97,6 +100,7 @@ export default function ConsumerAppPage() {
 
   function closeRestaurant() {
     setRestaurant(null);
+    setTab(restaurantOrigin.current);
     requestAnimationFrame(() => window.scrollTo(0, restaurantScroll.current));
   }
 
@@ -108,6 +112,7 @@ export default function ConsumerAppPage() {
   const cityRestaurants = SYNTHETIC_RESTAURANTS.filter((entry) => city === 'Todas' || entry.city === city);
   const restaurants = cityRestaurants.filter((entry) => (
     (category === 'Todas' || entry.category === category) &&
+    (!orderableOnly || ordersAvailable(entry)) &&
     (tab !== 'explorar' || priceFilter === 'Todos' || entry.priceTier === priceFilter) &&
     (!query || normalize(`${entry.name} ${entry.category} ${entry.neighborhood} ${entry.menu.map((item) => item.name).join(' ')}`).includes(query))
   ));
@@ -216,7 +221,7 @@ export default function ConsumerAppPage() {
                   </section>
                 ))}
               </>
-            ) : <p className="local-demo">Estabelecimento no guia para avaliações e diário.</p>}
+            ) : <p className="local-demo">Só no guia. Você pode conhecer o restaurante, mas ele não recebe pedidos pelo KÔMA Local.</p>}
           </section>
         )}
 
@@ -258,6 +263,10 @@ export default function ConsumerAppPage() {
                   </button>
                 )}
               </div>
+              <div className="local-discovery-filters" role="group" aria-label="Disponibilidade dos restaurantes">
+                <button type="button" className="koma-btn-secondary" aria-pressed={!orderableOnly} onClick={() => setOrderableOnly(false)}>Todos</button>
+                <button type="button" className="koma-btn-secondary" aria-pressed={orderableOnly} onClick={() => setOrderableOnly(true)}>Aceita pedidos agora</button>
+              </div>
               {restaurants.length > 0 ? (
                 <div className="local-restaurant-grid">
                   {restaurants.map((entry) => (
@@ -268,7 +277,8 @@ export default function ConsumerAppPage() {
               ) : (
                 <div className="local-empty">
                   <KomaIcon name="empty-search" size={36} />
-                  <p>Nenhum restaurante encontrado. Experimente outra busca, cidade ou categoria.</p>
+                  <p>{orderableOnly ? 'Nenhum restaurante aceita pedidos agora com estes filtros.' : 'Nenhum restaurante encontrado. Experimente outra busca, cidade ou categoria.'}</p>
+                  {orderableOnly && <button type="button" className="local-text-button" onClick={() => setOrderableOnly(false)}>Mostrar todos os restaurantes</button>}
                 </div>
               )}
             </section>
@@ -373,7 +383,7 @@ export default function ConsumerAppPage() {
                   </button>
                 </>
               ) : (
-                <div className="local-empty"><KomaIcon name="empty-bag" size={38} /><p>Sacola vazia. Escolha um prato na aba Início.</p></div>
+                <div className="local-empty"><KomaIcon name="empty-bag" size={38} /><p>Sacola vazia. Escolha um restaurante na aba Início.</p></div>
               )}
               {cartOrderCode && <p className="local-demo">Último pedido simulado #{cartOrderCode} · {pendingAcceptance}</p>}
             </section>
@@ -409,7 +419,7 @@ export default function ConsumerAppPage() {
               <KomaIcon name="club" size={34} color="var(--koma-accent-text)" />
               <h3>KÔMA Clube</h3>
               <p>{formatMoney(KOMA_CLUBE_PLANS.monthlyCents)}/mês ou {formatMoney(KOMA_CLUBE_PLANS.annualCents)}/ano</p>
-              <p className="local-demo">Benefícios financiados pelos parceiros. Assinatura em homologação.</p>
+              <p className="local-demo">Ofertas são dos restaurantes parceiros. Não há ofertas ativas nesta demonstração.</p>
             </div>
           </section>
         )}

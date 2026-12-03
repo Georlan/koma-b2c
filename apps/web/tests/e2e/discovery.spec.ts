@@ -31,3 +31,23 @@ test('returns to the same orderable results after opening a store menu', async (
   await expect(list.getByRole('button', { name: 'Aceita pedidos agora' })).toHaveAttribute('aria-pressed', 'true');
   await expect(list.getByRole('article')).toHaveCount(2);
 });
+
+test('shows only local categories and opens stores by tapping the photo without stealing favorites', async ({ page }) => {
+  await page.goto('/app');
+  const cats = page.getByRole('group', { name: 'Categorias gastronômicas' });
+  await expect(cats.getByRole('button', { name: 'Burgers' })).toBeVisible();
+  await expect(cats.getByRole('button', { name: 'Cafés' })).toHaveCount(0);
+  const restaurant = page.getByRole('article').filter({ hasText: 'Brasa do Vale Burger' }).first();
+  await restaurant.getByRole('button', { name: /Salvar Brasa/ }).click();
+  await expect(page.getByRole('heading', { name: 'Restaurantes próximos' })).toBeVisible();
+  const cover = restaurant.locator('.local-restaurant-art');
+  await cover.scrollIntoViewIfNeeded();
+  const box = await cover.boundingBox();
+  expect(box).not.toBeNull();
+  await page.mouse.click(box!.x + 12, box!.y + 24);
+  await expect(page.getByRole('heading', { level: 1, name: 'Brasa do Vale Burger' })).toBeVisible();
+  await page.getByRole('button', { name: 'Voltar' }).click();
+  await page.getByLabel('Cidade', { exact: true }).selectOption('Russas');
+  await expect(cats.getByRole('button', { name: 'Regional' })).toBeVisible();
+  await expect(cats.getByRole('button', { name: 'Burgers' })).toHaveCount(0);
+});

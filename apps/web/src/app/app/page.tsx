@@ -112,6 +112,8 @@ export default function ConsumerAppPage() {
 
   const query = normalize(searchQuery);
   const cityRestaurants = SYNTHETIC_RESTAURANTS.filter((entry) => city === 'Todas' || entry.city === city);
+  const relevantCategories = CATEGORIES.filter((entry) => entry.id === 'Todas' || cityRestaurants.some((store) => store.category === entry.id));
+  const showCategories = relevantCategories.length > 1;
   const restaurants = cityRestaurants.filter((entry) => (
     (category === 'Todas' || entry.category === category) &&
     (!orderableOnly || ordersAvailable(entry)) &&
@@ -130,7 +132,7 @@ export default function ConsumerAppPage() {
   const cartOrderCode = cart.order?.order_id.slice(0, 8).toUpperCase();
 
   return (
-    <main className="local-app">
+    <main className={tab === 'inicio' && !restaurant ? 'local-app local-inicio' : 'local-app'}>
       <KomaHeader
         resolvedTheme={resolvedTheme}
         cityFilter={city}
@@ -230,6 +232,14 @@ export default function ConsumerAppPage() {
 
         {(tab === 'explorar' || (tab === 'inicio' && !restaurant)) && (
           <section className="local-home">
+            {showCategories && (
+            <div className="local-categories" role="group" aria-label="Categorias gastronômicas">
+              {relevantCategories.map((entry) => (
+                <CategoryItem key={entry.id} id={entry.id} label={entry.label} active={category === entry.id} onSelect={() => setCategory(entry.id)} />
+              ))}
+            </div>
+            )}
+
             {tab === 'inicio' && promotion && (
               <button type="button" className="local-promo"
                 onClick={() => setActiveDish({ item: promotion.item, restaurant: promotion.restaurant })}>
@@ -254,12 +264,6 @@ export default function ConsumerAppPage() {
               </div>
             )}
 
-            <div className="local-categories" role="group" aria-label="Categorias gastronômicas">
-              {CATEGORIES.map((entry) => (
-                <CategoryItem key={entry.id} id={entry.id} label={entry.label} active={category === entry.id} onSelect={() => setCategory(entry.id)} />
-              ))}
-            </div>
-
             <section className="local-section" aria-labelledby="local-restaurants">
               <div className="local-section-head">
                 {tab === 'inicio'
@@ -272,8 +276,8 @@ export default function ConsumerAppPage() {
                 )}
               </div>
               <div className="local-discovery-filters" role="group" aria-label="Disponibilidade dos restaurantes">
-                <button type="button" className="koma-btn-secondary" aria-pressed={!orderableOnly} onClick={() => setOrderableOnly(false)}>Todos</button>
-                <button type="button" className="koma-btn-secondary" aria-pressed={orderableOnly} onClick={() => setOrderableOnly(true)}>Aceita pedidos agora</button>
+                <button type="button" className="koma-btn-secondary" aria-pressed={orderableOnly}
+                  onClick={() => setOrderableOnly((value) => !value)}>Aceita pedidos agora</button>
               </div>
               {restaurants.length > 0 ? (
                 <div className="local-restaurant-grid">

@@ -37,7 +37,7 @@ test.describe('KÔMA Local — Consumer App, Environments, A11y & Responsive', (
       expect(box.y).toBeLessThan(720);
       const restaurantName = firstCard.getByRole('heading');
       const nameBox = await restaurantName.boundingBox();
-      const actionBox = await firstCard.getByRole('button', { name: 'Ver cardápio' }).boundingBox();
+      const actionBox = await firstCard.getByRole('button', { name: /Ver cardápio/ }).boundingBox();
       const navBox = await page.getByRole('navigation', { name: 'Navegação principal do aplicativo' }).boundingBox();
       expect(nameBox).not.toBeNull();
       expect(actionBox).not.toBeNull();
@@ -164,7 +164,7 @@ test.describe('KÔMA Local — Consumer App, Environments, A11y & Responsive', (
     await page.goto('/app');
     const openRestaurant = (name: string) => page.getByRole('article').filter({
       has: page.getByRole('heading', { name, exact: true }),
-    }).getByRole('button', { name: 'Ver cardápio' });
+    }).getByRole('button', { name: /Ver cardápio/ });
 
     await openRestaurant('Brasa do Vale Burger').click();
     await page.getByLabel('Adicionar Limonada com Hortelã').click();
@@ -215,7 +215,7 @@ test.describe('KÔMA Local — Consumer App, Environments, A11y & Responsive', (
   test('does not admit sold-out items or orders at a closed restaurant', async ({ page }) => {
     await page.goto('/app');
     await page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'Brasa do Vale Burger' }) })
-      .getByRole('button', { name: 'Ver cardápio' }).click();
+      .getByRole('button', { name: /Ver cardápio/ }).click();
     const soldOut = page.getByRole('article').filter({ hasText: 'Porção do dia' });
     await expect(soldOut).toContainText(/esgotad|indisponível/i);
     await expect(soldOut.getByRole('button', { name: 'Adicionar Porção do dia', disabled: false })).toHaveCount(0);

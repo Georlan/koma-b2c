@@ -51,7 +51,7 @@ export function RestaurantCard({ restaurant, saved, onToggleSave, onOpen }: Rest
             </span>
           )}
         </div>
-        <button type="button" className="local-text-button" onClick={onOpen}>
+        <button type="button" className="local-text-button local-restaurant-open" onClick={onOpen} aria-label={`${ordering ? 'Ver cardápio' : 'Ver detalhes'} de ${restaurant.name}`}>
           {ordering ? 'Ver cardápio' : 'Ver detalhes'}
           <KomaIcon name="arrow" size={17} />
         </button>

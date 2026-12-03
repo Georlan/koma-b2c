@@ -28,3 +28,7 @@ Na primeira tela do celular, dê caminho para encontrar, decidir ou agir. Tire t
 - Use no máximo uma oferta visível de cada vez. Movimento curto e funcional, sem rotação automática, sem vídeo pesado e respeitando a opção de reduzir movimento. Nunca dependa da animação para explicar o benefício.
 - Oferta é um benefício para a pessoa; publicidade é exposição paga. Não as confunda. Posicionamento pago segue seu próprio roadmap e exige identificação explícita.
 - A implementação de protótipo é identificada como demonstração e abre o prato existente. Não publica desconto, não altera preço e não substitui a validação comercial no servidor.
+
+### Ordem da descoberta na home mobile
+
+Cidade e busca visíveis, seguidas de atalhos de categorias que têm restaurantes no recorte, oferta opcional e lista de restaurantes. Um único botão liga ou desliga “Aceita pedidos agora”. O cartão abre o restaurante, com favorito separado. “Só no guia” não se confunde com “Fechado”. Preço, ranking e lista Quero Provar continuam em Explorar; não replicar tudo na primeira dobra. Evitar pop-ups promocionais, atalhos de verticais fora da gastronomia e notificações que cubram os resultados.

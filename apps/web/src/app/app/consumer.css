@@ -500,3 +500,26 @@ html:has(.local-dialog[open]) { overflow: hidden; }
   from { transform: translateY(5px) rotate(-7deg); opacity: .65; }
   to { transform: translateY(0) rotate(0); opacity: 1; }
 }
+
+/* Descoberta no celular: localização, busca, atalhos, oferta opcional e lojas. */
+@media (max-width: 749px) {
+  .local-inicio .local-header {
+    grid-template-columns: max-content minmax(0, 1fr) max-content;
+    grid-template-areas: "brand city actions" "search search search";
+    column-gap: 4px; row-gap: 5px; margin-bottom: 14px;
+  }
+  .local-inicio .local-brand { gap: 3px; font-size: 11px; }
+  .local-inicio .local-brand img { width: 57px; height: auto; }
+  .local-inicio .local-city { min-width: 0; gap: 2px; }
+  .local-inicio .local-city select { width: 100%; min-width: 0; white-space: nowrap; text-overflow: ellipsis; font-size: 11px; }
+  .local-inicio .local-city > svg { width: 12px; }
+  .local-inicio .local-header-actions { gap: 0; }
+  .local-inicio .local-home { gap: 14px; }
+}
+.local-restaurant { position: relative; }
+.local-restaurant-open::after { position: absolute; inset: 0; content: ""; }
+.local-restaurant .local-save { z-index: 2; }
+.local-restaurant:focus-within { outline: 2px solid var(--koma-focus-ring); outline-offset: 2px; }
+/* The stretched hit area must not move away from the pointer on press. */
+.local-restaurant-open:active { transform: none; }
+.local-restaurant-open::after { z-index: 1; }

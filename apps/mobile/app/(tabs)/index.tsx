@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Tabs, useRouter } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View, useColorScheme, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, useColorScheme, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { FadeIn, ReduceMotion, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { KOMA_TOKENS } from '@koma-b2c/design-tokens';
@@ -120,6 +120,7 @@ export default function InicioScreen() {
   const router = useRouter();
   const { width } = useWindowDimensions();
   const [orderableOnly, setOrderableOnly] = useState(false);
+  const [search, setSearch] = useState('');
   const [category, setCategory] = useState<Category>('Todas');
   const [city, setCity] = useState(CITY_OPTIONS[0]);
   const [choosingCity, setChoosingCity] = useState(false);
@@ -127,12 +128,16 @@ export default function InicioScreen() {
   const { savedIds, toggleSaved, addToCart, bag } = usePrototype();
   const bagQuantity = bag?.lines.reduce((total, line) => total + line.quantity, 0) ?? 0;
   const bagTotalCents = bag?.lines.reduce((total, line) => total + line.quantity * line.unitPriceCents, 0) ?? 0;
-  const restaurants = SYNTHETIC_RESTAURANTS.filter((restaurant) =>
-    (city === 'Todas as cidades' || restaurant.city === city) &&
+  const normalize = (value: string) => value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('pt-BR').trim();
+  const query = normalize(search);
+  const cityRestaurants = SYNTHETIC_RESTAURANTS.filter((restaurant) => city === 'Todas as cidades' || restaurant.city === city);
+  const relevantCategories = CATEGORIES.filter((entry) => entry.id === 'Todas' || cityRestaurants.some((store) => store.category === entry.id));
+  const restaurants = cityRestaurants.filter((restaurant) =>
     (category === 'Todas' || restaurant.category === category) &&
-    (!orderableOnly || canOrderLocally(restaurant)),
+    (!orderableOnly || canOrderLocally(restaurant)) &&
+    (!query || normalize(`${restaurant.name} ${restaurant.category} ${restaurant.neighborhood} ${restaurant.menu.map((item) => item.name).join(' ')}`).includes(query)),
   );
-  const promotion = category === 'Todas' ? findPrototypePromotion(restaurants) : null;
+  const promotion = !query && category === 'Todas' ? findPrototypePromotion(restaurants) : null;
   const picks = restaurants.flatMap((restaurant) => canOrderLocally(restaurant)
     ? restaurant.menu.filter((item) => item.available !== false).slice(0, 1).map((item) => ({ restaurant, item }))
     : []);
@@ -146,7 +151,7 @@ export default function InicioScreen() {
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={[styles.screen, { backgroundColor: palette.page }]}>
       <Tabs.Screen options={{ headerShown: false }} />
-      <ScrollView contentContainerStyle={[styles.pageContent, bagQuantity > 0 && styles.pageWithBag]}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.pageContent, bagQuantity > 0 && styles.pageWithBag]}>
         <View style={[styles.topbar, { borderColor: palette.border }]}>
           <Text style={[styles.brand, { color: palette.textPrimary }]}>KÔMA <Text style={{ color: palette.accentText }}>Local</Text></Text>
           <Pressable
@@ -177,22 +182,15 @@ export default function InicioScreen() {
             ))}
           </View>
         )}
-        {promotion && (
-          <Pressable accessibilityRole="button" accessibilityLabel={`Oferta de demonstração, ${promotion.item.name}, Ver prato`}
-            onPress={() => setSelection({ restaurant: promotion.restaurant, item: promotion.item })}
-            style={[styles.promotion, { backgroundColor: KOMA_TOKENS.dark.accentSoft }]}>
-            <View style={styles.promotionCopy}>
-              <Text style={[styles.meta, styles.semibold, { color: KOMA_TOKENS.dark.accentText }]}>Oferta de demonstração</Text>
-              <Text style={[styles.promotionTitle, { color: KOMA_TOKENS.light.page }]}>{promotion.item.name}</Text>
-              <Text style={[styles.meta, styles.semibold, { color: KOMA_TOKENS.dark.textSecondary }]}>Ver prato</Text>
-            </View>
-            <Animated.View entering={FadeIn.duration(300).reduceMotion(ReduceMotion.System)} pointerEvents="none">
-              <KomaIcon name="offer" size={46} treatment="editorial" />
-            </Animated.View>
-          </Pressable>
-        )}
+        <View style={[styles.search, { backgroundColor: palette.raised, borderColor: palette.border }]}>
+          <KomaIcon name="search" size={18} color={palette.textMuted} />
+          <TextInput accessibilityLabel="Buscar pratos ou restaurantes" placeholder="Buscar prato ou restaurante"
+            placeholderTextColor={palette.textMuted} value={search} onChangeText={setSearch}
+            returnKeyType="search" style={[styles.searchInput, { color: palette.textPrimary }]} />
+        </View>
+        {relevantCategories.length > 1 && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
-          {CATEGORIES.map((entry) => {
+          {relevantCategories.map((entry) => {
             const selected = category === entry.id;
             return (
               <Pressable
@@ -210,21 +208,28 @@ export default function InicioScreen() {
             );
           })}
         </ScrollView>
+        )}
+        {promotion && (
+          <Pressable accessibilityRole="button" accessibilityLabel={`Oferta de demonstração, ${promotion.item.name}, Ver prato`}
+            onPress={() => setSelection({ restaurant: promotion.restaurant, item: promotion.item })}
+            style={[styles.promotion, { backgroundColor: KOMA_TOKENS.dark.accentSoft }]}>
+            <View style={styles.promotionCopy}>
+              <Text style={[styles.meta, styles.semibold, { color: KOMA_TOKENS.dark.accentText }]}>Oferta de demonstração</Text>
+              <Text style={[styles.promotionTitle, { color: KOMA_TOKENS.light.page }]}>{promotion.item.name}</Text>
+              <Text style={[styles.meta, styles.semibold, { color: KOMA_TOKENS.dark.textSecondary }]}>Ver prato</Text>
+            </View>
+            <Animated.View entering={FadeIn.duration(300).reduceMotion(ReduceMotion.System)} pointerEvents="none">
+              <KomaIcon name="offer" size={46} treatment="editorial" />
+            </Animated.View>
+          </Pressable>
+        )}
         <View style={styles.feedSection}>
           <Text accessibilityRole="header" style={[styles.sectionHeading, { color: palette.textPrimary }]}>Restaurantes</Text>
-          <View style={[styles.inline, { paddingHorizontal: 16, flexWrap: 'wrap' }]}>
-            {([false, true] as const).map((only) => (
-              <Pressable key={String(only)} accessibilityRole="button"
-                accessibilityState={{ selected: orderableOnly === only }}
-                onPress={() => setOrderableOnly(only)}
-                style={{ minHeight: 44, justifyContent: 'center', borderRadius: 12, paddingHorizontal: 12,
-                  backgroundColor: orderableOnly === only ? palette.actionBg : palette.raised }}>
-                <Text style={[styles.semibold, { color: orderableOnly === only ? palette.actionText : palette.textPrimary }]}>
-                  {only ? 'Aceita pedidos agora' : 'Todos'}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
+          <Pressable accessibilityRole="button" accessibilityState={{ selected: orderableOnly }}
+            onPress={() => setOrderableOnly((value) => !value)}
+            style={[styles.availability, { backgroundColor: orderableOnly ? palette.actionBg : palette.raised }]}>
+            <Text style={[styles.semibold, { color: orderableOnly ? palette.actionText : palette.textPrimary }]}>Aceita pedidos agora</Text>
+          </Pressable>
           {restaurants.length > 0 ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.posters}>
               {restaurants.map((restaurant) => (
@@ -291,6 +296,9 @@ const styles = StyleSheet.create({
   promotion: { minHeight: 100, flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 12, borderBottomRightRadius: 30, padding: 13 },
   promotionCopy: { flex: 1, minWidth: 0, gap: 3 },
   promotionTitle: { fontSize: 20, lineHeight: 23, fontWeight: '800', letterSpacing: -0.5 },
+  search: { minHeight: 46, borderWidth: 1, borderRadius: 11, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 9 },
+  searchInput: { flex: 1, minHeight: 44, fontSize: 15 },
+  availability: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 10 },
   feedSection: { gap: 9 },
   sectionHeading: { fontSize: 23, fontWeight: '800', letterSpacing: -0.75 },
   filters: { gap: 11, paddingHorizontal: 1 },

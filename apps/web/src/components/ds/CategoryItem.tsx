@@ -10,7 +10,7 @@ export function CategoryItem({ id, label, active, onSelect }: {
 }) {
   return (
     <button type="button" className="local-category" aria-pressed={active} onClick={onSelect}>
-      <span><KomaIcon name={komaCategoryIcon(id)} size={23} treatment="editorial" /></span>
+      <span><KomaIcon name={komaCategoryIcon(id)} size={32} treatment="editorial" /></span>
       {label}
     </button>
   );

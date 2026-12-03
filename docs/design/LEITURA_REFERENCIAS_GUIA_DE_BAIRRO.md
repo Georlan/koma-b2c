@@ -16,7 +16,3 @@ Estudo aplicado à home e aos estados vazios. O KÔMA continua marketplace de re
 - KÔMA Fachada é uma fonte display original: capitulares, acentos do português e pontuação básica. A fonte de leitura e formulários continua Inter; não forçar a face display em textos longos. Fonte publicada apenas na prévia Web deste patch; o Expo compartilha o mascote e mantém sua tipografia anterior.
 - Movimento Web: um aceno curto, sem repetição e desativado em “reduzir movimento”. O foco e os rótulos dos controles não mudam. No Expo, ilustração estática neste recorte.
 - Oferta e anúncio não são a mesma coisa. Nenhum produto, promoção ou conta real é adicionado por este PR.
-
-## Revisão da home: catálogo em primeiro plano
-
-O layout com banner de abertura foi descartado. A home tem busca, indicadores de disponibilidade, categorias compactas e resultados. O primeiro restaurante, quando possui fotografia e a listagem não está filtrada por busca ou categoria, usa um cartão fotográfico amplo; os demais ficam em linhas compactas, com o mesmo acesso ao cardápio, detalhes e favoritos. Esta diferença é visual, não um anúncio ou mudança na ordenação. Nos temas claro e escuro, preservar fundos sólidos e contraste. A navegação fica plana e rotulada; o Komandinha não aparece na entrada normal e dá um único aceno quando a busca não encontra resultados, somente na Web e com movimento permitido. O Expo compartilha a estrutura de busca, lista e navegação, sem homologação em dispositivo físico.

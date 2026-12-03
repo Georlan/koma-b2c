@@ -4,6 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .campaigns_router import router as campaigns_router
 from .db import Base, engine
+from .environments_router import router as environments_router
 from .prototype_router import router as prototype_router
 
 Base.metadata.create_all(bind=engine)
@@ -23,6 +24,7 @@ app.add_middleware(
 )
 app.include_router(campaigns_router)
 app.include_router(prototype_router)
+app.include_router(environments_router)
 
 
 @app.get("/health")

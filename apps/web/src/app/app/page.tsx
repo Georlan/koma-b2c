@@ -1,9 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
-  ArrowLeft, Bell, Bookmark, BookOpen, CheckCircle2, Clock, Compass, Home,
-  MapPin, Minus, Plus, RotateCcw, Search, ShieldCheck, ShoppingBag, Sparkles, Star, Store, User, Volume2
+  ArrowLeft, Bell, Bookmark, BookOpen, CheckCircle2, Clock, Coffee, Compass, Flame, Home,
+  MapPin, Minus, Moon, Monitor, Plus, QrCode, RotateCcw, Search, ShieldCheck, ShoppingBag,
+  Sparkles, Star, Sun, User, Utensils, UtensilsCrossed
 } from 'lucide-react';
 import {
   CATEGORIES, KOMA_CLUBE_PLANS, SYNTHETIC_RESTAURANTS,
@@ -12,8 +13,9 @@ import {
 import { HeroBanner } from '@/components/ds/HeroBanner';
 import { DishDetailSheet } from '@/components/ds/DishDetailSheet';
 import { KomaTabBarWeb, type KomaTabItem } from '@/components/ds/KomaTabBarWeb';
+import { applyThemePreference, type ThemePreference } from '@/components/ThemeSync';
 
-type Tab = 'inicio' | 'explorar' | 'registrar' | 'pedidos' | 'perfil' | 'gestor';
+type ConsumerTab = 'inicio' | 'explorar' | 'registrar' | 'pedidos' | 'perfil';
 
 interface CartItem {
   id: string;
@@ -24,8 +26,16 @@ interface CartItem {
   summary?: string;
 }
 
-export default function PrototypeAppPage() {
-  const [tab, setTab] = useState<Tab>('inicio');
+const CATEGORY_ICONS: Record<string, typeof Utensils> = {
+  Todas: UtensilsCrossed,
+  Hamburgueria: Flame,
+  Marmitaria: Utensils,
+  Regional: MapPin,
+  Cafeteria: Coffee,
+};
+
+export default function ConsumerAppPage() {
+  const [tab, setTab] = useState<ConsumerTab>('inicio');
   const [selectedRest, setSelectedRest] = useState<PrototypeRestaurant | null>(null);
   const [activeDish, setActiveDish] = useState<{ item: PrototypeMenuItem; restName: string } | null>(null);
   const [cityFilter, setCityFilter] = useState<string>('Limoeiro do Norte');
@@ -35,17 +45,29 @@ export default function PrototypeAppPage() {
   const [savedIds, setSavedIds] = useState<string[]>(['rest-01']);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [modality, setModality] = useState<'delivery' | 'retirada' | 'presencial'>('delivery');
-  const [orderStatus, setOrderStatus] = useState<'aguardando' | 'em_preparo' | 'pronto'>('aguardando');
   const [lastOrderCode, setLastOrderCode] = useState<string>('1042');
+  const [lastOrderStatus, setLastOrderStatus] = useState<string>('aguardando confirmação');
   const [diaryNote, setDiaryNote] = useState('');
   const [diaryLogs, setDiaryLogs] = useState<string[]>([
     'Brasa do Vale Burger — Smash Duplo da Casa · Verificado por pedido · 5,0',
   ]);
   const [toastMsg, setToastMsg] = useState<string>('');
+  const [themePref, setThemePref] = useState<ThemePreference>('system');
+
+  useEffect(() => {
+    const saved = (localStorage.getItem('koma-theme-pref') as ThemePreference | null) || 'system';
+    setThemePref(saved);
+  }, []);
 
   function showToast(msg: string) {
     setToastMsg(msg);
     setTimeout(() => setToastMsg(''), 2600);
+  }
+
+  function handleThemeSelect(pref: ThemePreference) {
+    setThemePref(pref);
+    applyThemePreference(pref);
+    showToast(`Tema atualizado: ${pref === 'system' ? 'Sistema' : pref === 'light' ? 'Claro' : 'Escuro'}`);
   }
 
   const filteredRestaurants = SYNTHETIC_RESTAURANTS.filter((r) => {
@@ -63,7 +85,12 @@ export default function PrototypeAppPage() {
     r.menu.map((item) => ({ item, rest: r }))
   );
 
-  function addConfiguredDish(payload: { id: string; name: string; unitPriceCents: number; qty: number; summary: string }, restName: string) {
+  const recommendedRestaurants = SYNTHETIC_RESTAURANTS.filter((r) => r.verifiedRating && r.verifiedRating >= 4.8);
+
+  function addConfiguredDish(
+    payload: { id: string; name: string; unitPriceCents: number; qty: number; summary: string },
+    restName: string,
+  ) {
     setCart((prev) => {
       const existing = prev.find((c) => c.id === payload.id);
       if (existing) {
@@ -94,14 +121,15 @@ export default function PrototypeAppPage() {
   ];
 
   return (
-    <main className="koma-container" style={{ paddingBottom: 112 }}>
-      {/* Top Bar: City Selector + Notifications + Gestor */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 16 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+    <main className="koma-container" style={{ paddingTop: 14, paddingBottom: 112 }}>
+      {/* 1. Consumer Header: City Selector + Notifications */}
+      <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 12 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, flex: 1 }}>
+          <MapPin size={17} color="var(--koma-action-bg)" style={{ flexShrink: 0 }} />
           <select
             aria-label="Selecionar cidade"
             className="koma-input"
-            style={{ width: 'auto', minWidth: 180, fontWeight: 600 }}
+            style={{ width: 'auto', minWidth: 0, maxWidth: '100%', fontWeight: 700, padding: '8px 12px', fontSize: 14 }}
             value={cityFilter}
             onChange={(e) => setCityFilter(e.target.value)}
           >
@@ -109,27 +137,21 @@ export default function PrototypeAppPage() {
             <option value="Limoeiro do Norte">Limoeiro do Norte — CE</option>
             <option value="Russas">Russas — CE</option>
           </select>
-          <span className="koma-badge">Protótipo Sintético</span>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <button
-            type="button"
-            aria-label="Alertas de promoções"
-            className="koma-btn-secondary"
-            style={{ width: 44, padding: 0 }}
-            onClick={() => showToast('Sem novos alertas no modo demonstração')}
-          >
-            <Bell size={17} />
-          </button>
-          <button type="button" className="koma-btn-secondary" onClick={() => { setSelectedRest(null); setTab('gestor'); }}>
-            <Store size={16} /> Gestor B2C
-          </button>
-        </div>
-      </div>
+        <button
+          type="button"
+          aria-label="Notificações"
+          className="koma-btn-secondary"
+          style={{ width: 44, padding: 0, flexShrink: 0 }}
+          onClick={() => showToast('Nenhuma nova notificação no momento')}
+        >
+          <Bell size={18} />
+        </button>
+      </header>
 
       {toastMsg && (
-        <div role="status" className="koma-card" style={{ marginBottom: 14, padding: '10px 14px', borderColor: 'var(--koma-action-bg)', color: 'var(--koma-accent-text)', fontWeight: 600, fontSize: 13 }}>
+        <div role="status" className="koma-card" style={{ marginBottom: 12, padding: '10px 14px', borderColor: 'var(--koma-action-bg)', color: 'var(--koma-accent-text)', fontWeight: 600, fontSize: 13 }}>
           {toastMsg}
         </div>
       )}
@@ -197,15 +219,15 @@ export default function PrototypeAppPage() {
         </section>
       )}
 
-      {/* Home Tab */}
+      {/* Home Tab: Marketplace Protagonist Hierarchy */}
       {tab === 'inicio' && !selectedRest && (
-        <section style={{ display: 'grid', gap: 18 }}>
-          {/* Compact search shortcut */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'var(--koma-surface-card)', border: '1px solid var(--koma-border-default)', borderRadius: 14, padding: '4px 12px' }}>
-            <Search size={18} color="var(--koma-action-bg)" />
+        <section style={{ display: 'grid', gap: 14 }}>
+          {/* 2. Search Bar */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'var(--koma-surface-card)', border: '1px solid var(--koma-border-default)', borderRadius: 14, padding: '2px 12px' }}>
+            <Search size={17} color="var(--koma-action-bg)" />
             <input
               className="koma-input"
-              style={{ border: 'none', background: 'transparent' }}
+              style={{ border: 'none', background: 'transparent', padding: '8px 4px', fontSize: 14 }}
               aria-label="Buscar pratos ou restaurantes"
               placeholder="Buscar pratos ou restaurantes..."
               value={searchQuery}
@@ -213,38 +235,47 @@ export default function PrototypeAppPage() {
             />
           </div>
 
-          {/* Organic Starbucks-inspired Hero Banner */}
+          {/* 3. Compact Gastronomic Highlight */}
           <HeroBanner
-            badge="KÔMA Clube · Lançamento Piloto"
-            title="Comer bem na sua cidade sem taxa extra."
-            subtitle="Benefícios reais em restaurantes locais por R$ 19,90/mês ou R$ 189,90/ano."
-            ctaLabel="Explorar benefícios"
+            badge="Descoberta Local"
+            title="Sabores da sua cidade"
+            subtitle="Peça nos melhores locais sem taxa extra de serviço."
+            ctaLabel="Explorar pratos"
             imageUrl="/images/smash-duplo.jpg"
-            onAction={() => setTab('perfil')}
+            onAction={() => setTab('explorar')}
           />
 
-          {/* Horizontal Category Rail */}
-          <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 4 }}>
-            {CATEGORIES.map((cat) => (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => setCategoryFilter(cat.id)}
-                className={categoryFilter === cat.id ? 'koma-btn' : 'koma-btn-secondary'}
-                style={{ flexShrink: 0 }}
-              >
-                {cat.label}
-              </button>
-            ))}
+          {/* 4. Categories with Visual Identity */}
+          <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 2 }}>
+            {CATEGORIES.map((cat) => {
+              const CatIcon = CATEGORY_ICONS[cat.id] || Utensils;
+              const active = categoryFilter === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => setCategoryFilter(cat.id)}
+                  className={active ? 'koma-btn' : 'koma-btn-secondary'}
+                  style={{ flexShrink: 0, minHeight: 40, padding: '6px 12px', fontSize: 13 }}
+                >
+                  <CatIcon size={14} /> {cat.label}
+                </button>
+              );
+            })}
           </div>
 
-          {/* Protagonist Restaurants Grid */}
+          {/* 5. Nearby Restaurants (Visible in First Fold on 360x800) */}
           <div style={{ display: 'grid', gap: 10 }}>
-            <h2 style={{ fontSize: 20, margin: 0 }}>Restaurantes em destaque</h2>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <h2 style={{ fontSize: 19, margin: 0 }}>Restaurantes próximos</h2>
+              <button type="button" className="koma-btn-secondary" style={{ minHeight: 34, padding: '4px 10px', fontSize: 12 }} onClick={() => setTab('explorar')}>
+                Ver todos
+              </button>
+            </div>
             <div className="koma-grid">
               {filteredRestaurants.map((r) => (
                 <article key={r.id} className="koma-card" style={{ padding: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
-                  <div style={{ position: 'relative', height: 184, flexShrink: 0, background: 'var(--koma-surface-raised)' }}>
+                  <div style={{ position: 'relative', height: 156, flexShrink: 0, background: 'var(--koma-surface-raised)' }}>
                     <img src={r.heroImageUrl} alt={r.name} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                     <button
                       type="button"
@@ -261,26 +292,25 @@ export default function PrototypeAppPage() {
                     </button>
                   </div>
 
-                  <div style={{ padding: 16, display: 'grid', gap: 10, flex: 1 }}>
+                  <div style={{ padding: 14, display: 'grid', gap: 8, flex: 1 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                      <strong style={{ fontSize: 17 }}>{r.name}</strong>
-                      <span className="koma-badge">{r.isPartner ? (r.usesKomaPdv ? 'PDV Integrado' : 'Parceiro Local') : 'Catalogado'}</span>
-                    </div>
-                    <div className="koma-num" style={{ fontSize: 13, color: 'var(--koma-text-muted)', display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                      <span>{r.category} · {r.city} · {r.priceTier}</span>
+                      <strong style={{ fontSize: 16 }}>{r.name}</strong>
                       {r.verifiedRating && (
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, color: 'var(--koma-warm-accent)', fontWeight: 700 }}>
-                          <Star size={13} fill="currentColor" /> {r.verifiedRating} ({r.verifiedCount})
+                        <span className="koma-num" style={{ display: 'inline-flex', alignItems: 'center', gap: 3, color: 'var(--koma-warm-accent)', fontWeight: 700, fontSize: 13 }}>
+                          <Star size={13} fill="currentColor" /> {r.verifiedRating}
                         </span>
                       )}
                     </div>
+                    <div className="koma-num" style={{ fontSize: 12, color: 'var(--koma-text-muted)' }}>
+                      {r.category} · {r.neighborhood} · {r.priceTier}
+                    </div>
                     {r.clubOfferLabel && (
-                      <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--koma-accent-text)', background: 'var(--koma-accent-soft)', padding: '6px 10px', borderRadius: 8 }}>
+                      <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--koma-accent-text)', background: 'var(--koma-accent-soft)', padding: '5px 9px', borderRadius: 8 }}>
                         {r.clubOfferLabel}
                       </div>
                     )}
                     <button type="button" className="koma-btn-secondary" style={{ width: '100%', marginTop: 'auto' }} onClick={() => setSelectedRest(r)}>
-                      {r.menu.length > 0 ? 'Ver cardápio e pedir' : 'Ver detalhes'}
+                      {r.menu.length > 0 ? 'Ver cardápio' : 'Ver detalhes'}
                     </button>
                   </div>
                 </article>
@@ -288,28 +318,59 @@ export default function PrototypeAppPage() {
             </div>
           </div>
 
-          {/* Popular Dishes Section (Plateo discovery balance) */}
+          {/* 6. Popular Dishes */}
           <div style={{ display: 'grid', gap: 10 }}>
-            <h2 style={{ fontSize: 20, margin: 0 }}>Pratos populares na cidade</h2>
+            <h2 style={{ fontSize: 19, margin: 0 }}>Pratos populares</h2>
             <div className="koma-grid">
               {popularDishes.map(({ item, rest }) => (
                 <div key={item.id} className="koma-card" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 12 }}>
                   {item.imageUrl && (
-                    <img src={item.imageUrl} alt={item.name} style={{ width: 72, height: 72, borderRadius: 12, objectFit: 'cover', flexShrink: 0 }} />
+                    <img src={item.imageUrl} alt={item.name} style={{ width: 68, height: 68, borderRadius: 12, objectFit: 'cover', flexShrink: 0 }} />
                   )}
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontWeight: 700, fontSize: 15 }}>{item.name}</div>
                     <div style={{ fontSize: 12, color: 'var(--koma-text-muted)' }}>{rest.name}</div>
-                    <div className="koma-num" style={{ fontSize: 13, fontWeight: 700, color: 'var(--koma-accent-text)', marginTop: 4 }}>
+                    <div className="koma-num" style={{ fontSize: 13, fontWeight: 700, color: 'var(--koma-accent-text)', marginTop: 3 }}>
                       R$ {(item.priceCents / 100).toFixed(2)}
                     </div>
                   </div>
-                  <button type="button" className="koma-btn" onClick={() => setActiveDish({ item, restName: rest.name })}>
+                  <button type="button" className="koma-btn" style={{ minHeight: 40, padding: '6px 14px' }} onClick={() => setActiveDish({ item, restName: rest.name })}>
                     Pedir
                   </button>
                 </div>
               ))}
             </div>
+          </div>
+
+          {/* 7. Recommendations */}
+          <div style={{ display: 'grid', gap: 10 }}>
+            <h2 style={{ fontSize: 19, margin: 0 }}>Recomendações da cidade</h2>
+            <div className="koma-grid">
+              {recommendedRestaurants.map((r) => (
+                <div key={`rec-${r.id}`} className="koma-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: 14 }}>
+                  <div>
+                    <div style={{ fontWeight: 700 }}>{r.name}</div>
+                    <div className="koma-num" style={{ fontSize: 12, color: 'var(--koma-text-muted)' }}>
+                      {r.verifiedRating} estrelas · {r.verifiedCount} avaliações verificadas
+                    </div>
+                  </div>
+                  <button type="button" className="koma-btn-secondary" onClick={() => setSelectedRest(r)}>Abrir</button>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* 8. Complementary Clube Benefits Card (compact, non-blocking) */}
+          <div className="koma-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, padding: 14, background: 'var(--koma-accent-soft)' }}>
+            <div>
+              <strong style={{ fontSize: 15 }}>Benefícios do KÔMA Clube</strong>
+              <div className="koma-num" style={{ fontSize: 12, color: 'var(--koma-text-secondary)', marginTop: 2 }}>
+                A partir de R$ {(KOMA_CLUBE_PLANS.monthlyCents / 100).toFixed(2)}/mês com vantagens em parceiros locais.
+              </div>
+            </div>
+            <button type="button" className="koma-btn-secondary" onClick={() => setTab('perfil')}>
+              Conhecer
+            </button>
           </div>
         </section>
       )}
@@ -331,7 +392,7 @@ export default function PrototypeAppPage() {
             </div>
           </div>
           <div className="koma-card">
-            <h3>Ranking Oficial (Somente Avaliações Verificadas)</h3>
+            <h3>Ranking Oficial (Avaliações Verificadas)</h3>
             <ol className="koma-num" style={{ margin: 0, paddingLeft: 18, lineHeight: 1.8, color: 'var(--koma-text-secondary)' }}>
               <li>Brasa do Vale Burger — 4.9 (42 pedidos/QR verificados)</li>
               <li>Marmitaria Raiz — 4.8 (29 pedidos/QR verificados)</li>
@@ -346,29 +407,40 @@ export default function PrototypeAppPage() {
         </section>
       )}
 
-      {/* Registrar Tab */}
+      {/* Registrar Tab (Diário + Check-in de consumo por QR, sem gestão de campanhas) */}
       {tab === 'registrar' && (
-        <section className="koma-card" style={{ display: 'grid', gap: 12 }}>
-          <h2>Diário Gastronômico</h2>
-          <p style={{ margin: 0, fontSize: 13, color: 'var(--koma-text-muted)' }}>
-            Experiências em não parceiros ficam no seu diário pessoal; apenas pedidos/QR confirmados entram nos rankings oficiais.
-          </p>
-          <input className="koma-input" aria-label="Registrar experiência" placeholder="Ex.: Cantina do Sertão — Baião de Dois" value={diaryNote} onChange={(e) => setDiaryNote(e.target.value)} />
-          <button
-            type="button"
-            className="koma-btn"
-            onClick={() => {
-              if (!diaryNote.trim()) return;
-              setDiaryLogs((prev) => [`${diaryNote.trim()} · Registro pessoal`, ...prev]);
-              setDiaryNote('');
-              showToast('Experiência salva no diário');
-            }}
-          >
-            Salvar Experiência
-          </button>
-          <ul style={{ margin: 0, paddingLeft: 18, color: 'var(--koma-text-secondary)', fontSize: 14, lineHeight: 1.7 }}>
-            {diaryLogs.map((log, i) => <li key={i}>{log}</li>)}
-          </ul>
+        <section style={{ display: 'grid', gap: 14 }}>
+          <div className="koma-card" style={{ display: 'grid', gap: 12 }}>
+            <h2>Diário Gastronômico</h2>
+            <p style={{ margin: 0, fontSize: 13, color: 'var(--koma-text-muted)' }}>
+              Registre suas experiências locais. Apenas pedidos e check-ins presenciais verificados contam no ranking oficial.
+            </p>
+            <input className="koma-input" aria-label="Registrar experiência" placeholder="Ex.: Cantina do Sertão — Baião de Dois" value={diaryNote} onChange={(e) => setDiaryNote(e.target.value)} />
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="koma-btn"
+                onClick={() => {
+                  if (!diaryNote.trim()) return;
+                  setDiaryLogs((prev) => [`${diaryNote.trim()} · Registro pessoal`, ...prev]);
+                  setDiaryNote('');
+                  showToast('Experiência salva no diário');
+                }}
+              >
+                Salvar Experiência
+              </button>
+              <button
+                type="button"
+                className="koma-btn-secondary"
+                onClick={() => showToast('Leitura de QR presencial para verificação de consumo (em homologação)')}
+              >
+                <QrCode size={16} /> Verificar consumo via QR
+              </button>
+            </div>
+            <ul style={{ margin: 0, paddingLeft: 18, color: 'var(--koma-text-secondary)', fontSize: 14, lineHeight: 1.7 }}>
+              {diaryLogs.map((log, i) => <li key={i}>{log}</li>)}
+            </ul>
+          </div>
         </section>
       )}
 
@@ -376,7 +448,7 @@ export default function PrototypeAppPage() {
       {tab === 'pedidos' && (
         <section style={{ display: 'grid', gap: 14 }}>
           <div className="koma-card" style={{ display: 'grid', gap: 14 }}>
-            <h2>Sacola e Checkout Simulado</h2>
+            <h2>Sua Sacola</h2>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               {(['delivery', 'retirada', 'presencial'] as const).map((m) => (
                 <button key={m} type="button" onClick={() => setModality(m)} className={modality === m ? 'koma-btn' : 'koma-btn-secondary'}>
@@ -415,13 +487,12 @@ export default function PrototypeAppPage() {
                   className="koma-btn"
                   onClick={() => {
                     setLastOrderCode(String(Math.floor(1043 + Math.random() * 50)));
-                    setOrderStatus('aguardando');
+                    setLastOrderStatus('enviado ao restaurante (simulado)');
                     setCart([]);
-                    setTab('gestor');
-                    showToast('Pedido simulado enviado ao Gestor B2C');
+                    showToast('Pedido simulado confirmado');
                   }}
                 >
-                  <CheckCircle2 size={16} /> Simular Pedido (Sem Pagamento Real)
+                  <CheckCircle2 size={16} /> Finalizar Pedido (Simulado)
                 </button>
               </>
             )}
@@ -430,7 +501,7 @@ export default function PrototypeAppPage() {
           <div className="koma-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
             <div>
               <strong>Último pedido #{lastOrderCode}</strong>
-              <div style={{ fontSize: 13, color: 'var(--koma-text-muted)' }}>Status operacional: {orderStatus} · Financeiro: simulado</div>
+              <div style={{ fontSize: 13, color: 'var(--koma-text-muted)' }}>Status: {lastOrderStatus}</div>
             </div>
             <button type="button" className="koma-btn-secondary" onClick={() => setTab('inicio')}>
               <RotateCcw size={15} /> Pedir novamente
@@ -439,7 +510,7 @@ export default function PrototypeAppPage() {
         </section>
       )}
 
-      {/* Perfil & Clube Tab */}
+      {/* Perfil Tab (inclui Configurações de Tema do Consumidor) */}
       {tab === 'perfil' && (
         <section style={{ display: 'grid', gap: 14 }}>
           <div className="koma-card" style={{ display: 'grid', gap: 12 }}>
@@ -463,8 +534,26 @@ export default function PrototypeAppPage() {
             </div>
           </div>
 
+          <div className="koma-card" style={{ display: 'grid', gap: 10 }}>
+            <h3 style={{ margin: 0, fontSize: 16 }}>Aparência</h3>
+            <p style={{ margin: 0, fontSize: 13, color: 'var(--koma-text-muted)' }}>
+              Por padrão, o KÔMA acompanha o tema do seu aparelho.
+            </p>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <button type="button" className={themePref === 'system' ? 'koma-btn' : 'koma-btn-secondary'} onClick={() => handleThemeSelect('system')}>
+                <Monitor size={15} /> Sistema
+              </button>
+              <button type="button" className={themePref === 'light' ? 'koma-btn' : 'koma-btn-secondary'} onClick={() => handleThemeSelect('light')}>
+                <Sun size={15} /> Claro
+              </button>
+              <button type="button" className={themePref === 'dark' ? 'koma-btn' : 'koma-btn-secondary'} onClick={() => handleThemeSelect('dark')}>
+                <Moon size={15} /> Escuro
+              </button>
+            </div>
+          </div>
+
           <div className="koma-card" style={{ display: 'grid', gap: 8 }}>
-            <span className="koma-badge" style={{ width: 'fit-content' }}>KÔMA Clube · Simulação</span>
+            <span className="koma-badge" style={{ width: 'fit-content' }}>KÔMA Clube</span>
             <h3 style={{ margin: 0 }}>R$ {(KOMA_CLUBE_PLANS.monthlyCents / 100).toFixed(2)}/mês ou R$ {(KOMA_CLUBE_PLANS.annualCents / 100).toFixed(2)}/ano</h3>
             <p style={{ margin: 0, fontSize: 13, color: 'var(--koma-text-secondary)' }}>
               Benefícios financiados pelos restaurantes parceiros. Sem cobrança antes da homologação C11.
@@ -473,24 +562,11 @@ export default function PrototypeAppPage() {
         </section>
       )}
 
-      {/* Gestor Fluxo B */}
-      {tab === 'gestor' && (
-        <section className="koma-card" style={{ display: 'grid', gap: 12 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-            <h2 style={{ margin: 0 }}>Gestor de Pedidos B2C (Fluxo B)</h2>
-            <span className="koma-badge"><Volume2 size={12} /> Alerta sonoro ativo</span>
-          </div>
-          <p style={{ margin: 0, fontSize: 13, color: 'var(--koma-text-muted)' }}>
-            Painel exclusivo de marketplace sem frente de caixa, mesas, KDS ou fiscal (anti-canibalização C5.02).
-          </p>
-          <div className="koma-num" style={{ padding: 14, borderRadius: 12, background: 'var(--koma-surface-raised)' }}>
-            <strong>Pedido Sintético #{lastOrderCode}</strong> · Origem: <code>MARKETPLACE_DISCOVERY</code> · Status: <strong>{orderStatus}</strong>
-          </div>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <button type="button" className="koma-btn" onClick={() => setOrderStatus('em_preparo')}>Aceitar e Preparar</button>
-            <button type="button" className="koma-btn-secondary" onClick={() => setOrderStatus('pronto')}>Marcar Pronto</button>
-          </div>
-        </section>
+      {/* Discrete non-intrusive development indicator */}
+      {process.env.NODE_ENV !== 'production' && (
+        <p style={{ marginTop: 24, textAlign: 'center', fontSize: 11, color: 'var(--koma-text-muted)' }}>
+          Ambiente de demonstração · dados sintéticos locais
+        </p>
       )}
 
       {activeDish && (
@@ -502,7 +578,7 @@ export default function PrototypeAppPage() {
         />
       )}
 
-      <KomaTabBarWeb items={tabItems} activeId={tab} onSelect={(id) => { setSelectedRest(null); setTab(id as Tab); }} />
+      <KomaTabBarWeb items={tabItems} activeId={tab} onSelect={(id) => { setSelectedRest(null); setTab(id as ConsumerTab); }} />
     </main>
   );
 }

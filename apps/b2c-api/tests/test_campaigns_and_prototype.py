@@ -163,3 +163,31 @@ def test_prototype_checkout_attribution_and_authoritative_price():
         "origin": "MARKETPLACE_DISCOVERY",
     })
     assert r_stale.status_code == 409
+
+
+def test_environment_separation_auth_and_tenant_isolation():
+    # Admin overview requires admin token
+    assert client.get("/api/admin/overview").status_code == 401
+    r_admin = client.get("/api/admin/overview", headers=ADMIN)
+    assert r_admin.status_code == 200
+    assert r_admin.json()["pii_exposed"] is False
+
+    # Gestor endpoints require gestor token + restaurant scope
+    assert client.get("/api/gestor/orders").status_code == 401
+    gestor_r1 = {"x-gestor-token": "koma-local-dev-gestor", "x-gestor-restaurant-id": "rest-01"}
+    r_orders = client.get("/api/gestor/orders", headers=gestor_r1)
+    assert r_orders.status_code == 200
+    assert r_orders.json()["restaurant_id"] == "rest-01"
+
+    # Cross-restaurant read and mutation are strictly forbidden (403)
+    assert client.get("/api/gestor/orders?restaurant_id=rest-02", headers=gestor_r1).status_code == 403
+    assert client.post("/api/gestor/orders/1043/status", headers=gestor_r1, json={"status": "pronto"}).status_code == 403
+
+    # Authorized restaurant can update its own order status
+    r_ok = client.post("/api/gestor/orders/1042/status", headers=gestor_r1, json={"status": "em_preparo"})
+    assert r_ok.status_code == 200
+    assert r_ok.json()["status"] == "em_preparo"
+
+    # Dev status is available in dev and blocked (404) in production
+    assert client.get("/api/dev/status").status_code == 200
+

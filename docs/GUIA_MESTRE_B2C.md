@@ -52,7 +52,8 @@
 - Ver matriz completa em [`ESCOPO_MVP.md`](ESCOPO_MVP.md). Escopo conservador v0.19 adia vouchers pré-pagos, carteira, cashback financiado pelo KÔMA, publicidade/ads, feeds completos, conectores específicos de outros PDVs, assinatura digital premium e busca avançada por IA `[Decisão aprovada como base conservadora]`.
 
 ## C8 — Identidade Visual e Experiência
-- Editorial premium (claro/escuro seguindo o aparelho), 5 abas (`Início`, `Explorar`, `Registrar`, `Pedidos`, `Perfil`), restaurantes protagonistas na home, foco em fotos de pratos, Komandinha em boas-vindas e Wrapped, tokens `--koma-*` sem emojis nem `backdrop-blur` decorativo `[Decisão aprovada]`.
+- Editorial premium (claro/escuro seguindo o aparelho por padrão, com escolha no Perfil), 5 abas (`Início`, `Explorar`, `Registrar`, `Pedidos`, `Perfil`), restaurantes protagonistas na primeira dobra da home, destaque compacto de descoberta (Clube complementar, nunca barreira), foco em fotos de pratos, Komandinha em boas-vindas e Wrapped, tokens `--koma-*` sem emojis nem `backdrop-blur` decorativo `[Decisão aprovada]`.
+- **Separação Obrigatória dos Ambientes (Regra de Arquitetura e UI):** O aplicativo do consumidor (`/app`) é estritamente isolado de ferramentas de restaurante (`/gestor`), administração KÔMA (`/admin`), gerenciamento de campanhas/QRs (`/admin/campaigns`) e hub interno (`/dev`, exclusivo de desenvolvimento). Proibido exibir botões administrativos, QRs ou Gestor na navegação do consumidor `[Decisão aprovada — Correção Prioritária]`.
 
 ## C9 — Validação Comercial e Financeira
 - Ver [`VALIDACAO_COMERCIAL.md`](VALIDACAO_COMERCIAL.md). Validação via protótipo navegável no celular + pesquisa de campo, medindo **Resultado Econômico Incremental do Ecossistema** `[Decisão aprovada]`.

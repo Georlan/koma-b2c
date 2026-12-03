@@ -73,3 +73,9 @@
 | **C4.27** | C4 | Reaproveitamento dos QR Codes após lançamento | P1 | Web/Ops | C4.21 | Alteração de destino preservando histórico e ID público estável | **IMPLEMENTADO** *(local)* |
 | **C4.28** | C4/C10/C11 | Segurança e privacidade das campanhas | P0 | QA/Infra | C4.21 | HTTPS, allowlist, rate limit, sem geolocalização precisa de consumidor | **IMPLEMENTADO** *(local)* |
 | **C4.29** | C4/C13 | Homologação física e digital dos materiais | P0 | QA/Ops | C4.23 | Teste leitura Android/iOS em distâncias e iluminação antes da gráfica | **PENDENTE** |
+
+## 4. Separação Obrigatória dos Ambientes (Regra de Arquitetura e UI)
+
+| ID | Bloco | Objetivo | Prior. | Resp. | Dep. | Critério de Aceitação / Evidência | Estado |
+|---|---|---|---|---|---|---|---|
+| **C8.01** | C8/C10 | Separar `/app`, `/gestor`, `/admin`, `/admin/campaigns` e `/dev` (dev-only) | P0 | Web/Backend | C12.03 | Home `/app` limpa, restaurantes visíveis em `360x800`, tema no Perfil, auth server-side + isolamento cross-tenant (`401`/`403`) em `/api/gestor/*` e `/api/admin/*` | **IMPLEMENTADO** *(local)* |

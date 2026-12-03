@@ -1,0 +1,30 @@
+{
+  "version": "2026-12-attribution-v1.0",
+  "authority": "server_side_only",
+  "trust_client_url_params": false,
+  "permanent_user_lock_to_marketplace": false,
+  "origins": {
+    "OWN_CHANNEL_LINK": { "commissionable": false, "rate_override": 0.0, "description": "Link direto do restaurante (Instagram, WhatsApp, site próprio)." },
+    "OWN_CHANNEL_TABLE_QR": { "commissionable": false, "rate_override": 0.0, "description": "QR Code físico de mesa ou balcão do restaurante." },
+    "OWN_CHANNEL_REORDER": { "commissionable": false, "rate_override": 0.0, "description": "Recompra originada em histórico de canal próprio." },
+    "MARKETPLACE_DISCOVERY": { "commissionable": true, "rate_source": "partner_plan.marketplace_commission_rate", "description": "Descoberta via busca, mapa, home ou vitrine KÔMA Local." },
+    "MARKETPLACE_REORDER": { "commissionable": true, "rate_source": "partner_plan.marketplace_commission_rate", "description": "Recompra iniciada dentro do histórico do marketplace." },
+    "MARKETPLACE_CAMPAIGN": { "commissionable": true, "rate_source": "partner_plan.marketplace_commission_rate", "description": "Campanha oficial do marketplace (futuro)." },
+    "UNDETERMINED": { "commissionable": false, "requires_review": true, "description": "Origem não comprovada; proibido cobrar comissão automaticamente." }
+  },
+  "immutable_order_snapshot_fields": [
+    "commercial_policy_version",
+    "attribution_origin",
+    "attribution_evidence_hash",
+    "partner_plan_id",
+    "items_subtotal_cents",
+    "restaurant_discount_cents",
+    "third_party_discount_cents",
+    "delivery_fee_cents",
+    "commission_base_cents",
+    "commission_rate_bps",
+    "commission_amount_cents",
+    "gateway_fee_bearer",
+    "fulfillment_modality"
+  ]
+}

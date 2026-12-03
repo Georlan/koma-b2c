@@ -1,0 +1,60 @@
+# Tasklist Canônica Integral — KÔMA Local (`C0–C14`)
+
+> **Estados válidos:** `DIRETRIZ DEFINIDA` · `ESPECIFICADO` · `EM DESENVOLVIMENTO` · `IMPLEMENTADO` · `TESTADO` · `INTEGRADO` · `PUBLICADO` · `HOMOLOGADO` · `BLOQUEADO` · `PENDENTE` · `ROADMAP`.
+
+## 1. Descoberta, Estratégia e Contratos (`C1`–`C11`)
+
+| ID | Bloco | Objetivo | Prior. | Resp. | Dep. | Critério de Aceitação | Teste / Evidência | Est. | Estado | Bloqueador |
+|---|---|---|---|---|---|---|---|---|---|---|
+| **C1.01** | C1 | Consolidar pesquisa competitiva | P0 | Fundador | — | Relatório C1 + C10.1 integrados ao Guia v1.0 | `docs/GUIA_MESTRE_B2C.md` | 1d | **ESPECIFICADO** | — |
+| **C1.02** | C1 | Corrigir comparativo aiqfome + GrandChef | P0 | Fundador | C1.01 | Diferenciais ajustados p/ custo + operação nativa | `docs/GUIA_MESTRE_B2C.md` | 0,5d | **ESPECIFICADO** | — |
+| **C1.03** | C1 | Validar Limoeiro vs Russas em campo | P0 | Fundador | C1.01 | 25 lojas mapeadas/cidade + 15 fundadores aderentes | Planilha de campo (`C9`) | 5d | **PENDENTE** | Pesquisa presencial |
+| **C1.04** | C1 | Busca INPI, domínios, lojas e `@handles` | P0 | Fundador | C1.01 | Busca oficial Classes 9/35/42/43 p/ `KÔMA Local/Clube/Mesa` | Protocolo busca INPI | 2d | **PENDENTE** | Acesso INPI/jurídico |
+| **C2.01** | C2 | Preservar 0% comissão no canal próprio | P0 | Backend | — | Contrato garante `own_channel_commission_rate = 0.0` | `tests/validate_contracts.py` | 0,5d | **ESPECIFICADO** | — |
+| **C2.02** | C2 | Fronteira comercial B2B vs B2C | P0 | Fundador | C2.01 | Matriz explícita Local Entrada vs Pocket/Pro/Premium | `docs/ANTI_CANIBALIZACAO.md` | 1d | **ESPECIFICADO** | — |
+| **C2.03** | C2 | Validar mensalidade R$ 0 + 9% (vs R$ 39,90/59,90) | P0 | Fundador | C2.02 | Preços aprovados formalizados em `b2c-commercial-contract.json` | `contracts/b2c-commercial-contract.json` | 0,5d | **DIRETRIZ DEFINIDA** | — |
+| **C2.04** | C2 | Definir incentivo de upgrade p/ PDV | P0 | Fundador | C2.02 | Break-even `R$ 1.998` + migração sem recadastro | `docs/ANTI_CANIBALIZACAO.md` | 0,5d | **ESPECIFICADO** | — |
+| **C2.05** | C2 | Recalcular modelo financeiro sem Ads/Vouchers | P0 | FinOps | C2.03 | Simulação 10–300 lojas e 500–10k MAU validada | `docs/MODELO_FINANCEIRO.md` | 1d | **ESPECIFICADO** | Dados reais C9 |
+| **C2.06** | C2 | Proteger contratos históricos e Founders PDV | P0 | Backend | — | Zero alteração em `sistema-gourmet-bistro/product-contract.json` | Diff limpo no repo PDV | 0,5d | **DIRETRIZ DEFINIDA** | — |
+| **C5.01** | C5 | Catálogo único p/ clientes PDV | P0 | Backend | C10.13 | Sync unidirecional PDV → B2C via Outbox | Teste contrato Bridge | 2d | **PENDENTE** | Fase 1 C12 |
+| **C5.02** | C5 | Delimitar Gestor de Pedidos sem PDV | P0 | Web/Ops | C2.02 | Sem caixa, mesas, KDS, fiscal ou white-label PDV | Checklist UI/API | 1d | **ESPECIFICADO** | — |
+| **C5.03** | C5 | Jornada de upgrade B2C → PDV sem recadastro | P1 | Backend | C5.01 | Exportação/importação de catálogo B2C p/ PDV | Teste E2E migração | 3d | **PENDENTE** | C12.06 |
+| **C5.04** | C5 | Condições de fundadores com mensalidade R$ 0 | P0 | Fundador | C1.03 | Contrapartidas definidas (QR mesa + benefício Clube) | `docs/VALIDACAO_COMERCIAL.md` | 1d | **PENDENTE** | C1.03 |
+| **C9.01–C9.05** | C9 | Validação comercial (Clube, lojas, downgrade, cobertura, incrementalidade) | P1 | Fundador | C12.03 | Protótipo testado com usuários e donos na cidade piloto | Relatório C9 | 7d | **PENDENTE** | Protótipo C12.03 |
+| **C10.11** | C10 | Especificar atribuição de origem server-side | P0 | Backend | — | 7 origens + regras de `0%` vs comissionável | `contracts/order-attribution-contract.json` | 1d | **ESPECIFICADO** | — |
+| **C10.12** | C10 | Definir snapshot comercial imutável por pedido | P0 | Backend | C10.11 | 13 campos obrigatórios imutáveis no ledger | `contracts/order-attribution-contract.json` | 1d | **ESPECIFICADO** | — |
+| **C10.13** | C10 | Proteger cardápio e checkout atual do PDV | P0 | QA/Infra | — | URL, login, comissão 0% e pool PDV intactos | Smoke PDV + ID 6 | 1d | **DIRETRIZ DEFINIDA** | — |
+| **C11.16** | C11 | Formalizar minutas e regras de atribuição | P0 | Fundador | C10.11 | Minutas consumidor, parceiro, Clube e LGPD | Revisão jurídica | 5d | **PENDENTE** | Advogado/Contador |
+| **C11.17** | C11 | Homologar gateway (Pix/Cartão/Split/Estorno/Presencial) | P0 | Backend | C11.16 | Sandbox aprovado c/ tarifa viável para R$ 15–60 | Evidência sandbox | 5d | **PENDENTE** | Cotação gateway |
+| **C11.18** | C11 | Validar tributação e centro de custos | P0 | Fundador | C2.05 | Fator R, Simples e split contábil validados | Parecer contador | 3d | **PENDENTE** | Contador |
+
+## 2. Desenvolvimento e Homologação (`C12.00`–`C12.40`)
+
+| ID | Objetivo | Prior. | Resp. | Dep. | Critério / Teste / Evidência | Estado |
+|---|---|---|---|---|---|---|
+| **C12.00** | Guia Mestre v1.0 canônico + contratos locais | P0 | CTO/Equipe | — | `docs/GUIA_MESTRE_B2C.md` + `tests/validate_contracts.py` verdes | **IMPLEMENTADO** |
+| **C12.01** | Repositório `koma-b2c` (Turborepo) e template Expo/Next | P0 | Mobile/Web | C12.00 | Monorepo inicializado com lint/typecheck/CI | **ESPECIFICADO** |
+| **C12.02** | Design system `--koma-*` (claro/escuro, sem emojis) | P0 | Mobile | C12.01 | Tokens compartilhados Web + NativeWind v4 | **PENDENTE** |
+| **C12.03** | Protótipo navegável 5 abas (dados sintéticos) | P1 | Mobile | C12.02 | Fluxos no celular Android modesto | **PENDENTE** |
+| **C12.04** | Validação do protótipo (C9) | P1 | Fundador | C12.03 | Feedback real documentado | **PENDENTE** |
+| **C12.05** | Banco Supabase #2, PostGIS, Supabase Auth e LGPD | P0 | Backend | C12.01 | Migrations + testes RLS/export/delete | **PENDENTE** |
+| **C12.06** | Catálogo amplo e Gestor de Pedidos Web/PWA (Fluxo B) | P0 | Web/Ops | C12.05 | Aceite/recusa, alerta sonoro, status, impressão manual | **PENDENTE** |
+| **C12.07** | Busca (`PostGIS` + `pg_trgm` + `unaccent`), mapa MapLibre e descoberta | P0 | Backend/Mob | C12.05 | P95 < 50ms em 10k itens + mapa Protomaps R2 | **PENDENTE** |
+| **C12.08** | Carrinho e motor de pedidos (validação autoritativa pré-Pix) | P0 | Backend | C12.05 | Rejeita `409` em preço/horário/estoque divergente | **PENDENTE** |
+| **C12.09** | Pagamentos, comissões e ledger double-entry | P0 | Backend | C11.17 | `SUM(DEBIT)=SUM(CREDIT)` + estorno + presencial | **PENDENTE** |
+| **C12.10** | Integração B2B2C (`B2CBridgeAdapter` + Outbox/CB/DLQ) | P0 | Backend | C12.08 | Zero impacto no `DB_POOL_SIZE=4` do PDV | **PENDENTE** |
+| **C12.11** | KÔMA Clube e assinaturas (mensal R$ 19,90 / anual R$ 189,90) | P0 | Backend/Mob | C12.09 | 17 regras de `docs/CLUBE.md` testadas | **PENDENTE** |
+| **C12.12** | Reservas simples e agendamentos (vouchers em tarefa separada) | P1 | Backend | C12.08 | Lock transacional anti-double-booking | **PENDENTE** |
+| **C12.13** | Perfil público (gastos privados), 4 favoritos, diário e Quero Provar | P0 | Mobile/Web | C12.05 | Privacidade LGPD garantida por testes | **PENDENTE** |
+| **C12.14** | Verificação de consumo (QR dinâmico HMAC + replay protection) | P0 | Backend/Mob | C12.11 | Bloqueia replay, expirado, adulterado e cross-tenant | **PENDENTE** |
+| **C12.15** | Rankings oficiais (só verificadas), desafios e conquistas | P1 | Backend/Mob | C12.14 | Avaliação não-verificada excluída do ranking oficial | **PENDENTE** |
+| **C12.16** | IA bastidores (teto R$ 50/mês + fallback determinístico) | P1 | Backend | C12.07 | Hard cutoff em R$ 50 sem quebrar busca/checkout | **PENDENTE** |
+| **C12.17** | Web pública SSR/SEO (`Next.js`/`vinext`), OG tags e deep links | P0 | Web | C12.06 | Compra web sem app e Universal/App Links | **PENDENTE** |
+| **C12.18** | Notificações (`FCM`/`APNs` + `Amazon SES`) | P1 | Backend/Mob | C12.08 | Push de status e alertas opt-in | **PENDENTE** |
+| **C12.19** | Super Admin B2C (moderação, parceiros, conciliação, suporte) | P0 | Web/Ops | C12.09 | Ações auditadas com motivo obrigatório | **PENDENTE** |
+| **C12.20** | Segurança, LGPD (export/delete) e teste de backup/restauração | P0 | QA/Infra | C12.05 | Restore testado em clone + zero PII em logs | **PENDENTE** |
+| **C12.21** | Desempenho (Android entrada, `FlashList v2`, resize R2) | P0 | QA/Infra | C12.03 | Scroll 60fps e payload R2 otimizado | **PENDENTE** |
+| **C12.22** | Homologação Android, iOS (EAS/TestFlight) e Web | P0 | QA/Infra | C12.21 | Builds assinados + aprovação Apple/Google | **PENDENTE** |
+| **C12.23** | Piloto comercial fechado na cidade validada | P0 | Fundador | C12.22 | 15–20 lojas reais + fluxo completo validado | **PENDENTE** |
+| **C12.24** | Aprovação final de lançamento público (`C13`) | P0 | Fundador | C12.23 | Todos os gates C13 verdes | **PENDENTE** |
+| **C12.25–C12.40** | Complementares: atribuição (`25`), extrato comissões (`26`), opt-in cardápio PDV (`27`), regressão PDV (`28`), monitor canibalização (`29`), Gestor (`30`), alertas/impressão manual (`31`), onboarding (`32`), upgrade PDV (`33`), sync nativa (`34`), API externa futura (`35` ROADMAP), custo/pedido (`36`), créditos Ads (`37` ROADMAP), mensal/anual (`38`), precificação versionada (`39`), zero SDKs Ads no MVP (`40`) | P0/P1 | Equipe | — | Cobertos nas entregas C12.06–C12.20; `C12.35` e `C12.37` marcados como `ROADMAP` | **ESPECIFICADO** / **ROADMAP** |

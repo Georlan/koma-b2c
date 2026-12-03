@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "KÔMA B2C Commercial Contract Schema",
+  "type": "object",
+  "required": [
+    "version",
+    "status",
+    "pdv_contract_reference",
+    "currency",
+    "consumer_service_fee_rate",
+    "partner_plans",
+    "consumer_club",
+    "future_policies_disabled_at_launch",
+    "commission_calculation_rules"
+  ],
+  "properties": {
+    "version": { "type": "string", "minLength": 1 },
+    "status": {
+      "type": "string",
+      "enum": [
+        "approved_design_pending_production_homologation",
+        "homologated_production"
+      ]
+    },
+    "currency": { "const": "BRL" },
+    "consumer_service_fee_rate": { "type": "number", "minimum": 0, "maximum": 0 }
+  }
+}

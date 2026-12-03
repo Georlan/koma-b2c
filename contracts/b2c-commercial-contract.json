@@ -1,0 +1,117 @@
+{
+  "$schema": "./b2c-commercial-contract.schema.json",
+  "version": "2026-12-b2c-v1.0",
+  "status": "approved_design_pending_production_homologation",
+  "pdv_contract_reference": {
+    "repository": "Georlan/sistema-gourmet-bistro",
+    "version": "2026-11-business-v4",
+    "main_sha_verified": "2e4e86cc48ae9cc1f1f94caf71a8473e59ea2c02"
+  },
+  "currency": "BRL",
+  "consumer_service_fee_rate": 0.0,
+  "delivery_fee_borne_by": "consumer_when_applicable",
+  "payment_gateway_fee_borne_by": {
+    "marketplace_orders": "restaurant",
+    "b2c_club_subscriptions": "koma"
+  },
+  "partner_plans": {
+    "local_entrada": {
+      "id": "local_entrada",
+      "name": "KÔMA Local Entrada",
+      "requires_pdv": false,
+      "monthly_fee_brl": 0.0,
+      "auto_monthly_fee_threshold_enabled": false,
+      "marketplace_commission_rate": 0.09,
+      "own_channel_commission_rate": 0.0,
+      "allowed_capabilities": [
+        "b2c_catalog",
+        "b2c_storefront",
+        "order_manager_web_pwa",
+        "manual_dispatch_receipt_print",
+        "own_direct_link_zero_commission",
+        "club_offers",
+        "commission_statement",
+        "basic_commercial_metrics"
+      ],
+      "forbidden_pdv_capabilities": [
+        "full_pos_cashier",
+        "tables_and_comandas",
+        "waiter_app",
+        "dedicated_kds",
+        "auto_sector_thermal_printing",
+        "inventory_and_recipes",
+        "fiscal_nfce",
+        "cash_shift_closing",
+        "pdv_team_rbac",
+        "premium_loyalty_cashback",
+        "pdv_whitelabel_menu_replica"
+      ]
+    },
+    "pdv_pocket_local": {
+      "id": "pdv_pocket_local",
+      "pdv_plan_id": "pocket",
+      "pdv_monthly_fee_brl": 99.9,
+      "b2c_additional_monthly_fee_brl": 0.0,
+      "marketplace_commission_rate": 0.04,
+      "own_channel_commission_rate": 0.0,
+      "requires_pdv": true
+    },
+    "pdv_pro_local": {
+      "id": "pdv_pro_local",
+      "pdv_plan_id": "pro",
+      "pdv_monthly_fee_brl": 179.9,
+      "b2c_additional_monthly_fee_brl": 0.0,
+      "marketplace_commission_rate": 0.04,
+      "own_channel_commission_rate": 0.0,
+      "requires_pdv": true
+    },
+    "pdv_premium_local": {
+      "id": "pdv_premium_local",
+      "pdv_plan_id": "premium",
+      "pdv_monthly_fee_brl": 299.9,
+      "b2c_additional_monthly_fee_brl": 0.0,
+      "marketplace_commission_rate": 0.04,
+      "own_channel_commission_rate": 0.0,
+      "requires_pdv": true
+    },
+    "pdv_founders_local": {
+      "id": "pdv_founders_local",
+      "pdv_plan_id": "founders_5",
+      "pdv_monthly_fee_brl": 79.9,
+      "b2c_additional_monthly_fee_brl": 0.0,
+      "marketplace_commission_rate": 0.04,
+      "own_channel_commission_rate": 0.0,
+      "requires_pdv": true,
+      "preserve_historical_rights": true
+    }
+  },
+  "consumer_club": {
+    "id": "koma_clube",
+    "name": "KÔMA Clube",
+    "monthly_price_brl": 19.9,
+    "annual_price_brl": 189.9,
+    "annual_discount_approx": 0.205,
+    "benefits_funded_by": "partner_restaurants",
+    "koma_cash_subsidy_allowed": false,
+    "launch_enabled_only_when": "sufficient_real_local_benefits_and_financial_homologation"
+  },
+  "future_policies_disabled_at_launch": {
+    "prepaid_vouchers": {
+      "enabled_at_launch": false,
+      "planned_commission_rate": 0.10,
+      "stacks_with_marketplace_commission": false
+    },
+    "local_crescimento": {
+      "enabled_at_launch": false
+    },
+    "koma_ads": {
+      "enabled_at_launch": false
+    }
+  },
+  "commission_calculation_rules": {
+    "base": "items_subtotal_after_restaurant_discounts_excluding_delivery_fee",
+    "full_refund": "full_commission_reversal",
+    "partial_refund": "proportional_commission_reversal",
+    "undetermined_origin": "no_automatic_charge_manual_review"
+  }
+}

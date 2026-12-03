@@ -1,0 +1,67 @@
+# Guia Mestre KÔMA Local (B2C) — v1.0 Canônica
+
+**Data:** 03/12/2026 | **Referência PDV (`sistema-gourmet-bistro`):** `origin/main` @ `2e4e86cc48ae9cc1f1f94caf71a8473e59ea2c02` (`product-contract.json`: `2026-11-business-v4`)
+
+> **Classificação usada neste documento:** `[Decisão aprovada]` · `[Recomendação]` · `[Hipótese]` · `[Evidência comprovada]` · `[Pendente de validação]` · `[Roadmap]`.
+
+---
+
+## C0 — Concepção e Posicionamento
+- **Ecossistema B2B2C:** `KÔMA PDV` (B2B operacional) + `KÔMA Local` (marketplace + comunidade gastronômica) + `KÔMA Clube` (assinatura de benefícios). Os três produtos se complementam e não competem entre si `[Decisão aprovada]`.
+- **Proposta:** Descoberta de pratos/restaurantes, pedidos práticos, identidade gastronômica, avaliações, comunidade e economia local para cidades pequenas e médias do Brasil, sem nicho obrigatório e sem copiar o iFood `[Decisão aprovada]`.
+- **Catálogo Amplo:** Qualquer restaurante pode constar no catálogo (inclusive não parceiros, diferenciados por status explícito) `[Decisão aprovada]`.
+
+## C1 — Pesquisa Competitiva, Cidade Piloto e Naming
+- **Mercado:** No interior pequeno/médio, o maior concorrente prático é o combo manual **WhatsApp + Instagram + Pix + cardápio digital**, além de `aiqfome` (9,99%–14,99% + R$ 89,90), `iFood` (12% + 3,2%–3,5% + R$ 110), `99Food` (0% mensal + 10,9% + 3,2%), `Delivery Much` (12%–21%) e `UaiRango` `[Evidência comprovada]`. `aiqfome` já integra com `GrandChef`, logo integração com gestão não é exclusividade absoluta `[Evidência comprovada]`.
+- **Cidade Piloto:** **Limoeiro do Norte - CE** (`7,08/10`) é a candidata prioritária, seguida de **Russas - CE** (`6,90/10`) e **Tabuleiro do Norte - CE** (`5,35/10`) `[Recomendação]`. Decisão final depende de auditoria de campo presencial (restaurantes captáveis, cobertura concorrente e presença real) `[Pendente de validação]`.
+- **Naming:** **`KÔMA Local`** (app/marketplace), **`KÔMA Clube`** (assinatura), **`KÔMA PDV`** (SaaS B2B); `KÔMA Mesa` como alternativa `[Decisão aprovada como direção]`. Busca oficial no INPI (Classes 9, 35, 42, 43), `registro.br`, redes e lojas `[Pendente de validação]`.
+
+## C2 — Modelo de Negócios e Precificação
+- **KÔMA Local Entrada (sem PDV):** **R$ 0/mês** + **9%** comissão marketplace + **0%** canal próprio `[Decisão aprovada]`.
+- **Clientes KÔMA PDV (`Pocket R$ 99,90` / `Pro R$ 179,90` / `Premium R$ 299,90` / `Founders R$ 79,90`):** **R$ 0** mensalidade adicional + **4%** comissão marketplace em todos os planos + **0%** canal próprio `[Decisão aprovada]`.
+- **KÔMA Clube:** **R$ 19,90/mês** e **R$ 189,90/ano** (~20,5% desconto), benefícios financiados pelos parceiros (zero subsídio do caixa do KÔMA) `[Decisão aprovada]`.
+- **Tarifas financeiras & Consumidor:** Restaurante absorve tarifas financeiras dos pedidos; KÔMA absorve tarifas do Clube. Consumidor paga **R$ 0** de taxa de serviço adicional (apenas frete quando aplicável) `[Decisão aprovada]`.
+- **Motor econômico do lançamento:** Apenas 3 motores: (1) Comissões marketplace, (2) Assinaturas do Clube, (3) Conversão para KÔMA PDV. **Sem publicidade/AdMob e sem vouchers pré-pagos no lançamento** (`10%` em vouchers fica como política futura pós-homologação) `[Decisão aprovada]`.
+- **Ponto de equilíbrio e viabilidade (`C2.05`):** Detalhado em [`MODELO_FINANCEIRO.md`](MODELO_FINANCEIRO.md) `[Pendente de validação]`.
+
+## C3 — Comunidade, Engajamento e Retenção
+- **Perfil Público (com privacidade de gastos/dados sensíveis):** 4 pratos favoritos, 4 restaurantes favoritos, diário gastronômico, DNA básico, avaliações de pratos/restaurantes, estatísticas, selos/conquistas, Quero Provar e histórico `[Decisão aprovada]`.
+- **Avaliações:** Permitir verificadas (pedido elegível ou QR individual confirmado) e não verificadas; **apenas verificadas** entram nos rankings oficiais `[Decisão aprovada]`.
+- **Comunidade futura:** Feeds `Seguindo` e `Explorar`, seguidores, curtidas e comentários ficam para etapa posterior `[Roadmap]`.
+- **Retenção:** Desafios semanais/mensais, alertas de promoção (opt-in), cards compartilháveis e coleta de dados preparada para Wrapped anual `[Decisão aprovada]`.
+
+## C4 — Aquisição de Consumidores
+- **100% Orgânica no início:** QR Codes em mesas/embalagens, parceiros, Instagram, WhatsApp, perfis locais, Komandinha, cards compartilháveis e links públicos indexáveis (compra web sem exigir app) `[Decisão aprovada]`.
+- **Regra de Ouro:** Não redirecionar obrigatoriamente o checkout existente do PDV `[Decisão aprovada]`.
+
+## C5 — Ecossistema de Restaurantes e Anti-Canibalização
+- **Fluxo A (Com KÔMA PDV):** Catálogo/horários sincronizados, pedidos integrados no PDV autoritativo, comissão `4%` marketplace / `0%` canal próprio `[Decisão aprovada]`.
+- **Fluxo B (Sem KÔMA PDV — padrão de entrada):** Gestor de Pedidos Web/PWA (aceitar/recusar, alerta sonoro, status, impressão manual de despacho), comissão `9%` marketplace / `0%` canal próprio; compatível com lojas que já usam BeeFood, Saipos ou GrandChef `[Decisão aprovada]`.
+- **Fronteira Anti-Canibalização:** Detalhada em [`ANTI_CANIBALIZACAO.md`](ANTI_CANIBALIZACAO.md). Empate comercial Pocket vs Local Entrada ocorre em **R$ 1.998/mês** de GMV marketplace `[Evidência comprovada]`.
+
+## C6 — Inteligência Artificial
+- **Bastidores sob teto rígido de R$ 50/mês:** Cache, processamento em lote e **fallback 100% determinístico** (`PostGIS` + `pg_trgm` + `unaccent`). Checkout, pedidos e pagamentos **nunca** dependem de LLM. Proibido cruzar histórico privado entre restaurantes sem consentimento `[Decisão aprovada]`.
+
+## C7 — MVP e Escopo de Lançamento
+- Ver matriz completa em [`ESCOPO_MVP.md`](ESCOPO_MVP.md). Escopo conservador v0.19 adia vouchers pré-pagos, carteira, cashback financiado pelo KÔMA, publicidade/ads, feeds completos, conectores específicos de outros PDVs, assinatura digital premium e busca avançada por IA `[Decisão aprovada como base conservadora]`.
+
+## C8 — Identidade Visual e Experiência
+- Editorial premium (claro/escuro seguindo o aparelho), 5 abas (`Início`, `Explorar`, `Registrar`, `Pedidos`, `Perfil`), restaurantes protagonistas na home, foco em fotos de pratos, Komandinha em boas-vindas e Wrapped, tokens `--koma-*` sem emojis nem `backdrop-blur` decorativo `[Decisão aprovada]`.
+
+## C9 — Validação Comercial e Financeira
+- Ver [`VALIDACAO_COMERCIAL.md`](VALIDACAO_COMERCIAL.md). Validação via protótipo navegável no celular + pesquisa de campo, medindo **Resultado Econômico Incremental do Ecossistema** `[Decisão aprovada]`.
+
+## C10 — Arquitetura e Escalabilidade
+- **Stack:** Repo independente `koma-b2c` (Turborepo), `Expo` (RN New Arch + Expo Router), `Next.js` (web pública; `vinext` condicionado à compatibilidade real), `React + Vite` (painéis), `FastAPI` + `SQLAlchemy 2.0` + `Alembic` no `Railway Hobby`, **Projeto Supabase #2 físico** (`PostgreSQL 17` + `PostGIS` + `pg_trgm` + `unaccent` + `Supabase Auth`), `Cloudflare R2` (chaves imutáveis), `MapLibre + Protomaps`, `PostHog`, `FCM/APNs` `[Decisão aprovada]`.
+- **Proibido provisionar sem gatilho:** Microsserviços, Redis dedicado, H3, `pgvector`, Hono, Cloudflare KV, PITR ($100/mês) ou Railway Pro ($20/mês) `[Decisão aprovada]`.
+- **Contratos:** `contracts/b2c-commercial-contract.json` e `contracts/order-attribution-contract.json` (atribuição server-side + snapshot imutável por pedido) `[Decisão aprovada]`.
+
+## C11 — Jurídico, Financeiro e Conformidade
+- **Gateways:** Asaas (Pix R$ 1,99 padrão inviabiliza ticket de R$ 15 → `22,27%` total `[Evidência comprovada]`) e Pagar.me são candidatos **não homologados** para B2C; buscar tarifa percentual pura competitiva no Pix `[Pendente de validação]`.
+- **Ledger Double-Entry + Pagamentos Presenciais:** Apuração de comissão em pedidos presenciais via fatura periódica/compensação e regras de inadimplência `[Decisão aprovada]`.
+- **Clube:** Especificação completa em [`CLUBE.md`](CLUBE.md) `[Pendente de validação jurídica/lojas]`.
+
+## C12, C13 e C14
+- **C12 (Tasklist):** [`B2C_TASKLIST.md`](B2C_TASKLIST.md).
+- **C13 (Lançamento & Operação 90 dias):** [`PLANO_HOMOLOGACAO.md`](PLANO_HOMOLOGACAO.md).
+- **C14 (Roadmap por Gatilhos):** [`ROADMAP.md`](ROADMAP.md).

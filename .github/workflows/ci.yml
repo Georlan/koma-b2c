@@ -5,6 +5,12 @@ on:
     branches: [main]
   push:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      run_native_maestro:
+        description: "Executar fluxo Maestro nativo sob demanda (requer runner Android/iOS)"
+        required: false
+        default: "false"
 
 jobs:
   contracts-and-docs:
@@ -28,7 +34,7 @@ jobs:
         run: |
           python3 -m pip install --upgrade pip
           pip install -r apps/b2c-api/requirements.txt
-      - name: Run FastAPI & QR Campaign tests
+      - name: Run FastAPI, QR Campaign & Environment Isolation tests
         run: pytest apps/b2c-api/tests -q
 
   web-typecheck-build:
@@ -56,3 +62,59 @@ jobs:
         run: npm ci
       - name: Typecheck mobile (Expo)
         run: npm run lint:mobile
+
+  mobile-component-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - name: Clean install with lockfile
+        run: npm ci
+      - name: Run Jest Expo + RNTL component tests
+        run: npm test --workspace=@koma-b2c/mobile
+
+  web-e2e-and-a11y:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - name: Clean install with lockfile
+        run: npm ci
+      - name: Install Playwright Chromium
+        run: npx --workspace=@koma-b2c/web playwright install chromium
+      - name: Build web
+        run: npm run build:web
+      - name: Run Playwright E2E + axe-core WCAG AA tests
+        run: npm run test:e2e --workspace=@koma-b2c/web
+
+  web-visual-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - name: Clean install with lockfile
+        run: npm ci
+      - name: Install Playwright Chromium
+        run: npx --workspace=@koma-b2c/web playwright install chromium
+      - name: Build web
+        run: npm run build:web
+      - name: Run Playwright visual regression (strict baseline)
+        run: npm run test:visual --workspace=@koma-b2c/web
+
+  native-maestro-on-demand:
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.run_native_maestro == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Native Maestro gate notice
+        run: |
+          echo "Fluxo pronto em .maestro/consumer-tabs.yaml — requer runner com Android Emulator/dispositivo ou macOS/Xcode autorizado."

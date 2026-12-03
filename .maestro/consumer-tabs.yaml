@@ -1,0 +1,13 @@
+appId: com.koma.local
+---
+- launchApp
+- assertVisible: "Início"
+- tapOn: "Explorar"
+- assertVisible: "Explorar"
+- tapOn: "Registrar"
+- assertVisible: "Registrar"
+- tapOn: "Pedidos"
+- assertVisible: "Pedidos"
+- tapOn: "Perfil"
+- assertVisible: "Perfil"
+- pressKey: back

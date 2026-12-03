@@ -78,4 +78,4 @@
 
 | ID | Bloco | Objetivo | Prior. | Resp. | Dep. | Critério de Aceitação / Evidência | Estado |
 |---|---|---|---|---|---|---|---|
-| **C8.01** | C8/C10 | Separar `/app`, `/gestor`, `/admin`, `/admin/campaigns` e `/dev` (dev-only) | P0 | Web/Backend | C12.03 | Home `/app` limpa, restaurantes visíveis em `360x800`, tema no Perfil, auth server-side + isolamento cross-tenant (`401`/`403`) em `/api/gestor/*` e `/api/admin/*` | **IMPLEMENTADO** *(local)* |
+| **C8.01** | C8/C10 | Separar `/app`, `/gestor`, `/admin`, `/admin/campaigns` e `/dev` (dev-only) | P0 | Web/Backend | C12.03 | Home `/app` limpa, restaurantes visíveis em `360x800`, tema no Perfil, auth server-side + isolamento cross-tenant (`401`/`403`) em `/api/gestor/*` e `/api/admin/*`, suítes Playwright E2E/Visual/Axe e Jest Expo verdes | **TESTADO** *(web/api/jest; nativo PENDENTE)* |

@@ -39,3 +39,7 @@ A Home abre com a identidade do guia, categorias e restaurantes da cidade escolh
 A seção do Clube fica depois da descoberta. Um benefício de lançamento exige vigência, condições de resgate e parceiro financiador confirmados. O catálogo sintético serve para validar a jornada sem anunciar uma oferta disponível. Posicionamento pago segue em roadmap (C12.37).
 
 A sacola pertence à loja que recebe e prepara o pedido. Ao adicionar de outra loja, o consumidor pode manter a sacola ou substituí-la pelo novo item já configurado. Na simulação, a API confere o vínculo de cada item, horários e disponibilidade do catálogo sintético, complementos, modalidade e valores. O resultado financeiro simulado e o estado operacional de aguardar aceite aparecem como estados distintos. A confirmação permanece em demonstração até a homologação de catálogo operacional, pagamento, atribuição e ledger.
+
+## Iconografia pixel da rua
+
+22 desenhos individuais nas famílias de navegação, gastronomia e estados vazios. A forma monocromática é usada nos controles interativos para herdar o contraste do tema; a versão colorida fica nos espaços editoriais. Evitar efeitos de brilho, sombras decorativas e cenas que pareçam fotografias de pratos inexistentes. Ícones universais de fechar, voltar, buscar e alterar quantidade mantêm a forma conhecida e seus rótulos acessíveis. Fotos reais seguem como primeira escolha no catálogo.

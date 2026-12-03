@@ -1,5 +1,8 @@
+import { KOMA_PIXEL_MASKS } from './pixel';
+
 type Glyph = {
   outline: string;
+  pixels?: string;
   cut?: string;
   shade?: string;
 };
@@ -156,5 +159,6 @@ export function komaCategoryIcon(category: string): KomaIconName {
 }
 
 export function komaGlyph(name: KomaIconName): Glyph {
-  return KOMA_ICONS[name];
+  const pixels = KOMA_PIXEL_MASKS[name];
+  return pixels ? { outline: '', pixels } : KOMA_ICONS[name];
 }

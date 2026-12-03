@@ -1,22 +1,14 @@
 import type { CSSProperties } from 'react';
-import { KOMA_TOKENS } from '@koma-b2c/design-tokens';
 import { komaCategoryIcon } from '@koma-b2c/design-tokens/icons';
 import {
   KOMA_EDITORIAL_VIEWBOX,
+  KOMA_PIXEL_PALETTE,
   komaEditorialShapes,
   komaEditorialVariant,
   type KomaEditorialVariant,
 } from '@koma-b2c/design-tokens/icons/editorial';
 
 export type { KomaEditorialVariant } from '@koma-b2c/design-tokens/icons/editorial';
-
-const ART_COLORS = {
-  paper: `var(--koma-art-paper, ${KOMA_TOKENS.light.page})`,
-  ink: `var(--koma-art-ink, ${KOMA_TOKENS.dark.page})`,
-  mint: 'var(--koma-art-mint, var(--koma-brand-reference))',
-  warm: `var(--koma-art-warm, ${KOMA_TOKENS.dark.warmAccent})`,
-  frame: 'var(--koma-art-frame, var(--koma-text-secondary))',
-} as const;
 
 interface KomaEditorialArtProps {
   variant: KomaEditorialVariant;
@@ -53,8 +45,8 @@ export function KomaEditorialArt({ variant, className, style, title }: KomaEdito
           key={d}
           d={d}
           opacity={opacity}
-          fill={stroke ? 'none' : ART_COLORS[tone]}
-          stroke={stroke ? ART_COLORS[tone] : undefined}
+          fill={stroke ? 'none' : KOMA_PIXEL_PALETTE[tone]}
+          stroke={stroke ? KOMA_PIXEL_PALETTE[tone] : undefined}
           strokeWidth={stroke}
           strokeLinecap="round"
           strokeLinejoin="round"

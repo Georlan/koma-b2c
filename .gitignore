@@ -1,0 +1,22 @@
+# Dependencies & build outputs
+node_modules/
+.turbo/
+.next/
+dist/
+build/
+.expo/
+*.tsbuildinfo
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.db
+*.sqlite3
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key

@@ -1,0 +1,23 @@
+{
+  "name": "koma-b2c-monorepo",
+  "private": true,
+  "workspaces": [
+    "apps/web",
+    "apps/mobile",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:web": "npm run dev --workspace=@koma-b2c/web",
+    "build:web": "npm run build --workspace=@koma-b2c/web",
+    "lint:web": "tsc --noEmit -p apps/web/tsconfig.json",
+    "lint:mobile": "tsc --noEmit -p apps/mobile/tsconfig.json",
+    "lint": "npm run lint:web && npm run lint:mobile"
+  },
+  "devDependencies": {
+    "turbo": "^2.5.0",
+    "typescript": "^5.8.2"
+  },
+  "overrides": {
+    "@types/react": "19.1.8"
+  }
+}

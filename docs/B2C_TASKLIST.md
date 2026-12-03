@@ -58,3 +58,18 @@
 | **C12.23** | Piloto comercial fechado na cidade validada | P0 | Fundador | C12.22 | 15–20 lojas reais + fluxo completo validado | **PENDENTE** |
 | **C12.24** | Aprovação final de lançamento público (`C13`) | P0 | Fundador | C12.23 | Todos os gates C13 verdes | **PENDENTE** |
 | **C12.25–C12.40** | Complementares: atribuição (`25`), extrato comissões (`26`), opt-in cardápio PDV (`27`), regressão PDV (`28`), monitor canibalização (`29`), Gestor (`30`), alertas/impressão manual (`31`), onboarding (`32`), upgrade PDV (`33`), sync nativa (`34`), API externa futura (`35` ROADMAP), custo/pedido (`36`), créditos Ads (`37` ROADMAP), mensal/anual (`38`), precificação versionada (`39`), zero SDKs Ads no MVP (`40`) | P0/P1 | Equipe | — | Cobertos nas entregas C12.06–C12.20; `C12.35` e `C12.37` marcados como `ROADMAP` | **ESPECIFICADO** / **ROADMAP** |
+
+## 3. Aquisição Física — KÔMA pela Cidade (`C4.20`–`C4.29`, v1.1)
+
+| ID | Bloco | Objetivo | Prior. | Resp. | Dep. | Critério de Aceitação / Evidência | Estado |
+|---|---|---|---|---|---|---|---|
+| **C4.20** | C4 | Estratégia KÔMA pela Cidade (`KÔMA Campaigns`) | P0 | Fundador/Mkt | — | 6 campanhas, 4 jornadas de landing e separação de comissão formalizadas | **ESPECIFICADO** |
+| **C4.21** | C4/C10 | Gerenciador próprio de QR Codes editáveis | P0 | Backend/Web | C12.01 | CRUD campanhas/QRs, lote, allowlist anti-open-redirect, SVG/PNG por software | **IMPLEMENTADO** *(local)* |
+| **C4.22** | C4/C8 | 4 Landing pages (Consumidor, Parceiro, PDV, Clube) | P0 | Web/Ops | C4.21 | `/para-voce`, `/parceiros`, `/pdv`, `/clube` + captura de lead testada | **IMPLEMENTADO** *(local)* |
+| **C4.23** | C4/C8 | Coleção original de materiais do Komandinha (6 formatos) | P1 | Mkt/Design | C4.21 | 6 artes SVG com QR funcional inserido por software + zona de silêncio | **IMPLEMENTADO** *(local)* |
+| **C4.24** | C4/C9 | Experimento de distribuição física (30 peças, 14–30d) | P1 | Fundador | C4.23 | Plano de distribuição e roteiro semanal (sem impressão/colagem sem aval) | **ESPECIFICADO** |
+| **C4.25** | C4/C11 | Integração de leads ao funil comercial c/ LGPD | P0 | Backend/Web | C4.22 | Deduplicação, consentimento, exclusão e zero exposição de contatos | **IMPLEMENTADO** *(local)* |
+| **C4.26** | C4/C9 | Analytics (`campaign_*`), conversão e CAC | P1 | Web/QA | C4.21 | Eventos `campaign_*` diferenciando acesso bruto vs lead válido | **ESPECIFICADO** |
+| **C4.27** | C4 | Reaproveitamento dos QR Codes após lançamento | P1 | Web/Ops | C4.21 | Alteração de destino preservando histórico e ID público estável | **IMPLEMENTADO** *(local)* |
+| **C4.28** | C4/C10/C11 | Segurança e privacidade das campanhas | P0 | QA/Infra | C4.21 | HTTPS, allowlist, rate limit, sem geolocalização precisa de consumidor | **IMPLEMENTADO** *(local)* |
+| **C4.29** | C4/C13 | Homologação física e digital dos materiais | P0 | QA/Ops | C4.23 | Teste leitura Android/iOS em distâncias e iluminação antes da gráfica | **PENDENTE** |

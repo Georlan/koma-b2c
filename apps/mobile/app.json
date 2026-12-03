@@ -1,0 +1,19 @@
+{
+  "expo": {
+    "name": "KÔMA Local",
+    "slug": "koma-local",
+    "scheme": "komalocal",
+    "version": "1.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "plugins": ["expo-router"],
+    "ios": {
+      "bundleIdentifier": "br.com.komafood.local",
+      "supportsTablet": false
+    },
+    "android": {
+      "package": "br.com.komafood.local"
+    }
+  }
+}

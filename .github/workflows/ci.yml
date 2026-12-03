@@ -1,0 +1,58 @@
+name: KÔMA B2C CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  contracts-and-docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate commercial & attribution contracts
+        run: python3 tests/validate_contracts.py
+
+  backend-api:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install backend dependencies
+        run: |
+          python3 -m pip install --upgrade pip
+          pip install -r apps/b2c-api/requirements.txt
+      - name: Run FastAPI & QR Campaign tests
+        run: pytest apps/b2c-api/tests -q
+
+  web-typecheck-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - name: Clean install with lockfile
+        run: npm ci
+      - name: Typecheck & build web
+        run: npm run lint:web && npm run build:web
+
+  mobile-typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - name: Clean install with lockfile
+        run: npm ci
+      - name: Typecheck mobile (Expo)
+        run: npm run lint:mobile

@@ -1,0 +1,90 @@
+@import "@koma-b2c/design-tokens/tokens.css";
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--koma-surface-page);
+  color: var(--koma-text-primary);
+  font-family: var(--koma-font-body);
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3 {
+  font-family: var(--koma-font-display);
+  letter-spacing: -0.025em;
+  margin-top: 0;
+}
+a { color: inherit; text-decoration: none; }
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--koma-focus-ring);
+  outline-offset: 2px;
+}
+.koma-num { font-variant-numeric: tabular-nums; }
+.koma-container { max-width: 1020px; margin: 0 auto; padding: 20px 16px 72px; }
+.koma-card {
+  background: var(--koma-surface-card);
+  border: 1px solid var(--koma-border-default);
+  border-radius: 16px;
+  padding: 20px;
+}
+.koma-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  background: var(--koma-action-bg);
+  color: var(--koma-action-text);
+  font-weight: 700;
+  font-size: 14px;
+  border: none;
+  border-radius: 12px;
+  padding: 10px 16px;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 2px 0 rgba(8, 45, 32, 0.35);
+  transition: transform 80ms ease, background-color 120ms ease;
+}
+.koma-btn:hover { background: var(--koma-action-hover); }
+.koma-btn:active { transform: translateY(1px); }
+.koma-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  background: var(--koma-surface-raised);
+  color: var(--koma-text-primary);
+  font-weight: 600;
+  font-size: 14px;
+  border: 1px solid var(--koma-border-default);
+  border-radius: 12px;
+  padding: 10px 14px;
+  cursor: pointer;
+}
+.koma-btn-secondary:active { transform: translateY(1px); }
+.koma-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--koma-border-default);
+  background: var(--koma-surface-input);
+  color: var(--koma-text-primary);
+  font-size: 15px;
+}
+.koma-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.koma-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--koma-accent-text);
+  background: var(--koma-accent-soft);
+  border: 1px solid var(--koma-border-default);
+  border-radius: 999px;
+  padding: 4px 10px;
+}

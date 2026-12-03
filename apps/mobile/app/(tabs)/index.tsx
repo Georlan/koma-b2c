@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Tabs, useRouter } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View, useColorScheme, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, useColorScheme } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { KOMA_TOKENS } from '@koma-b2c/design-tokens';
@@ -15,11 +15,11 @@ import { NativeDishRow, NativeLocalMenu, canOrderLocally, formatLocalMoney, type
 const CITY_OPTIONS = ['Limoeiro do Norte', 'Russas', 'Todas as cidades'];
 type Category = (typeof CATEGORIES)[number]['id'];
 
-function RestaurantPoster({ theme, restaurant, saved, width, onOpen, onSave }: {
+function RestaurantPoster({ theme, restaurant, saved, lead, onOpen, onSave }: {
   theme: LocalTheme;
   restaurant: PrototypeRestaurant;
   saved: boolean;
-  width: number;
+  lead: boolean;
   onOpen: () => void;
   onSave: () => void;
 }) {
@@ -34,17 +34,18 @@ function RestaurantPoster({ theme, restaurant, saved, width, onOpen, onSave }: {
   const status = [state, rating && `${rating} de 5 em avaliações verificadas`].filter(Boolean).join('. ');
 
   return (
-    <View style={[styles.poster, { width, borderColor: palette.border }]}>
+    <View style={[styles.poster, { borderColor: palette.border, backgroundColor: palette.panel }, lead && styles.posterLead]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${action} de ${restaurant.name}. ${status}`}
         onPress={onOpen}
-        style={({ pressed }) => ({ opacity: pressed ? 0.78 : 1 })}
+        style={({ pressed }) => [lead ? styles.posterTop : styles.posterCompact, { opacity: pressed ? 0.78 : 1 }]}
       >
-        <View style={[styles.posterArt, { backgroundColor: palette.raised }]}>
+        <View style={[styles.posterArt, lead && styles.posterArtLead, { backgroundColor: palette.raised }]}>
           <KomaCatalogArt theme={theme} category={restaurant.category} imageUrl={restaurant.heroImageUrl} />
         </View>
-        <Text style={[styles.restaurantName, { color: palette.textPrimary }]}>{restaurant.name}</Text>
+        <View style={styles.posterInfo}>
+        <Text style={[styles.restaurantName, lead && styles.restaurantNameLead, { color: palette.textPrimary }]}>{restaurant.name}</Text>
         <Text style={[styles.meta, { color: palette.textMuted }]}>{restaurant.category} · {restaurant.neighborhood}</Text>
         <View style={styles.posterMeta}>
           <Text style={[styles.meta, { color: open ? palette.accentText : palette.textMuted }]}>{state}</Text>
@@ -61,13 +62,14 @@ function RestaurantPoster({ theme, restaurant, saved, width, onOpen, onSave }: {
           </Text>
           <KomaIcon name="arrow" size={16} color={palette.accentText} />
         </View>
+        </View>
       </Pressable>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${saved ? 'Remover' : 'Salvar'} ${restaurant.name} em Quero Provar`}
         accessibilityState={{ selected: saved }}
         onPress={onSave}
-        style={[styles.posterSave, { backgroundColor: saved ? palette.accentSoft : palette.card }]}
+        style={[styles.posterSave, lead && styles.posterSaveLead, { backgroundColor: saved ? palette.accentSoft : palette.card }]}
       >
         <KomaIcon name="bookmark" size={18} color={saved ? palette.accentText : palette.textPrimary} />
       </Pressable>
@@ -118,7 +120,7 @@ export default function InicioScreen() {
   const theme = useColorScheme() === 'light' ? 'light' : 'dark';
   const palette = KOMA_TOKENS[theme];
   const router = useRouter();
-  const { width } = useWindowDimensions();
+  const [search, setSearch] = useState('');
   const [orderableOnly, setOrderableOnly] = useState(false);
   const [category, setCategory] = useState<Category>('Todas');
   const [city, setCity] = useState(CITY_OPTIONS[0]);
@@ -127,10 +129,13 @@ export default function InicioScreen() {
   const { savedIds, toggleSaved, addToCart, bag } = usePrototype();
   const bagQuantity = bag?.lines.reduce((total, line) => total + line.quantity, 0) ?? 0;
   const bagTotalCents = bag?.lines.reduce((total, line) => total + line.quantity * line.unitPriceCents, 0) ?? 0;
+  const normalize = (value: string) => value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('pt-BR').trim();
+  const query = normalize(search);
   const restaurants = SYNTHETIC_RESTAURANTS.filter((restaurant) =>
     (city === 'Todas as cidades' || restaurant.city === city) &&
     (category === 'Todas' || restaurant.category === category) &&
-    (!orderableOnly || canOrderLocally(restaurant)),
+    (!orderableOnly || canOrderLocally(restaurant)) &&
+    (!query || normalize(`${restaurant.name} ${restaurant.category} ${restaurant.neighborhood} ${restaurant.menu.map((item) => item.name).join(' ')}`).includes(query)),
   );
   const picks = restaurants.flatMap((restaurant) => canOrderLocally(restaurant)
     ? restaurant.menu.filter((item) => item.available !== false).slice(0, 1).map((item) => ({ restaurant, item }))
@@ -176,38 +181,21 @@ export default function InicioScreen() {
             ))}
           </View>
         )}
-        <View style={[styles.hero, { backgroundColor: KOMA_TOKENS.dark.accentSoft }]}>
-          <View style={styles.heroArt} pointerEvents="none">
-            <KomandinhaLocal />
-          </View>
-          <View style={styles.heroCopy}>
-            <Text style={[styles.heroLabel, { color: KOMA_TOKENS.dark.accentText }]}>GUIA DE BAIRRO</Text>
-            <Text accessibilityRole="header" style={[styles.heroTitle, { color: KOMA_TOKENS.light.page }]}>Sabores da{'\n'}sua cidade.</Text>
-            <Text style={[styles.meta, { color: KOMA_TOKENS.dark.textSecondary }]}>Guia em demonstração</Text>
-          </View>
+        <View style={[styles.search, { backgroundColor: palette.raised, borderColor: palette.border }]}>
+          <KomaIcon name="search" size={18} color={palette.textMuted} />
+          <TextInput accessibilityLabel="Buscar pratos ou restaurantes" placeholder="Buscar prato ou restaurante"
+            placeholderTextColor={palette.textMuted} value={search} onChangeText={setSearch}
+            returnKeyType="search" style={[styles.searchInput, { color: palette.textPrimary }]} />
         </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
-          {CATEGORIES.map((entry) => {
-            const selected = category === entry.id;
-            return (
-              <Pressable
-                key={entry.id}
-                accessibilityRole="button"
-                accessibilityState={{ selected }}
-                onPress={() => setCategory(entry.id)}
-                style={styles.category}
-              >
-                <View style={[styles.categoryGlyph, { backgroundColor: VITRINES_PALETTE.tile, borderColor: selected ? palette.actionBg : 'transparent', borderWidth: 1 }]}>
-                  <KomaIcon name={komaCategoryIcon(entry.id)} treatment="editorial" size={32} />
-                </View>
-                <Text style={[styles.meta, styles.semibold, { color: selected ? palette.accentText : palette.textMuted }]}>{entry.label}</Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
+        <View style={styles.directoryHeading}>
+          <Text style={[styles.directoryKicker, { color: palette.accentText }]}>GUIA DE BAIRRO</Text>
+          <Text accessibilityRole="header" style={[styles.directoryTitle, { color: palette.textPrimary }]}>
+            {query ? 'Restaurantes encontrados' : 'Restaurantes próximos'}
+          </Text>
+          <Text style={[styles.meta, { color: palette.textMuted }]}>Em demonstração</Text>
+        </View>
         <View style={styles.feedSection}>
-          <Text accessibilityRole="header" style={[styles.sectionHeading, { color: palette.textPrimary }]}>Restaurantes</Text>
-          <View style={[styles.inline, { paddingHorizontal: 16, flexWrap: 'wrap' }]}>
+          <View style={[styles.inline, { flexWrap: 'wrap' }]}>
             {([false, true] as const).map((only) => (
               <Pressable key={String(only)} accessibilityRole="button"
                 accessibilityState={{ selected: orderableOnly === only }}
@@ -220,24 +208,43 @@ export default function InicioScreen() {
               </Pressable>
             ))}
           </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
+          {CATEGORIES.map((entry) => {
+            const selected = category === entry.id;
+            return (
+              <Pressable
+                key={entry.id}
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+                onPress={() => setCategory(entry.id)}
+                style={[styles.category, { borderColor: selected ? palette.accentText : palette.border, backgroundColor: selected ? palette.accentSoft : palette.panel }]}
+              >
+                <View style={[styles.categoryGlyph, { backgroundColor: VITRINES_PALETTE.tile, borderColor: selected ? palette.actionBg : 'transparent', borderWidth: 1 }]}>
+                  <KomaIcon name={komaCategoryIcon(entry.id)} treatment="editorial" size={22} />
+                </View>
+                <Text style={[styles.meta, styles.semibold, { color: selected ? palette.accentText : palette.textMuted }]}>{entry.label}</Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
           {restaurants.length > 0 ? (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.posters}>
-              {restaurants.map((restaurant) => (
+            <View style={styles.posters}>
+              {restaurants.map((restaurant, index) => (
                 <RestaurantPoster
                   key={restaurant.id}
                   theme={theme}
                   restaurant={restaurant}
-                  width={Math.min(width * 0.73, 298)}
+                  lead={!query && category === 'Todas' && index === 0 && !!restaurant.heroImageUrl}
                   saved={savedIds.includes(restaurant.id)}
                   onOpen={() => setSelection({ restaurant })}
                   onSave={() => toggleSaved(restaurant.id)}
                 />
               ))}
-            </ScrollView>
+            </View>
           ) : (
             <View style={styles.inline}>
-              <KomaIcon name="empty-search" size={22} color={palette.accentText} />
-              <Text style={[styles.body, { color: palette.textMuted }]}>{orderableOnly ? 'Nenhum restaurante aceita pedidos agora com estes filtros.' : 'Sem restaurantes nesta categoria.'}</Text>
+              <KomandinhaLocal size={48} />
+              <Text style={[styles.body, styles.screen, { color: palette.textMuted }]}>{orderableOnly ? 'Nenhum restaurante aceita pedidos agora com estes filtros.' : 'Sem restaurantes nesta categoria.'}</Text>
             </View>
           )}
         </View>
@@ -276,28 +283,35 @@ export default function InicioScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  pageContent: { paddingHorizontal: 16, paddingBottom: 48, gap: 18 },
+  pageContent: { paddingHorizontal: 16, paddingBottom: 48, gap: 12 },
   pageWithBag: { paddingBottom: 94 },
   topbar: { minHeight: 52, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', columnGap: 8, borderBottomWidth: 1 },
   brand: { fontSize: 19, fontWeight: '900', letterSpacing: -0.7 },
   cityButton: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 4 },
   cityList: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 10 },
   cityOption: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  hero: { position: 'relative', overflow: 'hidden', justifyContent: 'center', minHeight: 112, borderTopLeftRadius: 12, borderTopRightRadius: 12, borderBottomLeftRadius: 12, borderBottomRightRadius: 42 },
-  heroArt: { position: 'absolute', top: 0, bottom: 0, right: 0, left: '65%', alignItems: 'center', justifyContent: 'center' },
-  heroCopy: { paddingVertical: 12, paddingHorizontal: 15, gap: 6, width: '64%' },
-  heroLabel: { fontSize: 9, letterSpacing: 1.6, fontWeight: '700' },
-  heroTitle: { fontSize: 27, lineHeight: 29, fontWeight: '900', letterSpacing: -1.8 },
-  feedSection: { gap: 9 },
+  search: { minHeight: 46, borderWidth: 1, borderRadius: 11, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 9 },
+  searchInput: { flex: 1, minHeight: 44, fontSize: 15 },
+  directoryHeading: { gap: 3 },
+  directoryKicker: { fontSize: 10, letterSpacing: 1.55, fontWeight: '800' },
+  directoryTitle: { fontSize: 27, lineHeight: 30, fontWeight: '900', letterSpacing: -1.2 },
+  feedSection: { gap: 10 },
   sectionHeading: { fontSize: 23, fontWeight: '800', letterSpacing: -0.75 },
-  filters: { gap: 11, paddingHorizontal: 1 },
-  category: { minWidth: 50, minHeight: 60, alignItems: 'center', gap: 4 },
-  categoryGlyph: { width: 46, height: 44, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-  posters: { gap: 12, paddingRight: 4 },
-  poster: { borderBottomWidth: 1 },
-  posterArt: { height: 130, overflow: 'hidden', borderRadius: 12 },
-  posterSave: { position: 'absolute', top: 5, right: 5, minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 9 },
-  restaurantName: { fontSize: 18, marginTop: 7, fontWeight: '800', letterSpacing: -0.5 },
+  filters: { gap: 6, padding: 1 },
+  category: { minHeight: 44, borderRadius: 10, paddingHorizontal: 8, alignItems: 'center', flexDirection: 'row', gap: 5, borderWidth: 1 },
+  categoryGlyph: { width: 24, height: 25, borderRadius: 4, alignItems: 'center', justifyContent: 'center' },
+  posters: { gap: 9 },
+  poster: { borderWidth: 1, borderRadius: 13, overflow: 'hidden' },
+  posterLead: { borderRadius: 18 },
+  posterCompact: { flexDirection: 'row', gap: 9, padding: 7, minHeight: 110 },
+  posterTop: { flexDirection: 'column' },
+  posterArt: { height: 102, width: 102, overflow: 'hidden', borderRadius: 9 },
+  posterArtLead: { height: 158, width: '100%', borderRadius: 0 },
+  posterInfo: { flex: 1, minWidth: 0, paddingVertical: 7, paddingHorizontal: 5 },
+  posterSave: { position: 'absolute', top: 8, left: 8, minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 9 },
+  posterSaveLead: { left: undefined, right: 9, top: 9 },
+  restaurantName: { fontSize: 17, fontWeight: '800', letterSpacing: -0.5 },
+  restaurantNameLead: { fontSize: 23 },
   meta: { fontSize: 12, lineHeight: 18 },
   posterAction: { minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 5 },
   posterMeta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 9, marginTop: 2 },

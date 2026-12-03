@@ -18,7 +18,6 @@ interface KomaTabBarWebProps {
 export function KomaTabBarWeb({ items, activeId, onSelect }: KomaTabBarWebProps) {
   const activeIndex = Math.max(0, items.findIndex((item) => item.id === activeId));
   const count = items.length || 5;
-  const pct = 100 / count;
 
   return (
     <nav
@@ -34,49 +33,7 @@ export function KomaTabBarWeb({ items, activeId, onSelect }: KomaTabBarWebProps)
         paddingBottom: 'env(safe-area-inset-bottom)',
       }}
     >
-      <div style={{ maxWidth: 680, margin: '0 auto', position: 'relative', height: 68 }}>
-        {/* Sliding SVG curved notch + elevated active circle */}
-        <div
-          aria-hidden="true"
-          style={{
-            position: 'absolute',
-            top: -22,
-            left: 0,
-            width: `${pct}%`,
-            transform: `translateX(${activeIndex * 100}%)`,
-            transition: 'transform var(--koma-motion-tab) var(--koma-ease-standard)',
-            display: 'flex',
-            justifyContent: 'center',
-            pointerEvents: 'none',
-            zIndex: 1,
-          }}
-        >
-          <svg
-            width="92"
-            height="28"
-            preserveAspectRatio="none"
-            viewBox="0 0 92 28"
-            style={{ position: 'absolute', top: 21, zIndex: 1, width: 'min(100%, 92px)' }}
-          >
-            <path
-              d="M0,0 C18,0 24,26 46,26 C68,26 74,0 92,0 Z"
-              fill="var(--koma-surface-page)"
-            />
-          </svg>
-          <div
-            style={{
-              position: 'relative',
-              zIndex: 2,
-              width: 46,
-              height: 46,
-              borderRadius: '50%',
-              background: 'var(--koma-action-bg)',
-              border: '3px solid var(--koma-surface-page)',
-              boxShadow: '0 6px 14px rgba(0, 0, 0, 0.22)',
-            }}
-          />
-        </div>
-
+      <div style={{ maxWidth: 680, margin: '0 auto', position: 'relative', height: 62 }}>
         <div role="tablist" aria-label="Seções do aplicativo" style={{ display: 'grid', gridTemplateColumns: `repeat(${count}, 1fr)`, height: '100%' }}>
           {items.map((item) => {
             const isFocused = item.id === activeId;
@@ -114,7 +71,7 @@ export function KomaTabBarWeb({ items, activeId, onSelect }: KomaTabBarWebProps)
                   alignItems: 'center',
                   justifyContent: 'center',
                   cursor: 'pointer',
-                  padding: '2px 2px 6px',
+                  padding: '3px 2px 4px',
                   color: isFocused ? 'var(--koma-accent-text)' : 'var(--koma-text-muted)',
                 }}
               >
@@ -123,19 +80,19 @@ export function KomaTabBarWeb({ items, activeId, onSelect }: KomaTabBarWebProps)
                     display: 'inline-flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    transform: isFocused ? 'translateY(-19px)' : 'translateY(0)',
-                    transition: 'transform var(--koma-motion-tab) var(--koma-ease-standard)',
-                    color: isFocused ? 'var(--koma-action-text)' : 'var(--koma-text-muted)',
+                    width: 48, height: 30, borderRadius: 10,
+                    background: isFocused ? 'var(--koma-accent-soft)' : 'transparent',
+                    color: isFocused ? 'var(--koma-accent-text)' : 'var(--koma-text-muted)',
                   }}
                 >
-                  <KomaIcon name={item.icon} size={23} detailColor={isFocused ? 'var(--koma-action-bg)' : 'var(--koma-surface-panel)'} />
+                  <KomaIcon name={item.icon} size={23} detailColor={isFocused ? 'var(--koma-accent-soft)' : 'var(--koma-surface-panel)'} />
                 </span>
                 <span
                   className="koma-num"
                   style={{
                     fontSize: 11,
                     fontWeight: isFocused ? 700 : 500,
-                    marginTop: isFocused ? 0 : 4,
+                    marginTop: 3,
                     whiteSpace: 'nowrap',
                   }}
                 >

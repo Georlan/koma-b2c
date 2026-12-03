@@ -228,22 +228,7 @@ export default function ConsumerAppPage() {
 
         {(tab === 'explorar' || (tab === 'inicio' && !restaurant)) && (
           <section className="local-home">
-            {tab === 'inicio' ? (
-              <div className="local-hero">
-                <div className="local-hero-copy">
-                  <p className="local-hero-label">GUIA DE BAIRRO</p>
-                  <h1><span>Sabores da</span>{' '}<span>sua cidade.</span></h1>
-                  <p>Guia em demonstração</p>
-                </div>
-                <div className="local-hero-art">
-                  <svg className="local-hero-map" viewBox="0 0 180 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-                    <path d="M-10 110 58 62 125 104l68-49M25-10l18 34 53 19 29 61 16 50M103-10l9 27 53 26 33 61M-12 69l55-45m15 130 32-48 35-2" />
-                    <circle cx="125" cy="104" r="3" />
-                  </svg>
-                  <KomandinhaLocal wave />
-                </div>
-              </div>
-            ) : (
+            {tab === 'explorar' && (
               <div>
                 <h1 style={{ marginBottom: 8 }}>Explorar</h1>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
@@ -256,35 +241,38 @@ export default function ConsumerAppPage() {
               </div>
             )}
 
-            <div className="local-categories" role="group" aria-label="Categorias gastronômicas">
+            <section className="local-section" aria-labelledby="local-restaurants">
+              <div className="local-directory-heading">
+                <div>
+                  <p className="local-directory-kicker">Guia de bairro</p>
+                  {tab === 'inicio'
+                    ? <h1 id="local-restaurants">{query ? 'Restaurantes encontrados' : 'Restaurantes próximos'}</h1>
+                    : <h2 id="local-restaurants">{query ? 'Restaurantes encontrados' : 'Restaurantes próximos'}</h2>}
+                </div>
+                {tab === 'inicio' && <span className="local-preview-label">Demonstração</span>}
+              </div>
+              <div className="local-directory-controls">
+                <div className="local-discovery-filters" role="group" aria-label="Disponibilidade dos restaurantes">
+                  <button type="button" className="koma-btn-secondary" aria-pressed={!orderableOnly} onClick={() => setOrderableOnly(false)}>Todos</button>
+                  <button type="button" className="koma-btn-secondary" aria-pressed={orderableOnly} onClick={() => setOrderableOnly(true)}>Aceita pedidos agora</button>
+                </div>
+                <div className="local-categories" role="group" aria-label="Categorias gastronômicas">
               {CATEGORIES.map((entry) => (
                 <CategoryItem key={entry.id} id={entry.id} label={entry.label} active={category === entry.id} onSelect={() => setCategory(entry.id)} />
               ))}
-            </div>
-
-            <section className="local-section" aria-labelledby="local-restaurants">
-              <div className="local-section-head">
-                <h2 id="local-restaurants">{query ? 'Restaurantes encontrados' : 'Restaurantes próximos'}</h2>
-                {tab === 'inicio' && !query && (
-                  <button className="local-text-button" type="button" onClick={() => { setCategory('Todas'); openTab('explorar'); }}>
-                    Ver todos <KomaIcon name="arrow" size={16} />
-                  </button>
-                )}
-              </div>
-              <div className="local-discovery-filters" role="group" aria-label="Disponibilidade dos restaurantes">
-                <button type="button" className="koma-btn-secondary" aria-pressed={!orderableOnly} onClick={() => setOrderableOnly(false)}>Todos</button>
-                <button type="button" className="koma-btn-secondary" aria-pressed={orderableOnly} onClick={() => setOrderableOnly(true)}>Aceita pedidos agora</button>
+                </div>
               </div>
               {restaurants.length > 0 ? (
-                <div className="local-restaurant-grid">
-                  {restaurants.map((entry) => (
+                <div className={tab === 'inicio' && !query && category === 'Todas' && restaurants[0].heroImageUrl ? 'local-restaurant-grid local-led' : 'local-restaurant-grid'}>
+                  {restaurants.map((entry, index) => (
                     <RestaurantCard key={entry.id} restaurant={entry} saved={savedIds.includes(entry.id)}
+                      lead={tab === 'inicio' && !query && category === 'Todas' && index === 0 && !!entry.heroImageUrl}
                       onToggleSave={() => toggleSaved(entry.id)} onOpen={() => openRestaurant(entry)} />
                   ))}
                 </div>
               ) : (
                 <div className="local-empty">
-                  <KomandinhaLocal />
+                  <KomandinhaLocal wave />
                   <p>{orderableOnly ? 'Nenhum restaurante aceita pedidos agora com estes filtros.' : 'Nenhum restaurante encontrado. Experimente outra busca, cidade ou categoria.'}</p>
                   {orderableOnly && <button type="button" className="local-text-button" onClick={() => setOrderableOnly(false)}>Mostrar todos os restaurantes</button>}
                 </div>

@@ -6,6 +6,7 @@ import { KomaEditorialArt, KomaIcon } from './KomaIcon';
 interface RestaurantCardProps {
   restaurant: PrototypeRestaurant;
   saved: boolean;
+  lead?: boolean;
   onToggleSave: () => void;
   onOpen: () => void;
 }
@@ -20,13 +21,13 @@ export function RestaurantArt({ restaurant, eager }: { restaurant: PrototypeRest
   return <KomaEditorialArt variant={variant} />;
 }
 
-export function RestaurantCard({ restaurant, saved, onToggleSave, onOpen }: RestaurantCardProps) {
+export function RestaurantCard({ restaurant, saved, lead = false, onToggleSave, onOpen }: RestaurantCardProps) {
   const ordering = restaurant.isPartner && restaurant.menu.length > 0;
 
   return (
-    <article className="local-restaurant">
+    <article className={lead ? "local-restaurant local-restaurant-lead" : "local-restaurant"}>
       <div className="local-restaurant-art">
-        <RestaurantArt restaurant={restaurant} eager={restaurant.id === 'rest-01'} />
+        <RestaurantArt restaurant={restaurant} eager={lead} />
         <button
           type="button"
           className="local-icon-button local-save"

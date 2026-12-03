@@ -13,7 +13,8 @@ import { EditorialDishCard } from '@/components/ds/EditorialDishCard';
 import { FloatingCart } from '@/components/ds/FloatingCart';
 import { formatMoney } from '@/components/ds/formatMoney';
 import { KomaHeader } from '@/components/ds/KomaHeader';
-import { KomaEditorialArt, KomaIcon } from '@/components/ds/KomaIcon';
+import { KomaIcon } from '@/components/ds/KomaIcon';
+import { KomandinhaLocal } from '@/components/ds/KomandinhaLocal';
 import { KomaTabBarWeb, type KomaTabItem } from '@/components/ds/KomaTabBarWeb';
 import { LocalDialog } from '@/components/ds/LocalDialog';
 import { PaymentConfirmation } from '@/components/ds/PaymentConfirmation';
@@ -230,10 +231,17 @@ export default function ConsumerAppPage() {
             {tab === 'inicio' ? (
               <div className="local-hero">
                 <div className="local-hero-copy">
+                  <p className="local-hero-label">GUIA DE BAIRRO</p>
                   <h1><span>Sabores da</span>{' '}<span>sua cidade.</span></h1>
                   <p>Guia em demonstração</p>
                 </div>
-                <div className="local-hero-art"><KomaEditorialArt variant="cover" /></div>
+                <div className="local-hero-art">
+                  <svg className="local-hero-map" viewBox="0 0 180 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                    <path d="M-10 110 58 62 125 104l68-49M25-10l18 34 53 19 29 61 16 50M103-10l9 27 53 26 33 61M-12 69l55-45m15 130 32-48 35-2" />
+                    <circle cx="125" cy="104" r="3" />
+                  </svg>
+                  <KomandinhaLocal wave />
+                </div>
               </div>
             ) : (
               <div>
@@ -276,7 +284,7 @@ export default function ConsumerAppPage() {
                 </div>
               ) : (
                 <div className="local-empty">
-                  <KomaIcon name="empty-search" size={36} />
+                  <KomandinhaLocal />
                   <p>{orderableOnly ? 'Nenhum restaurante aceita pedidos agora com estes filtros.' : 'Nenhum restaurante encontrado. Experimente outra busca, cidade ou categoria.'}</p>
                   {orderableOnly && <button type="button" className="local-text-button" onClick={() => setOrderableOnly(false)}>Mostrar todos os restaurantes</button>}
                 </div>
@@ -383,7 +391,7 @@ export default function ConsumerAppPage() {
                   </button>
                 </>
               ) : (
-                <div className="local-empty"><KomaIcon name="empty-bag" size={38} /><p>Sacola vazia. Escolha um restaurante na aba Início.</p></div>
+                <div className="local-empty"><KomandinhaLocal /><p>Sacola vazia. Escolha um restaurante na aba Início.</p></div>
               )}
               {cartOrderCode && <p className="local-demo">Último pedido simulado #{cartOrderCode} · {pendingAcceptance}</p>}
             </section>

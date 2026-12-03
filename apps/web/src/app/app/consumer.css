@@ -421,3 +421,60 @@ html:has(.local-dialog[open]) { overflow: hidden; }
 .local-category span, .local-category[aria-pressed="true"] span {
   background: var(--koma-vitrines-tile);
 }
+
+/* Fachada is an original uppercase display face; running text stays in Inter. */
+@font-face {
+  font-family: "KÔMA Fachada";
+  src: url("/fonts/koma-fachada.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+.local-home { gap: clamp(17px, 3.5vw, 29px); }
+.local-hero {
+  --hero-map: var(--koma-editorial-mint);
+  min-height: 132px;
+  padding: 13px clamp(13px, 3.8vw, 35px);
+  border-radius: 14px 14px 33px 14px;
+}
+.local-hero-copy { width: 70%; }
+.local-hero .local-hero-label {
+  font-weight: 700; font-size: 9px; letter-spacing: .18em;
+  color: var(--koma-editorial-mint); margin-bottom: 4px;
+}
+.local-hero h1 {
+  font-family: "KÔMA Fachada", var(--koma-font-display);
+  font-size: clamp(17px, 6.1vw, 39px);
+  line-height: 1.03; letter-spacing: -.035em; text-transform: uppercase;
+  margin-bottom: 7px;
+}
+.local-hero-art {
+  inset: 0 0 0 62%;
+  display: grid; place-items: center;
+}
+.local-hero-art .local-hero-map {
+  position: absolute; inset: 0; overflow: hidden;
+  stroke: var(--hero-map); stroke-width: 1.1; opacity: .32;
+  fill: none;
+}
+.local-hero-art .local-mascot {
+  position: relative;
+  width: clamp(67px, 88%, 112px); height: auto; aspect-ratio: 112 / 108;
+  z-index: 1;
+}
+.local-empty .local-mascot { width: 51px; height: 51px; }
+.local-mascot-hand { transform-origin: 92px 61px; }
+@media (prefers-reduced-motion: no-preference) {
+  .local-mascot-greeting .local-mascot-hand { animation: local-wave 620ms ease-out 360ms 1 both; }
+  .local-category > span { transition: transform 160ms ease-out, box-shadow 160ms ease-out; }
+  .local-category:active > span { transform: translateY(1px); }
+}
+@keyframes local-wave {
+  0%, 100% { transform: rotate(0); }
+  30% { transform: rotate(-18deg); }
+  61% { transform: rotate(6deg); }
+  82% { transform: rotate(-9deg); }
+}
+@media (min-width: 680px) {
+  .local-hero { min-height: 153px; }
+  .local-hero-art { inset-inline-start: 64%; }
+}

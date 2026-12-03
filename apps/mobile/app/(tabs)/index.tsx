@@ -8,7 +8,8 @@ import { VITRINES_PALETTE } from '@koma-b2c/design-tokens/icons/vitrines';
 import { CATEGORIES, SYNTHETIC_RESTAURANTS, type PrototypeRestaurant } from '@koma-b2c/domain';
 import { usePrototype } from '../../src/PrototypeContext';
 import { KomaIcon, komaCategoryIcon } from '../../src/components/KomaIcon';
-import { KomaCatalogArt, KomaNativeEditorialArt, type LocalTheme } from '../../src/components/KomaNativeEditorialArt';
+import { KomaCatalogArt, type LocalTheme } from '../../src/components/KomaNativeEditorialArt';
+import { KomandinhaLocal } from '../../src/components/KomandinhaLocal';
 import { NativeDishRow, NativeLocalMenu, canOrderLocally, formatLocalMoney, type LocalSelection } from '../../src/components/NativeLocalMenu';
 
 const CITY_OPTIONS = ['Limoeiro do Norte', 'Russas', 'Todas as cidades'];
@@ -177,9 +178,10 @@ export default function InicioScreen() {
         )}
         <View style={[styles.hero, { backgroundColor: KOMA_TOKENS.dark.accentSoft }]}>
           <View style={styles.heroArt} pointerEvents="none">
-            <KomaNativeEditorialArt theme="dark" variant="cover" />
+            <KomandinhaLocal />
           </View>
           <View style={styles.heroCopy}>
+            <Text style={[styles.heroLabel, { color: KOMA_TOKENS.dark.accentText }]}>GUIA DE BAIRRO</Text>
             <Text accessibilityRole="header" style={[styles.heroTitle, { color: KOMA_TOKENS.light.page }]}>Sabores da{'\n'}sua cidade.</Text>
             <Text style={[styles.meta, { color: KOMA_TOKENS.dark.textSecondary }]}>Guia em demonstração</Text>
           </View>
@@ -282,8 +284,9 @@ const styles = StyleSheet.create({
   cityList: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 10 },
   cityOption: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   hero: { position: 'relative', overflow: 'hidden', justifyContent: 'center', minHeight: 112, borderTopLeftRadius: 12, borderTopRightRadius: 12, borderBottomLeftRadius: 12, borderBottomRightRadius: 42 },
-  heroArt: { position: 'absolute', top: 0, bottom: 0, right: 0, left: '45%' },
+  heroArt: { position: 'absolute', top: 0, bottom: 0, right: 0, left: '65%', alignItems: 'center', justifyContent: 'center' },
   heroCopy: { paddingVertical: 12, paddingHorizontal: 15, gap: 6, width: '64%' },
+  heroLabel: { fontSize: 9, letterSpacing: 1.6, fontWeight: '700' },
   heroTitle: { fontSize: 27, lineHeight: 29, fontWeight: '900', letterSpacing: -1.8 },
   feedSection: { gap: 9 },
   sectionHeading: { fontSize: 23, fontWeight: '800', letterSpacing: -0.75 },

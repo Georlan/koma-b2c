@@ -40,9 +40,9 @@ A seção do Clube fica depois da descoberta. Um benefício de lançamento exige
 
 A sacola pertence à loja que recebe e prepara o pedido. Ao adicionar de outra loja, o consumidor pode manter a sacola ou substituí-la pelo novo item já configurado. Na simulação, a API confere o vínculo de cada item, horários e disponibilidade do catálogo sintético, complementos, modalidade e valores. O resultado financeiro simulado e o estado operacional de aguardar aceite aparecem como estados distintos. A confirmação permanece em demonstração até a homologação de catálogo operacional, pagamento, atribuição e ledger.
 
-## Iconografia vetorial editorial
+## Iconografia Vitrines de Bairro
 
-Usar contornos contínuos, arredondados, desenhados por símbolo e compartilhados por Web e Expo. A metáfora é de rua e bairro: fachada, mapa dobrado, caderno e comanda. Sem pixel art, brilho, efeitos 3D ou fotografia simulada de uma loja real. Ícones funcionais permanecem reconhecíveis e com rótulos acessíveis. Fotos reais continuam como primeira escolha.
+Usar as 14 silhuetas preenchidas aprovadas, desenhadas individualmente e compartilhadas por Web e Expo. Categorias mantêm a paleta da cartela sobre fundo editorial claro em ambos os temas. Abas e controles de compra usam os mesmos desenhos em um tom, aproveitando o contraste da interface. Ofertas tem um ícone no kit, sem ativar ofertas nem confundir promoções com o Clube. A metáfora é de rua e bairro: fachada, mapa dobrado, caderno e comanda. Sem pixel art, brilho, efeitos 3D ou fotografia simulada de uma loja real. Ícones funcionais permanecem reconhecíveis e com rótulos acessíveis. Fotos reais continuam como primeira escolha.
 
 A descoberta abre com restaurantes da cidade. Um filtro secundário permite ver quem aceita pedidos agora sem tirar os estabelecimentos do guia na visão padrão. Fechado e Só no guia são estados distintos. Pratos em seleção editorial trazem o estabelecimento de origem. Ao voltar de um cardápio aberto na aba Explorar, preservar os filtros e a aba de origem.
 

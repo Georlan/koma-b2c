@@ -113,3 +113,5 @@
   --koma-editorial-orange: #ffb36c;
   --koma-editorial-line: #337768;
 }
+
+:root { --koma-vitrines-tile: #efe8d9; }

@@ -124,7 +124,7 @@ export function KomaTabBar({ state, descriptors, navigation }: BottomTabBarProps
               }}
             >
               <View style={{ transform: [{ translateY: isFocused ? -14 : 0 }] }}>
-                <KomaIcon name={icon} size={20} color={isFocused ? palette.actionText : palette.textMuted} />
+                <KomaIcon name={icon} size={20} color={isFocused ? palette.actionText : palette.textMuted} detailColor={isFocused ? palette.actionBg : palette.panel} />
               </View>
               <Text
                 numberOfLines={1}

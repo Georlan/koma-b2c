@@ -128,7 +128,7 @@ export function KomaTabBarWeb({ items, activeId, onSelect }: KomaTabBarWebProps)
                     color: isFocused ? 'var(--koma-action-text)' : 'var(--koma-text-muted)',
                   }}
                 >
-                  <KomaIcon name={item.icon} size={23} />
+                  <KomaIcon name={item.icon} size={23} detailColor={isFocused ? 'var(--koma-action-bg)' : 'var(--koma-surface-panel)'} />
                 </span>
                 <span
                   className="koma-num"

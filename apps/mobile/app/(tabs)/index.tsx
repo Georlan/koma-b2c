@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View, useColorScheme, useWindo
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { KOMA_TOKENS } from '@koma-b2c/design-tokens';
+import { VITRINES_PALETTE } from '@koma-b2c/design-tokens/icons/vitrines';
 import { CATEGORIES, SYNTHETIC_RESTAURANTS, type PrototypeRestaurant } from '@koma-b2c/domain';
 import { usePrototype } from '../../src/PrototypeContext';
 import { KomaIcon, komaCategoryIcon } from '../../src/components/KomaIcon';
@@ -194,8 +195,8 @@ export default function InicioScreen() {
                 onPress={() => setCategory(entry.id)}
                 style={styles.category}
               >
-                <View style={[styles.categoryGlyph, { backgroundColor: selected ? palette.actionBg : palette.raised }]}>
-                  <KomaIcon name={komaCategoryIcon(entry.id)} color={selected ? palette.actionText : palette.accentText} />
+                <View style={[styles.categoryGlyph, { backgroundColor: VITRINES_PALETTE.tile, borderColor: selected ? palette.actionBg : 'transparent', borderWidth: 1 }]}>
+                  <KomaIcon name={komaCategoryIcon(entry.id)} treatment="editorial" size={32} />
                 </View>
                 <Text style={[styles.meta, styles.semibold, { color: selected ? palette.accentText : palette.textMuted }]}>{entry.label}</Text>
               </Pressable>

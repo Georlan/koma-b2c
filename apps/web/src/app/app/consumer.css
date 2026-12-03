@@ -416,3 +416,8 @@ html:has(.local-dialog[open]) { overflow: hidden; }
 .local-discovery-filters button[aria-pressed="true"] {
   color: var(--koma-action-text); background: var(--koma-action-bg); border-color: var(--koma-action-bg);
 }
+
+/* The warm category tile is part of the editorial artwork, in either theme. */
+.local-category span, .local-category[aria-pressed="true"] span {
+  background: var(--koma-vitrines-tile);
+}

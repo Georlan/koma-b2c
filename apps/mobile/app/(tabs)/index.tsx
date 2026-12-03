@@ -5,9 +5,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { FadeIn, ReduceMotion, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { KOMA_TOKENS } from '@koma-b2c/design-tokens';
 import { VITRINES_PALETTE } from '@koma-b2c/design-tokens/icons/vitrines';
-import { CATEGORIES, SYNTHETIC_RESTAURANTS, type PrototypeRestaurant } from '@koma-b2c/domain';
+import { CATEGORIES, getPrototypeDiscoveryCategories, SYNTHETIC_RESTAURANTS, type PrototypeRestaurant } from '@koma-b2c/domain';
 import { findPrototypePromotion } from '@koma-b2c/domain/prototype-promotion';
 import { usePrototype } from '../../src/PrototypeContext';
+import { KomaVitrine25d } from '../../src/components/KomaVitrine25d';
 import { KomaIcon, komaCategoryIcon } from '../../src/components/KomaIcon';
 import { KomaCatalogArt, type LocalTheme } from '../../src/components/KomaNativeEditorialArt';
 import { NativeDishRow, NativeLocalMenu, canOrderLocally, formatLocalMoney, type LocalSelection } from '../../src/components/NativeLocalMenu';
@@ -131,7 +132,7 @@ export default function InicioScreen() {
   const normalize = (value: string) => value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('pt-BR').trim();
   const query = normalize(search);
   const cityRestaurants = SYNTHETIC_RESTAURANTS.filter((restaurant) => city === 'Todas as cidades' || restaurant.city === city);
-  const relevantCategories = CATEGORIES.filter((entry) => entry.id === 'Todas' || cityRestaurants.some((store) => store.category === entry.id));
+  const relevantCategories = getPrototypeDiscoveryCategories(cityRestaurants);
   const restaurants = cityRestaurants.filter((restaurant) =>
     (category === 'Todas' || restaurant.category === category) &&
     (!orderableOnly || canOrderLocally(restaurant)) &&
@@ -201,7 +202,7 @@ export default function InicioScreen() {
                 style={styles.category}
               >
                 <View style={[styles.categoryGlyph, { backgroundColor: VITRINES_PALETTE.tile, borderColor: selected ? palette.actionBg : 'transparent', borderWidth: 1 }]}>
-                  <KomaIcon name={komaCategoryIcon(entry.id)} treatment="editorial" size={32} />
+                  <KomaVitrine25d name={komaCategoryIcon(entry.id)} size={39} />
                 </View>
                 <Text style={[styles.meta, styles.semibold, { color: selected ? palette.accentText : palette.textMuted }]}>{entry.label}</Text>
               </Pressable>
@@ -219,7 +220,7 @@ export default function InicioScreen() {
               <Text style={[styles.meta, styles.semibold, { color: KOMA_TOKENS.dark.textSecondary }]}>Ver prato</Text>
             </View>
             <Animated.View entering={FadeIn.duration(300).reduceMotion(ReduceMotion.System)} pointerEvents="none">
-              <KomaIcon name="offer" size={46} treatment="editorial" />
+              <KomaVitrine25d name="offer" size={52} />
             </Animated.View>
           </Pressable>
         )}

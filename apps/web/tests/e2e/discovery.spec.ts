@@ -37,6 +37,12 @@ test('shows only local categories and opens stores by tapping the photo without 
   const cats = page.getByRole('group', { name: 'Categorias gastronômicas' });
   await expect(cats.getByRole('button', { name: 'Burgers' })).toBeVisible();
   await expect(cats.getByRole('button', { name: 'Cafés' })).toHaveCount(0);
+  await expect(cats.getByRole('button', { name: 'Pizzas' })).toHaveCount(0);
+  await expect(cats.getByRole('button', { name: 'Doces' })).toHaveCount(0);
+  await expect(cats.getByRole('button', { name: 'Ofertas' })).toHaveCount(0);
+  const icon = cats.getByRole('button', { name: 'Burgers' }).locator('img');
+  await expect(icon).toHaveAttribute('src', /^data:image\/svg/);
+  await expect.poll(() => icon.evaluate((image) => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
   const restaurant = page.getByRole('article').filter({ hasText: 'Brasa do Vale Burger' }).first();
   await restaurant.getByRole('button', { name: /Salvar Brasa/ }).click();
   await expect(page.getByRole('heading', { name: 'Restaurantes próximos' })).toBeVisible();

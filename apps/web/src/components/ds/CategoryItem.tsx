@@ -1,6 +1,7 @@
 'use client';
 
-import { KomaIcon, komaCategoryIcon } from './KomaIcon';
+import { komaCategoryIcon } from './KomaIcon';
+import { KomaVitrine25d } from './KomaVitrine25d';
 
 export function CategoryItem({ id, label, active, onSelect }: {
   id: string;
@@ -10,7 +11,7 @@ export function CategoryItem({ id, label, active, onSelect }: {
 }) {
   return (
     <button type="button" className="local-category" aria-pressed={active} onClick={onSelect}>
-      <span><KomaIcon name={komaCategoryIcon(id)} size={32} treatment="editorial" /></span>
+      <span><KomaVitrine25d name={komaCategoryIcon(id)} size={39} /></span>
       {label}
     </button>
   );

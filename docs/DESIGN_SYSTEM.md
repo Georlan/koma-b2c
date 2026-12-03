@@ -32,3 +32,9 @@ Na primeira tela do celular, dê caminho para encontrar, decidir ou agir. Tire t
 ### Ordem da descoberta na home mobile
 
 Cidade e busca visíveis, seguidas de atalhos de categorias que têm restaurantes no recorte, oferta opcional e lista de restaurantes. Um único botão liga ou desliga “Aceita pedidos agora”. O cartão abre o restaurante, com favorito separado. “Só no guia” não se confunde com “Fechado”. Preço, ranking e lista Quero Provar continuam em Explorar; não replicar tudo na primeira dobra. Evitar pop-ups promocionais, atalhos de verticais fora da gastronomia e notificações que cubram os resultados.
+
+### Categorias são tipos de estabelecimento
+
+A taxonomia inicial da descoberta distingue Hamburgueria, Marmitaria, Cozinha regional, Cafeteria, Pizzaria e Doceria. Os rótulos curtos da home são Burgers, Marmitas, Regional, Cafés, Pizzas e Doces. A opção “Todas” é um filtro, não uma categoria comercial. A home só mostra o atalho se houver estabelecimentos do tipo no recorte geográfico; fechados e lojas “Só no guia” continuam descobríveis, salvo se o usuário pedir apenas quem aceita pedidos agora. Um tipo novo não vira atalho por ter um ícone: antes verifique se representa uma intenção de busca distinta, sem duplicar nomes e sem criar uma categoria por prato. O catálogo geral continua incluindo estabelecimentos sem atalho específico.
+
+Ofertas, Clube e favoritos são ações ou coleções, não categorias de restaurante. Vitrines 2.5D é a iconografia das categorias e do banner opcional. Abas, busca e controles de ação preservam seus ícones simples e rótulos acessíveis.

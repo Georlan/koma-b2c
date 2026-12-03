@@ -50,7 +50,15 @@ export const CATEGORIES = [
   { id: 'Marmitaria', label: 'Marmitas' },
   { id: 'Regional', label: 'Regional' },
   { id: 'Cafeteria', label: 'Cafés' },
+  { id: 'Pizzaria', label: 'Pizzas' },
+  { id: 'Doceria', label: 'Doces' },
 ] as const;
+
+// These shortcuts filter establishments, not products or monetization surfaces.
+export function getPrototypeDiscoveryCategories(restaurants: readonly Pick<PrototypeRestaurant, 'category'>[]) {
+  const present = new Set(restaurants.map((store) => store.category));
+  return CATEGORIES.filter(({ id }) => id === 'Todas' || present.has(id));
+}
 
 export const SYNTHETIC_RESTAURANTS = catalog as PrototypeRestaurant[];
 

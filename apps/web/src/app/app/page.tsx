@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, useState } from 'react';
 import {
-  CATEGORIES, KOMA_CLUBE_PLANS, SYNTHETIC_RESTAURANTS,
+  getPrototypeDiscoveryCategories, KOMA_CLUBE_PLANS, SYNTHETIC_RESTAURANTS,
   type PrototypeMenuItem, type PrototypeRestaurant,
 } from '@koma-b2c/domain';
 import { findPrototypePromotion } from '@koma-b2c/domain/prototype-promotion';
+import { KomaVitrine25d } from '@/components/ds/KomaVitrine25d';
 import { CategoryItem } from '@/components/ds/CategoryItem';
 import { ClubStrip } from '@/components/ds/ClubStrip';
 import { DishCard } from '@/components/ds/DishCard';
@@ -112,7 +113,7 @@ export default function ConsumerAppPage() {
 
   const query = normalize(searchQuery);
   const cityRestaurants = SYNTHETIC_RESTAURANTS.filter((entry) => city === 'Todas' || entry.city === city);
-  const relevantCategories = CATEGORIES.filter((entry) => entry.id === 'Todas' || cityRestaurants.some((store) => store.category === entry.id));
+  const relevantCategories = getPrototypeDiscoveryCategories(cityRestaurants);
   const showCategories = relevantCategories.length > 1;
   const restaurants = cityRestaurants.filter((entry) => (
     (category === 'Todas' || entry.category === category) &&
@@ -248,7 +249,7 @@ export default function ConsumerAppPage() {
                   <strong>{promotion.item.name}</strong>
                   <span className="local-promo-link">Ver prato <KomaIcon name="arrow" size={15} /></span>
                 </span>
-                <span className="local-promo-art" aria-hidden="true"><KomaIcon name="offer" size={44} treatment="editorial" /></span>
+                <span className="local-promo-art" aria-hidden="true"><KomaVitrine25d name="offer" size={52} /></span>
               </button>
             )}
             {tab === 'explorar' && (

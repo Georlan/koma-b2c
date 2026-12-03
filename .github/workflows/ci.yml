@@ -2,7 +2,7 @@ name: KÔMA B2C CI
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feat/v1.1-foundation-campaigns, feat/koma-local-design-system-v2]
   push:
     branches: [main]
   workflow_dispatch:
@@ -80,18 +80,31 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
           cache: "npm"
       - name: Clean install with lockfile
         run: npm ci
+      - name: Install backend dependencies
+        run: python3 -m pip install -r apps/b2c-api/requirements.txt
       - name: Install Playwright Chromium
         run: npx --workspace=@koma-b2c/web playwright install chromium
       - name: Build web
         run: npm run build:web
       - name: Run Playwright E2E + axe-core WCAG AA tests
-        run: npm run test:e2e --workspace=@koma-b2c/web
+        env:
+          B2C_DATABASE_URL: sqlite:///${{ runner.temp }}/koma-b2c-e2e.sqlite3
+          KOMA_ENV: development
+        run: |
+          python3 -m uvicorn app.main:app --app-dir apps/b2c-api --host 127.0.0.1 --port 8000 &
+          api_pid=$!
+          trap 'kill "$api_pid" 2>/dev/null || true' EXIT
+          curl --fail --silent --show-error --retry 12 --retry-delay 1 --retry-connrefused http://127.0.0.1:8000/health
+          npm run test:e2e --workspace=@koma-b2c/web
 
   web-visual-regression:
     runs-on: ubuntu-latest

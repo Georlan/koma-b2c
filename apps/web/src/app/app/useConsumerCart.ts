@@ -1,0 +1,191 @@
+'use client';
+
+import { useRef, useState } from 'react';
+import { PrototypeOrderError, simulatePrototypeOrder, type PrototypeOrderResult } from '@koma-b2c/api-client';
+import {
+  checkPrototypeConfiguration, getPrototypeQuantityLimit, getPrototypeUnitPriceCents, type PrototypeFulfillmentModality,
+  type PrototypeRestaurant,
+} from '@koma-b2c/domain';
+import type { ConfiguredDish } from '@/components/ds/DishDetail';
+
+const apiBase = process.env.NEXT_PUBLIC_B2C_API_URL || 'http://127.0.0.1:8000';
+
+interface CartLine extends ConfiguredDish {
+  id: string;
+  name: string;
+  unitPriceCents: number;
+  quantityLimit: number;
+  summary: string;
+}
+
+interface Bag {
+  restaurant: PrototypeRestaurant;
+  lines: CartLine[];
+}
+
+export const deliveryModes = {
+  Delivery: 'delivery',
+  Retirada: 'retirada',
+  Salão: 'presencial',
+} as const;
+
+const checkoutErrors: Record<string, string> = {
+  MIXED_RESTAURANTS: 'Escolha itens de um único restaurante para continuar.',
+  STORE_CLOSED: 'O restaurante fechou. Sua sacola continua salva.',
+  OUT_OF_STOCK: 'A quantidade ou algum item ficou indisponível. Revise a sacola.',
+  CONFIGURATION_REQUIRED: 'Falta uma escolha obrigatória. Remova esse item e configure-o novamente.',
+  INVALID_CONFIGURATION: 'Uma opção mudou. Remova esse item e configure-o novamente.',
+  FULFILLMENT_UNAVAILABLE: 'Esta modalidade ficou indisponível. Escolha outra para continuar.',
+};
+
+function countItem(lines: CartLine[], itemId: string) {
+  return lines.reduce((total, line) => line.itemId === itemId ? total + line.quantity : total, 0);
+}
+
+export function useConsumerCart(notify: (message: string) => void) {
+  const [bag, setBag] = useState<Bag | null>(null);
+  const bagRef = useRef<Bag | null>(null);
+  const [replacement, setReplacement] = useState<Bag | null>(null);
+  const [pulse, setPulse] = useState(0);
+  const [modality, setModality] = useState<PrototypeFulfillmentModality>('delivery');
+  const [order, setOrder] = useState<PrototypeOrderResult | null>(null);
+  const [showConfirmation, setShowConfirmation] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const inFlight = useRef(false);
+  const retry = useRef<{ request: string; key: string } | null>(null);
+  const lastTap = useRef<{ key: string; time: number } | null>(null);
+
+  function changeBag(next: Bag | null) {
+    bagRef.current = next;
+    setBag(next);
+    setError('');
+    retry.current = null;
+  }
+
+  function guardTap(key: string) {
+    const time = Date.now();
+    if (lastTap.current?.key === key && time - lastTap.current.time < 260) return false;
+    lastTap.current = { key, time };
+    return true;
+  }
+
+  function placeItem(restaurant: PrototypeRestaurant, data: ConfiguredDish) {
+    const item = restaurant.menu.find(({ id }) => id === data.itemId);
+    if (inFlight.current || !restaurant.isPartner || !restaurant.isOpen || !item || item.available === false) return;
+    if (!Number.isInteger(data.quantity) || data.quantity < 1 || checkPrototypeConfiguration(item, data.configuration)) return;
+    const quantityLimit = getPrototypeQuantityLimit(item);
+    const current = bagRef.current;
+    const sameStore = current?.restaurant.id === restaurant.id;
+    const alreadyInBag = sameStore ? countItem(current.lines, data.itemId) : 0;
+    if (alreadyInBag + data.quantity > quantityLimit) {
+      notify(`Limite disponível para ${item.name}: ${quantityLimit}.`);
+      return;
+    }
+
+    const configuration = {
+      sizeId: data.configuration.sizeId,
+      addonIds: [...(data.configuration.addonIds ?? [])].sort(),
+    };
+    const id = JSON.stringify([data.itemId, configuration.sizeId, configuration.addonIds]);
+    if (!guardTap(id)) return;
+    const summary = [
+      item.sizes?.find((size) => size.id === configuration.sizeId)?.label,
+      ...(item.addons ?? []).filter((addon) => configuration.addonIds.includes(addon.id)).map((addon) => addon.label),
+    ].filter(Boolean).join(' · ');
+    const line: CartLine = {
+      ...data, id, configuration, name: item.name, summary, quantityLimit,
+      unitPriceCents: getPrototypeUnitPriceCents(item, configuration),
+    };
+    if (current && !sameStore) {
+      setReplacement({ restaurant, lines: [line] });
+      return;
+    }
+
+    const existing = current?.lines.find((entry) => entry.id === id);
+    const lines = existing && current
+      ? current.lines.map((entry) => entry.id === id ? { ...entry, quantity: entry.quantity + line.quantity } : entry)
+      : [...(current?.lines ?? []), line];
+    if (!current) setModality(deliveryModes[restaurant.modalities[0]] ?? 'retirada');
+    changeBag({ restaurant, lines });
+    setShowConfirmation(false);
+    setPulse((previous) => previous + 1);
+    notify(`${line.quantity}× ${line.name} na sacola`);
+  }
+
+  function acceptReplacement() {
+    if (!replacement || inFlight.current) return;
+    changeBag(replacement);
+    setModality(deliveryModes[replacement.restaurant.modalities[0]] ?? 'retirada');
+    setReplacement(null);
+    setShowConfirmation(false);
+    setPulse((previous) => previous + 1);
+    notify(`Sacola de ${replacement.restaurant.name} atualizada`);
+  }
+
+  function updateQuantity(id: string, delta: number) {
+    const current = bagRef.current;
+    const line = current?.lines.find((entry) => entry.id === id);
+    if (!current || !line || inFlight.current || !guardTap(`${id}:${delta}`)) return;
+    if (delta > 0 && countItem(current.lines, line.itemId) + delta > line.quantityLimit) {
+      notify(`Limite disponível para ${line.name}: ${line.quantityLimit}.`);
+      return;
+    }
+    const lines = current.lines.map((entry) =>
+      entry.id === id ? { ...entry, quantity: entry.quantity + delta } : entry,
+    ).filter((entry) => entry.quantity > 0);
+    changeBag(lines.length ? { ...current, lines } : null);
+    if (delta > 0) setPulse((previous) => previous + 1);
+  }
+
+  async function checkout() {
+    const current = bagRef.current;
+    if (!current || inFlight.current) return;
+    inFlight.current = true;
+    setBusy(true);
+    setError('');
+
+    const payload = {
+      restaurant_id: current.restaurant.id,
+      fulfillment_modality: modality,
+      lines: current.lines.map(({ itemId, quantity, configuration, unitPriceCents }) => ({
+        item_id: itemId, quantity, size_id: configuration.sizeId, addon_ids: configuration.addonIds, expected_unit_price_cents: unitPriceCents,
+      })),
+      expected_total_cents: current.lines.reduce((total, line) => total + line.unitPriceCents * line.quantity, 0),
+    };
+    const request = JSON.stringify(payload);
+
+    try {
+      const key = retry.current?.request === request ? retry.current.key : crypto.randomUUID();
+      retry.current = { request, key };
+      const confirmed = await simulatePrototypeOrder(apiBase, payload, key);
+      changeBag(null);
+      setOrder(confirmed);
+      setShowConfirmation(true);
+    } catch (cause) {
+      if (cause instanceof PrototypeOrderError && cause.code === 'PRICE_CHANGED' && cause.lines?.length === current.lines.length) {
+        const prices = cause.lines;
+        changeBag({
+          ...current,
+          lines: current.lines.map((entry, index) => ({ ...entry, unitPriceCents: prices[index].unit_price_cents })),
+        });
+        setError('Os preços foram atualizados. Confira o novo total antes de simular novamente.');
+      } else {
+        const message = cause instanceof PrototypeOrderError ? checkoutErrors[cause.code] : undefined;
+        setError(message ?? 'A simulação está indisponível. Sua sacola continua salva. Tente novamente.');
+      }
+    } finally {
+      inFlight.current = false;
+      setBusy(false);
+    }
+  }
+
+  const totalCents = bag?.lines.reduce((total, line) => total + line.unitPriceCents * line.quantity, 0) ?? 0;
+  const totalCount = bag?.lines.reduce((total, line) => total + line.quantity, 0) ?? 0;
+
+  return {
+    bag, totalCount, totalCents, pulse, replacement, order, showConfirmation, busy, error, modality,
+    placeItem, acceptReplacement, cancelReplacement: () => setReplacement(null),
+    updateQuantity, checkout, setModality, dismissConfirmation: () => setShowConfirmation(false),
+  };
+}

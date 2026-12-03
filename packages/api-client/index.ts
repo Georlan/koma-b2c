@@ -20,3 +20,90 @@ export async function submitCampaignLead(baseUrl: string, payload: LeadPayload) 
   }
   return res.json();
 }
+
+export interface PrototypeOrderPayload {
+  restaurant_id: string;
+  lines: {
+    item_id: string;
+    quantity: number;
+    size_id?: string;
+    addon_ids?: string[];
+    expected_unit_price_cents?: number;
+  }[];
+  expected_total_cents: number;
+  fulfillment_modality?: 'delivery' | 'retirada' | 'presencial';
+}
+
+interface PrototypeOrderLine {
+  item_id: string;
+  quantity: number;
+  size_id: string | null;
+  addon_ids: string[];
+  unit_price_cents: number;
+  line_total_cents: number;
+}
+
+export interface PrototypeOrderResult {
+  order_id: string;
+  restaurant_id: string;
+  total_cents: number;
+  fulfillment_modality: NonNullable<PrototypeOrderPayload['fulfillment_modality']>;
+  lines: PrototypeOrderLine[];
+  simulated: true;
+  payment_executed: false;
+  payment_status: 'SIMULATED_CONFIRMED';
+  fulfillment_status: 'AWAITING_RESTAURANT_ACCEPTANCE';
+}
+
+export class PrototypeOrderError extends Error {
+  constructor(
+    public readonly code: string,
+    public readonly status: number,
+    public readonly authoritativeTotalCents?: number,
+    public readonly lines?: PrototypeOrderLine[],
+  ) {
+    super(code);
+    this.name = 'PrototypeOrderError';
+  }
+}
+
+export async function simulatePrototypeOrder(
+  baseUrl: string,
+  payload: PrototypeOrderPayload,
+  idempotencyKey: string,
+): Promise<PrototypeOrderResult> {
+  const response = await fetch(`${baseUrl.replace(/\/$/, '')}/api/prototype/orders/simulate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idempotencyKey },
+    body: JSON.stringify(payload),
+  });
+  const body = await response.json().catch(() => null);
+  if (!response.ok) {
+    throw new PrototypeOrderError(
+      body?.detail?.error ?? 'CHECKOUT_UNAVAILABLE',
+      response.status,
+      body?.detail?.authoritative_total_cents,
+      body?.detail?.lines,
+    );
+  }
+
+  if (
+    body?.simulated !== true ||
+    body.payment_executed !== false ||
+    body.payment_status !== 'SIMULATED_CONFIRMED' ||
+    body.fulfillment_status !== 'AWAITING_RESTAURANT_ACCEPTANCE' ||
+    body.restaurant_id !== payload.restaurant_id ||
+    typeof body.order_id !== 'string' || !body.order_id ||
+    !Number.isSafeInteger(body.total_cents) || body.total_cents < 0
+  ) {
+    throw new PrototypeOrderError('CHECKOUT_UNAVAILABLE', response.status);
+  }
+
+  if (body.simulated !== true || body.payment_executed !== false ||
+      body.payment_status !== 'SIMULATED_CONFIRMED' || body.fulfillment_status !== 'AWAITING_RESTAURANT_ACCEPTANCE' ||
+      body.restaurant_id !== payload.restaurant_id || typeof body.order_id !== 'string' ||
+      typeof body.total_cents !== 'number' || !Number.isSafeInteger(body.total_cents) || body.total_cents < 0) {
+    throw new PrototypeOrderError('CHECKOUT_UNAVAILABLE', response.status);
+  }
+  return body;
+}

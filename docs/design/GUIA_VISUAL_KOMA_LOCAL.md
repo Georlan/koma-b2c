@@ -31,3 +31,11 @@
 - **Iluminação e Qualidade:** Priorizar luz natural, cores fiéis da gastronomia brasileira e compressão WebP/JPEG leve para 3G/4G no interior.
 - **Carregamento e Cache:** `loading="eager"` no `HeroBanner`; `loading="lazy"` nos cards abaixo da dobra; cache imutável no Cloudflare R2 em produção.
 - **Ausência de Fotografia (Fallback Honesto):** Quando um restaurante catalogado não tiver foto própria, exibir superfície neutra `--koma-surface-raised` com ícone gastronômico da categoria — nunca gerar foto enganosa de prato real.
+
+## Descoberta e pedido na demonstração
+
+A Home abre com a identidade do guia, categorias e restaurantes da cidade escolhida. O card de cada restaurante informa se ele aceita pedidos ou aparece somente no guia. A seção **Da cozinha local** é uma seleção editorial curta de itens compráveis, com a loja visível ao lado do preço. Para a estreia, a ordem dessa seção pode vir da curadoria. O rótulo de popularidade depende de pedidos elegíveis em volume suficiente, e o ranking oficial depende de avaliações verificadas.
+
+A seção do Clube fica depois da descoberta. Um benefício de lançamento exige vigência, condições de resgate e parceiro financiador confirmados. O catálogo sintético serve para validar a jornada sem anunciar uma oferta disponível. Posicionamento pago segue em roadmap (C12.37).
+
+A sacola pertence à loja que recebe e prepara o pedido. Ao adicionar de outra loja, o consumidor pode manter a sacola ou substituí-la pelo novo item já configurado. Na simulação, a API confere o vínculo de cada item, horários e disponibilidade do catálogo sintético, complementos, modalidade e valores. O resultado financeiro simulado e o estado operacional de aguardar aceite aparecem como estados distintos. A confirmação permanece em demonstração até a homologação de catálogo operacional, pagamento, atribuição e ledger.

@@ -1,12 +1,12 @@
 'use client';
 
-import type { ComponentType } from 'react';
+import { KomaIcon, type KomaIconName } from './KomaIcon';
 
 export interface KomaTabItem {
   id: string;
   label: string;
   badgeCount?: number;
-  icon: ComponentType<{ size?: number }>;
+  icon: KomaIconName;
 }
 
 interface KomaTabBarWebProps {
@@ -44,7 +44,7 @@ export function KomaTabBarWeb({ items, activeId, onSelect }: KomaTabBarWebProps)
             left: 0,
             width: `${pct}%`,
             transform: `translateX(${activeIndex * 100}%)`,
-            transition: 'transform var(--koma-motion-normal) var(--koma-ease-standard)',
+            transition: 'transform var(--koma-motion-tab) var(--koma-ease-standard)',
             display: 'flex',
             justifyContent: 'center',
             pointerEvents: 'none',
@@ -54,8 +54,9 @@ export function KomaTabBarWeb({ items, activeId, onSelect }: KomaTabBarWebProps)
           <svg
             width="92"
             height="28"
+            preserveAspectRatio="none"
             viewBox="0 0 92 28"
-            style={{ position: 'absolute', top: 21, zIndex: 1 }}
+            style={{ position: 'absolute', top: 21, zIndex: 1, width: 'min(100%, 92px)' }}
           >
             <path
               d="M0,0 C18,0 24,26 46,26 C68,26 74,0 92,0 Z"
@@ -76,15 +77,29 @@ export function KomaTabBarWeb({ items, activeId, onSelect }: KomaTabBarWebProps)
           />
         </div>
 
-        <div role="tablist" style={{ display: 'grid', gridTemplateColumns: `repeat(${count}, 1fr)`, height: '100%' }}>
+        <div role="tablist" aria-label="Seções do aplicativo" style={{ display: 'grid', gridTemplateColumns: `repeat(${count}, 1fr)`, height: '100%' }}>
           {items.map((item) => {
             const isFocused = item.id === activeId;
-            const Icon = item.icon;
             return (
               <button
                 key={item.id}
                 type="button"
                 role="tab"
+                id={`local-tab-${item.id}`}
+                aria-controls={isFocused ? `local-panel-${item.id}` : undefined}
+                tabIndex={isFocused ? 0 : -1}
+                onKeyDown={(event) => {
+                  const target = event.key === 'ArrowRight' ? (activeIndex + 1) % count
+                    : event.key === 'ArrowLeft' ? (activeIndex + count - 1) % count
+                    : event.key === 'Home' ? 0
+                    : event.key === 'End' ? count - 1
+                    : undefined;
+                  if (target === undefined) return;
+                  event.preventDefault();
+                  const next = items[target].id;
+                  onSelect(next);
+                  document.getElementById(`local-tab-${next}`)?.focus();
+                }}
                 aria-selected={isFocused}
                 aria-label={item.badgeCount ? `${item.label} (${item.badgeCount})` : item.label}
                 onClick={() => onSelect(item.id)}
@@ -109,11 +124,11 @@ export function KomaTabBarWeb({ items, activeId, onSelect }: KomaTabBarWebProps)
                     alignItems: 'center',
                     justifyContent: 'center',
                     transform: isFocused ? 'translateY(-19px)' : 'translateY(0)',
-                    transition: 'transform var(--koma-motion-normal) var(--koma-ease-standard)',
+                    transition: 'transform var(--koma-motion-tab) var(--koma-ease-standard)',
                     color: isFocused ? 'var(--koma-action-text)' : 'var(--koma-text-muted)',
                   }}
                 >
-                  <Icon size={20} />
+                  <KomaIcon name={item.icon} size={23} />
                 </span>
                 <span
                   className="koma-num"

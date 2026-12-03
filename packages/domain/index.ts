@@ -1,3 +1,5 @@
+import catalog from './prototype-catalog.json';
+
 export interface DishOption {
   id: string;
   label: string;
@@ -14,10 +16,12 @@ export interface PrototypeMenuItem {
   imageUrl?: string;
   prepMinutes: number;
   available?: boolean;
+  stock?: number;
   requiresConfiguration?: boolean;
   ingredients?: string[];
   sizes?: DishOption[];
   addons?: DishOption[];
+  requiredAddonGroup?: { label: string; optionIds: string[] };
 }
 
 export interface PrototypeRestaurant {
@@ -48,132 +52,57 @@ export const CATEGORIES = [
   { id: 'Cafeteria', label: 'Cafés' },
 ] as const;
 
-export const SYNTHETIC_RESTAURANTS: PrototypeRestaurant[] = [
-  {
-    id: 'rest-01',
-    slug: 'brasa-do-vale',
-    name: 'Brasa do Vale Burger',
-    city: 'Limoeiro do Norte',
-    neighborhood: 'Centro',
-    category: 'Hamburgueria',
-    priceTier: '$$',
-    isPartner: true,
-    usesKomaPdv: true,
-    isOpen: true,
-    hoursLabel: 'Aberto até 23h00',
-    modalities: ['Delivery', 'Retirada', 'Salão'],
-    verifiedRating: 4.9,
-    verifiedCount: 42,
-    heroImageUrl: '/images/burger-hero.jpg',
-    clubOfferLabel: '20% OFF no Smash Duplo (KÔMA Clube)',
-    menu: [
-      {
-        id: 'item-01',
-        name: 'Smash Duplo da Casa',
-        description: 'Dois blends bovinos 90g na chapa, queijo prato derretido, cebola caramelizada e molho da casa no pão brioche.',
-        priceCents: 3000,
-        clubPriceCents: 2400,
-        category: 'Burgers',
-        imageUrl: '/images/smash-duplo.jpg',
-        prepMinutes: 22,
-        available: true,
-        requiresConfiguration: true,
-        ingredients: ['Pão brioche', '2x Blend bovino 90g', 'Queijo prato', 'Cebola caramelizada', 'Molho da casa'],
-        sizes: [
-          { id: 'sz-simples', label: 'Duplo 180g (Padrão)', priceDeltaCents: 0 },
-          { id: 'sz-triplo', label: 'Triplo 270g', priceDeltaCents: 800 },
-        ],
-        addons: [
-          { id: 'ad-bacon', label: 'Bacon crocante', priceDeltaCents: 500 },
-          { id: 'ad-cheddar', label: 'Cheddar extra', priceDeltaCents: 400 },
-        ],
-      },
-      {
-        id: 'item-02',
-        name: 'Fritas Rústicas com Páprica',
-        description: 'Porção individual crocante temperada com páprica defumada e alecrim.',
-        priceCents: 1600,
-        category: 'Acompanhamentos',
-        imageUrl: '/images/porcao-fritas.jpg',
-        prepMinutes: 15,
-        available: true,
-        requiresConfiguration: false,
-        ingredients: ['Batata rústica', 'Páprica defumada', 'Alecrim', 'Sal marinho'],
-        sizes: [
-          { id: 'sz-ind', label: 'Individual', priceDeltaCents: 0 },
-          { id: 'sz-comp', label: 'Para dividir', priceDeltaCents: 900 },
-        ],
-      },
-      {
-        id: 'item-04',
-        name: 'Limonada com Hortelã',
-        description: 'Suco natural de limão-taiti batido na hora com folhas de hortelã fresca (400 ml).',
-        priceCents: 950,
-        category: 'Bebidas',
-        imageUrl: '/images/drink-combo.jpg',
-        prepMinutes: 5,
-        available: true,
-        requiresConfiguration: false,
-        ingredients: ['Limão-taiti', 'Hortelã fresca', 'Água filtrada', 'Gelo'],
-      },
-    ],
-  },
-  {
-    id: 'rest-02',
-    slug: 'marmitaria-raiz',
-    name: 'Marmitaria Raiz',
-    city: 'Limoeiro do Norte',
-    neighborhood: 'Populares',
-    category: 'Marmitaria',
-    priceTier: '$',
-    isPartner: true,
-    usesKomaPdv: false,
-    isOpen: true,
-    hoursLabel: 'Almoço até 14h30',
-    modalities: ['Delivery', 'Retirada'],
-    verifiedRating: 4.8,
-    verifiedCount: 29,
-    heroImageUrl: '/images/drink-combo.jpg',
-    clubOfferLabel: '15% OFF na Marmita M (KÔMA Clube)',
-    menu: [
-      {
-        id: 'item-03',
-        name: 'Marmita M Frango Grelhado',
-        description: 'Arroz branco ou baião, feijão verde, macaxeira cozida e salada fresca do dia.',
-        priceCents: 2200,
-        clubPriceCents: 1870,
-        category: 'Marmitas',
-        imageUrl: '/images/drink-combo.jpg',
-        prepMinutes: 20,
-        sizes: [
-          { id: 'sz-m', label: 'Tamanho M', priceDeltaCents: 0 },
-          { id: 'sz-g', label: 'Tamanho G', priceDeltaCents: 500 },
-        ],
-        addons: [
-          { id: 'ad-ovo', label: 'Ovo caipira', priceDeltaCents: 300 },
-        ],
-      },
-    ],
-  },
-  {
-    id: 'rest-03',
-    slug: 'cantina-do-sertao',
-    name: 'Cantina do Sertão',
-    city: 'Russas',
-    neighborhood: 'Centro',
-    category: 'Regional',
-    priceTier: '$$',
-    isPartner: false,
-    usesKomaPdv: false,
-    isOpen: true,
-    hoursLabel: '11h00 às 22h00',
-    modalities: ['Salão'],
-    verifiedRating: null,
-    verifiedCount: 0,
-    heroImageUrl: '/images/porcao-fritas.jpg',
-    menu: [],
-  },
-];
+export const SYNTHETIC_RESTAURANTS = catalog as PrototypeRestaurant[];
+
+export type PrototypeFulfillmentModality = 'delivery' | 'retirada' | 'presencial';
+
+export interface PrototypeConfiguration {
+  sizeId?: string;
+  addonIds?: string[];
+}
+
+export function checkPrototypeConfiguration(
+  item: PrototypeMenuItem,
+  { sizeId, addonIds = [] }: PrototypeConfiguration,
+): 'CONFIGURATION_REQUIRED' | 'INVALID_CONFIGURATION' | null {
+  if (sizeId !== undefined && !item.sizes?.some((size) => size.id === sizeId)) {
+    return 'INVALID_CONFIGURATION';
+  }
+
+  const invalidAddons = new Set(addonIds).size !== addonIds.length
+    || addonIds.some((id) => !item.addons?.some((addon) => addon.id === id));
+  if (invalidAddons) return 'INVALID_CONFIGURATION';
+
+  const requiredOptions = item.requiredAddonGroup?.optionIds;
+  const requiredSelections = requiredOptions
+    ? addonIds.filter((id) => requiredOptions.includes(id)).length
+    : 0;
+  if (requiredSelections > 1) return 'INVALID_CONFIGURATION';
+  if ((item.requiresConfiguration && item.sizes?.length && !sizeId)
+    || (requiredOptions && requiredSelections === 0)) {
+    return 'CONFIGURATION_REQUIRED';
+  }
+
+  return null;
+}
+
+export function getPrototypeQuantityLimit(item: PrototypeMenuItem) {
+  return item.available === false ? 0 : Math.min(item.stock ?? 99, 99);
+}
+
+export function getPrototypeUnitPriceCents(
+  item: PrototypeMenuItem,
+  { sizeId, addonIds = [] }: PrototypeConfiguration,
+): number {
+  const size = sizeId === undefined
+    ? item.sizes?.[0]
+    : item.sizes?.find((option) => option.id === sizeId);
+  const addonTotal = item.addons?.reduce(
+    (total, addon) => addonIds.includes(addon.id) ? total + addon.priceDeltaCents : total,
+    0,
+  ) ?? 0;
+  return item.priceCents + (size?.priceDeltaCents ?? 0) + addonTotal;
+}
 
 export const KOMA_CLUBE_PLANS = {
   monthlyCents: 1990,

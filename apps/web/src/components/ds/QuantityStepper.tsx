@@ -1,6 +1,6 @@
 'use client';
 
-import { Minus, Plus } from 'lucide-react';
+import { KomaIcon } from './KomaIcon';
 
 interface QuantityStepperProps {
   qty: number;
@@ -8,12 +8,15 @@ interface QuantityStepperProps {
   onDecrement: () => void;
   onIncrement: () => void;
   compact?: boolean;
+  decrementDisabled?: boolean;
+  incrementDisabled?: boolean;
 }
 
-export function QuantityStepper({ qty, itemName, onDecrement, onIncrement, compact = false }: QuantityStepperProps) {
-  const btnSize = compact ? 36 : 44;
+export function QuantityStepper({ qty, itemName, onDecrement, onIncrement, compact = false, decrementDisabled, incrementDisabled }: QuantityStepperProps) {
+  const btnSize = 44;
   return (
     <div
+      className="local-stepper"
       style={{
         display: 'inline-flex',
         alignItems: 'center',
@@ -28,6 +31,7 @@ export function QuantityStepper({ qty, itemName, onDecrement, onIncrement, compa
         type="button"
         aria-label={`Diminuir ${itemName}`}
         onClick={onDecrement}
+        disabled={decrementDisabled}
         style={{
           width: btnSize,
           height: btnSize,
@@ -41,7 +45,7 @@ export function QuantityStepper({ qty, itemName, onDecrement, onIncrement, compa
           cursor: 'pointer',
         }}
       >
-        <Minus size={14} />
+        <KomaIcon name="minus" size={17} />
       </button>
       <strong className="koma-num" style={{ minWidth: 18, textAlign: 'center', fontSize: 13 }}>
         {qty}
@@ -50,6 +54,7 @@ export function QuantityStepper({ qty, itemName, onDecrement, onIncrement, compa
         type="button"
         aria-label={`Aumentar ${itemName}`}
         onClick={onIncrement}
+        disabled={incrementDisabled}
         style={{
           width: btnSize,
           height: btnSize,
@@ -63,7 +68,7 @@ export function QuantityStepper({ qty, itemName, onDecrement, onIncrement, compa
           cursor: 'pointer',
         }}
       >
-        <Plus size={14} />
+        <KomaIcon name="plus" size={17} />
       </button>
     </div>
   );

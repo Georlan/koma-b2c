@@ -1,64 +1,204 @@
-import React, { createContext, useContext, useState } from 'react';
+import { createContext, useContext, useRef, useState, type ReactNode } from 'react';
+import { Alert, Platform } from 'react-native';
+import * as Haptics from 'expo-haptics';
+import { PrototypeOrderError, simulatePrototypeOrder, type PrototypeOrderResult } from '@koma-b2c/api-client';
+import {
+  checkPrototypeConfiguration,
+  getPrototypeQuantityLimit,
+  getPrototypeUnitPriceCents,
+  type PrototypeConfiguration,
+  type PrototypeFulfillmentModality,
+  type PrototypeMenuItem,
+  type PrototypeRestaurant,
+} from '@koma-b2c/domain';
 
-interface CartItem {
+export const fulfillmentOptions = { Delivery: 'delivery', Retirada: 'retirada', Salão: 'presencial' } as const;
+const apiBase = process.env.EXPO_PUBLIC_B2C_API_URL ||
+  (Platform.OS === 'android' ? 'http://10.0.2.2:8000' : 'http://127.0.0.1:8000');
+
+interface CartLine {
   id: string;
-  name: string;
-  priceCents: number;
-  restName: string;
-  qty: number;
+  item: PrototypeMenuItem;
+  configuration: PrototypeConfiguration;
+  quantity: number;
+  unitPriceCents: number;
+}
+
+interface Bag {
+  restaurant: PrototypeRestaurant;
+  lines: CartLine[];
 }
 
 interface PrototypeState {
   savedIds: string[];
   toggleSaved: (id: string) => void;
-  cart: CartItem[];
-  addToCart: (item: { id: string; name: string; priceCents: number }, restName: string) => void;
-  clearCart: () => void;
+  bag: Bag | null;
+  addToCart: (restaurant: PrototypeRestaurant, item: PrototypeMenuItem, configuration: PrototypeConfiguration, quantity?: number) => boolean;
+  removeLine: (id: string) => void;
+  modality: PrototypeFulfillmentModality;
+  setModality: (value: PrototypeFulfillmentModality) => void;
+  checkout: () => Promise<void>;
+  busy: boolean;
+  error: string;
+  order: PrototypeOrderResult | null;
   diaryLogs: string[];
   addDiaryLog: (note: string) => void;
 }
 
 const PrototypeContext = createContext<PrototypeState | null>(null);
 
-export function PrototypeProvider({ children }: { children: React.ReactNode }) {
-  const [savedIds, setSavedIds] = useState<string[]>(['rest-01']);
-  const [cart, setCart] = useState<CartItem[]>([]);
-  const [diaryLogs, setDiaryLogs] = useState<string[]>([
-    'Brasa do Vale Burger — Smash Duplo · Verificado · 5,0',
-  ]);
+function newRequestKey() {
+  return globalThis.crypto?.randomUUID?.() ??
+    [Date.now().toString(36), Math.random().toString(36).slice(2), Math.random().toString(36).slice(2)].join('-');
+}
+
+export function PrototypeProvider({ children }: { children: ReactNode }) {
+  const [savedIds, setSavedIds] = useState(['rest-01']);
+  const [bag, setBag] = useState<Bag | null>(null);
+  const [modality, setModality] = useState<PrototypeFulfillmentModality>('delivery');
+  const [order, setOrder] = useState<PrototypeOrderResult | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [diaryLogs, setDiaryLogs] = useState(['Brasa do Vale Burger · Smash Duplo · Pedido verificado · 5,0']);
+  const bagRef = useRef<Bag | null>(null);
+  const lastTap = useRef<{ id: string; at: number } | null>(null);
+  const changingStore = useRef(false);
+  const checkoutLock = useRef(false);
+  const retry = useRef<{ request: string; key: string } | null>(null);
 
   function toggleSaved(id: string) {
-    setSavedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+    setSavedIds((previous) => previous.includes(id) ? previous.filter((saved) => saved !== id) : [...previous, id]);
   }
 
-  function addToCart(item: { id: string; name: string; priceCents: number }, restName: string) {
-    setCart((prev) => {
-      const existing = prev.find((c) => c.id === item.id);
-      if (existing) {
-        return prev.map((c) => (c.id === item.id ? { ...c, qty: c.qty + 1 } : c));
+  function changeBag(next: Bag | null) {
+    bagRef.current = next;
+    setBag(next);
+    retry.current = null;
+    setError('');
+  }
+
+  function confirmAddition(next: Bag) {
+    changeBag(next);
+    setOrder(null);
+    if (Platform.OS === 'ios' || Platform.OS === 'android') {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    }
+  }
+
+  function addToCart(restaurant: PrototypeRestaurant, item: PrototypeMenuItem, config: PrototypeConfiguration, quantity = 1) {
+    if (checkoutLock.current || changingStore.current || !restaurant.isPartner || !restaurant.isOpen) return false;
+    if (!restaurant.menu.some((entry) => entry.id === item.id) || checkPrototypeConfiguration(item, config)) return false;
+    if (!Number.isInteger(quantity) || quantity < 1) return false;
+    const current = bagRef.current;
+    const sameStore = current?.restaurant.id === restaurant.id;
+    const limit = getPrototypeQuantityLimit(item);
+    const alreadyInBag = sameStore ? current.lines.reduce((total, line) => line.item.id === item.id ? total + line.quantity : total, 0) : 0;
+    if (quantity + alreadyInBag > limit) {
+      Alert.alert('Quantidade indisponível', `Limite disponível para ${item.name}: ${limit}.`);
+      return false;
+    }
+    const configuration = { sizeId: config.sizeId, addonIds: [...(config.addonIds ?? [])].sort() };
+    const id = JSON.stringify([item.id, configuration.sizeId, configuration.addonIds]);
+    const now = Date.now();
+    if (lastTap.current?.id === id && now - lastTap.current.at <= 260) return false;
+    lastTap.current = { id, at: now };
+
+    const line = { id, item, configuration, quantity, unitPriceCents: getPrototypeUnitPriceCents(item, configuration) };
+    if (current && !sameStore) {
+      changingStore.current = true;
+      Alert.alert(
+        'Trocar de restaurante?',
+        `Sua sacola é de ${current.restaurant.name}. Ao pedir de ${restaurant.name}, os itens atuais serão removidos.`,
+        [
+          { text: 'Manter sacola', style: 'cancel', onPress: () => { changingStore.current = false; } },
+          { text: 'Trocar sacola', onPress: () => {
+            changingStore.current = false;
+            setModality(fulfillmentOptions[restaurant.modalities[0]] ?? 'retirada');
+            confirmAddition({ restaurant, lines: [line] });
+          } },
+        ],
+        { cancelable: false },
+      );
+      return false;
+    }
+
+    const previous = current?.lines.find((entry) => entry.id === id);
+    if (!current) setModality(fulfillmentOptions[restaurant.modalities[0]] ?? 'retirada');
+    const lines = previous && current
+      ? current.lines.map((entry) => entry.id === id ? { ...entry, quantity: entry.quantity + quantity } : entry)
+      : [...(current?.lines ?? []), line];
+    confirmAddition({ restaurant, lines });
+    return true;
+  }
+
+  function removeLine(id: string) {
+    const current = bagRef.current;
+    if (!current || checkoutLock.current || changingStore.current) return;
+    const lines = current.lines.filter((entry) => entry.id !== id);
+    changeBag(lines.length ? { ...current, lines } : null);
+  }
+
+  async function checkout() {
+    const current = bagRef.current;
+    if (!current || checkoutLock.current || changingStore.current) return;
+    checkoutLock.current = true;
+    setBusy(true);
+    setError('');
+    const payload = {
+      restaurant_id: current.restaurant.id,
+      fulfillment_modality: modality,
+      expected_total_cents: current.lines.reduce((total, entry) => total + entry.quantity * entry.unitPriceCents, 0),
+      lines: current.lines.map(({ item, configuration, quantity, unitPriceCents }) => ({
+        item_id: item.id, size_id: configuration.sizeId, addon_ids: configuration.addonIds,
+        expected_unit_price_cents: unitPriceCents, quantity,
+      })),
+    };
+    const request = JSON.stringify(payload);
+
+    try {
+      const key = retry.current?.request === request ? retry.current.key : newRequestKey();
+      retry.current = { request, key };
+      const confirmed = await simulatePrototypeOrder(apiBase, payload, key);
+      changeBag(null);
+      setOrder(confirmed);
+    } catch (reason) {
+      const code = reason instanceof PrototypeOrderError ? reason.code : undefined;
+      const prices = reason instanceof PrototypeOrderError ? reason.lines : undefined;
+      if (code === 'PRICE_CHANGED' && prices?.length === current.lines.length) {
+        changeBag({
+          ...current,
+          lines: current.lines.map((entry, index) => ({ ...entry, unitPriceCents: prices[index].unit_price_cents })),
+        });
+        setError('Os preços foram atualizados. Confira o total e simule novamente.');
+      } else if (code === 'STORE_CLOSED') {
+        setError('O restaurante fechou. Sua sacola continua salva.');
+      } else if (code === 'OUT_OF_STOCK' || code === 'CONFIGURATION_REQUIRED' || code === 'INVALID_CONFIGURATION') {
+        setError('Um item ou opção ficou indisponível. Revise sua sacola.');
+      } else {
+        setError('A simulação está indisponível. Sua sacola continua salva. Tente novamente.');
       }
-      return [...prev, { ...item, restName, qty: 1 }];
-    });
-  }
-
-  function clearCart() {
-    setCart([]);
+    } finally {
+      checkoutLock.current = false;
+      setBusy(false);
+    }
   }
 
   function addDiaryLog(note: string) {
-    if (!note.trim()) return;
-    setDiaryLogs((prev) => [`${note.trim()} · Registro pessoal`, ...prev]);
+    if (note.trim()) setDiaryLogs((previous) => [`${note.trim()} · Registro pessoal`, ...previous]);
   }
 
   return (
-    <PrototypeContext.Provider value={{ savedIds, toggleSaved, cart, addToCart, clearCart, diaryLogs, addDiaryLog }}>
+    <PrototypeContext.Provider value={{
+      savedIds, toggleSaved, bag, addToCart, removeLine, modality, setModality,
+      checkout, busy, error, order, diaryLogs, addDiaryLog,
+    }}>
       {children}
     </PrototypeContext.Provider>
   );
 }
 
 export function usePrototype() {
-  const ctx = useContext(PrototypeContext);
-  if (!ctx) throw new Error('usePrototype must be used inside PrototypeProvider');
-  return ctx;
+  const context = useContext(PrototypeContext);
+  if (!context) throw new Error('usePrototype must be used inside PrototypeProvider');
+  return context;
 }

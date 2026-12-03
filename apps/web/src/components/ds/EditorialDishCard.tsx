@@ -1,12 +1,15 @@
 'use client';
 
-import { Plus, Utensils } from 'lucide-react';
+import { KomaIcon } from './KomaIcon';
+import { DishArt } from './DishCard';
+import { formatMoney } from './formatMoney';
 import type { PrototypeMenuItem } from '@koma-b2c/domain';
 import { QuantityStepper } from './QuantityStepper';
 
 interface EditorialDishCardProps {
   item: PrototypeMenuItem;
   cartQty: number;
+  orderingAvailable: boolean;
   layout?: 'grid' | 'list';
   onOpenDetail: () => void;
   onQuickAdd: () => void;
@@ -17,14 +20,15 @@ interface EditorialDishCardProps {
 export function EditorialDishCard({
   item,
   cartQty,
+  orderingAvailable,
   layout = 'grid',
   onOpenDetail,
   onQuickAdd,
   onDecrement,
   onIncrement,
 }: EditorialDishCardProps) {
-  const unavailable = item.available === false;
-  const needsConfig = Boolean(item.requiresConfiguration || (item.addons && item.addons.length > 0));
+  const unavailable = item.available === false || !orderingAvailable;
+  const needsConfig = Boolean(item.requiresConfiguration || item.sizes?.length || item.addons?.length);
 
   function handlePrimaryAction() {
     if (unavailable) return;
@@ -46,13 +50,14 @@ export function EditorialDishCard({
         display: layout === 'list' ? 'flex' : 'grid',
         alignItems: layout === 'list' ? 'center' : undefined,
         gap: 12,
-        opacity: unavailable ? 0.55 : 1,
-        minWidth: layout === 'grid' ? 168 : undefined,
+        minWidth: layout === 'grid' ? 180 : undefined,
+        width: layout === 'grid' ? 210 : undefined,
       }}
     >
       <button
         type="button"
         onClick={onOpenDetail}
+        className="local-dish-art"
         aria-label={`Ver detalhes de ${item.name}`}
         style={{
           padding: 0,
@@ -69,16 +74,7 @@ export function EditorialDishCard({
           justifyContent: 'center',
         }}
       >
-        {item.imageUrl ? (
-          <img
-            src={item.imageUrl}
-            alt={item.name}
-            loading="lazy"
-            style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-          />
-        ) : (
-          <Utensils size={24} color="var(--koma-text-muted)" />
-        )}
+        <DishArt item={item} />
       </button>
 
       <div style={{ display: 'grid', gap: 6, flex: 1, minWidth: 0 }}>
@@ -90,6 +86,7 @@ export function EditorialDishCard({
             border: 'none',
             padding: 0,
             textAlign: 'left',
+            minHeight: 44,
             cursor: 'pointer',
             color: 'var(--koma-text-primary)',
           }}
@@ -103,17 +100,13 @@ export function EditorialDishCard({
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginTop: 'auto' }}>
           <div>
             <strong className="koma-num" style={{ fontSize: 15, color: 'var(--koma-text-primary)' }}>
-              R$ {(item.priceCents / 100).toFixed(2)}
+              {formatMoney(item.priceCents)}
             </strong>
-            {item.clubPriceCents && (
-              <div className="koma-num" style={{ fontSize: 11, fontWeight: 600, color: 'var(--koma-accent-text)' }}>
-                Clube R$ {(item.clubPriceCents / 100).toFixed(2)}
-              </div>
-            )}
+
           </div>
 
           {unavailable ? (
-            <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--koma-text-muted)' }}>Indisponível</span>
+            <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--koma-text-muted)' }}>{orderingAvailable ? 'Indisponível' : 'Pedidos fechados'}</span>
           ) : cartQty > 0 && !needsConfig ? (
             <QuantityStepper
               compact
@@ -128,8 +121,8 @@ export function EditorialDishCard({
               aria-label={`Adicionar ${item.name}`}
               onClick={handlePrimaryAction}
               style={{
-                width: 40,
-                height: 40,
+                width: 44,
+                height: 44,
                 borderRadius: '50%',
                 border: 'none',
                 background: 'var(--koma-action-bg)',
@@ -141,7 +134,7 @@ export function EditorialDishCard({
                 flexShrink: 0,
               }}
             >
-              <Plus size={17} />
+              <KomaIcon name="plus" size={21} />
             </button>
           )}
         </div>

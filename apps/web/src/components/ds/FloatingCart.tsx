@@ -1,19 +1,22 @@
 'use client';
 
-import { ShoppingBag } from 'lucide-react';
+import { KomaIcon } from './KomaIcon';
+import { formatMoney } from './formatMoney';
 
 interface FloatingCartProps {
   totalCount: number;
   totalCents: number;
   pulseKey: number;
+  restaurantName: string;
   onOpenCart: () => void;
 }
 
-export function FloatingCart({ totalCount, totalCents, pulseKey, onOpenCart }: FloatingCartProps) {
+export function FloatingCart({ totalCount, totalCents, pulseKey, restaurantName, onOpenCart }: FloatingCartProps) {
   if (totalCount <= 0) return null;
 
   return (
     <div
+      className="local-cart-shortcut"
       style={{
         position: 'fixed',
         bottom: 'calc(94px + env(safe-area-inset-bottom))',
@@ -26,11 +29,9 @@ export function FloatingCart({ totalCount, totalCents, pulseKey, onOpenCart }: F
       }}
     >
       <button
-        key={pulseKey}
         type="button"
         onClick={onOpenCart}
-        className="koma-btn koma-cart-pulse"
-        aria-label={`Abrir sacola com ${totalCount} ${totalCount === 1 ? 'item' : 'itens'}`}
+        className="koma-btn"
         style={{
           pointerEvents: 'auto',
           width: '100%',
@@ -41,13 +42,14 @@ export function FloatingCart({ totalCount, totalCents, pulseKey, onOpenCart }: F
           padding: '10px 18px',
         }}
       >
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-          <ShoppingBag size={17} />
-          <span className="koma-num">
-            {totalCount} {totalCount === 1 ? 'item' : 'itens'} na sacola
+        <span key={pulseKey} className="koma-cart-pulse" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+          <KomaIcon name="bag" size={21} />
+          <span style={{ minWidth: 0, textAlign: 'left' }}>
+            <strong style={{ display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{restaurantName}</strong>
+            <span className="koma-num" style={{ fontSize: 11 }}>{totalCount} {totalCount === 1 ? 'item' : 'itens'} na sacola</span>
           </span>
         </span>
-        <strong className="koma-num">Ver · R$ {(totalCents / 100).toFixed(2)}</strong>
+        <strong className="koma-num" style={{ flexShrink: 0 }}>{formatMoney(totalCents)}</strong>
       </button>
     </div>
   );

@@ -1,19 +1,19 @@
 import React, { useEffect, useState } from 'react';
 import { LayoutChangeEvent, Pressable, Text, View, useColorScheme } from 'react-native';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
-import { BookOpen, Compass, Home, ShoppingBag, User } from 'lucide-react-native';
 import { KOMA_TOKENS } from '@koma-b2c/design-tokens';
+import { KomaIcon, type KomaIconName } from './KomaIcon';
 
-const TAB_ICONS: Record<string, React.ComponentType<{ size?: number; color?: string }>> = {
-  index: Home,
-  explorar: Compass,
-  registrar: BookOpen,
-  pedidos: ShoppingBag,
-  perfil: User,
+const TAB_ICONS: Record<string, KomaIconName> = {
+  index: 'home',
+  explorar: 'explore',
+  registrar: 'journal',
+  pedidos: 'orders',
+  perfil: 'profile',
 };
 
 export function KomaTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
@@ -29,7 +29,7 @@ export function KomaTabBar({ state, descriptors, navigation }: BottomTabBarProps
 
   useEffect(() => {
     const target = state.index * tabWidth;
-    activeX.value = reducedMotion ? target : withSpring(target, KOMA_TOKENS.motion.spring);
+    activeX.value = reducedMotion ? withTiming(target, { duration: 0 }) : withSpring(target, KOMA_TOKENS.motion.spring);
   }, [state.index, tabWidth, reducedMotion, activeX]);
 
   const indicatorStyle = useAnimatedStyle(() => ({
@@ -56,9 +56,11 @@ export function KomaTabBar({ state, descriptors, navigation }: BottomTabBarProps
         borderTopColor: palette.border,
       }}
     >
-      {/* Dynamic elevated circle + SVG curved notch */}
+      {/* Indicador móvel com recorte de apoio */}
       <Animated.View
         pointerEvents="none"
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
         style={[
           {
             position: 'absolute',
@@ -94,7 +96,7 @@ export function KomaTabBar({ state, descriptors, navigation }: BottomTabBarProps
           const { options } = descriptors[route.key];
           const label = (options.title ?? route.name) as string;
           const isFocused = state.index === index;
-          const Icon = TAB_ICONS[route.name] ?? Home;
+          const icon = TAB_ICONS[route.name] ?? 'home';
 
           const onPress = () => {
             const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
@@ -122,7 +124,7 @@ export function KomaTabBar({ state, descriptors, navigation }: BottomTabBarProps
               }}
             >
               <View style={{ transform: [{ translateY: isFocused ? -14 : 0 }] }}>
-                <Icon size={20} color={isFocused ? palette.actionText : palette.textMuted} />
+                <KomaIcon name={icon} size={20} color={isFocused ? palette.actionText : palette.textMuted} />
               </View>
               <Text
                 numberOfLines={1}

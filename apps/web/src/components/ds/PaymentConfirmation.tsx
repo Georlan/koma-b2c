@@ -1,6 +1,8 @@
 'use client';
 
-import { CheckCircle2, RotateCcw } from 'lucide-react';
+import { useEffect, useRef } from 'react';
+import { KomaIcon } from './KomaIcon';
+import { formatMoney } from './formatMoney';
 
 interface PaymentConfirmationProps {
   orderCode: string;
@@ -17,6 +19,11 @@ export function PaymentConfirmation({
   operationalStatus,
   onBackToHome,
 }: PaymentConfirmationProps) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    heading.current?.focus();
+  }, []);
+
   return (
     <section
       aria-label="Confirmação simulada do pedido"
@@ -42,7 +49,7 @@ export function PaymentConfirmation({
             justifyContent: 'center',
           }}
         >
-          <CheckCircle2 size={28} />
+          <KomaIcon name="checked" size={34} />
         </span>
       </div>
 
@@ -52,9 +59,9 @@ export function PaymentConfirmation({
 
       <div>
         <div className="koma-num" style={{ fontSize: 30, fontWeight: 800, color: 'var(--koma-text-primary)' }}>
-          R$ {(totalCents / 100).toFixed(2)}
+          {formatMoney(totalCents)}
         </div>
-        <h3 style={{ margin: '6px 0 4px', fontSize: 18 }}>Pedido #{orderCode} registrado</h3>
+        <h2 ref={heading} tabIndex={-1} style={{ margin: '6px 0 4px', fontSize: 18 }}>Pedido #{orderCode} registrado</h2>
         <p style={{ margin: 0, fontSize: 13, color: 'var(--koma-text-muted)' }}>
           Modalidade: <strong>{modality.toUpperCase()}</strong> · Pagamento: <strong>simulado (não liquidado)</strong>
         </p>
@@ -64,7 +71,7 @@ export function PaymentConfirmation({
       </div>
 
       <button type="button" className="koma-btn-secondary" style={{ margin: '4px auto 0' }} onClick={onBackToHome}>
-        <RotateCcw size={15} /> Voltar ao início
+        <KomaIcon name="back" size={18} /> Voltar ao início
       </button>
     </section>
   );

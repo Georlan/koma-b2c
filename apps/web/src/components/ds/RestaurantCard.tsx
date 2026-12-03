@@ -1,7 +1,7 @@
 'use client';
 
-import { Bookmark, Clock, Star } from 'lucide-react';
 import type { PrototypeRestaurant } from '@koma-b2c/domain';
+import { KomaEditorialArt, KomaIcon } from './KomaIcon';
 
 interface RestaurantCardProps {
   restaurant: PrototypeRestaurant;
@@ -10,103 +10,50 @@ interface RestaurantCardProps {
   onOpen: () => void;
 }
 
+export function RestaurantArt({ restaurant, eager }: { restaurant: PrototypeRestaurant; eager?: boolean }) {
+  if (restaurant.heroImageUrl) {
+    return <img src={restaurant.heroImageUrl} alt="" loading={eager ? 'eager' : 'lazy'} />;
+  }
+
+  const variant = restaurant.category === 'Marmitaria' ? 'marmita' :
+    restaurant.category === 'Regional' ? 'regional' : 'restaurant';
+  return <KomaEditorialArt variant={variant} />;
+}
+
 export function RestaurantCard({ restaurant, saved, onToggleSave, onOpen }: RestaurantCardProps) {
+  const ordering = restaurant.isPartner && restaurant.menu.length > 0;
+
   return (
-    <article
-      style={{
-        background: 'var(--koma-surface-card)',
-        border: '1px solid var(--koma-border-subtle)',
-        borderRadius: 'var(--koma-radius-lg)',
-        boxShadow: 'var(--koma-shadow-card)',
-        overflow: 'hidden',
-        display: 'flex',
-        flexDirection: 'column',
-      }}
-    >
-      <div style={{ position: 'relative', height: 156, background: 'var(--koma-surface-raised)', flexShrink: 0 }}>
-        <img
-          src={restaurant.heroImageUrl}
-          alt={restaurant.name}
-          loading="lazy"
-          style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-        />
+    <article className="local-restaurant">
+      <div className="local-restaurant-art">
+        <RestaurantArt restaurant={restaurant} eager={restaurant.id === 'rest-01'} />
         <button
           type="button"
+          className="local-icon-button local-save"
           aria-label={`Salvar ${restaurant.name} em Quero Provar`}
+          aria-pressed={saved}
           onClick={onToggleSave}
-          style={{
-            position: 'absolute',
-            top: 10,
-            right: 10,
-            width: 44,
-            height: 44,
-            borderRadius: '50%',
-            border: '1px solid var(--koma-border-subtle)',
-            background: 'var(--koma-surface-panel)',
-            color: saved ? 'var(--koma-action-bg)' : 'var(--koma-text-primary)',
-            boxShadow: '0 4px 12px rgba(0, 0, 0, 0.14)',
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            cursor: 'pointer',
-          }}
         >
-          <Bookmark size={17} fill={saved ? 'currentColor' : 'none'} />
+          <KomaIcon name="bookmark" size={19} />
         </button>
       </div>
-
-      <div style={{ padding: 14, display: 'grid', gap: 8, flex: 1 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-          <strong style={{ fontSize: 16, color: 'var(--koma-text-primary)' }}>{restaurant.name}</strong>
-          {restaurant.verifiedRating && (
-            <span
-              className="koma-num"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 3,
-                color: 'var(--koma-warm-accent)',
-                fontWeight: 700,
-                fontSize: 13,
-              }}
-            >
-              <Star size={13} fill="currentColor" /> {restaurant.verifiedRating}
+      <div className="local-restaurant-info">
+        <h3>{restaurant.name}</h3>
+        <p>{restaurant.category} · {restaurant.neighborhood}</p>
+        <div className="local-restaurant-meta koma-num">
+          <span className={ordering && restaurant.isOpen ? 'local-open' : undefined}>
+            {!ordering ? 'Só no guia' : restaurant.isOpen ? 'Aberto' : 'Fechado'}
+          </span>
+          {restaurant.verifiedRating !== null && restaurant.verifiedCount > 0 && (
+            <span aria-label={`${restaurant.verifiedRating.toLocaleString('pt-BR')} de 5 em avaliações verificadas`}>
+              <KomaIcon name="verified" size={15} />
+              {restaurant.verifiedRating.toLocaleString('pt-BR')}
             </span>
           )}
         </div>
-
-        <div
-          className="koma-num"
-          style={{ fontSize: 12, color: 'var(--koma-text-muted)', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}
-        >
-          <span>{restaurant.category} · {restaurant.neighborhood} · {restaurant.priceTier}</span>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
-            <Clock size={12} /> {restaurant.hoursLabel}
-          </span>
-        </div>
-
-        {restaurant.clubOfferLabel && (
-          <div
-            style={{
-              fontSize: 12,
-              fontWeight: 600,
-              color: 'var(--koma-accent-text)',
-              background: 'var(--koma-accent-soft)',
-              padding: '5px 9px',
-              borderRadius: 8,
-            }}
-          >
-            {restaurant.clubOfferLabel}
-          </div>
-        )}
-
-        <button
-          type="button"
-          className="koma-btn-secondary"
-          style={{ width: '100%', marginTop: 'auto' }}
-          onClick={onOpen}
-        >
-          {restaurant.menu.length > 0 ? 'Ver cardápio' : 'Ver detalhes'}
+        <button type="button" className="local-text-button" onClick={onOpen}>
+          {ordering ? 'Ver cardápio' : 'Ver detalhes'}
+          <KomaIcon name="arrow" size={17} />
         </button>
       </div>
     </article>

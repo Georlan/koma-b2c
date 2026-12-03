@@ -1,16 +1,11 @@
 """Automated tests for KÔMA Campaigns (security, persistence, QR lifecycle) & Prototype."""
-import os
-import tempfile
+from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-_tmp = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
-_tmp.close()
-os.environ["B2C_DATABASE_URL"] = f"sqlite:///{_tmp.name}"
-
-from fastapi.testclient import TestClient  # noqa: E402
-from app.main import app  # noqa: E402
-from app.models import CampaignLead, CampaignQRCode  # noqa: E402
+from app.db import engine
+from app.main import app
+from app.models import CampaignLead, CampaignQRCode
 
 client = TestClient(app)
 ADMIN = {"x-admin-token": "koma-local-dev-admin"}
@@ -133,7 +128,7 @@ def test_lead_consent_dedup_demo_isolation_and_lgpd_delete():
     assert r2.json()["deduplicated"] is True
 
     # Persistence check across fresh SQLAlchemy engine (simulating server restart)
-    fresh_engine = create_engine(f"sqlite:///{_tmp.name}", future=True)
+    fresh_engine = create_engine(engine.url, future=True)
     FreshSession = sessionmaker(bind=fresh_engine)
     with FreshSession() as s:
         assert s.query(CampaignQRCode).filter_by(public_code="a001").count() == 1
@@ -155,6 +150,8 @@ def test_prototype_checkout_attribution_and_authoritative_price():
     })
     assert r_own.status_code == 200
     assert r_own.json()["commission_cents"] == 0
+    assert r_own.json()["attribution_origin"] == "UNDETERMINED"
+    assert r_own.json()["preview_only"] is True
 
     r_stale = client.post("/api/prototype/checkout/simulate", json={
         "restaurant_id": "rest-01",

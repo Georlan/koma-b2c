@@ -754,86 +754,76 @@ html:has(.local-dialog[open]) { overflow: hidden; }
 }
 @keyframes local-open-drawer { from { transform: translateX(-100%); } to { transform: translateX(0); } }
 
-/* Prato aberto: a louça emoldura a foto sem desenhar por cima dela. */
+/* Grade de campanha KÔMA: mensagem em verde profundo, produto sobre um único arco. */
 .local-campaign { position: relative; container-type: inline-size; min-width: 0; isolation: isolate; }
 .local-campaign-stage {
-  display: flex; position: relative; align-items: center;
-  min-height: max(9.125rem, clamp(146px, 44cqi, 172px)); padding-block: 3px;
-  touch-action: pan-y; user-select: none;
-  --koma-campaign-enter: 7px;
+  display: flex; position: relative; align-items: center; overflow: hidden;
+  min-height: max(9.125rem, clamp(146px, 44cqi, 172px)); padding-block: 4px;
+  border-radius: 13px; background: var(--koma-campaign-brand);
+  touch-action: pan-y; user-select: none; --koma-campaign-enter: 6px;
 }
-.local-campaign-stage[data-direction="back"] { --koma-campaign-enter: -7px; }
-.local-campaign-copy { position: relative; z-index: 1; width: 54%; padding-inline-start: 4px; }
+.local-campaign-stage[data-direction="back"] { --koma-campaign-enter: -6px; }
+.local-campaign-copy { position: relative; z-index: 2; width: 56%; padding-inline: 14px 4px; }
 .local-campaign h2 {
-  margin: 0; font-family: var(--koma-font-display); font-size: clamp(1.5rem, 8.15cqi, 2.55rem);
-  font-weight: 700; line-height: 1.1; letter-spacing: -.025em; color: var(--koma-text-primary); text-wrap: balance;
+  margin: 0; font-family: var(--koma-font-display); font-size: clamp(1.35rem, 7.65cqi, 2.35rem);
+  font-weight: 750; line-height: 1.06; letter-spacing: -.028em; color: var(--koma-campaign-paper);
 }
-.local-campaign-subtitle { margin: 5px 0 0; font-size: .75rem; line-height: 1.35; color: var(--koma-text-muted); }
+.local-campaign-subtitle { margin: 5px 0 0; font-size: .69rem; line-height: 1.35; color: var(--koma-campaign-paper); }
 .local-campaign-badge {
-  margin: 0 0 5px; color: var(--koma-accent-text);
-  font-size: .6875rem; font-weight: 650; line-height: 1.35;
+  margin: 0 0 6px; color: var(--koma-campaign-mint);
+  font-size: .625rem; font-weight: 700; line-height: 1.35;
 }
 .local-campaign-cta {
   position: relative; isolation: isolate; min-height: 44px; min-width: 44px; max-width: 100%;
-  display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; padding: 0 11px;
-  background: transparent; border: none; border-radius: 999px; cursor: pointer; text-align: start;
-  color: var(--koma-accent-text); font-size: .6875rem; font-weight: 700; line-height: 1.2;
+  display: inline-flex; align-items: center; gap: 5px; margin-top: 4px; padding: 0 9px;
+  background: transparent; border: 0; border-radius: 999px; cursor: pointer; text-align: start;
+  color: var(--koma-campaign-brand); font-size: .625rem; font-weight: 750; line-height: 1.18;
 }
 .local-campaign-cta::before {
-  position: absolute; content: ''; inset: 6px 0; z-index: -1; border-radius: inherit;
-  background: var(--koma-accent-soft); border: 1px solid color-mix(in srgb, var(--koma-accent-text) 25%, transparent);
+  position: absolute; content: ''; inset: 8px 0; z-index: -1;
+  background: var(--koma-campaign-paper); border-radius: inherit;
 }
-.local-campaign-cta > svg { flex: 0 0 14px; }
-.local-campaign-cta:hover::before { border-color: var(--koma-accent-text); }
-.local-campaign :is(.local-campaign-cta, .local-campaign-pages button):focus-visible {
-  outline: 2px solid var(--koma-focus-ring); outline-offset: -2px;
-}
-.local-campaign-art { position: absolute; inset: 0 0 0 auto; width: min(58%, 392px); pointer-events: none; }
+.local-campaign-cta > svg { flex: 0 0 12px; width: 12px; }
+.local-campaign-cta:hover::before { background: var(--koma-campaign-mint); }
+.local-campaign-cta:focus-visible { outline: 2px solid var(--koma-campaign-mint); outline-offset: -2px; }
+.local-campaign-pages button:focus-visible { outline: 2px solid var(--koma-focus-ring); outline-offset: -2px; }
+.local-campaign-art { position: absolute; inset: 0 0 0 auto; width: 49%; pointer-events: none; }
 .local-campaign-plate { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
-.local-campaign-ink--dark { display: none; }
-[data-koma-theme="dark"] .local-campaign-ink--light { display: none; }
-[data-koma-theme="dark"] .local-campaign-ink--dark { display: initial; }
 .local-campaign-art > img {
-  position: absolute; top: 7%; right: 0; width: 88%; height: 82%;
-  object-fit: contain; object-position: 74% 50%; filter: saturate(.93);
+  position: absolute; top: 8%; right: 4%; width: 91%; height: 84%;
+  object-fit: contain; object-position: 60% 50%;
+  filter: saturate(.94) drop-shadow(1px 5px 5px color-mix(in srgb, var(--koma-campaign-shadow) 30%, transparent));
 }
-.local-campaign-art--burger > img { width: 87%; height: 84%; top: 4%; right: 4%; object-position: 65% 50%; }
-.local-campaign-art--cafe > img { width: 88%; height: 78%; top: 9%; right: 4%; object-position: 70% 50%; }
-.local-campaign-pages {
-  position: relative; z-index: 2; display: flex; width: fit-content; margin: -13px auto 0;
-  border-radius: 999px; isolation: isolate;
-}
-.local-campaign-pages::before {
-  position: absolute; z-index: -1; content: ''; inset: 12px 8px; border-radius: inherit;
-  background: var(--koma-surface-raised);
-}
+.local-campaign-art--burger > img { width: 92%; right: 4%; height: 88%; top: 5%; }
+.local-campaign-art--cafe > img { width: 90%; right: 5%; height: 83%; top: 8%; }
+.local-campaign-pages { position: relative; display: flex; width: fit-content; margin: -13px auto 0; }
 .local-campaign-pages button {
   display: grid; place-items: center; width: 44px; min-height: 44px; padding: 0;
-  background: transparent; border: 0; border-radius: 999px; color: var(--koma-text-secondary); cursor: pointer; touch-action: manipulation;
+  background: transparent; border: 0; border-radius: 999px; color: var(--koma-text-secondary);
+  cursor: pointer; touch-action: manipulation;
 }
-.local-campaign-pages span { width: 6px; height: 5px; border-radius: 999px; background: var(--koma-text-muted); }
-.local-campaign-pages [aria-current="true"] span { width: 16px; background: var(--koma-accent-text); }
+.local-campaign-pages span { width: 8px; height: 3px; border-radius: 999px; background: var(--koma-text-muted); }
+.local-campaign-pages [aria-current="true"] span { width: 18px; background: var(--koma-accent-text); }
 .local-campaign-play { margin-inline-start: -2px; }
 @container (max-width: 310px) {
-  .local-campaign-copy { width: 55%; }
-  .local-campaign-art { width: 55%; }
+  .local-campaign-copy { width: 56%; padding-inline-start: 11px; }
+  .local-campaign-art { width: 47%; }
 }
 @container (min-width: 560px) {
-  .local-campaign-art { right: clamp(0px, 11cqi, 120px); }
+  .local-campaign-copy { padding-inline-start: 30px; }
+  .local-campaign-art > img { right: 9%; width: 80%; object-position: 68% 50%; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  [data-enter="true"] .local-campaign-heading { animation: koma-copy-in 260ms var(--koma-ease-standard) both; }
-  [data-enter="true"] .local-campaign-plate { animation: koma-ceramic-in 420ms var(--koma-ease-standard) both; }
-  [data-enter="true"] .local-campaign-art > img { animation: koma-food-in 360ms var(--koma-ease-standard) 35ms both; }
-  .local-campaign-cta {
-    transition: scale var(--koma-motion-fast) var(--koma-ease-standard);
-  }
+  [data-enter="true"] .local-campaign-heading { animation: koma-copy-in 240ms var(--koma-ease-standard) both; }
+  [data-enter="true"] .local-campaign-plate { animation: koma-panel-in 300ms var(--koma-ease-standard) both; }
+  [data-enter="true"] .local-campaign-art > img { animation: koma-food-in 320ms var(--koma-ease-standard) 35ms both; }
+  .local-campaign-cta { transition: scale var(--koma-motion-fast) var(--koma-ease-standard); }
   [data-enter="true"] .local-campaign-cta { animation: koma-cta-in 220ms var(--koma-ease-standard) 65ms both; }
   .local-campaign-cta:active { scale: .97; }
 }
 @keyframes koma-copy-in { from { opacity: 0; transform: translateX(var(--koma-campaign-enter)); } }
-@keyframes koma-ceramic-in { from { opacity: .15; transform: translateX(var(--koma-campaign-enter)) scale(.97); } }
-@keyframes koma-food-in { from { opacity: 0; transform: translateY(5px); } }
+@keyframes koma-panel-in { from { opacity: 0; } }
+@keyframes koma-food-in { from { opacity: 0; transform: translateX(5px); } }
 @keyframes koma-cta-in { from { opacity: 0; transform: translateY(3px); } }
 
 .local-home-pills .local-home-clear-pills {

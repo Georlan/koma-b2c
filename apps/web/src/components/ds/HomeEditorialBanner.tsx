@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import { KOMA_CAMPAIGN_INKS } from '@koma-b2c/design-tokens/editorial';
 import { HAS_TIMED_HOME_EDITORIAL, HOME_EDITORIAL_HIGHLIGHTS, listHomeEditorial, localEditorialMinute, type EditorialArtwork } from '@koma-b2c/domain/prototype-home-editorial';
 import { HOME_EDITORIAL_GEOMETRY, HOME_EDITORIAL_VIEWBOX } from '@koma-b2c/domain/prototype-home-editorial-geometry';
@@ -105,9 +105,9 @@ export function HomeEditorialBanner({ city, categories, onExplore, onClub, block
     const direction = campaignSwipeDirection(event.clientX - start.x, event.clientY - start.y);
     if (direction) offsetBy(direction);
   }
-  const geometry = HOME_EDITORIAL_GEOMETRY[slide.tone];
-  const inks = KOMA_CAMPAIGN_INKS[slide.tone];
-  const badge = slide.promotion?.status === 'demo' ? 'Campanha de exemplo' : slide.badge;
+  const inks = KOMA_CAMPAIGN_INKS.tiles[slide.tone];
+  const geometry = HOME_EDITORIAL_GEOMETRY;
+  const badge = slide.promotion?.status === 'demo' ? 'Promoção local · Exemplo' : slide.badge;
 
   return (
     <aside ref={root} className="local-campaign" aria-label="Destaque editorial da cidade" aria-roledescription="carrossel"
@@ -116,7 +116,12 @@ export function HomeEditorialBanner({ city, categories, onExplore, onClub, block
       onPointerDown={startPointer} onPointerUp={endPointer} onPointerCancel={endPointer} onLostPointerCapture={endPointer}
       onFocus={(event) => setKeyboard(event.target.matches(':focus-visible'))}
       onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setKeyboard(false); }}>
-      <div className="local-campaign-stage" key={slide.id} data-enter={selection ? "true" : undefined} data-direction={selection?.direction === -1 ? 'back' : 'forward'}>
+      <div className="local-campaign-stage" key={slide.id} style={{
+        '--koma-campaign-brand': KOMA_CAMPAIGN_INKS.brand,
+        '--koma-campaign-paper': KOMA_CAMPAIGN_INKS.paper,
+        '--koma-campaign-mint': KOMA_CAMPAIGN_INKS.mint,
+        '--koma-campaign-shadow': KOMA_CAMPAIGN_INKS.shadow,
+      } as CSSProperties} data-enter={selection ? "true" : undefined} data-direction={selection?.direction === -1 ? 'back' : 'forward'}>
         <div className="local-campaign-copy">
           <div className="local-campaign-heading">
             {badge && <p className="local-campaign-badge">{badge}</p>}
@@ -128,14 +133,10 @@ export function HomeEditorialBanner({ city, categories, onExplore, onClub, block
           </button>
         </div>
         <div className={`local-campaign-art local-campaign-art--${slide.artwork}`} aria-hidden="true">
-          <svg className="local-campaign-plate" viewBox={HOME_EDITORIAL_VIEWBOX} focusable="false">
-            {(['light', 'dark'] as const).map((theme) => (
-              <g key={theme} className={`local-campaign-ink--${theme}`}>
-                <path d={geometry.surface} fill={inks[theme].surface} />
-                <path d={geometry.rim} fill="none" stroke={inks[theme].rim} strokeWidth="2.4" strokeLinecap="round" />
-                <path d={geometry.inner} fill="none" stroke={inks[theme].inner} strokeWidth="1.1" strokeLinecap="round" />
-              </g>
-            ))}
+          <svg className="local-campaign-plate" viewBox={HOME_EDITORIAL_VIEWBOX} preserveAspectRatio="none" focusable="false">
+            <path d={geometry.block} fill={inks.panel} />
+            <path d={geometry.arc} fill={inks.arc} />
+            <path d={geometry.edge} fill="none" stroke={inks.edge} strokeOpacity=".7" strokeWidth="1.2" />
           </svg>
           <img src={artwork[slide.artwork]} alt="" decoding="async" />
         </div>

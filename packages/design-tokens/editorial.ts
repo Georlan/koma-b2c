@@ -1,15 +1,12 @@
-/** Esmalte, borda e linha gravada nas três variações do Prato aberto. Só decoração. */
+/** Paleta de campanha: contraste constante no texto, tons próprios no painel do produto. */
 export const KOMA_CAMPAIGN_INKS = {
-  territorio: {
-    light: { surface: '#dcece1', rim: '#237260', inner: '#69a48f' },
-    dark: { surface: '#173b32', rim: '#74ba9f', inner: '#518f7c' },
-  },
-  brasa: {
-    light: { surface: '#f2e2cb', rim: '#a65e3e', inner: '#c59168' },
-    dark: { surface: '#422e25', rim: '#e0a473', inner: '#9c6d4d' },
-  },
-  clube: {
-    light: { surface: '#e8e9d5', rim: '#52766a', inner: '#9e8650' },
-    dark: { surface: '#293b2c', rim: '#91b5a1', inner: '#b69b63' },
+  brand: '#103a31',
+  paper: '#fff8ea',
+  mint: '#aee5d3',
+  shadow: '#071d17',
+  tiles: {
+    territorio: { panel: '#599e87', arc: '#b7ddc3', edge: '#e9f1da' },
+    brasa: { panel: '#398c77', arc: '#89c7ae', edge: '#d1ead3' },
+    clube: { panel: '#648f77', arc: '#d4e4c5', edge: '#f0edcf' },
   },
 } as const;

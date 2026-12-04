@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { Alert, AppState, Image, Pressable, StyleSheet, Text, View, useColorScheme, type GestureResponderEvent, type ImageSourcePropType } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Defs, Ellipse, Path, RadialGradient, Stop } from 'react-native-svg';
 import Animated, { FadeInRight, FadeInUp, ReduceMotion, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { KOMA_TOKENS } from '@koma-b2c/design-tokens';
 import { KOMA_CAMPAIGN_INKS } from '@koma-b2c/design-tokens/editorial';
@@ -79,14 +79,14 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
     const next = slides[campaignIndex(index, direction, slides.length)];
     if (direction && next) setSelected({ id: next.id, direction });
   }
-  const inks = KOMA_CAMPAIGN_INKS[slide.tone][mode];
-  const geometry = HOME_EDITORIAL_GEOMETRY[slide.tone];
-  const fontSize = Math.min(41, Math.max(24, width * .0815));
+  const inks = KOMA_CAMPAIGN_INKS.tiles[slide.tone];
+  const geometry = HOME_EDITORIAL_GEOMETRY;
+  const fontSize = Math.min(38, Math.max(22, width * .0765));
   const shift = selected?.direction === -1 ? -7 : 7;
   const entering = !reduced && Boolean(selected);
   const headingIn = entering ? FadeInRight.duration(260).withInitialValues({ opacity: 0, transform: [{ translateX: shift }] }).reduceMotion(ReduceMotion.System) : undefined;
-  const plateIn = entering ? FadeInRight.duration(420).withInitialValues({ opacity: .15, transform: [{ translateX: shift }, { scale: .97 }] }).reduceMotion(ReduceMotion.System) : undefined;
-  const foodIn = entering ? FadeInUp.duration(360).delay(35).withInitialValues({ opacity: 0, transform: [{ translateY: 5 }] }).reduceMotion(ReduceMotion.System) : undefined;
+  const plateIn = entering ? FadeInRight.duration(300).withInitialValues({ opacity: 0, transform: [{ translateX: 0 }] }).reduceMotion(ReduceMotion.System) : undefined;
+  const foodIn = entering ? FadeInRight.duration(320).delay(35).withInitialValues({ opacity: 0, transform: [{ translateX: 5 }] }).reduceMotion(ReduceMotion.System) : undefined;
   const ctaIn = entering ? FadeInUp.duration(220).delay(65).withInitialValues({ opacity: 0, transform: [{ translateY: 3 }] }).reduceMotion(ReduceMotion.System) : undefined;
   const takeAction = slide.cta.to === 'guide' ? onExplore : () => {
     setShowingInfo(true);
@@ -94,37 +94,44 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
     Alert.alert('KÔMA Clube', 'Prévia dos benefícios de restaurantes parceiros. Não há ofertas ativas nesta demonstração.',
       [{ text: 'Entendi', onPress: done }], { cancelable: true, onDismiss: done });
   };
-  const badge = slide.promotion?.status === 'demo' ? 'Campanha de exemplo' : slide.badge;
+  const badge = slide.promotion?.status === 'demo' ? 'Promoção local · Exemplo' : slide.badge;
 
   return (
     <View testID="home-editorial-banner" onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}>
       <View key={slide.id} style={[styles.stage, { minHeight: Math.min(172, Math.max(146, width * .44)) }]}>
         <View style={styles.copy}>
           <Animated.View entering={headingIn}>
-            {badge && <Text style={[styles.badge, { color: theme.accentText }]}>{badge}</Text>}
+            {badge && <Text style={[styles.badge, { color: KOMA_CAMPAIGN_INKS.mint }]}>{badge}</Text>}
             <Text accessibilityRole="header" accessibilityLabel={slide.title}
-              style={[styles.title, { fontSize, lineHeight: Math.ceil(fontSize * 1.1), color: theme.textPrimary }]}>{slide.title}</Text>
-            {slide.subtitle && <Text style={[styles.subtitle, { color: theme.textMuted }]}>{slide.subtitle}</Text>}
+              style={[styles.title, { fontSize, lineHeight: Math.ceil(fontSize * 1.06), color: KOMA_CAMPAIGN_INKS.paper }]}>{slide.title}</Text>
+            {slide.subtitle && <Text style={[styles.subtitle, { color: KOMA_CAMPAIGN_INKS.paper }]}>{slide.subtitle}</Text>}
           </Animated.View>
           <Animated.View entering={ctaIn} style={pressMotion}>
             <Pressable accessibilityRole="button" accessibilityLabel={slide.cta.label} onPress={takeAction}
               onPressIn={() => { setTouching(true); if (!reduced) scale.value = withTiming(.97, { duration: KOMA_TOKENS.motion.fastMs }); }}
               onPressOut={() => { setTouching(false); if (!reduced) scale.value = withTiming(1, { duration: KOMA_TOKENS.motion.fastMs }); }}
               style={styles.cta}>
-              <View style={[styles.ctaSurface, { backgroundColor: theme.accentSoft, borderColor: theme.border }]} pointerEvents="none" />
-              <Text style={[styles.ctaText, { color: theme.accentText }]}>{slide.cta.label}</Text>
-              <KomaIcon name="arrow" size={14} color={theme.accentText} />
+              <View style={[styles.ctaSurface, { backgroundColor: KOMA_CAMPAIGN_INKS.paper }]} pointerEvents="none" />
+              <Text style={[styles.ctaText, { color: KOMA_CAMPAIGN_INKS.brand }]}>{slide.cta.label}</Text>
+              <KomaIcon name="arrow" size={12} color={KOMA_CAMPAIGN_INKS.brand} />
             </Pressable>
           </Animated.View>
         </View>
-        <View style={[styles.art, width <= 310 && styles.artNarrow, width >= 560 && { right: Math.min(width * .11, 120) }]}
+        <View style={[styles.art, width <= 310 && styles.artNarrow]}
           accessibilityElementsHidden importantForAccessibility="no-hide-descendants" pointerEvents="box-only"
           onTouchStart={swipeStart} onTouchEnd={swipeEnd} onTouchCancel={() => swipeEnd()}>
           <Animated.View style={StyleSheet.absoluteFill} entering={plateIn}>
-            <Svg width="100%" height="100%" viewBox={HOME_EDITORIAL_VIEWBOX}>
-              <Path d={geometry.surface} fill={inks.surface} />
-              <Path d={geometry.rim} fill="none" stroke={inks.rim} strokeWidth={2.4} strokeLinecap="round" />
-              <Path d={geometry.inner} fill="none" stroke={inks.inner} strokeWidth={1.1} strokeLinecap="round" />
+            <Svg width="100%" height="100%" viewBox={HOME_EDITORIAL_VIEWBOX} preserveAspectRatio="none">
+              <Defs>
+                <RadialGradient id="campaign-contact-shadow">
+                  <Stop offset="0" stopColor={KOMA_CAMPAIGN_INKS.shadow} stopOpacity={.24} />
+                  <Stop offset="1" stopColor={KOMA_CAMPAIGN_INKS.shadow} stopOpacity={0} />
+                </RadialGradient>
+              </Defs>
+              <Path d={geometry.block} fill={inks.panel} />
+              <Path d={geometry.arc} fill={inks.arc} />
+              <Path d={geometry.edge} fill="none" stroke={inks.edge} strokeOpacity={.7} strokeWidth={1.2} />
+              <Ellipse cx={103} cy={140} rx={63} ry={12} fill="url(#campaign-contact-shadow)" />
             </Svg>
           </Animated.View>
           <Animated.View style={[styles.photo, slide.artwork === 'burger' && styles.burger, slide.artwork === 'cafe' && styles.cafe]} entering={foodIn}>
@@ -133,12 +140,11 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
         </View>
       </View>
       {slides.length > 1 && <View style={styles.pages}>
-        <View pointerEvents="none" style={[styles.pageSurface, { backgroundColor: theme.raised }]} />
         {slides.map((entry, i) => (
           <Pressable key={entry.id} accessibilityRole="button" accessibilityLabel={`${i + 1} de ${slides.length}: ${entry.title}`}
             accessibilityState={{ selected: i === index }} onPressIn={() => setTouching(true)} onPressOut={() => setTouching(false)}
             onPress={() => setSelected({ id: entry.id, direction: i >= index ? 1 : -1 })} style={styles.dotButton}>
-            <View style={[styles.dot, { width: i === index ? 16 : 6, backgroundColor: i === index ? theme.accentText : theme.textMuted }]} />
+            <View style={[styles.dot, { width: i === index ? 18 : 8, backgroundColor: i === index ? theme.accentText : theme.textMuted }]} />
           </Pressable>
         ))}
         {!reduced && <Pressable accessibilityRole="button" accessibilityLabel={paused ? 'Retomar rotação' : 'Pausar rotação'}
@@ -153,22 +159,21 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
 }
 
 const styles = StyleSheet.create({
-  stage: { position: 'relative', flexDirection: 'row', alignItems: 'center', paddingVertical: 3 },
-  copy: { width: '54%', minWidth: 0, paddingLeft: 4, zIndex: 1, alignItems: 'flex-start' },
+  stage: { position: 'relative', flexDirection: 'row', alignItems: 'center', paddingVertical: 4, borderRadius: 13, overflow: 'hidden', backgroundColor: KOMA_CAMPAIGN_INKS.brand },
+  copy: { width: '56%', minWidth: 0, paddingLeft: 14, paddingRight: 4, zIndex: 1, alignItems: 'flex-start' },
   title: { fontWeight: '700', letterSpacing: -.5, includeFontPadding: false },
-  badge: { fontSize: 11, fontWeight: '600', marginBottom: 5 },
-  subtitle: { fontSize: 12, lineHeight: 16, marginTop: 5 },
-  cta: { minHeight: 44, minWidth: 44, alignSelf: 'flex-start', alignItems: 'center', flexDirection: 'row', gap: 6, paddingHorizontal: 11, marginTop: 4 },
-  ctaSurface: { ...StyleSheet.absoluteFillObject, top: 6, bottom: 6, borderRadius: 999, borderWidth: 1 },
-  ctaText: { fontSize: 11, fontWeight: '700', flexShrink: 1 },
-  art: { position: 'absolute', right: 0, top: 0, bottom: 0, width: '58%', maxWidth: 392 },
-  artNarrow: { width: '55%' },
-  photo: { position: 'absolute', width: '88%', height: '82%', top: '7%', right: 0 },
-  burger: { width: '87%', height: '84%', top: '4%', right: '4%' },
-  cafe: { width: '88%', height: '78%', top: '9%', right: '4%' },
+  badge: { fontSize: 10, fontWeight: '700', marginBottom: 6 },
+  subtitle: { fontSize: 11, lineHeight: 15, marginTop: 5 },
+  cta: { minHeight: 44, minWidth: 44, alignSelf: 'flex-start', alignItems: 'center', flexDirection: 'row', gap: 5, paddingHorizontal: 9, marginTop: 4 },
+  ctaSurface: { ...StyleSheet.absoluteFillObject, top: 8, bottom: 8, borderRadius: 999 },
+  ctaText: { fontSize: 10, fontWeight: '700', flexShrink: 1 },
+  art: { position: 'absolute', right: 0, top: 0, bottom: 0, width: '49%' },
+  artNarrow: { width: '47%' },
+  photo: { position: 'absolute', width: '91%', height: '84%', top: '8%', right: '4%' },
+  burger: { width: '92%', height: '88%', top: '5%', right: '4%' },
+  cafe: { width: '90%', height: '83%', top: '8%', right: '5%' },
   image: { width: '100%', height: '100%' },
   pages: { position: 'relative', zIndex: 2, flexDirection: 'row', alignSelf: 'center', marginTop: -13 },
-  pageSurface: { ...StyleSheet.absoluteFillObject, top: 12, bottom: 12, left: 8, right: 8, borderRadius: 999 },
   dotButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  dot: { height: 5, borderRadius: 999 },
+  dot: { height: 3, borderRadius: 999 },
 });

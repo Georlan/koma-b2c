@@ -1,19 +1,9 @@
-/** Prato aberto: o esmalte e a borda nunca ficam à frente do alimento. */
-export const HOME_EDITORIAL_VIEWBOX = '0 0 224 176';
+/** Grade KÔMA: coluna reta, círculo recortado e um único filete.
+ * Todo o vetor fica no painel de produto e atrás do recorte fotográfico.
+ */
+export const HOME_EDITORIAL_VIEWBOX = '0 0 180 160';
 export const HOME_EDITORIAL_GEOMETRY = {
-  territorio: {
-    surface: 'M21 111 C20 71 65 40 114 33 C161 26 205 46 210 84 C216 124 174 154 120 160 C65 167 22 150 21 111 Z',
-    rim: 'M36 70 C63 30 143 10 192 38 C206 46 214 56 218 66 M20 131 C39 155 85 172 131 164',
-    inner: 'M49 67 C73 42 113 30 153 35 M145 154 C176 144 197 129 205 109',
-  },
-  brasa: {
-    surface: 'M25 114 C23 75 58 40 106 33 C154 26 202 44 210 78 C220 119 187 150 135 160 C83 169 29 152 25 114 Z',
-    rim: 'M34 68 C60 39 94 23 129 23 M216 96 C221 128 183 158 135 166 C94 173 50 163 29 144',
-    inner: 'M52 61 C84 37 125 31 155 36 M169 148 C196 136 207 119 209 108',
-  },
-  clube: {
-    surface: 'M31 96 C32 58 66 31 120 30 C172 29 208 47 213 85 C219 124 178 155 126 160 C72 165 30 144 31 96 Z',
-    rim: 'M33 67 C49 35 79 17 126 17 C149 17 166 21 178 27 M195 145 C172 161 149 166 123 166 C96 167 73 163 53 154',
-    inner: 'M47 114 C52 137 80 152 112 153 M168 37 C188 45 201 57 207 73',
-  },
+  block: 'M11 0H180V160H11Z',
+  arc: 'M180 0H119C69 9 28 56 28 113C28 130 32 146 39 160H180Z',
+  edge: 'M119 0C69 9 28 56 28 113C28 130 32 146 39 160',
 } as const;

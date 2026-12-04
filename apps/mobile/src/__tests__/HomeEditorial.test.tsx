@@ -131,9 +131,9 @@ describe('Home editorial no Expo', () => {
     try {
       await render(<PrototypeProvider><InicioScreen /></PrototypeProvider>);
       const banner = within(screen.getByTestId('home-editorial-banner'));
-      expect(banner.getByRole('header', { name: 'Sabores da terra' })).toBeTruthy();
+      expect(banner.getByRole('header', { name: 'Restaurantes em destaque' })).toBeTruthy();
       await fireEvent.press(banner.getByRole('button', { name: '2 de 3: Hambúrguer da semana' }));
-      expect(banner.getByText('Campanha de exemplo')).toBeTruthy();
+      expect(banner.getByText('Promoção local · Exemplo')).toBeTruthy();
       await fireEvent.press(banner.getByRole('button', { name: 'Ver restaurantes' }));
       expect(mockNavigate).toHaveBeenCalledWith('/explorar');
       await fireEvent.press(banner.getByRole('button', { name: '3 de 3: KÔMA Clube' }));

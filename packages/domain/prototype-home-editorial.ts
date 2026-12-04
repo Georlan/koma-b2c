@@ -16,9 +16,9 @@ export type HomeEditorialHighlight = {
 };
 
 export const HOME_EDITORIAL_HIGHLIGHTS: readonly HomeEditorialHighlight[] = [
-  { id: 'sabores-da-terra', title: 'Sabores da terra', subtitle: 'A cozinha daqui.', cta: { label: 'Explorar restaurantes', to: 'guide' }, artwork: 'cuscuz', tone: 'territorio' },
+  { id: 'sabores-da-terra', title: 'Restaurantes em destaque', badge: 'Guia local', cta: { label: 'Explorar restaurantes', to: 'guide' }, artwork: 'cuscuz', tone: 'territorio' },
   { id: 'burger-da-semana', title: 'Hambúrguer da semana', promotion: { status: 'demo', fundedBy: 'restaurant' }, cta: { label: 'Ver restaurantes', to: 'guide' }, artwork: 'burger', tone: 'brasa' },
-  { id: 'koma-clube', title: 'KÔMA Clube', badge: 'Prévia', subtitle: 'Benefícios dos parceiros.', cta: { label: 'Conhecer o Clube', to: 'club' }, artwork: 'cafe', tone: 'clube' },
+  { id: 'koma-clube', title: 'KÔMA Clube', badge: 'Prévia do Clube', subtitle: 'Vantagens dos parceiros.', cta: { label: 'Conhecer o Clube', to: 'club' }, artwork: 'cafe', tone: 'clube' },
 ];
 
 export const HAS_TIMED_HOME_EDITORIAL = HOME_EDITORIAL_HIGHLIGHTS.some(({ window }) => Boolean(window));

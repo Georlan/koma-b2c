@@ -3,17 +3,37 @@ import { expect, test } from '@playwright/test';
 test.describe('abertura mobile V2', () => {
   for (const theme of ['light', 'dark'] as const) {
     test(`revela a Home montada e devolve a interação em ${theme}`, async ({ page }) => {
+      await page.addInitScript(() => {
+        const sample = () => {
+          const underlay = document.querySelector('[data-opening-underlay]');
+          const alpha = Number(underlay?.getAttribute('opacity') ?? 1);
+          if (underlay && alpha < .98) {
+            const cover = document.querySelector('[data-testid="mobile-opening"]');
+            const photo = document.querySelector<HTMLImageElement>('img[data-motion-layer="food"]');
+            if (!document.documentElement.hasAttribute('data-qa-opening-first-reveal')) {
+              const ready = document.querySelector('.local-search input') && document.getElementById('local-panel-inicio') &&
+                document.querySelector('.local-campaign') && photo?.complete && photo.naturalWidth > 0;
+              document.documentElement.setAttribute('data-qa-opening-first-reveal', ready ? 'ready' : 'incomplete');
+            }
+            if (cover?.querySelector('button')) document.documentElement.setAttribute('data-qa-opening-skip-overlap','yes');
+          }
+          requestAnimationFrame(sample);
+        };
+        requestAnimationFrame(sample);
+      });
       await page.emulateMedia({ colorScheme: theme, reducedMotion: 'no-preference' });
       await page.goto('/app?abertura=mobile-v2');
       const scene = page.getByTestId('mobile-opening');
       await expect(scene).toHaveAttribute('data-opening-mode','full');
-      await expect(scene.locator('image[data-sprite]')).toHaveAttribute('href', /^\/brand\/abertura\/(look1|idle|wave)-[0-9]+\.png$/);
+      await expect(scene.locator('[data-character="komandinha-mobile-signature"]')).toBeAttached();
       await expect(scene.locator('svg image[data-wordmark]')).toHaveAttribute('href', `/brand/koma-wordmark-on-${theme}.svg`);
       await expect(scene.getByRole('button',{name:'Pular abertura'})).toBeVisible();
       const search = page.locator('.local-search input');
       const node = await search.elementHandle();
       expect(await search.evaluate(el=>el.closest('header')?.inert)).toBe(true);
       await expect(scene).toHaveCount(0);
+      await expect(page.locator('html')).toHaveAttribute('data-qa-opening-first-reveal','ready');
+      await expect(page.locator('html')).not.toHaveAttribute('data-qa-opening-skip-overlap','yes');
       expect(await search.evaluate((current,initial)=>current===initial,node)).toBe(true);
       await expect(page.getByRole('heading',{name:'Restaurantes próximos'})).toBeVisible();
       await search.fill('Hamburgueria');

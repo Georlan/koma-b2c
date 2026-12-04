@@ -1,5 +1,7 @@
 # Abertura mobile · R6 pixel
 
+**Histórico:** a R6 foi substituída na prévia após o pedido de uma variante vetorial fiel à nova referência. [Versão atual e revisão](ABERTURA_ASSINATURA_R10.md). Os sprites permanecem no repositório.
+
 O fundador rejeitou o modelo vetorial da R5: o personagem deixou de parecer o Komandinha. A R6 troca **o personagem**, não a identidade do KÔMA Local ou a Home. Nos dois temas, é a pixel art original, sem redesenho, rotação, filtro, alteração de silhueta ou deformação.
 
 - [Nove PNGs canônicos e seus SHA-256](abertura-pixel-r6-sprites.json), conferidos com `Komandinha-Assets-Corrigidos`, manifesto `2026-11-29-clean`. Cinco arquivos são novos no repositório; quatro já pertenciam à B-4. A densidade nativa ×4 replica pixels (verificação do inverso). Nenhuma pose conceitual foi usada.

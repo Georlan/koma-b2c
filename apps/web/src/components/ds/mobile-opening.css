@@ -20,7 +20,6 @@
   color: var(--koma-opening-button-text);
 }
 .mobile-opening__skip:focus-visible { outline: 2px solid var(--koma-focus-ring); outline-offset: 3px; }
-html[data-koma-opening-v2] .local-inicio .local-header .local-brand img { visibility: hidden; }
+html[data-koma-opening-v2] .local-inicio .local-header .local-brand { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { .mobile-opening { display: none; } }
 
-.mobile-opening__sprite { image-rendering: pixelated; }

@@ -1,41 +1,55 @@
 import { useId } from 'react';
-import { coverV2, getOpeningV2, MOBILE_PIXELS } from '@koma-b2c/domain/prototype-local-opening-v2';
-import { KOMA_OPENING_V2 } from '@koma-b2c/design-tokens/local-opening-v2';
+import { signatureFrame, signatureMouth, SIGNATURE_ART as a } from '@koma-b2c/domain/prototype-local-opening-signature';
+import { KOMA_SIGNATURE } from '@koma-b2c/design-tokens/local-opening-signature';
 
-type Theme = 'light' | 'dark';
-
-export function MobileOpeningScene({ ms, width, height, theme, anchorX, anchorY, anchorWidth, isolated = false }:
-{ ms: number; width: number; height: number; theme: Theme; anchorX?: number; anchorY?: number; anchorWidth?: number; isolated?: boolean }) {
-  const key = useId().replace(/[^a-z0-9]/gi, '');
-  const p = KOMA_OPENING_V2[theme];
-  const f = getOpeningV2(ms,width,height,anchorX,anchorY,anchorWidth);
-  const u = Math.min(Math.min(width,482)/360,height/650,1.20);
-  const wordmark = theme === 'dark' ? '/brand/koma-wordmark-on-dark.svg' : '/brand/koma-wordmark-on-light.svg';
-  const w = f.markW;
-  const phase = 1-f.fold;
-  const label = Math.max(0, 1-(ms-1970)/345);
+export function MobileOpeningScene({ ms, width, height, theme, anchorX, anchorY, anchorWidth, revision = 10, isolated = false }:
+{ ms:number; width:number; height:number; theme:'light'|'dark'; anchorX?:number; anchorY?:number; anchorWidth?:number; revision?:number; isolated?:boolean }) {
+  const key=useId().replace(/[^a-z0-9]/gi,'');
+  const p=KOMA_SIGNATURE[theme];
+  const f=signatureFrame(ms,width,height,anchorX,anchorY,anchorWidth,revision);
+  const spriteW=f.lockW;
+  const wordmark=theme==='dark'?'/brand/koma-wordmark-on-dark.svg':'/brand/koma-wordmark-on-light.svg';
   return (
-    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true" focusable="false" style={{ display:'block' }}>
+    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true" focusable="false" style={{display:'block'}}>
       <defs>
-        <clipPath id={key+'opening'}><path d={coverV2(width,height,f.coverY,f.coverCurl)} /></clipPath>
-        <clipPath id={key+'type'}><rect x={-w/2-1} y={-w*.22} width={w*f.markReveal+2} height={w*.54} /></clipPath>
+        <clipPath id={key+'tuck'}><rect width={width} height={f.mascotClip}/></clipPath>
+        <clipPath id={key+'brand'}><rect x={-spriteW/2-1} y={-spriteW*.24} width={spriteW*f.lockMask+2} height={spriteW*.54}/></clipPath>
       </defs>
-      <g clipPath={isolated ? undefined : `url(#${key}opening)`}>
-        <rect width={width} height={height} fill={p.bg} />
-        <g transform={`translate(${f.ticketX} ${f.ticketY-19*phase*u}) scale(${u} ${u*(1-phase*.46)})`} opacity={f.foldOpacity}>
-          <path d="M0 0H149L174 22V81L167 84L160 81L153 84L146 81L139 84L132 81L125 84L118 81L111 84L104 81L97 84L90 81L83 84L76 81L69 84L62 81L55 84L48 81L41 84L34 81L27 84L20 81L13 84L6 81L0 84Z" fill={p.fold} />
-          <path d="M149 0L174 22H149Z" fill={p.mint} />
-          <path d="M12 11H41" stroke={p.mint} strokeWidth="2" />
-          <path d="M12 75H162" stroke={p.mint} strokeWidth="1" strokeDasharray="2 4" />
+      <rect data-opening-underlay width={width} height={height} opacity={isolated?1:f.cover} fill={p.bg}/>
+      <g clipPath={`url(#${key}tuck)`}>
+      <g opacity={f.mascot} transform={`translate(${f.x} ${f.y}) rotate(${f.tilt}) scale(${f.s})`}
+        stroke={p.ink} strokeWidth={4.85} strokeLinejoin="round" strokeLinecap="round" fill="none" data-character="komandinha-mobile-signature">
+        <g transform={`rotate(${f.lift} -45 21)`}>
+          <path d={a.leftArm}/>
+          <path d={a.leftHand} fill={p.paper}/>
         </g>
-        {ms < 2250 && <image className="mobile-opening__sprite" style={{imageRendering:"pixelated"}} data-sprite={MOBILE_PIXELS[f.frame]}
-          href={`/brand/abertura/${MOBILE_PIXELS[f.frame]}.png`}
-          x={Math.round(f.x-54*f.s)} y={Math.round(f.y-56*f.s)} width={108*f.s} height={112*f.s} />}
+        <path d={a.body} fill={p.paper}/>
+        <path d={a.fold} fill={p.mint} stroke="none"/>
+        <path d={a.seam}/>
+        {revision>=7 && <g fill={p.coral} stroke="none" opacity=".92"><ellipse cx="-27" cy="12" rx="6.8" ry="3.6"/><ellipse cx="32" cy="11" rx="6.3" ry="3.5"/></g>}
+        <g transform={`translate(${f.eyeX} -8) scale(1 ${f.blink}) translate(0 8)`}>
+          <path d={a.wink} strokeWidth="5.4"/>
+          <path d="M20 -14V-4" strokeWidth="6.2"/>
+        </g>
+        <path d={signatureMouth(f.smile)} strokeWidth="5.6"/>
+        <path d={a.lines} stroke={p.mint} strokeWidth="4.9"/>
+        <g transform={`rotate(${f.arm} 49 18)`}>
+          <path d={a.rightArm}/>
+          <path d={a.rightHand} fill={p.paper}/>
+        </g>
       </g>
-      <g transform={`translate(${f.markX} ${f.markY})`} opacity={f.markOpacity} clipPath={`url(#${key}type)`}>
-        <image data-wordmark href={wordmark} x={-w/2} y={-w*.1496} width={w} height={w*.2993} />
-        {label > 0 && <text y={w*.23} textAnchor="middle" fill={theme === 'dark' ? p.mint : p.ink}
-          fontFamily="Inter, system-ui, sans-serif" fontWeight={650} fontSize={10*u} letterSpacing={3*u} opacity={label}>LOCAL</text>}
+      </g>
+      <g transform={`translate(${f.paperX} ${f.paperY}) scale(${f.paperScale})`} opacity={f.paper}>
+        <path d={a.ticket} fill={p.stock}/>
+        <path d={a.ticketFold} fill={p.mint}/>
+        <path d={a.ticketLine} stroke={p.edge} strokeWidth="1" strokeDasharray="2 4"/>
+      </g>
+      <g transform={`translate(${f.lockX} ${f.lockY})`} opacity={f.lockAlpha}>
+        <g clipPath={`url(#${key}brand)`}>
+          <image data-wordmark href={wordmark} x={-spriteW/2} y={-spriteW*.1496} width={spriteW} height={spriteW*.2993}/>
+        </g>
+        <text y={spriteW*.218} textAnchor="middle" fill={theme==='dark'?p.mint:p.ink}
+          fontFamily="Inter, system-ui, sans-serif" fontWeight="750" fontSize="11" letterSpacing="3.7" opacity={f.localAlpha}>LOCAL</text>
       </g>
     </svg>
   );

@@ -39,7 +39,7 @@ function NavigationWithOpening() {
   const Pixel = active?.version === 'preview'
     ? require('../src/components/LocalOpeningPreview').default as ComponentType<{ onDone: () => void }> : null;
   const Vector = activeV2
-    ? require('../src/components/LocalOpeningMobileV2').default as ComponentType<{ onDone: () => void; quick: boolean }> : null;
+    ? require('../src/components/LocalOpeningSignature').default as ComponentType<{ onDone: () => void; quick: boolean }> : null;
   return (
     <View style={styles.root}>
       <View style={styles.root} accessibilityElementsHidden={activeV2}

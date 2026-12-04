@@ -31,12 +31,13 @@ jest.mock('react-native-svg', () => {
 });
 jest.mock('react-native-reanimated', () => ({
   __esModule: true,
-  default: { createAnimatedComponent: (Component: unknown) => Component },
+  default: { createAnimatedComponent: (Component: unknown) => Component, View: require('react-native').View },
   cancelAnimation: jest.fn(),
   Easing: { linear: jest.fn() },
   runOnJS: (fn: () => void) => fn,
   useAnimatedReaction: jest.fn(),
   useAnimatedProps: (fn: () => unknown) => fn(),
+  useAnimatedStyle: (fn: () => unknown) => fn(),
   useDerivedValue: (fn: () => unknown) => ({ value: fn() }),
   useSharedValue: (initial: number) => require('react').useRef({ value: initial }).current,
   useReducedMotion: () => mockReduced,

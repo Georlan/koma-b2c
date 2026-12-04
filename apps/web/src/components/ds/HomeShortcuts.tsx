@@ -1,0 +1,54 @@
+'use client';
+
+import { useLayoutEffect, useRef } from 'react';
+import { KomaIcon, type KomaIconName } from './KomaIcon';
+
+export type HomeShortcut = 'club' | 'saved' | 'settings';
+const options = [
+  { key: 'club', label: 'KÔMA Clube', icon: 'club' },
+  { key: 'saved', label: 'Quero Provar', detail: 'Restaurantes salvos', icon: 'bookmark' },
+  { key: 'settings', label: 'Configurações', detail: 'Aparência', icon: 'profile' },
+] as const satisfies ReadonlyArray<{ key: HomeShortcut; label: string; detail?: string; icon: KomaIconName }>;
+
+export function HomeShortcuts({ onClose, onSelect }: {
+  onClose: () => void; onSelect: (value: HomeShortcut) => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const element = dialog.current;
+    if (!element) return;
+    const trigger = document.activeElement;
+    element.showModal();
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = overflow;
+      element.close();
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({ preventScroll: true });
+    };
+  }, []);
+
+  return (
+    <dialog ref={dialog} id="local-home-shortcuts" aria-labelledby="local-home-shortcuts-title" className="local-home-drawer"
+      onCancel={(event) => { event.preventDefault(); onClose(); }}
+      onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <div className="local-drawer-content">
+        <div className="local-drawer-heading">
+          <div><p>KÔMA LOCAL</p><h2 id="local-home-shortcuts-title">Seus atalhos</h2></div>
+          <button type="button" className="local-icon-button" aria-label="Fechar atalhos" autoFocus onClick={onClose}>
+            <KomaIcon name="close" size={21} />
+          </button>
+        </div>
+        <div role="group" aria-label="Atalhos da Home">
+          {options.map((option) => (
+            <button type="button" key={option.key} className="local-drawer-link" onClick={() => onSelect(option.key)}>
+              <KomaIcon name={option.icon} size={21} />
+              <span><strong>{option.label}</strong>{'detail' in option && <small>{option.detail}</small>}</span>
+              <KomaIcon name="arrow" size={16} />
+            </button>
+          ))}
+        </div>
+      </div>
+    </dialog>
+  );
+}

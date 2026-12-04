@@ -9,16 +9,18 @@ interface KomaHeaderProps {
   onCityChange: (city: string) => void;
   searchQuery: string;
   searchPlaceholder?: string;
+  searchLabel?: string;
+  homeShortcuts?: { open: boolean; onOpen: () => void };
   onSearchChange: (query: string) => void;
   onNotifyClick: () => void;
   onProfileClick: () => void;
 }
 
 export function KomaHeader({
-  compact = false, resolvedTheme, cityFilter, onCityChange, searchQuery, searchPlaceholder, onSearchChange, onNotifyClick, onProfileClick,
+  compact = false, resolvedTheme, cityFilter, onCityChange, searchQuery, searchPlaceholder, searchLabel, homeShortcuts, onSearchChange, onNotifyClick, onProfileClick,
 }: KomaHeaderProps) {
   return (
-    <header className="local-header">
+    <header className={homeShortcuts ? "local-header local-header--with-shortcuts" : "local-header"}>
       <div className="local-brand">
         <img
           src={resolvedTheme === 'dark' ? '/brand/koma-wordmark-on-dark.svg' : '/brand/koma-wordmark-on-light.svg'}
@@ -44,13 +46,18 @@ export function KomaHeader({
         <KomaIcon name="search" size={20} />
         <input
           type="search"
-          aria-label="Buscar pratos ou restaurantes"
+          aria-label={searchLabel ?? "Buscar pratos ou restaurantes"}
           placeholder={searchPlaceholder ?? (compact ? "O que você quer comer hoje?" : "Buscar prato ou restaurante")}
           value={searchQuery}
           onChange={(event) => onSearchChange(event.target.value)}
         />
       </label>
 
+      {homeShortcuts && <button type="button" className="local-icon-button local-home-avatar"
+        aria-label="Abrir atalhos" aria-haspopup="dialog" aria-expanded={homeShortcuts.open}
+        aria-controls={homeShortcuts.open ? 'local-home-shortcuts' : undefined} onClick={homeShortcuts.onOpen}>
+        <span><KomaIcon name="profile" size={19} /></span>
+      </button>}
       {!compact && <div className="local-header-actions">
         <button type="button" className="local-icon-button" aria-label="Notificações" onClick={onNotifyClick}>
           <KomaIcon name="notifications" size={22} />

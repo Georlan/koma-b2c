@@ -9,6 +9,8 @@ import { CategoryItem } from '@/components/ds/CategoryItem';
 import { DishDetail } from '@/components/ds/DishDetail';
 import { EditorialDishCard } from '@/components/ds/EditorialDishCard';
 import { restaurantMatchesMarket, MARKET_CATEGORY_LABELS, normalizeExplore, type StoreCollection } from '@koma-b2c/domain/prototype-explore';
+import { HOME_FILTERS, matchesHomeFilters, toggleHomeFilter, type HomeFilter } from '@koma-b2c/domain/prototype-home-filters';
+import { HomeShortcuts, type HomeShortcut } from '@/components/ds/HomeShortcuts';
 import { ExploreGallery } from '@/components/ds/ExploreGallery';
 import { FloatingCart } from '@/components/ds/FloatingCart';
 import { formatMoney } from '@/components/ds/formatMoney';
@@ -49,7 +51,10 @@ export default function ConsumerAppPage() {
   const [city, setCity] = useState('Limoeiro do Norte');
   const [exploreCollection, setExploreCollection] = useState<StoreCollection>('todas');
   const [category, setCategory] = useState('Todas');
-  const [orderableOnly, setOrderableOnly] = useState(false);
+  const [homeFilters, setHomeFilters] = useState<HomeFilter[]>([]);
+  const [savedOnly, setSavedOnly] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [profileTarget, setProfileTarget] = useState<'koma-clube' | 'local-appearance' | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [savedIds, setSavedIds] = useState(['rest-01']);
   const [diaryNote, setDiaryNote] = useState('');
@@ -75,6 +80,53 @@ export default function ConsumerAppPage() {
       if (toastTimeout.current) clearTimeout(toastTimeout.current);
     };
   }, []);
+
+  useEffect(() => {
+    const update = (event: PopStateEvent) => setDrawerOpen(event.state?.komaHomeDrawer === true);
+    window.addEventListener('popstate', update);
+    return () => window.removeEventListener('popstate', update);
+  }, []);
+
+  useEffect(() => {
+    if (tab !== 'perfil' || !profileTarget) return;
+    const target = document.getElementById(profileTarget);
+    if (target) {
+      target.scrollIntoView({ block: 'start' });
+      target.focus({ preventScroll: true });
+    }
+    setProfileTarget(null);
+  }, [tab, profileTarget]);
+
+  function openHomeDrawer() {
+    if (drawerOpen) return;
+    if (window.history.state?.komaHomeDrawer !== true) {
+      window.history.pushState({ ...window.history.state, komaHomeDrawer: true }, '');
+    }
+    setDrawerOpen(true);
+  }
+
+  function closeHomeDrawer() {
+    setDrawerOpen(false);
+    if (window.history.state?.komaHomeDrawer === true) window.history.back();
+  }
+
+  function clearHomeFilters() {
+    setSavedOnly(false);
+    setHomeFilters([]);
+  }
+
+  function takeShortcut(value: HomeShortcut) {
+    closeHomeDrawer();
+    if (value === 'saved') {
+      setSearchQuery('');
+      setCategory('Todas');
+      setHomeFilters([]);
+      setSavedOnly(true);
+      return;
+    }
+    setProfileTarget(value === 'club' ? 'koma-clube' : 'local-appearance');
+    openTab('perfil');
+  }
 
   function showToast(message: string) {
     if (toastTimeout.current) clearTimeout(toastTimeout.current);
@@ -113,10 +165,11 @@ export default function ConsumerAppPage() {
   const showCategories = relevantCategories.length > 1;
   const restaurants = cityRestaurants.filter((entry) => (
     (category === 'Todas' || entry.category === category) &&
-    (!orderableOnly || ordersAvailable(entry)) &&
+    matchesHomeFilters(entry, homeFilters) &&
+    (!savedOnly || savedIds.includes(entry.id)) &&
     restaurantMatchesMarket(entry, query)
   ));
-  const showHomeBanner = tab === 'inicio' && !restaurant && !query && category === 'Todas' && !orderableOnly && cityRestaurants.length > 0;
+  const showHomeBanner = tab === 'inicio' && !restaurant && !query && category === 'Todas' && !homeFilters.length && !savedOnly && cityRestaurants.length > 0;
   const menuCategories = restaurant ? Array.from(new Set(restaurant.menu.map((item) => item.category))) : [];
   const cartOrderCode = cart.order?.order_id.slice(0, 8).toUpperCase();
 
@@ -134,6 +187,8 @@ export default function ConsumerAppPage() {
           if (tab !== 'explorar') setTab('inicio');
         }}
         searchQuery={searchQuery}
+        homeShortcuts={tab === 'inicio' && !restaurant ? { open: drawerOpen, onOpen: openHomeDrawer } : undefined}
+        searchLabel={tab === 'inicio' && !restaurant ? 'Buscar restaurante' : undefined}
         searchPlaceholder={tab === 'explorar' || (tab === 'inicio' && !restaurant) ? 'Buscar restaurante' : undefined}
         onSearchChange={(value) => {
           setSearchQuery(value);
@@ -143,6 +198,7 @@ export default function ConsumerAppPage() {
         onNotifyClick={() => showToast('Nenhuma nova notificação')}
         onProfileClick={() => openTab('perfil')}
       />
+      {drawerOpen && tab === 'inicio' && !restaurant && <HomeShortcuts onClose={closeHomeDrawer} onSelect={takeShortcut} />}
       <div role="status" className="local-toast">{toast && <span>{toast}</span>}</div>
       <div role="tabpanel" id={`local-panel-${tab}`} aria-labelledby={`local-tab-${tab}`}>
         {tab === 'inicio' && restaurant && (
@@ -228,7 +284,7 @@ export default function ConsumerAppPage() {
         )}
 
         {tab === 'inicio' && !restaurant && (
-          <section className="local-home">
+          <section className="local-home local-home--compact-filters">
             {showHomeBanner && <HomeEditorialBanner onExplore={() => openTab('explorar')} />}
             {showCategories && (
             <div className="local-categories" role="group" aria-label="Categorias gastronômicas">
@@ -240,16 +296,20 @@ export default function ConsumerAppPage() {
 
             <section className="local-section" aria-labelledby="local-restaurants">
               <div className="local-section-head">
-                <h1 id="local-restaurants">{query ? 'Restaurantes encontrados' : 'Restaurantes próximos'}</h1>
+                <h1 id="local-restaurants">{savedOnly ? 'Quero Provar' : query ? 'Restaurantes encontrados' : 'Restaurantes próximos'}</h1>
                 {!query && (
                   <button className="local-text-button" type="button" onClick={() => { setExploreCollection('todas'); openTab('explorar'); }}>
                     Ver todos <KomaIcon name="arrow" size={16} />
                   </button>
                 )}
               </div>
-              <div className="local-discovery-filters" role="group" aria-label="Disponibilidade dos restaurantes">
-                <button type="button" className="koma-btn-secondary" aria-pressed={orderableOnly}
-                  onClick={() => setOrderableOnly((value) => !value)}>Aceita pedidos agora</button>
+              <div className="local-home-pills" role="group" aria-label="Filtros de restaurantes">
+                <button type="button" aria-pressed={!homeFilters.length && !savedOnly} onClick={clearHomeFilters}><span>Todos</span></button>
+                {HOME_FILTERS.map(({ id, label }) => (
+                  <button type="button" key={id} aria-pressed={homeFilters.includes(id)} onClick={() => setHomeFilters((value) => toggleHomeFilter(value, id))}>
+                    <span>{label}</span>
+                  </button>
+                ))}
               </div>
               {restaurants.length > 0 ? (
                 <div className="home-restaurant-list">
@@ -261,8 +321,8 @@ export default function ConsumerAppPage() {
               ) : (
                 <div className="local-empty">
                   <KomandinhaLocal />
-                  <p>{orderableOnly ? 'Nenhum restaurante aceita pedidos agora com estes filtros.' : 'Nenhum restaurante encontrado. Experimente outra busca, cidade ou categoria.'}</p>
-                  {orderableOnly && <button type="button" className="local-text-button" onClick={() => setOrderableOnly(false)}>Mostrar todos os restaurantes</button>}
+                  <p>{savedOnly ? 'Nenhum restaurante salvo nesta cidade.' : homeFilters.length ? 'Nenhum restaurante com esses filtros.' : 'Nenhum restaurante encontrado. Experimente outra busca, cidade ou categoria.'}</p>
+                  {(savedOnly || homeFilters.length > 0) && <button type="button" className="local-text-button" onClick={clearHomeFilters}>Mostrar todos os restaurantes</button>}
                 </div>
               )}
             </section>
@@ -361,7 +421,7 @@ export default function ConsumerAppPage() {
               ))}
               {!savedIds.length && <p className="local-demo">Nenhum restaurante salvo.</p>}
             </div>
-            <div className="koma-card">
+            <div id="local-appearance" tabIndex={-1} className="koma-card">
               <h3>Aparência</h3>
               <div role="group" aria-label="Tema" style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                 {([['system', 'Sistema'], ['light', 'Claro'], ['dark', 'Escuro']] as const).map(([preference, label]) => (
@@ -373,7 +433,7 @@ export default function ConsumerAppPage() {
                 ))}
               </div>
             </div>
-            <div id="koma-clube" className="koma-card">
+            <div id="koma-clube" tabIndex={-1} className="koma-card">
               <KomaIcon name="club" size={34} color="var(--koma-accent-text)" />
               <h3>KÔMA Clube</h3>
               <p>{formatMoney(KOMA_CLUBE_PLANS.monthlyCents)}/mês ou {formatMoney(KOMA_CLUBE_PLANS.annualCents)}/ano</p>

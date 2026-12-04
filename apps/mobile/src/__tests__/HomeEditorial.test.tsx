@@ -4,6 +4,8 @@ import InicioScreen from '../../app/(tabs)/index';
 import ExplorarScreen from '../../app/(tabs)/explorar';
 import { PrototypeProvider } from '../PrototypeContext';
 
+// JS renderer unit tests don't have an OS accessibility tree.
+jest.mock('react-native/Libraries/ReactNative/RendererProxy', () => ({ findNodeHandle: () => null }));
 const mockNavigate = jest.fn();
 jest.mock('expo-router', () => ({ Tabs: { Screen: () => null }, useRouter: () => ({ navigate: mockNavigate }) }));
 jest.mock('expo-font', () => ({ useFonts: () => [true] }));
@@ -21,6 +23,7 @@ jest.mock('react-native-reanimated', () => {
     withTiming: (value: unknown) => value,
     FadeIn: { duration: () => ({ reduceMotion: () => undefined }) },
     ReduceMotion: { System: 0 },
+    SlideInLeft: { duration: () => undefined },
   };
 });
 jest.mock('../components/KomaIcon', () => ({
@@ -53,7 +56,7 @@ describe('Home editorial no Expo', () => {
 
   it('esconde vitrine durante busca e não anuncia catálogo em cidade vazia', async () => {
     await render(<PrototypeProvider><InicioScreen /></PrototypeProvider>);
-    const search = screen.getByLabelText('Buscar pratos ou restaurantes');
+    const search = screen.getByLabelText('Buscar restaurante');
     await fireEvent.changeText(search, 'smash');
     expect(screen.queryByText('Brasa do Vale Burger')).toBeNull();
     await fireEvent.changeText(search, 'hamburguerias');
@@ -90,7 +93,7 @@ describe('Home editorial no Expo', () => {
     await fireEvent.press(screen.getByRole('radio', { name: 'Russas' }));
     expect(screen.getByRole('button', { name: /Cantina do Sertão\. Só no guia/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: /Cozinha da Praça\. Fechado/ })).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Aceita pedidos agora' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Abertos' }));
     expect(screen.queryByText('Cantina do Sertão')).toBeNull();
     expect(screen.queryByText('Cozinha da Praça')).toBeNull();
     expect(screen.queryByTestId('home-editorial-banner')).toBeNull();
@@ -106,4 +109,20 @@ describe('Home editorial no Expo', () => {
     await fireEvent.press(screen.getByRole('button', { name: /Ver cardápio de Marmitaria Raiz/ }));
     expect(screen.getByText('Detalhe aberto: Marmitaria Raiz')).toBeTruthy();
   });
+  it('abre atalhos no avatar, fecha fora e aplica a coleção salva', async () => {
+    await render(<PrototypeProvider><InicioScreen /></PrototypeProvider>);
+    const avatar = screen.getByRole('button', { name: 'Abrir atalhos' });
+    await fireEvent.press(avatar);
+    expect(screen.getByText('Seus atalhos')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Fechar menu ao tocar fora', includeHiddenElements: true }));
+    expect(screen.queryByText('Seus atalhos')).toBeNull();
+    await fireEvent.press(avatar);
+    await fireEvent.press(screen.getByRole('button', { name: 'Quero Provar, restaurantes salvos' }));
+    expect(screen.queryByText('Seus atalhos')).toBeNull();
+    expect(screen.getByRole('header', { name: 'Quero Provar' })).toBeTruthy();
+    expect(screen.queryByText('Marmitaria Raiz')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Todos' }));
+    expect(screen.getByText('Marmitaria Raiz')).toBeTruthy();
+  });
+
 });

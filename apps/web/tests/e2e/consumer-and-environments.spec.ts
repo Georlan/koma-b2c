@@ -57,7 +57,7 @@ test.describe('KÔMA Local — Consumer App, Environments, A11y & Responsive', (
     await page.goto('/app');
 
     // Search filter
-    const search = page.getByLabel('Buscar pratos ou restaurantes');
+    const search = page.getByLabel('Buscar restaurante', { exact: true });
     await search.fill('Marmitaria');
     await expect(page.locator('article')).toHaveCount(1);
     await expect(page.locator('article').first()).toContainText('Marmitaria Raiz');

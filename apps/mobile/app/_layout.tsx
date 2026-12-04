@@ -1,28 +1,59 @@
-import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentType } from 'react';
+import { Linking, StyleSheet, View } from 'react-native';
 import { Stack, useGlobalSearchParams, usePathname } from 'expo-router';
 import { PrototypeProvider } from '../src/PrototypeContext';
+import { getLocalOpeningVariant, isRepeatMobileOpeningLink, type LocalOpeningVariant } from '../src/localOpeningPreviewRoute';
 
-function OpeningGate() {
+function NavigationWithOpening() {
   const query = useGlobalSearchParams();
   const path = usePathname();
-  const eligible = path === '/' && query.abertura === 'preview' && Object.keys(query).length === 1;
-  const seen = useRef(false);
-  const [visible, setVisible] = useState(false);
-  const done = useCallback(() => setVisible(false), []);
+  const requested = getLocalOpeningVariant(path, query);
+  const seen = useRef({ preview: false, 'mobile-v2': false });
+  const [opening, setOpening] = useState<{ version: LocalOpeningVariant; quick: boolean } | null>(null);
+  const [explicitReplay, setExplicitReplay] = useState(0);
+  const handledReplay = useRef(0);
+  const done = useCallback(() => setOpening(null), []);
   useEffect(() => {
-    if (!eligible) { done(); return; }
-    if (!seen.current) { seen.current = true; setVisible(true); }
-  }, [eligible, done]);
-  if (!eligible || !visible) return null;
-  const Opening = require('../src/components/LocalOpeningPreview').default as ComponentType<{ onDone: () => void }>;
-  return <Opening onDone={done} />;
+    const subscription = Linking.addEventListener('url', ({ url }) => {
+      if (seen.current['mobile-v2'] && isRepeatMobileOpeningLink(url)) setExplicitReplay(Date.now());
+    });
+    return () => subscription.remove();
+  }, []);
+  useLayoutEffect(() => {
+    if (!requested) { done(); return; }
+    if (!seen.current[requested]) {
+      seen.current[requested] = true;
+      setOpening({ version: requested, quick: false });
+      return;
+    }
+    // A tab revisit may restore the old query. Only a fresh, exact QA link asks for a quick replay.
+    if (requested === 'mobile-v2' && explicitReplay !== handledReplay.current && Date.now() - explicitReplay < 700) {
+      handledReplay.current = explicitReplay;
+      setOpening((previous) => previous?.version === 'mobile-v2' ? previous : { version: requested, quick: true });
+    }
+  }, [requested, explicitReplay, done]);
+
+  const active = opening?.version === requested ? opening : null;
+  const activeV2 = active?.version === 'mobile-v2';
+  // Modules stay out of the regular launch path. The prototype has no persistent native prefs store.
+  const Pixel = active?.version === 'preview'
+    ? require('../src/components/LocalOpeningPreview').default as ComponentType<{ onDone: () => void }> : null;
+  const Vector = activeV2
+    ? require('../src/components/LocalOpeningMobileV2').default as ComponentType<{ onDone: () => void; quick: boolean }> : null;
+  return (
+    <View style={styles.root}>
+      <View style={styles.root} accessibilityElementsHidden={activeV2}
+        importantForAccessibility={activeV2 ? 'no-hide-descendants' : 'auto'}>
+        <Stack screenOptions={{ headerShown: false }} />
+      </View>
+      {Pixel && <Pixel onDone={done} />}
+      {Vector && <Vector onDone={done} quick={active?.quick ?? false} />}
+    </View>
+  );
 }
 
 export default function RootLayout() {
-  return (
-    <PrototypeProvider>
-      <Stack screenOptions={{ headerShown: false }} />
-      <OpeningGate />
-    </PrototypeProvider>
-  );
+  return <PrototypeProvider><NavigationWithOpening /></PrototypeProvider>;
 }
+
+const styles = StyleSheet.create({ root: { flex: 1 } });

@@ -1,0 +1,54 @@
+import { expect, test } from '@playwright/test';
+
+test.describe('abertura mobile V2', () => {
+  for (const theme of ['light', 'dark'] as const) {
+    test(`revela a Home montada e devolve a interação em ${theme}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: theme, reducedMotion: 'no-preference' });
+      await page.goto('/app?abertura=mobile-v2');
+      const scene = page.getByTestId('mobile-opening');
+      await expect(scene).toHaveAttribute('data-opening-mode','full');
+      await expect(scene.locator('svg image')).toHaveAttribute('href', `/brand/koma-wordmark-on-${theme}.svg`);
+      await expect(scene.getByRole('button',{name:'Pular abertura'})).toBeVisible();
+      const search = page.locator('.local-search input');
+      const node = await search.elementHandle();
+      expect(await search.evaluate(el=>el.closest('header')?.inert)).toBe(true);
+      await expect(scene).toHaveCount(0);
+      expect(await search.evaluate((current,initial)=>current===initial,node)).toBe(true);
+      await expect(page.getByRole('heading',{name:'Restaurantes próximos'})).toBeVisible();
+      await search.fill('Hamburgueria');
+      await expect(search).toHaveValue('Hamburgueria');
+      await expect(page.getByTestId('mobile-opening')).toHaveCount(0);
+    });
+  }
+
+  test('pulo imediato e versão curta ao reabrir a prévia', async ({page})=>{
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    await page.goto('/app?abertura=mobile-v2');
+    await page.getByRole('button',{name:'Pular abertura'}).click();
+    await expect(page.getByTestId('mobile-opening')).toHaveCount(0);
+    // Observe an intentionally short stage from its first mutation, without polling races.
+    await page.addInitScript(() => {
+      const observer = new MutationObserver(() => {
+        const scene = document.querySelector('[data-opening-mode="quick"]');
+        if (scene) { document.documentElement.dataset.testSawQuick = 'yes'; observer.disconnect(); }
+      });
+      observer.observe(document, { childList: true, subtree: true, attributes:true, attributeFilter:['data-opening-mode'] });
+    });
+    await page.reload({waitUntil:'domcontentloaded'});
+    await expect(page.locator('html')).toHaveAttribute('data-test-saw-quick','yes');
+    await expect(page.getByTestId('mobile-opening')).toHaveCount(0);
+    await expect(page.getByRole('heading',{name:'Restaurantes próximos'})).toBeVisible();
+  });
+
+  test('desligada por padrão, não intercepta QR/deep link e respeita redução de movimento', async ({page})=>{
+    for (const url of ['/app','/app?abertura=mobile-v2&restaurant_id=demo','/app?abertura=mobile-v2#explorar','/app?abertura=mobile-v2&qr=campanha']) {
+      await page.goto(url);
+      await expect(page.getByTestId('mobile-opening')).toHaveCount(0);
+      await expect(page.getByRole('heading',{name:'Restaurantes próximos'})).toBeVisible();
+    }
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await page.goto('/app?abertura=mobile-v2');
+    await expect(page.getByTestId('mobile-opening')).toHaveCount(0);
+    await expect(page.getByRole('heading',{name:'Restaurantes próximos'})).toBeVisible();
+  });
+});

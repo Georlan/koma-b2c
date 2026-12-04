@@ -33,11 +33,13 @@ import './opening-preflight.css';
 // A neutral paint is only opt-in; the standard app does not request the preview or its sprites.
 const OPENING_PREFLIGHT = `(() => {
   const p = new URLSearchParams(location.search);
-  if (p.size !== 1 || p.get('abertura') !== 'preview' || location.hash || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (p.size !== 1 || !['preview','mobile-v2'].includes(p.get('abertura')) || location.hash || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   document.documentElement.setAttribute('data-koma-opening-pending', '');
   setTimeout(() => document.documentElement.removeAttribute('data-koma-opening-pending'), 650);
 })()`;
 const LocalOpening = dynamic(() => import('@/components/ds/LocalOpening').then(module => module.LocalOpening), { ssr: false });
+
+const MobileOpening = dynamic(() => import('@/components/ds/MobileOpening').then(module => module.MobileOpening), { ssr: false });
 
 type ConsumerTab = 'inicio' | 'explorar' | 'registrar' | 'pedidos' | 'perfil';
 const tabs: KomaTabItem[] = [
@@ -55,15 +57,16 @@ function ordersAvailable(restaurant: PrototypeRestaurant) {
 
 export default function ConsumerAppPage() {
   const [tab, setTab] = useState<ConsumerTab>('inicio');
-  const [openingPreview, setOpeningPreview] = useState(false);
+  const [openingPreview, setOpeningPreview] = useState<'preview'|'mobile-v2'|null>(null);
   const closeOpening = useCallback(() => {
     document.documentElement.removeAttribute('data-koma-opening-pending');
-    setOpeningPreview(false);
+    setOpeningPreview(null);
   }, []);
   useEffect(() => {
     const query = new URLSearchParams(window.location.search);
-    if (query.size === 1 && !window.location.hash && query.get('abertura') === 'preview' &&
-        !window.matchMedia('(prefers-reduced-motion: reduce)').matches) setOpeningPreview(true);
+    const preview = query.get('abertura');
+    if (query.size === 1 && !window.location.hash && (preview === 'preview' || preview === 'mobile-v2') &&
+        !window.matchMedia('(prefers-reduced-motion: reduce)').matches) setOpeningPreview(preview);
   }, []);
   const [restaurant, setRestaurant] = useState<PrototypeRestaurant | null>(null);
   const [menuCategory, setMenuCategory] = useState('Todas');
@@ -197,7 +200,8 @@ export default function ConsumerAppPage() {
   return (
     <main className={tab === 'inicio' && !restaurant ? 'local-app local-inicio' : tab === 'explorar' ? 'local-app local-inicio local-explore' : 'local-app'}>
       <script dangerouslySetInnerHTML={{ __html: OPENING_PREFLIGHT }} />
-      {openingPreview && <LocalOpening theme={resolvedTheme} onDone={closeOpening} />}
+      {openingPreview === 'preview' && <LocalOpening theme={resolvedTheme} onDone={closeOpening} />}
+      {openingPreview === 'mobile-v2' && <MobileOpening theme={resolvedTheme} onDone={closeOpening} />}
       <KomaHeader
         compact={(tab === 'inicio' || tab === 'explorar') && !restaurant}
         resolvedTheme={resolvedTheme}
@@ -308,7 +312,7 @@ export default function ConsumerAppPage() {
 
         {tab === 'inicio' && !restaurant && (
           <section className="local-home local-home--compact-filters">
-            {showHomeBanner && <HomeEditorialBanner city={city} categories={relevantCategories.map(({ id }) => id)} onExplore={() => openTab('explorar')} onClub={() => takeShortcut('club')} blocked={drawerOpen || openingPreview} />}
+            {showHomeBanner && <HomeEditorialBanner city={city} categories={relevantCategories.map(({ id }) => id)} onExplore={() => openTab('explorar')} onClub={() => takeShortcut('club')} blocked={drawerOpen || openingPreview !== null} />}
             {showCategories && (
             <div className="local-categories" role="group" aria-label="Categorias gastronômicas">
               {relevantCategories.map((entry) => (

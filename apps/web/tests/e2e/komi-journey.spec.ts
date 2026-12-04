@@ -1,7 +1,13 @@
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
-test('conecta ocasião, visita, favoritos e Quero Provar sem confundir as listas', async ({ page }) => {
+test('vai do Guia ao Diário, Perfil e Pedidos sem confundir as listas nem repetir a simulação', async ({ page }) => {
+  const submissions: string[] = [];
+  page.on('request', request => {
+    if (request.method() === 'POST' && new URL(request.url()).pathname === '/api/prototype/orders/simulate') {
+      submissions.push(request.url());
+    }
+  });
   await page.clock.setFixedTime(new Date('2026-12-04T15:00:00Z'));
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/app');
@@ -40,6 +46,32 @@ test('conecta ocasião, visita, favoritos e Quero Provar sem confundir as listas
   await expect(page.getByRole('button', { name: 'Remover dos favoritos Marmitaria Raiz' })).toBeVisible();
   await page.getByRole('button', { name: 'Ver diário' }).click();
   await expect(page.getByRole('region', { name: 'Suas visitas' })).toContainText('Gostei da macaxeira.');
+
+  await page.getByRole('tab', { name: 'Pedidos' }).click();
+  await page.getByRole('button', { name: 'Explorar restaurantes' }).click();
+  await page.getByRole('searchbox').fill('frango grelhado');
+  await page.getByRole('region', { name: 'Pratos encontrados' }).getByRole('button', { name: /Marmita M Frango Grelhado/ }).click();
+  const dish = page.getByRole('dialog');
+  await dish.getByRole('radio', { name: 'Tamanho M' }).check();
+  await dish.getByRole('radio', { name: 'Baião' }).check();
+  await dish.getByRole('button', { name: /^Adicionar/ }).click();
+  await page.getByRole('button', { name: /1 item na sacola/ }).click();
+  await page.getByRole('button', { name: 'Retirada', exact: true }).click();
+  await page.getByRole('button', { name: 'Finalizar Pedido (Simulado)' }).click();
+
+  const receipt = page.getByRole('region', { name: 'Confirmação simulada do pedido' });
+  await expect(receipt).toContainText('Marmitaria Raiz');
+  await expect(receipt).toContainText(/RETIRADA/);
+  await expect(receipt).toContainText('aguardando aceite do restaurante');
+  const heading = await receipt.getByRole('heading').innerText();
+  await receipt.getByRole('button', { name: 'Voltar ao início' }).click();
+  await page.getByRole('tab', { name: 'Pedidos' }).click();
+  await expect(page.getByText('Sacola vazia.')).toBeVisible();
+  await page.getByRole('button', { name: 'Ver pedido' }).click();
+  await expect(receipt.getByRole('heading')).toHaveText(heading);
+  await receipt.getByRole('button', { name: 'Ver cardápio' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Marmitaria Raiz' })).toBeVisible();
+  expect(submissions).toHaveLength(1);
 });
 
 test('dá um caminho da sacola vazia ao catálogo e suporta teclado nos novos painéis', async ({ page }) => {

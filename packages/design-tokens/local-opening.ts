@@ -1,6 +1,5 @@
-/** KÔMA Local: a comanda mantém a mesma paleta nos dois aparelhos. */
 export const KOMA_LOCAL_OPENING = {
-  light: { canvas: '#f8f3e7', field: '#153f33', lip: '#78c4aa', accent: '#267b66', text: '#174338' },
-  dark: { canvas: '#102922', field: '#1b493a', lip: '#78c4aa', accent: '#a8dfc8', text: '#c7e7d6' },
+  light: { bg: '#f7f2e5', ink: '#123c32', mint: '#79cdb0', pale: '#d8e8d8', paper: '#fff9ea', edge: '#98ac95', slot: '#143e34' },
+  dark: { bg: '#102a24', ink: '#143b31', mint: '#9dddc1', pale: '#21463b', paper: '#f5eed8', edge: '#4d7967', slot: '#98dbbd' },
   skip: { foreground: '#fff8ea', border: '#84b9a6' },
 } as const;

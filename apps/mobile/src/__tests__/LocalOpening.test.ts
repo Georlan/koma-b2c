@@ -1,11 +1,18 @@
-import { LOCAL_OPENING_MS, LOCAL_OPENING_TRACKS } from '@koma-b2c/domain/prototype-local-opening';
-import { campaignPose } from '@koma-b2c/domain/prototype-home-campaign-motion';
+import { LOCAL_OPENING_FRAMES, LOCAL_OPENING_MS, openingFrame, ticketShape } from '@koma-b2c/domain/prototype-local-opening';
 
-test('começa em close, revela a logo e libera a Home sem loop', () => {
-  expect(campaignPose(LOCAL_OPENING_TRACKS.mascot, 0)[2]).toBeGreaterThan(4);
-  expect(campaignPose(LOCAL_OPENING_TRACKS.wordmark, 0)[4]).toBe(0);
-  expect(campaignPose(LOCAL_OPENING_TRACKS.wordmark, 820)[4]).toBe(1);
-  expect(campaignPose(LOCAL_OPENING_TRACKS.mascot, 1000)[2]).toBe(1);
-  expect(campaignPose(LOCAL_OPENING_TRACKS.scene, LOCAL_OPENING_MS)[4]).toBe(0);
-  expect(LOCAL_OPENING_MS).toBeLessThan(1500);
+test('enquadra o sprite original e só imprime depois do gesto', () => {
+  expect(openingFrame(0).w).toBeGreaterThan(430);
+  expect(LOCAL_OPENING_FRAMES[openingFrame(0).frame]).toBe('look1-00');
+  expect(openingFrame(710).paper).toBe(0);
+  expect(openingFrame(890).paper).toBeGreaterThan(0);
+  expect(openingFrame(910).print).toBe(0);
+  expect(openingFrame(1300).print).toBe(1);
+  expect(ticketShape(1)).toContain('V523');
+});
+
+test('não estica o ciclo nem deixa uma faixa atrás da transição', () => {
+  expect(openingFrame(1300).w).toBe(108);
+  expect(openingFrame(1660).curtain).toBe(0);
+  expect(openingFrame(1850).curtain).toBe(1);
+  expect(LOCAL_OPENING_MS).toBe(1900);
 });

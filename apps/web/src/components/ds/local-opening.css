@@ -1,29 +1,17 @@
 .local-opening-cover { position: fixed; inset: 0; z-index: 200; isolation: isolate; }
-.local-opening-scene { position: absolute; inset: 0; background: var(--koma-opening-canvas); overflow: hidden; pointer-events: none; }
-.local-opening-field {
-  position: absolute; inset: 60% 0 0; background: var(--koma-opening-field);
-  border-top: 2px solid var(--koma-opening-lip);
+.local-opening-scene {
+  position: absolute; inset: 0; background: var(--opening-bg); overflow: hidden;
+  clip-path: polygon(0 0,100% 0,100% var(--opening-cover),90% calc(var(--opening-cover) + 2px),
+    80% var(--opening-cover),70% calc(var(--opening-cover) + 2px),60% var(--opening-cover),50% calc(var(--opening-cover) + 2px),
+    40% var(--opening-cover),30% calc(var(--opening-cover) + 2px),20% var(--opening-cover),10% calc(var(--opening-cover) + 2px),0 var(--opening-cover));
 }
-.local-opening-brand {
-  position: absolute; inset: auto 0 49%; display: grid; justify-items: center; gap: 1px; opacity: 0;
-  color: var(--koma-opening-ink); font: 700 15px/1.2 var(--koma-font-display);
-  letter-spacing: .24em; text-indent: .24em; text-transform: uppercase;
-}
-.local-opening-brand img { display: block; width: clamp(146px, 43vw, 170px); height: auto; }
-.local-opening-mascot {
-  position: absolute; top: 56%; left: 50%; width: clamp(142px, 39vw, 172px); height: auto;
-  margin-left: calc(clamp(142px, 39vw, 172px) / -2);
-}
-.local-opening-mascot .local-mascot { display: block; width: 100%; height: auto; }
-.local-opening-accent {
-  opacity: 0; pointer-events: none; position: absolute; left: 50%; top: 53%;
-  margin-left: -88px; color: var(--koma-opening-accent);
-}
+.local-opening-stage { position: absolute; inset: 0; width: 100%; height: 100%; }
+.local-opening-sprite { image-rendering: pixelated; }
 .local-opening-skip {
   position: absolute; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%);
-  min-height: 44px; min-width: 44px; padding: 0 14px; border: 1px solid var(--koma-opening-skip-border);
-  border-radius: 999px; background: var(--koma-opening-field); color: var(--koma-opening-skip-ink); cursor: pointer;
+  min-height: 44px; min-width: 44px; padding: 0 14px; border: 1px solid var(--opening-border);
+  border-radius: 999px; background: var(--opening-skip); color: var(--opening-ink); cursor: pointer;
   font: 600 12px/1 var(--koma-font-body);
 }
-.local-opening-skip:focus-visible { outline: 2px solid var(--koma-opening-lip); outline-offset: 3px; }
+.local-opening-skip:focus-visible { outline: 2px solid var(--opening-skip); outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { .local-opening-cover { display: none; } }

@@ -12,6 +12,7 @@ import { CategoryItem } from '@/components/ds/CategoryItem';
 import { DishCard, DishArt } from '@/components/ds/DishCard';
 import { DishDetail } from '@/components/ds/DishDetail';
 import { EditorialDishCard } from '@/components/ds/EditorialDishCard';
+import { ExploreGallery } from '@/components/ds/ExploreGallery';
 import { FloatingCart } from '@/components/ds/FloatingCart';
 import { formatMoney } from '@/components/ds/formatMoney';
 import { KomaHeader } from '@/components/ds/KomaHeader';
@@ -54,7 +55,8 @@ export default function ConsumerAppPage() {
   const [city, setCity] = useState('Limoeiro do Norte');
   const [category, setCategory] = useState('Todas');
   const [orderableOnly, setOrderableOnly] = useState(false);
-  const [priceFilter, setPriceFilter] = useState('Todos');
+  const [exploreMode, setExploreMode] = useState<'pratos' | 'restaurantes'>('pratos');
+  const [savedPins, setSavedPins] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [savedIds, setSavedIds] = useState(['rest-01']);
   const [diaryNote, setDiaryNote] = useState('');
@@ -65,7 +67,7 @@ export default function ConsumerAppPage() {
   const [resolvedTheme, setResolvedTheme] = useState<'light' | 'dark'>('light');
   const toastTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const restaurantScroll = useRef(0);
-  const restaurantOrigin = useRef<'inicio' | 'explorar'>('inicio');
+  const restaurantOrigin = useRef<'inicio' | 'explorar' | 'perfil'>('inicio');
   const cart = useConsumerCart(showToast);
 
   useEffect(() => {
@@ -107,9 +109,20 @@ export default function ConsumerAppPage() {
     window.scrollTo(0, 0);
   }
 
+  function openPlaces() {
+    setCategory('Todas');
+    setExploreMode('restaurantes');
+    openTab('explorar');
+  }
+
+  function openGallery() {
+    setExploreMode('pratos');
+    openTab('explorar');
+  }
+
   function openRestaurant(value: PrototypeRestaurant) {
     restaurantScroll.current = window.scrollY;
-    restaurantOrigin.current = tab === 'explorar' ? 'explorar' : 'inicio';
+    restaurantOrigin.current = tab === 'explorar' || tab === 'perfil' ? tab : 'inicio';
     setTab('inicio');
     setMenuCategory('Todas');
     setRestaurant(value);
@@ -133,7 +146,6 @@ export default function ConsumerAppPage() {
   const restaurants = cityRestaurants.filter((entry) => (
     (category === 'Todas' || entry.category === category) &&
     (!orderableOnly || ordersAvailable(entry)) &&
-    (tab !== 'explorar' || priceFilter === 'Todos' || entry.priceTier === priceFilter) &&
     (!query || normalize(`${entry.name} ${entry.category} ${entry.neighborhood} ${entry.menu.map((item) => item.name).join(' ')}`).includes(query))
   ));
   const showHomeBanner = tab === 'inicio' && !restaurant && !query && category === 'Todas' && !orderableOnly && cityRestaurants.length > 0;
@@ -146,15 +158,13 @@ export default function ConsumerAppPage() {
         !query || normalize(`${item.name} ${entry.name} ${entry.category} ${entry.neighborhood}`).includes(query)
       )).slice(0, 2).map((item) => ({ item, restaurant: entry }))
     : []).slice(0, 4);
-  const ranking = cityRestaurants.filter((entry) => entry.verifiedRating !== null && entry.verifiedCount > 0)
-    .sort((left, right) => right.verifiedRating! - left.verifiedRating!);
   const menuCategories = restaurant ? Array.from(new Set(restaurant.menu.map((item) => item.category))) : [];
   const cartOrderCode = cart.order?.order_id.slice(0, 8).toUpperCase();
 
   return (
-    <main className={tab === 'inicio' && !restaurant ? 'local-app local-inicio' : 'local-app'}>
+    <main className={tab === 'inicio' && !restaurant ? 'local-app local-inicio' : tab === 'explorar' ? 'local-app local-inicio local-explore' : 'local-app'}>
       <KomaHeader
-        compact={tab === 'inicio' && !restaurant}
+        compact={(tab === 'inicio' || tab === 'explorar') && !restaurant}
         resolvedTheme={resolvedTheme}
         cityFilter={city}
         onCityChange={(value) => {
@@ -164,6 +174,7 @@ export default function ConsumerAppPage() {
           if (tab !== 'explorar') setTab('inicio');
         }}
         searchQuery={searchQuery}
+        searchPlaceholder={tab === 'explorar' ? 'Buscar prato ou restaurante' : undefined}
         onSearchChange={(value) => {
           setSearchQuery(value);
           setRestaurant(null);
@@ -251,10 +262,26 @@ export default function ConsumerAppPage() {
           </section>
         )}
 
-        {(tab === 'explorar' || (tab === 'inicio' && !restaurant)) && (
+        {tab === 'explorar' && (
+          <section aria-labelledby="explore-title" className="explore-intro">
+            <h1 id="explore-title">Explorar</h1>
+            <div className="explore-mode" role="group" aria-label="O que explorar">
+              <button type="button" aria-pressed={exploreMode === 'pratos'} onClick={openGallery}>Pratos</button>
+              <button type="button" aria-pressed={exploreMode === 'restaurantes'} onClick={openPlaces}>Restaurantes</button>
+            </div>
+          </section>
+        )}
+        {tab === 'explorar' && exploreMode === 'pratos' && (
+          <ExploreGallery key={city} restaurants={cityRestaurants} query={searchQuery} saved={savedPins}
+            onOpen={(pin) => setActiveDish({ item: pin.item, restaurant: pin.restaurant })}
+            onSave={(key) => setSavedPins((previous) => previous.includes(key) ? previous.filter((id) => id !== key) : [...previous, key])}
+            onPlaces={openPlaces} />
+        )}
+
+        {((tab === 'explorar' && exploreMode === 'restaurantes') || (tab === 'inicio' && !restaurant)) && (
           <section className="local-home">
             {showHomeBanner && (
-              <HomeEditorialBanner onExplore={() => openTab('explorar')} />
+              <HomeEditorialBanner onExplore={openGallery} />
             )}
             {showCategories && (
             <div className="local-categories" role="group" aria-label="Categorias gastronômicas">
@@ -264,26 +291,13 @@ export default function ConsumerAppPage() {
             </div>
             )}
 
-            {tab === 'explorar' && (
-              <div>
-                <h1 style={{ marginBottom: 8 }}>Explorar</h1>
-                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                  {['Todos', '$', '$$'].map((price) => (
-                    <button key={price} type="button" aria-pressed={priceFilter === price} onClick={() => setPriceFilter(price)} className={priceFilter === price ? 'koma-btn' : 'koma-btn-secondary'}>
-                      {price === 'Todos' ? 'Todos os preços' : price}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
             <section className="local-section" aria-labelledby="local-restaurants">
               <div className="local-section-head">
                 {tab === 'inicio'
                   ? <h1 id="local-restaurants">{query ? 'Restaurantes encontrados' : 'Restaurantes próximos'}</h1>
                   : <h2 id="local-restaurants">{query ? 'Restaurantes encontrados' : 'Restaurantes próximos'}</h2>}
                 {tab === 'inicio' && !query && (
-                  <button className="local-text-button" type="button" onClick={() => { setCategory('Todas'); openTab('explorar'); }}>
+                  <button className="local-text-button" type="button" onClick={openPlaces}>
                     Ver todos <KomaIcon name="arrow" size={16} />
                   </button>
                 )}
@@ -338,7 +352,7 @@ export default function ConsumerAppPage() {
               </button>
             )}
 
-            {featured.length > 0 && (tab === 'explorar' || query) && (
+            {featured.length > 0 && tab === 'inicio' && query && (
               <section className="local-section">
                 <div className="local-section-head"><h2>{query ? 'Pratos encontrados' : 'Da cozinha local'}</h2></div>
                 <div className="local-dish-grid">
@@ -349,25 +363,6 @@ export default function ConsumerAppPage() {
               </section>
             )}
 
-            {tab === 'explorar' && (
-              <>
-                <section className="koma-card">
-                  <h2 style={{ fontSize: 20 }}>Ranking Oficial</h2>
-                  <p className="local-demo">Exemplo com avaliações verificadas de demonstração</p>
-                  <ol style={{ lineHeight: 1.7, paddingLeft: 21 }}>
-                    {ranking.map((entry) => <li key={entry.id}>{entry.name} · {entry.verifiedRating?.toLocaleString('pt-BR')} ({entry.verifiedCount})</li>)}
-                  </ol>
-                  {!ranking.length && <p className="local-demo">Ainda sem avaliações nesta cidade.</p>}
-                </section>
-                <section className="koma-card">
-                  <h2 style={{ fontSize: 20 }}>Quero Provar ({savedIds.length})</h2>
-                  {SYNTHETIC_RESTAURANTS.filter((entry) => savedIds.includes(entry.id)).map((entry) => (
-                    <button key={entry.id} type="button" className="local-text-button" onClick={() => openRestaurant(entry)}>{entry.name}</button>
-                  ))}
-                  {!savedIds.length && <p className="local-demo">Nenhum restaurante salvo.</p>}
-                </section>
-              </>
-            )}
           </section>
         )}
 
@@ -454,7 +449,13 @@ export default function ConsumerAppPage() {
                   <img key={src} src={src} alt="" loading="lazy" style={{ width: '100%', aspectRatio: 1, objectFit: 'cover', borderRadius: 8 }} />
                 ))}
               </div>
-              <p className="local-demo">Quero Provar · {savedIds.length} salvos</p>
+              <h3>Quero Provar ({savedIds.length})</h3>
+              {SYNTHETIC_RESTAURANTS.filter((entry) => savedIds.includes(entry.id)).map((entry) => (
+                <button key={entry.id} type="button" className="local-text-button" onClick={() => openRestaurant(entry)}>
+                  {entry.name} <KomaIcon name="arrow" size={16} />
+                </button>
+              ))}
+              {!savedIds.length && <p className="local-demo">Nenhum restaurante salvo.</p>}
             </div>
             <div className="koma-card">
               <h3>Aparência</h3>

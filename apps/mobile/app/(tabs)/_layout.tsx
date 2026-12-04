@@ -17,7 +17,7 @@ export default function TabsLayout() {
       }}
     >
       <Tabs.Screen name="index" options={{ title: 'Início' }} />
-      <Tabs.Screen name="explorar" options={{ title: 'Explorar' }} />
+      <Tabs.Screen name="explorar" options={{ title: 'Explorar', headerShown: false }} />
       <Tabs.Screen name="registrar" options={{ title: 'Registrar' }} />
       <Tabs.Screen name="pedidos" options={{ title: 'Pedidos' }} />
       <Tabs.Screen name="perfil" options={{ title: 'Perfil' }} />

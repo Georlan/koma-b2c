@@ -633,3 +633,36 @@ html:has(.local-dialog[open]) { overflow: hidden; }
 @media (min-width: 750px) {
   .local-moment-card { max-width: 560px; }
 }
+
+.explore-intro { display: grid; gap: 12px; margin-bottom: 14px; }
+.explore-intro h1 { margin: 0; font-size: clamp(26px, 7vw, 41px); letter-spacing: -.055em; line-height: 1; }
+.explore-mode { display: flex; gap: 16px; border-bottom: 1px solid var(--koma-border-default); }
+.explore-mode button {
+  min-height: 44px; min-width: 44px; padding: 0 4px; cursor: pointer; font-size: 13px; font-weight: 700;
+  border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--koma-text-secondary);
+}
+.explore-mode button[aria-pressed="true"] { color: var(--koma-accent-text); border-bottom-color: var(--koma-action-bg); }
+.explore-filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.explore-pill {
+  min-height: 44px; min-width: 44px; padding-inline: 10px; cursor: pointer;
+  border: 1px solid var(--koma-border-default); border-radius: 12px; background: var(--koma-surface-raised);
+  color: var(--koma-text-primary); font-size: 12px; font-weight: 650;
+}
+.explore-pill[aria-pressed="true"] { background: var(--koma-accent-soft); color: var(--koma-accent-text); border-color: var(--koma-action-bg); }
+.explore-tiles { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px 10px; }
+.explore-tile { min-width: 0; position: relative; }
+.explore-open {
+  width: 100%; display: grid; gap: 4px; border: 0; padding: 0; background: transparent;
+  color: var(--koma-text-primary); text-align: start; cursor: pointer;
+}
+.explore-art { display: block; aspect-ratio: 1; overflow: hidden; border-radius: 13px; background: var(--koma-surface-raised); }
+.explore-art > :is(img,svg) { width: 100%; height: 100%; display: block; object-fit: cover; }
+.explore-open strong { margin-top: 3px; font-size: clamp(13px, 3.8vw, 17px); line-height: 1.2; }
+.explore-open small { color: var(--koma-text-muted); font-size: 11px; line-height: 1.35; }
+.explore-save { z-index: 2; }
+.explore-open:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+.explore-empty p { color: var(--koma-text-secondary); margin: 0; }
+.local-explore .local-categories { margin-top: 1px; }
+@media (min-width: 750px) {
+  .explore-tiles { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 20px; }
+}

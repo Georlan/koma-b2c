@@ -36,6 +36,8 @@ interface PrototypeState {
   city: LocalCity;
   setCity: (city: LocalCity) => void;
   savedIds: string[];
+  savedPins: string[];
+  toggleSavedPin: (key: string) => void;
   toggleSaved: (id: string) => void;
   bag: Bag | null;
   addToCart: (restaurant: PrototypeRestaurant, item: PrototypeMenuItem, configuration: PrototypeConfiguration, quantity?: number) => boolean;
@@ -59,6 +61,7 @@ function newRequestKey() {
 
 export function PrototypeProvider({ children }: { children: ReactNode }) {
   const [city, setCity] = useState<LocalCity>(LOCAL_CITIES[0]);
+  const [savedPins, setSavedPins] = useState<string[]>([]);
   const [savedIds, setSavedIds] = useState(['rest-01']);
   const [bag, setBag] = useState<Bag | null>(null);
   const [modality, setModality] = useState<PrototypeFulfillmentModality>('delivery');
@@ -71,6 +74,10 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
   const changingStore = useRef(false);
   const checkoutLock = useRef(false);
   const retry = useRef<{ request: string; key: string } | null>(null);
+
+  function toggleSavedPin(key: string) {
+    setSavedPins((previous) => previous.includes(key) ? previous.filter((saved) => saved !== key) : [...previous, key]);
+  }
 
   function toggleSaved(id: string) {
     setSavedIds((previous) => previous.includes(id) ? previous.filter((saved) => saved !== id) : [...previous, id]);
@@ -194,7 +201,7 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <PrototypeContext.Provider value={{ city, setCity,
+    <PrototypeContext.Provider value={{ city, setCity, savedPins, toggleSavedPin,
       savedIds, toggleSaved, bag, addToCart, removeLine, modality, setModality,
       checkout, busy, error, order, diaryLogs, addDiaryLog,
     }}>

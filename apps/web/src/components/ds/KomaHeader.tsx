@@ -8,13 +8,14 @@ interface KomaHeaderProps {
   cityFilter: string;
   onCityChange: (city: string) => void;
   searchQuery: string;
+  searchPlaceholder?: string;
   onSearchChange: (query: string) => void;
   onNotifyClick: () => void;
   onProfileClick: () => void;
 }
 
 export function KomaHeader({
-  compact = false, resolvedTheme, cityFilter, onCityChange, searchQuery, onSearchChange, onNotifyClick, onProfileClick,
+  compact = false, resolvedTheme, cityFilter, onCityChange, searchQuery, searchPlaceholder, onSearchChange, onNotifyClick, onProfileClick,
 }: KomaHeaderProps) {
   return (
     <header className="local-header">
@@ -44,7 +45,7 @@ export function KomaHeader({
         <input
           type="search"
           aria-label="Buscar pratos ou restaurantes"
-          placeholder={compact ? "O que você quer comer hoje?" : "Buscar prato ou restaurante"}
+          placeholder={searchPlaceholder ?? (compact ? "O que você quer comer hoje?" : "Buscar prato ou restaurante")}
           value={searchQuery}
           onChange={(event) => onSearchChange(event.target.value)}
         />

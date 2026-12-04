@@ -69,7 +69,7 @@ test.describe('KÔMA Local — Consumer App, Environments, A11y & Responsive', (
 
     // Explore keeps dish discovery separate from the restaurant-first home.
     await page.getByRole('tab', { name: /Explorar/i }).click();
-    await page.getByLabel('Pedir Smash Duplo da Casa').click();
+    await page.getByRole('button', { name: /Smash Duplo da Casa.*Brasa do Vale Burger/ }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
     await dialog.getByText('Duplo 180g (Padrão)', { exact: true }).click();
@@ -77,8 +77,9 @@ test.describe('KÔMA Local — Consumer App, Environments, A11y & Responsive', (
 
     // Navigate through all 5 tabs
     await page.getByRole('tab', { name: /Explorar/i }).click();
-    await expect(page.getByText('Ranking Oficial')).toBeVisible();
-    await expect(page.getByText(/Quero Provar \(2\)/)).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Galeria de pratos' })).toBeVisible();
+    await page.getByRole('tab', { name: /Perfil/i }).click();
+    await expect(page.getByRole('heading', { name: 'Quero Provar (2)' })).toBeVisible();
 
     await page.getByRole('tab', { name: /Registrar/i }).click();
     await expect(page.getByText('Diário Gastronômico')).toBeVisible();

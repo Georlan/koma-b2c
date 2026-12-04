@@ -48,3 +48,9 @@ Na home, os restaurantes vêm antes da oferta e de sugestões de pratos. Nome, b
 ### Descoberta por horário
 
 Abaixo das lojas, a Home pode ter um único cartão de contexto, “Da cozinha local”. A regra inicial usa hora do Ceará (não o fuso do aparelho), a cidade selecionada, as categorias do cardápio e o estado fornecido pelo catálogo. Prioriza categorias compatíveis com café, almoço, tarde e jantar sem inferir gosto ou precisar de IA. Só entra prato com estoque de parceiro aberto, antes do encerramento estruturado da loja e sem duplicar a oferta de demonstração. Sem encerramento no catálogo de teste, o cartão não é servido; não extrair horários do texto exibido. Sem opção elegível, durante busca ou com filtro ativo, o espaço some. Um toque abre a ficha exata do prato. O preço, quando exibido, usa a mesma regra mínima do prato da casa. Catálogo, disponibilidade, fotos e preços da bancada são demonstrativos; produção requer fonte real de disponibilidade.
+
+### Explorar
+
+A aba abre em Pratos: fotos à frente, duas colunas no celular e duas linhas de informação (nome do prato e restaurante). Experiências sem foto usam ilustração do catálogo, não imagem emprestada. Coleções filtram a mesma galeria e aparecem apenas quando úteis para a cidade/busca; Salvos só aparece com um item guardado ou quando é o filtro ativo. Tocar no card abre o prato; o botão separado salva o prato apenas na sessão de demonstração. Não altera Quero Provar, que salva restaurantes. Restaurante fechado pode ser consultado, mas o fluxo canônico impede compra indisponível.
+
+A opção Restaurantes mantém o guia e o filtro de disponibilidade. “Ver todos” da Home leva a essa opção; “Explorar” leva à galeria. Não repetir Clube, ranking ou listas salvas como blocos de texto nessa aba. Não prometer sincronização de favoritos enquanto o protótipo não tiver autenticação/persistência.

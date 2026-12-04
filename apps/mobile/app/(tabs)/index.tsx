@@ -102,9 +102,9 @@ export default function InicioScreen() {
     ? restaurant.menu.filter((item) => item.available !== false && (!query || normalize(item.name).includes(query))).slice(0, 2).map((item) => ({ restaurant, item }))
     : []);
 
-  function openExplore() {
+  function openExplore(mode: 'pratos' | 'restaurantes' = 'pratos') {
     Keyboard.dismiss();
-    router.navigate('/explorar');
+    router.navigate({ pathname: '/explorar', params: { mode } });
   }
 
   function chooseCity(value: LocalCity) {
@@ -157,7 +157,7 @@ export default function InicioScreen() {
             placeholderTextColor={palette.textMuted} value={search} onChangeText={setSearch}
             returnKeyType="search" style={[styles.searchInput, { color: palette.textPrimary }]} />
         </View>
-        {showBanner && <HomeEditorialBanner onExplore={openExplore} />}
+        {showBanner && <HomeEditorialBanner onExplore={() => openExplore()} />}
         {relevantCategories.length > 1 && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
           {relevantCategories.map((entry) => {
@@ -184,7 +184,7 @@ export default function InicioScreen() {
             <Text accessibilityRole="header" style={[styles.sectionHeading, { color: palette.textPrimary }]}>
               {query ? 'Restaurantes encontrados' : 'Restaurantes próximos'}
             </Text>
-            {!query && <Pressable accessibilityRole="button" accessibilityLabel="Ver todos os restaurantes" onPress={openExplore} style={styles.sectionLink}>
+            {!query && <Pressable accessibilityRole="button" accessibilityLabel="Ver todos os restaurantes" onPress={() => openExplore('restaurantes')} style={styles.sectionLink}>
               <Text style={[styles.meta, styles.semibold, { color: palette.accentText }]}>Ver todos</Text>
               <KomaIcon name="arrow" size={16} color={palette.accentText} />
             </Pressable>}

@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 test('keeps guide-only stores discoverable but out of the orderable filter', async ({ page }) => {
   await page.goto('/app');
   await page.getByRole('tab', { name: 'Explorar' }).click();
+  await page.getByRole('group', { name: 'O que explorar' }).getByRole('button', { name: 'Restaurantes' }).click();
   const list = page.getByRole('region', { name: 'Restaurantes próximos' });
   const city = page.getByLabel(/cidade/i).first();
   await city.selectOption('Russas');
@@ -23,6 +24,7 @@ test('keeps guide-only stores discoverable but out of the orderable filter', asy
 test('returns to the same orderable results after opening a store menu', async ({ page }) => {
   await page.goto('/app');
   await page.getByRole('tab', { name: 'Explorar' }).click();
+  await page.getByRole('group', { name: 'O que explorar' }).getByRole('button', { name: 'Restaurantes' }).click();
   const list = page.getByRole('region', { name: 'Restaurantes próximos' });
   await list.getByRole('button', { name: 'Aceita pedidos agora' }).click();
   await list.getByRole('button', { name: 'Ver cardápio' }).first().click();

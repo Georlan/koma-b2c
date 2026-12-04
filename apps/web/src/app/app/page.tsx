@@ -6,12 +6,14 @@ import {
   type PrototypeMenuItem, type PrototypeRestaurant,
 } from '@koma-b2c/domain';
 import { ClubHomePreview, ClubStrip } from '@/components/ds/ClubStrip';
+import { ConsumerJournal, ConsumerTaste } from '@/components/ds/ConsumerJournal';
+import { getVisitedStores } from '@koma-b2c/domain/prototype-journal';
 import { CityInterest } from '@/components/ds/CityInterest';
 import { buildPrototypeClubHome, readClubDemo } from '@koma-b2c/domain/prototype-club-home';
 import { CategoryItem } from '@/components/ds/CategoryItem';
 import { DishDetail } from '@/components/ds/DishDetail';
 import { EditorialDishCard } from '@/components/ds/EditorialDishCard';
-import { restaurantMatchesMarket, MARKET_CATEGORY_LABELS, normalizeExplore, type StoreCollection } from '@koma-b2c/domain/prototype-explore';
+import { restaurantMatchesMarket, MARKET_CATEGORY_LABELS, normalizeExplore, type ExploreOccasion, type StoreCollection } from '@koma-b2c/domain/prototype-explore';
 import { HOME_FILTERS, matchesHomeFilters, toggleHomeFilter, type HomeFilter } from '@koma-b2c/domain/prototype-home-filters';
 import { HomeShortcuts, type HomeShortcut } from '@/components/ds/HomeShortcuts';
 import { ExploreGallery } from '@/components/ds/ExploreGallery';
@@ -34,7 +36,9 @@ import { HomeEditorialBanner } from '@/components/ds/HomeEditorialBanner';
 import dynamic from 'next/dynamic';
 import { applyThemePreference, readThemePreference, type ThemePreference } from '@/components/ThemeSync';
 import { deliveryModes, useConsumerCart } from './useConsumerCart';
+import { useConsumerJournal } from './useConsumerJournal';
 import './consumer.css';
+import './komi-journey.css';
 import './opening-preflight.css';
 import './komi-discovery.css';
 import './komi-city.css';
@@ -60,7 +64,7 @@ const tabs: KomaTabItem[] = [
   { id: 'pedidos', label: 'Pedidos', icon: 'orders' },
   { id: 'perfil', label: 'Perfil', icon: 'profile' },
 ];
-type RestaurantReturn = { id: string; tab: 'inicio' | 'explorar' | 'perfil'; scroll: number; trigger?: string };
+type RestaurantReturn = { id: string; tab: 'inicio' | 'explorar' | 'perfil' | 'pedidos'; scroll: number; trigger?: string; itemId?: string };
 const CITY_KEY = 'komi-home-city-v1';
 const SAVED_KEY = 'komi-home-saved-v1';
 
@@ -107,6 +111,8 @@ export default function ConsumerAppPage() {
   const [interestOpen, setInterestOpen] = useState(false);
   const [cityPickerOpen, setCityPickerOpen] = useState(false);
   const [city, setCity] = useState('Limoeiro do Norte');
+  const [exploreQuery, setExploreQuery] = useState('');
+  const [exploreOccasion, setExploreOccasion] = useState<ExploreOccasion | null>(null);
   const [exploreCollection, setExploreCollection] = useState<StoreCollection>('todas');
   const [category, setCategory] = useState('Todas');
   const [homeFilters, setHomeFilters] = useState<HomeFilter[]>([]);
@@ -152,8 +158,9 @@ export default function ConsumerAppPage() {
       localStorage.setItem(SAVED_KEY, JSON.stringify(savedIds));
     } catch { /* Local preferences remain usable in-session. */ }
   }, [savedIds, preferencesLoaded]);
-  const [diaryNote, setDiaryNote] = useState('');
-  const [diaryLogs, setDiaryLogs] = useState(['Brasa do Vale Burger · Smash Duplo da Casa · Pedido verificado · 5,0']);
+  const [journalTarget, setJournalTarget] = useState({ restaurantId: '', itemId: '' });
+  const { journal, addVisit, toggleFavorite } = useConsumerJournal();
+  const visited = getVisitedStores(journal.entries);
   const [toast, setToast] = useState('');
   const [themePref, setThemePref] = useState<ThemePreference>('system');
   const [resolvedTheme, setResolvedTheme] = useState<'light' | 'dark'>('light');
@@ -185,6 +192,7 @@ export default function ConsumerAppPage() {
     restaurantReturn.current = null;
     scrollTarget.current = origin.scroll;
     restoreFocus.current = origin.trigger;
+    setActiveDish(null);
     setRestaurant(null);
     setTab(origin.tab);
   }, []);
@@ -203,6 +211,8 @@ export default function ConsumerAppPage() {
         setMenuCategory('Todas');
         setTab('inicio');
         setRestaurant(store);
+        const item = store.menu.find(entry => entry.id === destination.itemId);
+        setActiveDish(item ? { item, restaurant: store } : null);
       } else {
         restoreRestaurant();
       }
@@ -293,10 +303,10 @@ export default function ConsumerAppPage() {
     setTab(id);
   }
 
-  function openRestaurant(value: PrototypeRestaurant) {
-    const origin = tab === 'explorar' || tab === 'perfil' ? tab : 'inicio';
+  function openRestaurant(value: PrototypeRestaurant, item?: PrototypeMenuItem) {
+    const origin = tab === 'registrar' ? 'inicio' : tab;
     const toRestore: RestaurantReturn = {
-      id: value.id, tab: origin, scroll: window.scrollY,
+      id: value.id, tab: origin, scroll: window.scrollY, itemId: item?.id,
       trigger: document.activeElement?.getAttribute('aria-label') ?? undefined,
     };
     tabScroll.current[origin] = toRestore.scroll;
@@ -306,6 +316,7 @@ export default function ConsumerAppPage() {
     setMenuCategory('Todas');
     scrollTarget.current = 0;
     setRestaurant(value);
+    if (item) setActiveDish({ item, restaurant: value });
   }
 
   function closeRestaurant() {
@@ -339,6 +350,21 @@ export default function ConsumerAppPage() {
   }) : [];
   const menuCategories = restaurant ? Array.from(new Set(restaurant.menu.map((item) => item.category))) : [];
   const cartOrderCode = cart.order?.order_id.slice(0, 8).toUpperCase();
+  const lastOrderStore = SYNTHETIC_RESTAURANTS.find(entry => entry.id === cart.order?.restaurant_id);
+
+  function openGuide() {
+    setExploreCollection('todas');
+    setExploreOccasion(null);
+    setExploreQuery('');
+    openTab('explorar');
+  }
+
+  function registerVisit(store: PrototypeRestaurant, item?: PrototypeMenuItem) {
+    setJournalTarget({ restaurantId: store.id, itemId: item?.id ?? '' });
+    setActiveDish(null);
+    openTab('registrar');
+    scrollTarget.current = 0;
+  }
 
   return (
     <main className={tab === 'inicio' && !restaurant ? 'local-app local-inicio komi-consumer komi-market-home' : tab === 'explorar' ? 'local-app local-inicio local-explore komi-consumer' : 'local-app komi-consumer'}>
@@ -347,6 +373,7 @@ export default function ConsumerAppPage() {
       {openingPreview === 'mobile-v2' && <MobileOpening theme={resolvedTheme} onDone={closeOpening} />}
       <KomaHeader
         compact={(tab === 'inicio' || tab === 'explorar') && !restaurant}
+        quiet={tab === 'registrar' || tab === 'pedidos' || tab === 'perfil'}
         cityFilter={city}
         cityPickerOpen={cityPickerOpen}
         onCityPickerOpen={setCityPickerOpen}
@@ -354,19 +381,26 @@ export default function ConsumerAppPage() {
           setCity(value);
           try { localStorage.setItem(CITY_KEY, value); } catch { /* City still applies in-session. */ }
           setExploreCollection('todas');
+          setExploreOccasion(null);
+          setExploreQuery('');
           clearHomeFilters();
           setSearchQuery('');
           tabScroll.current = {};
           if (tab !== 'explorar') openTab('inicio');
           window.scrollTo(0, 0);
         }}
-        searchQuery={searchQuery}
+        searchQuery={tab === 'explorar' ? exploreQuery : searchQuery}
         homeShortcuts={tab === 'inicio' && !restaurant ? { open: drawerOpen, onOpen: openHomeDrawer } : undefined}
         searchLabel={tab === 'inicio' && !restaurant ? 'Buscar restaurante' : undefined}
-        searchPlaceholder={tab === 'explorar' || (tab === 'inicio' && !restaurant) ? 'Buscar restaurante' : undefined}
+        searchPlaceholder={tab === 'explorar' ? 'Buscar prato ou restaurante' : tab === 'inicio' && !restaurant ? 'Buscar restaurante' : undefined}
         onSearchChange={(value) => {
+          if (tab === 'explorar') {
+            setExploreQuery(value);
+            setExploreOccasion(null);
+            return;
+          }
           setSearchQuery(value);
-          if (tab !== 'explorar' && (tab !== 'inicio' || restaurant)) openTab('inicio');
+          if (tab !== 'inicio' || restaurant) openTab('inicio');
         }}
         onNotifyClick={() => showToast('Nenhuma nova notificação')}
         onProfileClick={() => openTab('perfil')}
@@ -395,6 +429,9 @@ export default function ConsumerAppPage() {
                 {restaurant.menu.length > 0 && (!restaurant.isOpen ? 'Fechado agora · ' : 'Aberto · ')}
                 {restaurant.hoursLabel}
               </p>
+              <button type="button" className="local-text-button" onClick={() => registerVisit(restaurant)}>
+                <KomaIcon name="journal" size={18} /> Registrar visita
+              </button>
             </div>
             {!!menuCategories.length ? (
               <>
@@ -452,13 +489,15 @@ export default function ConsumerAppPage() {
         )}
 
         {tab === 'explorar' && (
-          <ExploreGallery key={city} restaurants={cityRestaurants} query={searchQuery} saved={savedIds}
-            filter={exploreCollection} onFilterChange={setExploreCollection} onOpen={openRestaurant} onSave={toggleSaved} />
+          <ExploreGallery key={city} restaurants={cityRestaurants} query={exploreQuery} saved={savedIds}
+            visited={visited} filter={exploreCollection} onFilterChange={setExploreCollection}
+            occasion={exploreOccasion} onOccasionChange={setExploreOccasion} onClearSearch={() => setExploreQuery('')}
+            onOpen={openRestaurant} onSave={toggleSaved} />
         )}
 
         {tab === 'inicio' && !restaurant && (
           <section className="local-home local-home--compact-filters">
-            {showHomeBanner && <HomeEditorialBanner hideClub={!!clubHome} city={city} categories={relevantCategories.map(({ id }) => id)} onExplore={() => openTab('explorar')} onClub={() => takeShortcut('club')} blocked={drawerOpen || prefsOpen || cityPickerOpen || clubPreviewOpen || interestOpen || openingPreview !== null} />}
+            {showHomeBanner && <HomeEditorialBanner hideClub={!!clubHome} city={city} categories={relevantCategories.map(({ id }) => id)} onExplore={openGuide} onClub={() => takeShortcut('club')} blocked={drawerOpen || prefsOpen || cityPickerOpen || clubPreviewOpen || interestOpen || openingPreview !== null} />}
             {showCategories && (
             <div className="local-categories" role="group" aria-label="Categorias gastronômicas">
               {relevantCategories.map((entry) => (
@@ -477,7 +516,7 @@ export default function ConsumerAppPage() {
               <div className="local-section-head">
                 <h1 id="local-restaurants">{savedOnly ? 'Quero Provar' : query ? 'Restaurantes encontrados' : homeRestaurantHeading(city)}</h1>
                 {!query && !savedOnly && (
-                  <button className="local-text-button" type="button" onClick={() => { setExploreCollection('todas'); openTab('explorar'); }}>
+                  <button className="local-text-button" type="button" onClick={openGuide}>
                     Ver todos <KomaIcon name="arrow" size={16} />
                   </button>
                 )}
@@ -530,24 +569,11 @@ export default function ConsumerAppPage() {
         )}
 
         {tab === 'registrar' && (
-          <section className="koma-card" style={{ display: 'grid', gap: 12 }}>
-            <h2 style={{ margin: 0 }}>Diário Gastronômico</h2>
-            <p className="local-demo">Registre seus pratos e visitas. Apenas experiências verificadas entram no ranking.</p>
-            <input className="koma-input" aria-label="Registrar experiência" placeholder="O que você provou?" value={diaryNote} onChange={(event) => setDiaryNote(event.target.value)} />
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <button type="button" className="koma-btn" disabled={!diaryNote.trim()} onClick={() => {
-                setDiaryLogs((previous) => [`${diaryNote.trim()} · Registro pessoal`, ...previous]);
-                setDiaryNote('');
-                showToast('Experiência salva no diário');
-              }}>Salvar experiência</button>
-              <button type="button" className="koma-btn-secondary" onClick={() => showToast('Verificação por QR em homologação')}>
-                <KomaIcon name="qr" size={19} /> Verificar consumo via QR
-              </button>
-            </div>
-            <ul style={{ paddingLeft: 19, margin: 0, lineHeight: 1.6 }}>
-              {diaryLogs.map((entry, index) => <li key={index}>{entry}</li>)}
-            </ul>
-          </section>
+          <ConsumerJournal initialRestaurantId={journalTarget.restaurantId} initialItemId={journalTarget.itemId} journal={journal} onSave={draft => {
+            if (!addVisit(draft)) return false;
+            showToast('Experiência salva no diário');
+            return true;
+          }} />
         )}
 
         {tab === 'pedidos' && (
@@ -557,15 +583,17 @@ export default function ConsumerAppPage() {
               totalCents={cart.order.total_cents}
               modality={cart.order.fulfillment_modality}
               operationalStatus={pendingAcceptance}
+              restaurantName={lastOrderStore?.name}
+              onOpenMenu={lastOrderStore ? () => openRestaurant(lastOrderStore) : undefined}
               onBackToHome={() => { cart.dismissConfirmation(); openTab('inicio'); }}
             />
           ) : (
-            <section className="koma-card" style={{ display: 'grid', gap: 14, maxWidth: 680, margin: 'auto' }}>
-              <h2 style={{ margin: 0 }}>Sua Sacola</h2>
+            <section className="komi-journey komi-bag">
+              <header className="komi-journey-heading"><div><h1>Sua Sacola</h1>{cart.bag && <p>{cart.bag.restaurant.name}</p>}</div></header>
               {cart.bag ? (
                 <>
-                  <strong>{cart.bag.restaurant.name}</strong>
-                  <div role="group" aria-label="Como receber" style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                  <h2>Como receber</h2>
+                  <div role="group" aria-label="Como receber" className="komi-bag-modes">
                     {cart.bag.restaurant.modalities.map((mode) => (
                       <button key={mode} type="button" disabled={cart.busy} aria-pressed={cart.modality === deliveryModes[mode]}
                         className={cart.modality === deliveryModes[mode] ? 'koma-btn' : 'koma-btn-secondary'}
@@ -594,32 +622,22 @@ export default function ConsumerAppPage() {
                   </button>
                 </>
               ) : (
-                <div className="local-empty"><KomandinhaLocal /><p>Sacola vazia. Escolha um restaurante na aba Início.</p></div>
+                <div className="local-empty komi-bag-empty"><KomandinhaLocal /><p>Sacola vazia.</p>
+                  <button type="button" className="koma-btn-secondary" onClick={openGuide}>Explorar restaurantes</button>
+                </div>
               )}
-              {cartOrderCode && <p className="local-demo">Último pedido simulado #{cartOrderCode} · {pendingAcceptance}</p>}
+              {cartOrderCode && <div className="komi-journey-row">
+                <span><strong>Último pedido simulado #{cartOrderCode}</strong><small>{pendingAcceptance}</small></span>
+                <button type="button" className="local-text-button" onClick={cart.showLastOrder}>Ver pedido</button>
+              </div>}
             </section>
           )
         )}
 
         {tab === 'perfil' && (
-          <section style={{ display: 'grid', gap: 14, maxWidth: 680, margin: 'auto' }}>
-            <div className="koma-card">
-              <h2>Perfil Gastronômico</h2>
-              <p className="local-demo">Perfil de demonstração. Gastos e dados financeiros são privados.</p>
-              <h3 style={{ margin: '16px 0 8px' }}>Pratos favoritos</h3>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 6 }}>
-                {['/images/smash-duplo.jpg', '/images/burger-hero.jpg', '/images/porcao-fritas.jpg', '/images/drink-combo.jpg'].map((src) => (
-                  <img key={src} src={src} alt="" loading="lazy" style={{ width: '100%', aspectRatio: 1, objectFit: 'cover', borderRadius: 8 }} />
-                ))}
-              </div>
-              <h3>Quero Provar ({savedIds.length})</h3>
-              {SYNTHETIC_RESTAURANTS.filter((entry) => savedIds.includes(entry.id)).map((entry) => (
-                <button key={entry.id} type="button" className="local-text-button" onClick={() => openRestaurant(entry)}>
-                  {entry.name} <KomaIcon name="arrow" size={16} />
-                </button>
-              ))}
-              {!savedIds.length && <p className="local-demo">Nenhum restaurante salvo.</p>}
-            </div>
+          <section className="komi-journey">
+            <ConsumerTaste journal={journal} savedIds={savedIds} onFavorite={toggleFavorite} onOpen={openRestaurant}
+              onDiary={() => openTab('registrar')} />
             <div id="local-appearance" tabIndex={-1} className="koma-card">
               <h3>Aparência</h3>
               <div role="group" aria-label="Tema" style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
@@ -648,7 +666,8 @@ export default function ConsumerAppPage() {
       )}
       {activeDish && (
         <DishDetail item={activeDish.item} restaurantName={activeDish.restaurant.name} orderingAvailable={ordersAvailable(activeDish.restaurant)}
-          onAdd={(dish) => cart.placeItem(activeDish.restaurant, dish)} onClose={() => setActiveDish(null)} />
+          onAdd={(dish) => cart.placeItem(activeDish.restaurant, dish)} onClose={() => setActiveDish(null)}
+          onRegister={() => registerVisit(activeDish.restaurant, activeDish.item)} />
       )}
       {cart.replacement && cart.bag && (
         <LocalDialog label="Trocar de restaurante?" onClose={cart.cancelReplacement}>

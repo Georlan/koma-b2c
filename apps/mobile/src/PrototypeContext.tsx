@@ -1,5 +1,8 @@
-import { createContext, useContext, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Alert, Platform } from 'react-native';
+import {
+  createJournalEntry, EMPTY_JOURNAL, toggleJournalFavorite, type JournalDraft, type JournalState,
+} from '@koma-b2c/domain/prototype-journal';
 import * as Haptics from 'expo-haptics';
 import { PrototypeOrderError, simulatePrototypeOrder, type PrototypeOrderResult } from '@koma-b2c/api-client';
 import {
@@ -11,6 +14,10 @@ import {
   type PrototypeMenuItem,
   type PrototypeRestaurant,
 } from '@koma-b2c/domain';
+
+import { LOCAL_CITIES, restoreConsumerPreferences, saveConsumerPreferences, type LocalCity } from './consumerPreferences';
+
+export { LOCAL_CITIES, type LocalCity } from './consumerPreferences';
 
 export const fulfillmentOptions = { Delivery: 'delivery', Retirada: 'retirada', Salão: 'presencial' } as const;
 const apiBase = process.env.EXPO_PUBLIC_B2C_API_URL ||
@@ -29,9 +36,6 @@ interface Bag {
   lines: CartLine[];
 }
 
-export const LOCAL_CITIES = ['Limoeiro do Norte', 'Russas', 'Tabuleiro do Norte', 'Todas as cidades'] as const;
-export type LocalCity = (typeof LOCAL_CITIES)[number];
-
 interface PrototypeState {
   city: LocalCity;
   setCity: (city: LocalCity) => void;
@@ -46,8 +50,11 @@ interface PrototypeState {
   busy: boolean;
   error: string;
   order: PrototypeOrderResult | null;
-  diaryLogs: string[];
-  addDiaryLog: (note: string) => void;
+  journal: JournalState;
+  journalSelection: { restaurantId: string; itemId: string } | null;
+  setJournalSelection: (selection: { restaurantId: string; itemId: string } | null) => void;
+  addVisit: (draft: JournalDraft) => boolean;
+  toggleFavorite: (kind: 'favoriteStores' | 'favoriteDishes', key: string) => void;
 }
 
 const PrototypeContext = createContext<PrototypeState | null>(null);
@@ -58,14 +65,21 @@ function newRequestKey() {
 }
 
 export function PrototypeProvider({ children }: { children: ReactNode }) {
-  const [city, setCity] = useState<LocalCity>(LOCAL_CITIES[0]);
-  const [savedIds, setSavedIds] = useState(['rest-01']);
+  const [persisted] = useState(restoreConsumerPreferences);
+  const revision = useRef(persisted?.revision ?? 0);
+  const [city, setCity] = useState<LocalCity>(persisted?.city ?? LOCAL_CITIES[0]);
+  const [savedIds, setSavedIds] = useState(persisted?.savedIds ?? ['rest-01']);
   const [bag, setBag] = useState<Bag | null>(null);
   const [modality, setModality] = useState<PrototypeFulfillmentModality>('delivery');
   const [order, setOrder] = useState<PrototypeOrderResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [diaryLogs, setDiaryLogs] = useState(['Brasa do Vale Burger · Smash Duplo · Pedido verificado · 5,0']);
+  const [journal, setJournal] = useState<JournalState>(persisted?.journal ?? EMPTY_JOURNAL);
+  const [journalSelection, setJournalSelection] = useState<PrototypeState['journalSelection']>(null);
+  useEffect(() => {
+    const next = revision.current + 1;
+    if (saveConsumerPreferences({ revision: next, city, savedIds, journal })) revision.current = next;
+  }, [city, savedIds, journal]);
   const bagRef = useRef<Bag | null>(null);
   const lastTap = useRef<{ id: string; at: number } | null>(null);
   const changingStore = useRef(false);
@@ -189,14 +203,22 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
     }
   }
 
-  function addDiaryLog(note: string) {
-    if (note.trim()) setDiaryLogs((previous) => [`${note.trim()} · Registro pessoal`, ...previous]);
+  function addVisit(draft: JournalDraft) {
+    const entry = createJournalEntry(draft, newRequestKey());
+    if (!entry) return false;
+    setJournal(previous => ({ ...previous, entries: [entry, ...previous.entries] }));
+    return true;
+  }
+
+  function toggleFavorite(kind: 'favoriteStores' | 'favoriteDishes', key: string) {
+    if (!key) return;
+    setJournal(previous => ({ ...previous, [kind]: toggleJournalFavorite(previous[kind], key) }));
   }
 
   return (
     <PrototypeContext.Provider value={{ city, setCity,
       savedIds, toggleSaved, bag, addToCart, removeLine, modality, setModality,
-      checkout, busy, error, order, diaryLogs, addDiaryLog,
+      checkout, busy, error, order, journal, journalSelection, setJournalSelection, addVisit, toggleFavorite,
     }}>
       {children}
     </PrototypeContext.Provider>

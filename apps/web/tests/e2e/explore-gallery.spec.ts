@@ -17,7 +17,7 @@ test('Quero Provar reúne restaurantes salvos sem abrir cardápio ao salvar', as
   await expect(guide.getByRole('button', { name: 'Quero Provar', exact: true })).toBeVisible();
 });
 
-test('a busca e a cidade recortam o guia sem sugerir pratos', async ({ page }) => {
+test('a busca apresenta pratos à parte e a troca de cidade limpa a seleção', async ({ page }) => {
   await page.goto('/app');
   await page.getByRole('tab', { name: 'Explorar' }).click();
   await page.getByRole('searchbox').fill('frango grelhado');
@@ -25,6 +25,13 @@ test('a busca e a cidade recortam o guia sem sugerir pratos', async ({ page }) =
   await expect(guide.getByRole('article')).toHaveCount(1);
   await expect(guide).toContainText('Marmitaria Raiz');
   await expect(guide).not.toContainText('Frango Grelhado');
+  const dishes = page.getByRole('region', { name: 'Pratos encontrados' });
+  await dishes.getByRole('button', { name: /Marmita M Frango Grelhado/ }).click();
+  const detail = page.getByRole('dialog', { name: 'Marmita M Frango Grelhado' });
+  await expect(detail).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Voltar', exact: true }).click();
+  await expect(dishes).toBeVisible();
   await selectKomiCity(page, 'Russas');
   await expect(page.getByRole('searchbox')).toHaveValue('');
   await expect(guide.getByRole('article')).toHaveCount(2);

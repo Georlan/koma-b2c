@@ -23,10 +23,11 @@ interface DishDetailProps {
   restaurantName: string;
   orderingAvailable: boolean;
   onClose: () => void;
+  onRegister?: () => void;
   onAdd: (payload: ConfiguredDish) => void;
 }
 
-export function DishDetail({ item, restaurantName, orderingAvailable, onClose, onAdd }: DishDetailProps) {
+export function DishDetail({ item, restaurantName, orderingAvailable, onClose, onAdd, onRegister }: DishDetailProps) {
   const [sizeId, setSizeId] = useState<string>();
   const [addonIds, setAddonIds] = useState<string[]>([]);
   const [quantity, setQuantity] = useState(1);
@@ -135,6 +136,9 @@ export function DishDetail({ item, restaurantName, orderingAvailable, onClose, o
         ) : (
           <p>{orderingAvailable ? 'Item indisponível para pedido.' : 'Restaurante com pedidos indisponíveis agora.'}</p>
         )}
+        {onRegister && <button type="button" className="local-text-button" onClick={onRegister}>
+          <KomaIcon name="journal" size={18} /> Registrar no diário
+        </button>}
       </div>
     </LocalDialog>
   );

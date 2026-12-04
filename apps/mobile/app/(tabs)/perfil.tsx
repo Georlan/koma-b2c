@@ -1,24 +1,81 @@
-import { ScrollView, Text, View, useColorScheme } from 'react-native';
-import { KOMI_TOKENS as KOMA_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
+import { useState } from 'react';
+import { Pressable, ScrollView, Text, View, useColorScheme } from 'react-native';
+import { useRouter } from 'expo-router';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { KOMI_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
+import { getJournalDish, getJournalStore, getVisitedStores, journalDishKey, MAX_FAVORITES } from '@koma-b2c/domain/prototype-journal';
 import { usePrototype } from '../../src/PrototypeContext';
+import { JourneyAction, JourneyHeading, journeyStyles as styles } from '../../src/components/NativeJourney';
+import { KomaIcon } from '../../src/components/KomaIcon';
+import { NativeLocalMenu, type LocalSelection } from '../../src/components/NativeLocalMenu';
 
 export default function PerfilScreen() {
-  const p = KOMA_TOKENS[useColorScheme() === 'light' ? 'light' : 'dark'];
-  const { savedIds, diaryLogs } = usePrototype();
+  const theme = useColorScheme() === 'light' ? 'light' : 'dark';
+  const palette = KOMI_TOKENS[theme];
+  const router = useRouter();
+  const { savedIds, journal, toggleFavorite, addToCart, setJournalSelection } = usePrototype();
+  const [selection, setSelection] = useState<LocalSelection | null>(null);
+  const visited = getVisitedStores(journal.entries);
+  const dishes = [...new Set([...journal.favoriteDishes, ...journal.entries.map(journalDishKey).filter(Boolean)])];
+  const places = [...new Set([...journal.favoriteStores, ...visited])];
 
-  return (
-    <ScrollView style={{ flex: 1, backgroundColor: p.page }} contentContainerStyle={{ padding: 16, gap: 12 }}>
-      <Text style={{ color: p.textPrimary, fontSize: 20, fontWeight: '700' }}>Perfil Gastronômico</Text>
-      <Text style={{ color: p.textMuted, fontSize: 13 }}>Gastos e informações financeiras privados por padrão (LGPD).</Text>
-      <View style={{ backgroundColor: p.card, borderColor: p.border, borderWidth: 1, borderRadius: 14, padding: 14, gap: 6 }}>
-        <Text style={{ color: p.textPrimary, fontWeight: '700' }}>4 Favoritos</Text>
-        <Text style={{ color: p.textSecondary, fontSize: 13 }}>Smash Duplo · Marmita M · Café Coado · Pizza Marguerita</Text>
-      </View>
-      <View style={{ backgroundColor: p.card, borderColor: p.border, borderWidth: 1, borderRadius: 14, padding: 14 }}>
-        <Text style={{ color: p.accentText, fontWeight: '600', fontVariant: ['tabular-nums'] }}>
-          Quero Provar: {savedIds.length} · Registros no Diário: {diaryLogs.length}
+  function star(kind: 'favoriteStores' | 'favoriteDishes', id: string, name: string) {
+    const selected = journal[kind].includes(id);
+    const disabled = !selected && journal[kind].length >= MAX_FAVORITES;
+    return <Pressable accessibilityRole="button" accessibilityLabel={`${selected ? 'Remover dos favoritos' : 'Favoritar'} ${name}`}
+      accessibilityState={{ selected, disabled }} disabled={disabled} onPress={() => toggleFavorite(kind, id)}
+      style={[styles.action, { backgroundColor: selected ? palette.accentSoft : palette.raised,
+        borderColor: selected ? palette.actionBg : palette.border, opacity: disabled ? .55 : 1 }]}>
+      <KomaIcon name="star" size={20} color={selected ? palette.accentText : palette.textMuted} />
+    </Pressable>;
+  }
+
+  return <SafeAreaView style={{ flex: 1, backgroundColor: palette.page }} edges={['top', 'left', 'right']}>
+    <ScrollView contentContainerStyle={styles.content}>
+      <JourneyHeading title="Perfil Gastronômico" description="Seu gosto, visita por visita." palette={palette} />
+      <View style={styles.section}>
+        <Text style={{ color: palette.textSecondary, fontVariant: ['tabular-nums'] }}>
+          {journal.entries.length} visitas · {visited.length} lugares do Guia
         </Text>
+        <JourneyAction label="Ver diário" palette={palette} onPress={() => router.navigate('/registrar')} />
+      </View>
+      <View style={styles.section}>
+        <Text accessibilityRole="header" style={[styles.sectionTitle, { color: palette.textPrimary }]}>Restaurantes favoritos · {journal.favoriteStores.length}/{MAX_FAVORITES}</Text>
+        {places.length === 0 && <Text style={{ color: palette.textMuted }}>Registre uma visita para escolher seus favoritos.</Text>}
+        {places.map(id => {
+          const restaurant = getJournalStore(id);
+          return restaurant && <View key={id} style={[styles.row, { borderColor: palette.border }]}>
+            <Text style={[styles.label, { color: palette.textPrimary, flex: 1 }]}>{restaurant.name}</Text>
+            {star('favoriteStores', id, restaurant.name)}
+          </View>;
+        })}
+      </View>
+      <View style={styles.section}>
+        <Text accessibilityRole="header" style={[styles.sectionTitle, { color: palette.textPrimary }]}>Pratos favoritos · {journal.favoriteDishes.length}/{MAX_FAVORITES}</Text>
+        {dishes.length === 0 && <Text style={{ color: palette.textMuted }}>Inclua um prato do cardápio ao registrar a visita.</Text>}
+        {dishes.map(key => {
+          const dish = getJournalDish(key);
+          return dish && <View key={key} style={[styles.row, { borderColor: palette.border }]}>
+            <View style={{ flex: 1 }}><Text style={[styles.label, { color: palette.textPrimary }]}>{dish.item.name}</Text>
+              <Text style={[styles.muted, { color: palette.textMuted }]}>{dish.restaurant.name}</Text></View>
+            {star('favoriteDishes', key, dish.item.name)}
+          </View>;
+        })}
+      </View>
+      <View style={styles.section}>
+        <Text accessibilityRole="header" style={[styles.sectionTitle, { color: palette.textPrimary }]}>Quero Provar ({savedIds.length})</Text>
+        {savedIds.length === 0 && <Text style={{ color: palette.textMuted }}>Nenhum restaurante salvo.</Text>}
+        {savedIds.map(id => {
+          const restaurant = getJournalStore(id);
+          return restaurant && <Pressable key={id} accessibilityRole="button" style={[styles.row, { borderColor: palette.border }]}
+            onPress={() => setSelection({ restaurant })}>
+            <Text style={[styles.label, { color: palette.textPrimary, flex: 1 }]}>{restaurant.name}</Text>
+            <KomaIcon name="arrow" size={18} color={palette.accentText} />
+          </Pressable>;
+        })}
       </View>
     </ScrollView>
-  );
+    <NativeLocalMenu theme={theme} selection={selection} onSelection={setSelection} onClose={() => setSelection(null)} onAdd={addToCart}
+      onRegister={(restaurant, item) => { setJournalSelection({ restaurantId: restaurant.id, itemId: item?.id ?? '' }); router.navigate('/registrar'); }} />
+  </SafeAreaView>;
 }

@@ -1,21 +1,32 @@
+import { useState } from 'react';
+import { useRouter } from 'expo-router';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { getJournalStore } from '@koma-b2c/domain/prototype-journal';
 import { Pressable, ScrollView, Text, View, useColorScheme } from 'react-native';
 import { KOMI_TOKENS as KOMA_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
+import { JourneyAction, JourneyHeading, journeyStyles } from '../../src/components/NativeJourney';
+import { NativeLocalMenu, type LocalSelection } from '../../src/components/NativeLocalMenu';
 import { KomaIcon } from '../../src/components/KomaIcon';
 import { fulfillmentOptions, usePrototype } from '../../src/PrototypeContext';
 
 const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 
 export default function PedidosScreen() {
-  const p = KOMA_TOKENS[useColorScheme() === 'dark' ? 'dark' : 'light'];
-  const { bag, removeLine, modality, setModality, checkout, busy, error, order } = usePrototype();
+  const theme = useColorScheme() === 'light' ? 'light' : 'dark';
+  const p = KOMA_TOKENS[theme];
+  const router = useRouter();
+  const [selection, setSelection] = useState<LocalSelection | null>(null);
+  const { bag, removeLine, modality, setModality, checkout, busy, error, order, addToCart, setJournalSelection } = usePrototype();
+  const lastStore = order ? getJournalStore(order.restaurant_id) : undefined;
   const totalCents = bag?.lines.reduce((total, line) => total + line.unitPriceCents * line.quantity, 0) ?? 0;
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: p.page }} contentContainerStyle={{ padding: 16, gap: 14 }}>
-      <Text accessibilityRole="header" style={{ color: p.textPrimary, fontSize: 27, fontWeight: '700' }}>Sua sacola</Text>
+    <SafeAreaView style={{ flex: 1, backgroundColor: p.page }} edges={['top', 'left', 'right']}>
+      <ScrollView contentContainerStyle={journeyStyles.content}>
+      <JourneyHeading title="Sua sacola" description={bag?.restaurant.name} palette={p} />
       {bag ? (
         <>
-          <Text style={{ color: p.textPrimary, fontSize: 18, fontWeight: '700' }}>{bag.restaurant.name}</Text>
+          <Text accessibilityRole="header" style={[journeyStyles.sectionTitle, { color: p.textPrimary }]}>Como receber</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
             {bag.restaurant.modalities.map((option) => {
               const selected = modality === fulfillmentOptions[option];
@@ -52,7 +63,7 @@ export default function PedidosScreen() {
               </View>
             </View>
           ))}
-          <Text style={{ color: p.textMuted, fontVariant: ['tabular-nums'] }}>Taxa de serviço KÔMA · R$ 0,00</Text>
+          <Text style={{ color: p.textMuted, fontVariant: ['tabular-nums'] }}>Taxa de serviço KÔMI · R$ 0,00</Text>
           <Text style={{ color: p.textPrimary, fontSize: 19, fontWeight: '700', fontVariant: ['tabular-nums'] }}>
             Total da simulação · {brl.format(totalCents / 100)}
           </Text>
@@ -63,20 +74,25 @@ export default function PedidosScreen() {
           </Pressable>
         </>
       ) : order ? (
-        <View accessible accessibilityLiveRegion="polite" style={{ backgroundColor: p.accentSoft, borderRadius: 12, padding: 16, gap: 8 }}>
+        <View accessibilityLiveRegion="polite" style={{ backgroundColor: p.accentSoft, borderRadius: 12, padding: 16, gap: 8 }}>
           <KomaIcon name="checked" size={38} color={p.accentText} />
           <Text style={{ color: p.textPrimary, fontSize: 20, fontWeight: '700', fontVariant: ['tabular-nums'] }}>
             Pedido #{order.order_id.slice(0, 8).toUpperCase()} · {brl.format(order.total_cents / 100)}
           </Text>
           <Text style={{ color: p.textSecondary }}>Pagamento simulado, sem cobrança real.</Text>
-          <Text style={{ color: p.textPrimary }}>Status operacional · aguardando aceite do restaurante.</Text>
+          <Text style={{ color: p.textPrimary }}>Aguardando aceite do restaurante.</Text>
+          {lastStore && <JourneyAction label="Ver cardápio" palette={p} onPress={() => setSelection({ restaurant: lastStore })} />}
         </View>
       ) : (
         <View style={{ gap: 8 }}>
           <KomaIcon name="empty-bag" size={38} color={p.accentText} />
-          <Text style={{ color: p.textMuted }}>Sacola vazia. Escolha um prato na aba Início.</Text>
+          <Text style={{ color: p.textMuted }}>Sacola vazia.</Text>
+          <JourneyAction label="Explorar restaurantes" palette={p} onPress={() => router.navigate('/explorar')} />
         </View>
       )}
-    </ScrollView>
+      </ScrollView>
+      <NativeLocalMenu theme={theme} selection={selection} onSelection={setSelection} onClose={() => setSelection(null)} onAdd={addToCart}
+        onRegister={(restaurant, item) => { setJournalSelection({ restaurantId: restaurant.id, itemId: item?.id ?? '' }); router.navigate('/registrar'); }} />
+    </SafeAreaView>
   );
 }

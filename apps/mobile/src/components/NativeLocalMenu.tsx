@@ -198,11 +198,12 @@ function DishForm({ theme, restaurant, item, onAdd }: {
   );
 }
 
-export function NativeLocalMenu({ theme, selection, onSelection, onClose, onAdd }: {
+export function NativeLocalMenu({ theme, selection, onSelection, onClose, onAdd, onRegister }: {
   theme: LocalTheme;
   selection: LocalSelection | null;
   onSelection: (value: LocalSelection) => void;
   onClose: () => void;
+  onRegister?: (restaurant: PrototypeRestaurant, item?: PrototypeMenuItem) => void;
   onAdd: (restaurant: PrototypeRestaurant, item: PrototypeMenuItem, configuration: PrototypeConfiguration, quantity: number) => boolean;
 }) {
   const palette = KOMA_TOKENS[theme];
@@ -258,6 +259,7 @@ export function NativeLocalMenu({ theme, selection, onSelection, onClose, onAdd 
         </View>
         <ScrollView key={item?.id ?? restaurant.id} contentContainerStyle={styles.modalBody}>
           {item ? (
+            <>
             <DishForm
               theme={theme}
               restaurant={restaurant}
@@ -266,6 +268,12 @@ export function NativeLocalMenu({ theme, selection, onSelection, onClose, onAdd 
                 onAdd(restaurant, item, configuration, quantity);
               })}
             />
+            {onRegister && <Pressable accessibilityRole="button" style={styles.visitAction}
+              onPress={() => dismiss(() => onRegister(restaurant, item))}>
+              <KomaIcon name="journal" size={18} color={palette.accentText} />
+              <Text style={[styles.itemName, { color: palette.accentText }]}>Registrar no diário</Text>
+            </Pressable>}
+            </>
           ) : (
             <>
               <View style={[styles.menuArt, { backgroundColor: palette.raised }]}>
@@ -275,6 +283,11 @@ export function NativeLocalMenu({ theme, selection, onSelection, onClose, onAdd 
               <Text style={{ color: palette.textSecondary }}>
                 {restaurant.neighborhood}, {restaurant.city} · {restaurant.hoursLabel}
               </Text>
+              {onRegister && <Pressable accessibilityRole="button" style={styles.visitAction}
+                onPress={() => dismiss(() => onRegister(restaurant))}>
+                <KomaIcon name="journal" size={18} color={palette.accentText} />
+                <Text style={[styles.itemName, { color: palette.accentText }]}>Registrar visita</Text>
+              </Pressable>}
               {restaurant.menu.length > 0 ? restaurant.menu.map((dish) => (
                 <NativeDishRow key={dish.id} theme={theme} item={dish} onPress={() => onSelection({ restaurant, item: dish })} />
               )) : (
@@ -296,6 +309,7 @@ const styles = StyleSheet.create({
   money: { fontSize: 13, fontVariant: ['tabular-nums'] },
   dishRow: { minHeight: 60, alignItems: 'center', flexDirection: 'row', gap: 12, paddingVertical: 8, borderBottomWidth: 1 },
   dishThumb: { width: 52, height: 44, borderRadius: 8, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  visitAction: { minHeight: 44, alignSelf: 'flex-start', alignItems: 'center', flexDirection: 'row', gap: 6 },
   iconButton: { minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 9 },
   modalHeader: { paddingHorizontal: 12, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 4, borderBottomWidth: 1 },
   modalBody: { padding: 16, gap: 12 },

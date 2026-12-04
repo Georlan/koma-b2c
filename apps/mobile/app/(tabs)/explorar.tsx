@@ -1,81 +1,110 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, useColorScheme, useWindowDimensions } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useColorScheme, useWindowDimensions } from 'react-native';
+import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { KOMI_EDITORIAL_TOKENS, KOMI_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
+import { KOMI_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
 import { SYNTHETIC_RESTAURANTS } from '@koma-b2c/domain';
-import { getStoreCollections, filterStoreCollection, normalizeExplore, restaurantMatches, type StoreCollection } from '@koma-b2c/domain/prototype-explore';
+import { getExploreResults, getStoreCollections, type ExploreOccasion, type StoreCollection } from '@koma-b2c/domain/prototype-explore';
+import { getVisitedStores } from '@koma-b2c/domain/prototype-journal';
 import { usePrototype } from '../../src/PrototypeContext';
 import { KomaIcon } from '../../src/components/KomaIcon';
+import { JourneyAction, JourneyHeading, journeyStyles as journey } from '../../src/components/NativeJourney';
 import { NativeRestaurantPoster } from '../../src/components/NativeRestaurantPoster';
-import { NativeLocalMenu, type LocalSelection } from '../../src/components/NativeLocalMenu';
+import { NativeDishRow, NativeLocalMenu, type LocalSelection } from '../../src/components/NativeLocalMenu';
+
+const occasionArt = {
+  almoco: require('../../../web/public/images/sabores-da-terra-recorte.webp'),
+  lanche: require('../../../web/public/images/koma-campanha-burger.webp'),
+} as const;
 
 export default function ExplorarScreen() {
   const theme = useColorScheme() === 'light' ? 'light' : 'dark';
   const p = KOMI_TOKENS[theme];
   const { width } = useWindowDimensions();
+  const router = useRouter();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<StoreCollection>('todas');
+  const [occasion, setOccasion] = useState<ExploreOccasion | null>(null);
   const [selection, setSelection] = useState<LocalSelection | null>(null);
-  const { city, savedIds, toggleSaved, addToCart } = usePrototype();
+  const { city, savedIds, toggleSaved, addToCart, journal, setJournalSelection } = usePrototype();
   const stores = SYNTHETIC_RESTAURANTS.filter((r) => city === 'Todas as cidades' || r.city === city);
-  const term = normalizeExplore(query);
-  const options = getStoreCollections(stores, savedIds);
-  const selected = options.some(({ id }) => id === filter) || filter === 'salvas' ? filter : 'todas';
-  const matches = filterStoreCollection(stores, selected, savedIds).filter((store) => restaurantMatches(store, term));
+  const visited = getVisitedStores(journal.entries);
+  const options = getStoreCollections(stores, savedIds, visited);
+  const selected = options.some(({ id }) => id === filter) || filter === 'salvas' || filter === 'visitadas' ? filter : 'todas';
+  const { matches, dishes, occasions, selectedOccasion } = getExploreResults(stores, {
+    query, collection: selected, occasion, savedIds, visitedIds: visited,
+  });
   const cardWidth = Math.min((width - 42) / 2, 320);
+
+  function reset() {
+    setQuery('');
+    setFilter('todas');
+    setOccasion(null);
+  }
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} testID="explore-local" style={[styles.screen, { backgroundColor: p.page }]}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
-        <View style={styles.hero}>
-          <View style={styles.heroCopy}>
-            <Text style={styles.kicker}>EXPLORAR</Text>
-            <Text accessibilityRole="header" style={styles.heading}>Guia da cidade</Text>
-            <Text style={styles.city}>{city}</Text>
-          </View>
-          <KomaIcon name="explore" size={38} color={KOMI_EDITORIAL_TOKENS.mint} />
-        </View>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={journey.content}>
+        <JourneyHeading title="Guia da cidade" description={city} palette={p} />
         <View style={[styles.search, { backgroundColor: p.raised, borderColor: p.border }]}>
           <KomaIcon name="search" size={18} color={p.textMuted} />
-          <TextInput value={query} onChangeText={setQuery} accessibilityLabel="Buscar no Explorar" placeholder="Buscar restaurante"
-            placeholderTextColor={p.textMuted} style={[styles.input, { color: p.textPrimary }]} />
+          <TextInput value={query} onChangeText={value => { setQuery(value); setOccasion(null); }} accessibilityLabel="Buscar no Explorar"
+            placeholder="Buscar prato ou restaurante" placeholderTextColor={p.textMuted} style={[styles.input, { color: p.textPrimary }]} />
         </View>
-        {options.length > 1 && <View style={styles.filters}>
-          {options.map(({ id, label }) => <Pressable key={id} accessibilityRole="button" accessibilityState={{ selected: id === selected }}
-            onPress={() => setFilter(id)} style={[styles.pill, { backgroundColor: id === selected ? p.accentSoft : p.raised, borderColor: id === selected ? p.actionBg : p.border }]}>
-            <Text style={[styles.label, { color: id === selected ? p.accentText : p.textPrimary }]}>{label}</Text>
-          </Pressable>)}
+        {occasions.length > 0 && !query.trim() && <View style={journey.section}>
+          <Text accessibilityRole="header" style={[journey.sectionTitle, { color: p.textPrimary }]}>Por ocasião</Text>
+          <ScrollView horizontal keyboardShouldPersistTaps="handled" contentContainerStyle={styles.occasionTrack} showsHorizontalScrollIndicator={false}>
+            {occasions.map(({ id, label, icon, stores: places }) => {
+              const active = selectedOccasion === id;
+              const asset = id === 'almoco' || id === 'lanche' ? occasionArt[id] : null;
+              return <Pressable key={id} accessibilityRole="button" accessibilityState={{ selected: active }} accessibilityLabel={label}
+                onPress={() => setOccasion(active ? null : id)} style={[styles.occasion, { backgroundColor: active ? p.accentSoft : p.raised, borderColor: active ? p.actionBg : p.border }]}>
+                <View style={styles.occasionCopy}>
+                  <Text style={[journey.label, { color: p.textPrimary }]}>{label}</Text>
+                  <Text style={[journey.muted, { color: p.textMuted }]}>{places.length} {places.length === 1 ? 'restaurante' : 'restaurantes'}</Text>
+                </View>
+                {asset ? <Image source={asset} accessible={false} style={styles.occasionArt} resizeMode="contain" />
+                  : <KomaIcon name={icon} size={28} color={p.accentText} />}
+              </Pressable>;
+            })}
+          </ScrollView>
         </View>}
+        {dishes.length > 0 && <View style={journey.section}>
+          <Text accessibilityRole="header" style={[journey.sectionTitle, { color: p.textPrimary }]}>Pratos encontrados</Text>
+          {dishes.map(({ restaurant, item }) => <NativeDishRow key={`${restaurant.id}/${item.id}`} theme={theme} item={item}
+            restaurantName={restaurant.name} onPress={() => setSelection({ restaurant, item })} />)}
+        </View>}
+        <Text accessibilityRole="header" style={[journey.sectionTitle, { color: p.textPrimary }]}>Restaurantes</Text>
+        {options.length > 1 && <View style={journey.wrap}>
+          {options.map(({ id, label }) => <JourneyAction key={id} label={label} palette={p}
+            selected={id === selected} onPress={() => setFilter(id)} />)}
+        </View>}
+        {(selected !== 'todas' || selectedOccasion || query.trim()) && <Pressable accessibilityRole="button" onPress={reset} style={styles.reset}>
+          <Text style={[journey.label, { color: p.accentText }]}>Limpar seleção</Text>
+        </Pressable>}
         <View style={styles.grid}>
-          {matches.map((restaurant) => <NativeRestaurantPoster key={restaurant.id} theme={theme} restaurant={restaurant}
+          {matches.map(restaurant => <NativeRestaurantPoster key={restaurant.id} theme={theme} restaurant={restaurant}
             width={cardWidth} saved={savedIds.includes(restaurant.id)} onOpen={() => setSelection({ restaurant })} onSave={() => toggleSaved(restaurant.id)} />)}
         </View>
-        {!matches.length && <View>
-          <Text style={{ color: p.textMuted }}>{selected === 'salvas' ? 'Nenhum restaurante salvo neste recorte.' : 'Nenhum restaurante encontrado.'}</Text>
-          {selected !== 'todas' && <Pressable accessibilityRole="button" onPress={() => setFilter('todas')} style={styles.reset}>
-            <Text style={[styles.label, { color: p.accentText }]}>Ver todas</Text>
-          </Pressable>}
-        </View>}
+        {!matches.length && <Text accessibilityLiveRegion="polite" style={{ color: p.textMuted }}>
+          {stores.length === 0 ? 'O guia desta cidade ainda está vazio.' : selected === 'salvas' ? 'Nenhum restaurante salvo neste recorte.' : selected === 'visitadas' ? 'Nenhuma visita registrada neste recorte.' : 'Nenhum restaurante encontrado.'}
+        </Text>}
       </ScrollView>
-      <NativeLocalMenu theme={theme} selection={selection} onSelection={setSelection} onClose={() => setSelection(null)} onAdd={addToCart} />
+      <NativeLocalMenu theme={theme} selection={selection} onSelection={setSelection} onClose={() => setSelection(null)} onAdd={addToCart}
+        onRegister={(restaurant, item) => { setJournalSelection({ restaurantId: restaurant.id, itemId: item?.id ?? '' }); router.navigate('/registrar'); }} />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  content: { width: '100%', maxWidth: 700, alignSelf: 'center', padding: 16, gap: 12 },
-  hero: { minHeight: 100, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 15, gap: 10,
-    borderRadius: 14, borderBottomRightRadius: 26, backgroundColor: KOMI_EDITORIAL_TOKENS.ink },
-  heroCopy: { flex: 1, gap: 3 },
-  kicker: { color: KOMI_EDITORIAL_TOKENS.mint, fontSize: 10, fontWeight: '800', letterSpacing: 1.4 },
-  heading: { color: KOMI_EDITORIAL_TOKENS.paper, fontSize: 27, fontWeight: '800', letterSpacing: -.7 },
-  city: { color: KOMI_EDITORIAL_TOKENS.paper, fontSize: 12 },
   search: { minHeight: 44, flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, gap: 8 },
   input: { flex: 1, minHeight: 44 },
-  filters: { gap: 6, flexDirection: 'row', flexWrap: 'wrap' },
-  pill: { minHeight: 44, minWidth: 44, justifyContent: 'center', paddingHorizontal: 9, borderRadius: 12, borderWidth: 1 },
+  occasionTrack: { gap: 8 },
+  occasion: { width: 163, minHeight: 77, borderWidth: 1, borderRadius: 10, borderBottomRightRadius: 18,
+    padding: 7, flexDirection: 'row', alignItems: 'center', gap: 5 },
+  occasionCopy: { flex: 1, gap: 4 },
+  occasionArt: { width: 46, height: 60 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 10, rowGap: 16 },
-  label: { fontWeight: '700', fontSize: 12 },
   reset: { minWidth: 44, minHeight: 44, alignSelf: 'flex-start', justifyContent: 'center' },
 });

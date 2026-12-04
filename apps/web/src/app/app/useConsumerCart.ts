@@ -186,6 +186,6 @@ export function useConsumerCart(notify: (message: string) => void) {
   return {
     bag, totalCount, totalCents, pulse, replacement, order, showConfirmation, busy, error, modality,
     placeItem, acceptReplacement, cancelReplacement: () => setReplacement(null),
-    updateQuantity, checkout, setModality, dismissConfirmation: () => setShowConfirmation(false),
+    updateQuantity, checkout, setModality, showLastOrder: () => setShowConfirmation(true), dismissConfirmation: () => setShowConfirmation(false),
   };
 }

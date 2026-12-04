@@ -9,6 +9,8 @@ interface PaymentConfirmationProps {
   totalCents: number;
   modality: 'delivery' | 'retirada' | 'presencial';
   operationalStatus: string;
+  restaurantName?: string;
+  onOpenMenu?: () => void;
   onBackToHome: () => void;
 }
 
@@ -17,6 +19,8 @@ export function PaymentConfirmation({
   totalCents,
   modality,
   operationalStatus,
+  restaurantName,
+  onOpenMenu,
   onBackToHome,
 }: PaymentConfirmationProps) {
   const heading = useRef<HTMLHeadingElement>(null);
@@ -58,6 +62,7 @@ export function PaymentConfirmation({
       </span>
 
       <div>
+        {restaurantName && <p className="komi-journey-muted">{restaurantName}</p>}
         <div className="koma-num" style={{ fontSize: 30, fontWeight: 800, color: 'var(--koma-text-primary)' }}>
           {formatMoney(totalCents)}
         </div>
@@ -70,9 +75,12 @@ export function PaymentConfirmation({
         </p>
       </div>
 
-      <button type="button" className="koma-btn-secondary" style={{ margin: '4px auto 0' }} onClick={onBackToHome}>
-        <KomaIcon name="back" size={18} /> Voltar ao início
-      </button>
+      <div className="komi-confirm-actions">
+        <button type="button" className="koma-btn-secondary" onClick={onBackToHome}>
+          <KomaIcon name="back" size={18} /> Voltar ao início
+        </button>
+        {onOpenMenu && <button type="button" className="local-text-button" onClick={onOpenMenu}>Ver cardápio</button>}
+      </div>
     </section>
   );
 }

@@ -100,7 +100,7 @@ export default function InicioScreen() {
   const cityRef = useRef<View>(null);
   const [choosingCity, setChoosingCity] = useState(false);
   const [selection, setSelection] = useState<LocalSelection | null>(null);
-  const { city, setCity, savedIds, toggleSaved, addToCart, bag } = usePrototype();
+  const { city, setCity, savedIds, toggleSaved, addToCart, bag, setJournalSelection } = usePrototype();
   const bagQuantity = bag?.lines.reduce((total, line) => total + line.quantity, 0) ?? 0;
   const bagTotalCents = bag?.lines.reduce((total, line) => total + line.quantity * line.unitPriceCents, 0) ?? 0;
   const query = normalizeExplore(search);
@@ -314,6 +314,7 @@ export default function InicioScreen() {
         onSelection={setSelection}
         onClose={() => setSelection(null)}
         onAdd={addToCart}
+        onRegister={(restaurant, item) => { setJournalSelection({ restaurantId: restaurant.id, itemId: item?.id ?? '' }); router.navigate('/registrar'); }}
       />
     </SafeAreaView>
   );

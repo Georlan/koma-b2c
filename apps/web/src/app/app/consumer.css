@@ -710,23 +710,30 @@ html:has(.local-dialog[open]) { overflow: hidden; }
 /* Only marketplace Home: the photo grid in Explorar uses its own styles. */
 .home-restaurant-list { width: 100%; }
 .home-list-row {
-  display: grid; grid-template-columns: 68px minmax(0,1fr) 44px; gap: 10px;
-  align-items: center; min-height: 88px; padding: 9px 0;
+  display: grid; grid-template-columns: 48px minmax(0,1fr) 44px; gap: 9px;
+  align-items: center; min-height: 68px; padding: 6px 0;
   border-bottom: 1px solid var(--koma-border-default);
 }
 .home-list-row .home-list-art {
-  width: 68px; height: 68px; aspect-ratio: 1; border-radius: 9px; overflow: hidden;
+  display: grid; place-items: center;
+  width: 48px; height: 48px; aspect-ratio: 1; border-radius: 50%; overflow: hidden;
 }
+.home-list-row .home-list-art > svg { width: 34px; height: 34px; }
+.home-list-row .home-list-art > img { width: 100%; height: 100%; object-fit: cover; }
 .home-list-copy { min-width: 0; }
-.home-list-copy h3 { margin: 0 0 4px; font-size: 15px; line-height: 1.2; letter-spacing: -.025em; }
+.home-list-copy h3 { margin: 0 0 2px; font-size: 15px; line-height: 1.2; letter-spacing: -.025em; }
 .home-list-meta {
-  display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 7px; row-gap: 2px;
-  margin: 0; color: var(--koma-text-muted); font-size: 11px; line-height: 1.42;
+  display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; row-gap: 1px;
+  margin: 0; color: var(--koma-text-muted); font-size: 11px; line-height: 1.36;
 }
 .home-list-rating { display: inline-flex; gap: 3px; align-items: center; color: var(--koma-text-primary); font-weight: 700; white-space: nowrap; }
 .home-list-rating svg { color: var(--koma-warm-accent); }
-.home-list-availability { margin-top: 4px; }
+.home-list-availability { margin-top: 2px; }
 .home-list-availability > span { white-space: nowrap; }
+.home-list-availability > span + span::before {
+  content: ''; display: inline-block; width: 3px; height: 3px; margin: 0 5px 2px 0;
+  border-radius: 50%; background: currentColor;
+}
 .home-list-open {
   position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%;
   background: transparent; border: 0; cursor: pointer;

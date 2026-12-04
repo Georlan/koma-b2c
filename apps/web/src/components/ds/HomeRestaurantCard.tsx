@@ -3,7 +3,7 @@
 import { useId } from 'react';
 import type { PrototypeRestaurant } from '@koma-b2c/domain';
 import { getHomeRestaurantRow } from '@koma-b2c/domain/prototype-home-restaurant-row';
-import { KomaEditorialArt, KomaIcon } from './KomaIcon';
+import { KomaIcon } from './KomaIcon';
 import { formatMoney } from './formatMoney';
 
 interface RestaurantCardProps {
@@ -22,7 +22,7 @@ export function HomeRestaurantCard({ restaurant, saved, onToggleSave, onOpen }: 
   return (
     <article className="local-restaurant home-list-row">
       <div aria-hidden="true" className={`local-restaurant-art home-list-art ${restaurant.category === 'Marmitaria' ? 'local-facade-warm' : 'local-facade-mint'}`}>
-        {thumbnailUrl ? <img src={thumbnailUrl} alt="" loading="lazy" /> : <KomaEditorialArt variant="cover" />}
+        {thumbnailUrl ? <img src={thumbnailUrl} alt="" loading="lazy" /> : <KomaIcon name="restaurant" treatment="editorial" size={34} />}
       </div>
       <div className="home-list-copy">
         <h3>{restaurant.name}</h3>

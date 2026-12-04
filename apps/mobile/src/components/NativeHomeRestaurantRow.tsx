@@ -2,7 +2,8 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { KOMA_TOKENS } from '@koma-b2c/design-tokens';
 import type { PrototypeRestaurant } from '@koma-b2c/domain';
 import { getHomeRestaurantRow } from '@koma-b2c/domain/prototype-home-restaurant-row';
-import { KomaNativeEditorialArt, type LocalTheme } from './KomaNativeEditorialArt';
+import type { LocalTheme } from './KomaNativeEditorialArt';
+import { KomaVitrine25d } from './KomaVitrine25d';
 import { KomaIcon } from './KomaIcon';
 import { formatLocalMoney } from './NativeLocalMenu';
 
@@ -16,6 +17,7 @@ export function NativeHomeRestaurantRow({ theme, restaurant, saved, onOpen, onSa
   const rating = hasRating && restaurant.verifiedRating !== null
     ? restaurant.verifiedRating.toLocaleString('pt-BR', { minimumFractionDigits: 1 }) : null;
   const deliveryLabel = !delivery ? null : feeCents === null ? 'Entrega' : feeCents === 0 ? 'Entrega grátis' : `Entrega ${formatLocalMoney(feeCents)}`;
+  const availabilityExtras = [estimate, deliveryLabel].filter((label): label is string => Boolean(label));
   const details = [availability, rating && `${rating} de 5 em ${restaurant.verifiedCount} avaliações verificadas`, restaurant.category, restaurant.neighborhood, estimate, deliveryLabel].filter(Boolean).join('. ');
 
   return (
@@ -24,7 +26,7 @@ export function NativeHomeRestaurantRow({ theme, restaurant, saved, onOpen, onSa
         onPress={onOpen} style={({ pressed }) => [styles.open, pressed && { opacity: .78 }]}>
         <View style={[styles.thumb, { backgroundColor: restaurant.category === 'Marmitaria' ? p.raised : p.accentSoft }]}>
           {thumbnailUrl?.startsWith('https://') ? <Image source={{ uri: thumbnailUrl }} style={styles.image} accessible={false} />
-            : <KomaNativeEditorialArt theme={theme} variant="cover" />}
+            : <KomaVitrine25d name="restaurant" size={34} />}
         </View>
         <View style={styles.copy}>
           <Text style={[styles.name, { color: p.textPrimary }]}>{restaurant.name}</Text>
@@ -35,8 +37,9 @@ export function NativeHomeRestaurantRow({ theme, restaurant, saved, onOpen, onSa
           </View>
           <View style={styles.metaRow}>
             <Text style={[styles.meta, { color: status === 'pedidos' ? p.accentText : p.textMuted }]}>{availability}</Text>
-            {estimate && <Text style={[styles.meta, styles.tabular, { color: p.textMuted }]}>{estimate}</Text>}
-            {deliveryLabel && <Text style={[styles.meta, styles.tabular, { color: p.textMuted }]}>{deliveryLabel}</Text>}
+            {availabilityExtras.map((value) => (
+              <Text key={value} style={[styles.meta, styles.tabular, { color: p.textMuted }]}>· {value}</Text>
+            ))}
           </View>
         </View>
       </Pressable>
@@ -49,12 +52,12 @@ export function NativeHomeRestaurantRow({ theme, restaurant, saved, onOpen, onSa
 }
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', borderBottomWidth: StyleSheet.hairlineWidth },
-  open: { flex: 1, minWidth: 0, minHeight: 88, paddingVertical: 9, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  thumb: { width: 68, height: 68, borderRadius: 9, overflow: 'hidden' },
+  open: { flex: 1, minWidth: 0, minHeight: 68, paddingVertical: 6, flexDirection: 'row', alignItems: 'center', gap: 9 },
+  thumb: { width: 48, height: 48, borderRadius: 24, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   image: { width: '100%', height: '100%' },
-  copy: { flex: 1, minWidth: 0, gap: 4 },
+  copy: { flex: 1, minWidth: 0, gap: 2 },
   name: { fontWeight: '800', fontSize: 15, letterSpacing: -.25 },
-  metaRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 7, rowGap: 2 },
+  metaRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 6, rowGap: 1 },
   meta: { fontSize: 11, lineHeight: 15 },
   category: { flexShrink: 1 },
   rating: { flexDirection: 'row', alignItems: 'center', gap: 3 },

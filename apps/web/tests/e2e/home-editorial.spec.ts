@@ -35,10 +35,11 @@ test('row is compact in both themes and bookmark does not open the restaurant', 
     const row = page.getByRole('article').filter({ hasText: 'Brasa do Vale Burger' });
     const art = await row.locator('.home-list-art').boundingBox();
     const bounds = await row.boundingBox();
-    expect(art?.width).toBe(68);
-    expect(art?.height).toBe(68);
+    expect(art?.width).toBe(48);
+    expect(art?.height).toBe(48);
+    await expect(row.locator('.home-list-art')).toHaveCSS('border-top-left-radius', '50%');
     expect(bounds!.width).toBeGreaterThan(290);
-    expect(bounds!.height).toBeLessThan(106);
+    expect(bounds!.height).toBeLessThanOrEqual(72);
     await expect(row.getByText('Ver cardápio', { exact: true })).toHaveCount(0);
     await expect(row).toContainText('Entrega');
     await expect(row).not.toContainText(/min|R\$|grátis|Smash Duplo/);

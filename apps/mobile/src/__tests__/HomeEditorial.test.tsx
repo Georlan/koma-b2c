@@ -23,7 +23,7 @@ jest.mock('react-native-reanimated', () => {
     withTiming: (value: unknown) => value,
     FadeIn: { duration: () => ({ reduceMotion: () => undefined }) },
     ReduceMotion: { System: 0 },
-    SlideInLeft: { duration: () => undefined },
+    SlideInRight: { duration: () => undefined },
   };
 });
 jest.mock('../components/KomaIcon', () => ({
@@ -121,7 +121,7 @@ describe('Home editorial no Expo', () => {
     expect(screen.queryByText('Seus atalhos')).toBeNull();
     expect(screen.getByRole('header', { name: 'Quero Provar' })).toBeTruthy();
     expect(screen.queryByText('Marmitaria Raiz')).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: 'Todos' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Limpar filtros' }));
     expect(screen.getByText('Marmitaria Raiz')).toBeTruthy();
   });
 

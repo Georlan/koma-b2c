@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 test('home keeps restaurants in the first fold and the bar fixed', async ({ page }) => {
   await page.goto('/app');
-  await expect(page.getByRole('complementary', { name: 'Comércio local' })).toBeVisible();
+  await expect(page.getByRole('complementary', { name: 'Destaque editorial da cidade' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Brasa do Vale Burger' })).toBeInViewport();
   const tabs = page.getByRole('tablist');
   const before = await tabs.boundingBox();
@@ -49,4 +49,17 @@ test('row is compact in both themes and bookmark does not open the restaurant', 
     await row.locator('.home-list-open').click({ position: { x: 132, y: 40 } });
     await expect(page.getByRole('heading', { name: 'Brasa do Vale Burger', level: 1 })).toBeVisible();
   }
+});
+
+test('banner compacto é editorial e não abre prato, promoções ou compra', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'mobile-360', 'target size for the approved banner');
+  await page.goto('/app');
+  const editorial = page.getByRole('complementary', { name: 'Destaque editorial da cidade' });
+  await expect(editorial.getByRole('heading', { name: 'Sabores da terra.' })).toBeVisible();
+  await expect(editorial.locator('img')).toHaveAttribute('src', '/images/sabores-da-terra-recorte.webp');
+  expect((await editorial.boundingBox())!.height).toBeLessThanOrEqual(115);
+  await expect(editorial.getByRole('button')).toHaveCount(1);
+  await expect(editorial).not.toContainText(/R\$|desconto|oferta|disponível/i);
+  await editorial.getByRole('button', { name: 'Explorar lojas da cidade' }).click();
+  await expect(page.getByRole('heading', { name: 'Guia da cidade' })).toBeVisible();
 });

@@ -22,7 +22,10 @@
 
 ## Marketplace: primeiro a loja, depois o prato
 
-A Home mantém a composição aprovada: cidade, busca de restaurante, banner editorial de fachadas, categorias com nomes de tipos de estabelecimento e cartões de restaurantes em duas colunas. O banner leva ao Guia e some em busca ou filtro. Na entrada, não exibir foto de prato, nome de item, preço, “Prato da casa”, oferta ou recomendação de produto. Enquanto o catálogo não trouxer fotos de fachada verificadas para essa vitrine, usar ilustrações de loja. A busca da Home considera nome da loja, tipo de estabelecimento e bairro, sem indexar os pratos. Item e compra só começam dentro do cardápio escolhido. Só no guia não significa fechado.
+A Home mantém cidade, busca de restaurante, categorias de estabelecimentos e lista compacta de lojas. A fotografia no banner editorial é a única exceção visual à regra “primeiro a loja”: é ilustração do tema gastronômico, sem preço, oferta, vínculo a parceiro, disponibilidade ou compra. A ação “Explorar lojas” continua para o Guia. Nos resultados, não mostrar itens, imagens de pratos, preço ou sugestões avulsas. A busca considera loja, tipo e bairro. O banner some durante busca ou filtro ativo. Receber pedido e mostrar prato só dentro da loja. Só no guia não significa fechado.
+
+O menu complementar abre pela direita, junto ao avatar. Cabeçalho de visitante até haver uma identidade real; atalhos compactos apenas com destino funcional. “Todas” em categorias é um filtro de tipo; os filtros de modalidade e status têm “Limpar” só quando há seleção. Curadoria do banner é declarativa por cidade, tipo de estabelecimento e janela em hora local. A versão atual tem um destaque sem carrossel. Se houver variantes, a troca pode usar só opacidade em 150 ms, respeitando redução de movimento.
+
 
 Em Explorar, use a lógica visual de coleções do Pinterest sobre **restaurantes**, nunca pratos. A galeria tem capa da loja, título, informações curtas e ação de guardar em Quero Provar. Sem capa, use ilustração de vitrine, sem atribuir foto de comida a parceiro errado. Coleções derivam do recorte real: Todas, Aceita pedidos agora, Só no guia e Quero Provar quando úteis. Não duplicar galeria em uma subaba de lojas.
 

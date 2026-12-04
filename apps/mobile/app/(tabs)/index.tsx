@@ -167,7 +167,7 @@ export default function InicioScreen() {
             placeholderTextColor={palette.textMuted} value={search} onChangeText={setSearch}
             returnKeyType="search" style={[styles.searchInput, { color: palette.textPrimary }]} />
         </View>
-        {showHomeBanner && <HomeEditorialBanner onExplore={openExplore} />}
+        {showHomeBanner && <HomeEditorialBanner city={city} categories={relevantCategories.map(({ id }) => id)} onExplore={openExplore} />}
         {relevantCategories.length > 1 && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
           {relevantCategories.map((entry) => {
@@ -200,17 +200,21 @@ export default function InicioScreen() {
             </Pressable>}
           </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pills} keyboardShouldPersistTaps="handled">
-            {[{ id: 'todos', label: 'Todos' } as const, ...HOME_FILTERS].map((filter) => {
+            {HOME_FILTERS.map((filter) => {
               const id = filter.id;
-              const active = id === 'todos' ? !homeFilters.length && !savedOnly : homeFilters.includes(id);
+              const active = homeFilters.includes(id);
               return <Pressable key={id} accessibilityRole="button" accessibilityState={{ selected: active }}
-                onPress={() => id === 'todos' ? clearFilters() : setHomeFilters((value) => toggleHomeFilter(value, id))}
+                onPress={() => setHomeFilters((value) => toggleHomeFilter(value, id))}
                 style={styles.pillTouch}>
                 <View style={[styles.pill, { borderColor: active ? palette.actionBg : palette.border, backgroundColor: active ? palette.actionBg : palette.raised }]}>
                   <Text style={[styles.meta, styles.semibold, { color: active ? palette.actionText : palette.textPrimary }]}>{filter.label}</Text>
                 </View>
               </Pressable>;
             })}
+            {(homeFilters.length > 0 || savedOnly) && <Pressable accessibilityRole="button" accessibilityLabel="Limpar filtros"
+              onPress={clearFilters} style={[styles.pillTouch, styles.clearPills]}>
+              <Text style={[styles.meta, styles.semibold, { color: palette.accentText, textDecorationLine: 'underline' }]}>Limpar</Text>
+            </Pressable>}
           </ScrollView>
           {restaurants.length > 0 ? (
             <View style={styles.posters}>
@@ -259,6 +263,7 @@ const styles = StyleSheet.create({
   search: { minHeight: 46, borderWidth: 1, borderRadius: 11, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 9 },
   searchInput: { flex: 1, minHeight: 44, fontSize: 15 },
   pills: { gap: 6 },
+  clearPills: { paddingHorizontal: 5 },
   pillTouch: { minHeight: 44, minWidth: 44, justifyContent: 'center' },
   pill: { borderRadius: 999, minHeight: 31, paddingHorizontal: 10, borderWidth: 1, justifyContent: 'center', alignItems: 'center' },
   avatarTouch: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },

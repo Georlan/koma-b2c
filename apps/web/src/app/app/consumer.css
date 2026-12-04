@@ -800,3 +800,47 @@ html:has(.local-dialog[open]) { overflow: hidden; }
   .local-home-drawer[open] { animation: local-open-drawer 170ms var(--koma-ease-standard) both; }
 }
 @keyframes local-open-drawer { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+
+/* Etapa 04: recorte editorial, painel da direita e um único reset. */
+.local-home-banner--food { min-height: 115px; }
+.local-home-banner--food .local-home-banner-copy { padding-block: 7px 3px; }
+.local-home-banner--food h2 {
+  max-width: 10ch;
+  font-size: clamp(19px, 5.25vw, 34px);
+  line-height: .99;
+  margin: 0;
+}
+.local-home-banner--food .local-home-banner-caption { margin: 4px 0 0; }
+.local-home-banner--food .local-home-banner-photo {
+  border: 0; border-radius: 0; background: none; overflow: visible; pointer-events: none;
+}
+.local-home-banner--food .local-home-banner-photo::before {
+  position: absolute; content: ''; inset: 9% -9% -24% -12%;
+  border-radius: 58% 10% 20% 47% / 54% 38% 42% 40%;
+  background: color-mix(in srgb, var(--koma-editorial-line) 48%, var(--koma-editorial-ink));
+  transform: rotate(-10deg);
+}
+.local-home-banner--food .local-home-banner-photo > img {
+  inset: -6% -3% -4% -10%; width: 109%; height: 110%; object-position: 50% 55%; object-fit: contain;
+}
+.local-home-pills .local-home-clear-pills {
+  padding-inline: 6px; font-size: 11px; color: var(--koma-accent-text); text-decoration: underline; text-underline-offset: 3px;
+}
+.local-home-drawer { inset: 0 0 0 auto; }
+.local-drawer-content { padding-inline: 15px; }
+.local-drawer-heading { padding-bottom: 8px; margin-bottom: 0; }
+.local-drawer-profile { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.local-drawer-profile > span {
+  flex: 0 0 auto; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--koma-accent-soft); color: var(--koma-accent-text);
+}
+.local-drawer-heading h2 { font-size: 19px; }
+.local-drawer-heading p { margin: 3px 0 0; color: var(--koma-text-muted); font-size: 11px; font-weight: 500; letter-spacing: 0; }
+.local-drawer-link { min-height: 49px; padding: 6px 3px; gap: 8px; }
+.local-drawer-link small { margin-top: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  .local-home-drawer[open] { animation-name: local-open-drawer-right; }
+  .local-editorial-swap { animation: local-editorial-reveal 150ms ease-out both; }
+}
+@keyframes local-open-drawer-right { from { transform: translateX(100%); } to { transform: translateX(0); } }
+@keyframes local-editorial-reveal { from { opacity: 0; } to { opacity: 1; } }

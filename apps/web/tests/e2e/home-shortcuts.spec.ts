@@ -12,7 +12,11 @@ test('at 360×800 the avatar drawer closes outside, on Escape, Back and after ch
     await expect(drawer).toBeVisible();
     const axe = await new AxeBuilder({ page }).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
     expect(axe.violations.map(({id, nodes}) => ({id, targets: nodes.map(({target}) => target)}))).toEqual([]);
-    await page.mouse.click(350, 450);
+    const bounds = await drawer.boundingBox();
+    expect(bounds).not.toBeNull();
+    expect(bounds!.x).toBeGreaterThan(0);
+    await expect(drawer.getByText('Modo visitante')).toBeVisible();
+    await page.mouse.click(10, 450);
     await expect(drawer).toHaveCount(0);
     await expect(avatar).toBeFocused();
     await avatar.click();
@@ -26,7 +30,7 @@ test('at 360×800 the avatar drawer closes outside, on Escape, Back and after ch
     await expect(drawer).toHaveCount(0);
     const saved = page.getByRole('region', { name: 'Quero Provar' });
     await expect(saved.getByRole('article')).toHaveCount(1);
-    await saved.getByRole('button', { name: 'Todos', exact: true }).click();
+    await saved.getByRole('button', { name: 'Limpar filtros' }).click();
     await avatar.click();
     await drawer.getByRole('button', { name: 'KÔMA Clube' }).click();
     await expect(page.locator('#koma-clube')).toBeFocused();
@@ -37,7 +41,7 @@ test('at 360×800 the avatar drawer closes outside, on Escape, Back and after ch
   }
 });
 
-test('filtros combinam estado e modalidades e Todos limpa', async ({ page }) => {
+test('filtros combinam estado e modalidades e Limpar aparece só com seleção', async ({ page }) => {
   await page.goto('/app');
   const chips = page.getByRole('group', { name: 'Filtros de restaurantes' });
   const list = page.getByRole('region', { name: 'Restaurantes próximos' });
@@ -52,8 +56,9 @@ test('filtros combinam estado e modalidades e Todos limpa', async ({ page }) => 
   await chips.getByRole('button', { name: 'Abertos' }).click();
   await expect(chips.getByRole('button', { name: 'Retirada' })).toHaveAttribute('aria-pressed', 'true');
   await expect(list.getByRole('article')).toHaveCount(0);
-  await chips.getByRole('button', { name: 'Todos', exact: true }).click();
-  await expect(chips.getByRole('button', { name: 'Todos', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await chips.getByRole('button', { name: 'Limpar filtros' }).click();
+  await expect(chips.getByRole('button', { name: 'Limpar filtros' })).toHaveCount(0);
+  await expect(chips.getByRole('button', { name: 'Todos', exact: true })).toHaveCount(0);
   await expect(list.getByRole('article')).toHaveCount(2);
   await expect(page.getByRole('searchbox')).toHaveAccessibleName('Buscar restaurante');
 });

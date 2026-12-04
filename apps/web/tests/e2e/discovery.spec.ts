@@ -64,7 +64,7 @@ test('marketplace shows restaurant metadata and never renders item shortcuts', a
   await expect(list.getByText(/42 avaliações verificadas/)).toHaveCount(1);
   await expect(list.getByText(/Prato da casa|Smash Duplo da Casa|R\$/)).toHaveCount(0);
   await expect(list.locator('img[src^="/images/"]')).toHaveCount(0);
-  await expect(page.getByRole('complementary', { name: 'Comércio local' }).locator('img')).toHaveAttribute('src', '/brand/koma-rua-local.svg');
+  await expect(page.getByRole('complementary', { name: 'Destaque editorial da cidade' }).locator('img')).toHaveAttribute('src', '/images/sabores-da-terra-recorte.webp');
   await expect(page.getByRole('button', { name: /Pedir|Adicionar|Ver prato|Oferta de demonstração/ })).toHaveCount(0);
   await page.getByLabel('Cidade', { exact: true }).selectOption('Russas');
   await expect(list.getByText('Só no guia')).toBeVisible();

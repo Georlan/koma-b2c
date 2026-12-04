@@ -34,7 +34,10 @@ export function HomeShortcuts({ onClose, onSelect }: {
       onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <div className="local-drawer-content">
         <div className="local-drawer-heading">
-          <div><p>KÔMA LOCAL</p><h2 id="local-home-shortcuts-title">Seus atalhos</h2></div>
+          <div className="local-drawer-profile">
+            <span aria-hidden="true"><KomaIcon name="profile" size={19} /></span>
+            <div><h2 id="local-home-shortcuts-title">Seus atalhos</h2><p>Modo visitante</p></div>
+          </div>
           <button type="button" className="local-icon-button" aria-label="Fechar atalhos" autoFocus onClick={onClose}>
             <KomaIcon name="close" size={21} />
           </button>

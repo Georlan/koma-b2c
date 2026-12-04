@@ -285,7 +285,7 @@ export default function ConsumerAppPage() {
 
         {tab === 'inicio' && !restaurant && (
           <section className="local-home local-home--compact-filters">
-            {showHomeBanner && <HomeEditorialBanner onExplore={() => openTab('explorar')} />}
+            {showHomeBanner && <HomeEditorialBanner city={city} categories={relevantCategories.map(({ id }) => id)} onExplore={() => openTab('explorar')} />}
             {showCategories && (
             <div className="local-categories" role="group" aria-label="Categorias gastronômicas">
               {relevantCategories.map((entry) => (
@@ -304,12 +304,13 @@ export default function ConsumerAppPage() {
                 )}
               </div>
               <div className="local-home-pills" role="group" aria-label="Filtros de restaurantes">
-                <button type="button" aria-pressed={!homeFilters.length && !savedOnly} onClick={clearHomeFilters}><span>Todos</span></button>
+                
                 {HOME_FILTERS.map(({ id, label }) => (
                   <button type="button" key={id} aria-pressed={homeFilters.includes(id)} onClick={() => setHomeFilters((value) => toggleHomeFilter(value, id))}>
                     <span>{label}</span>
                   </button>
                 ))}
+                {(homeFilters.length > 0 || savedOnly) && <button type="button" className="local-home-clear-pills" aria-label="Limpar filtros" onClick={clearHomeFilters}>Limpar</button>}
               </div>
               {restaurants.length > 0 ? (
                 <div className="home-restaurant-list">

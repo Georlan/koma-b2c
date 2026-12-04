@@ -100,19 +100,6 @@ html[data-koma-theme="light"]:has(.komi-shell) {
 }
 .komi-consumer .home-list-availability .local-open { color: var(--koma-available-text); }
 
-.komi-consumer {
-  --koma-category-tile: #292c2e;
-  --koma-category-tile-selected: #2f2c2b;
-}
-html[data-koma-theme="light"] .komi-consumer {
-  --koma-category-tile: #f0efeb;
-  --koma-category-tile-selected: #fff1e5;
-}
-.komi-consumer .local-category > span { background: var(--koma-category-tile); }
-.komi-consumer .local-category[aria-pressed="true"] > span {
-  background: var(--koma-category-tile-selected);
-}
-
 /* Clube: a peça é um cartão de marca, não uma foto de cafeteria. */
 .komi-consumer .local-campaign-stage[data-campaign="clube"] .local-campaign-art > img {
   right: 1%;
@@ -127,12 +114,6 @@ html[data-koma-theme="light"] .komi-consumer {
 .komi-market-home .home-list-art > .local-vitrine-25d { width: 34px; height: 34px; }
 .komi-market-home .home-list-art > [data-avatar-photo] { position: absolute; inset: 0; }
 .komi-market-home [data-avatar-photo]:not([data-loaded]) { opacity: 0; }
-.komi-market-home .local-categories { gap: 10px; padding-inline: 2px; }
-.komi-market-home .local-categories .local-category { min-height: 59px; }
-.komi-market-home .local-categories .local-category > span {
-  border-radius: 10px 10px 14px 10px;
-}
-.komi-market-home .local-categories + .local-section { margin-top: -2px; }
 .komi-market-home .local-campaign-pages { margin-top: -6px; }
 @media (max-width: 600px) { .komi-market-home .local-campaign-pages { margin-top: -10px; } }
 .komi-market-home .local-campaign-play { position:relative; margin-inline-start:0; isolation:isolate; }

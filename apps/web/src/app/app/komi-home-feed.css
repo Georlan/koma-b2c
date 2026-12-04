@@ -30,12 +30,45 @@
 }
 .komi-quick-actions button:first-child { background: var(--koma-action-bg); color: var(--koma-action-text); border-color: var(--koma-action-bg); }
 .komi-quick-actions button:not(:first-child) svg { color: var(--koma-accent-text); }
-.komi-market-home .local-categories { margin-bottom: 0; }
+.komi-market-home .local-categories {
+  display: flex;
+  gap: 5px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  margin-block: -4px;
+}
+.komi-market-home .local-category {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 1px solid var(--koma-border-default);
+  border-radius: 10px;
+  background: var(--koma-surface-panel);
+  color: var(--koma-text-primary);
+  font-size: .73rem;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.komi-market-home .local-category[aria-pressed="true"] {
+  border-color: var(--koma-action-bg);
+  background: var(--koma-accent-soft);
+  color: var(--koma-accent-text);
+}
+.komi-market-home .local-category:focus-visible { outline-offset: -3px; }
+@media (max-width: 359px) {
+  .komi-market-home .local-categories { gap: 4px; }
+  .komi-market-home .local-category { gap: 3px; padding-inline: 3px; font-size: .6875rem; }
+  .komi-market-home .local-category > :is(img, svg) { width: 18px; height: 18px; }
+}
 @media (max-width: 599px) {
   .komi-market-home .local-campaign-pages { margin-top: -20px; }
-  .komi-market-home .local-categories .local-category { display: flex; flex-direction: row; min-height: 44px; padding-inline: 2px 5px; }
-  .komi-market-home .local-categories .local-category > span { width: 34px; height: 34px; border-radius: 8px; }
-  .komi-market-home .local-categories .local-category img { width: 29px; height: 29px; }
 }
 .komi-feed-block {
   display: grid; min-width: 0; gap: 12px; margin-top: 20px; padding-top: 15px;

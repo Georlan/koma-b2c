@@ -11,7 +11,7 @@ export function CategoryItem({ id, label, active, onSelect }: {
 }) {
   return (
     <button type="button" className="local-category" aria-pressed={active} onClick={onSelect}>
-      <span><KomaVitrine25d name={komaCategoryIcon(id)} size={39} /></span>
+      <KomaVitrine25d name={komaCategoryIcon(id)} size={22} />
       {label}
     </button>
   );

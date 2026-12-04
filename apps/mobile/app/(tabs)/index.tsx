@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Tabs, useRouter, useLocalSearchParams } from 'expo-router';
-import { AccessibilityInfo, findNodeHandle, Image, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useColorScheme } from 'react-native';
+import { AccessibilityInfo, findNodeHandle, Image, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useColorScheme, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
-import { KOMI_TOKENS as KOMA_TOKENS, KOMI_CATEGORY_TILES } from '@koma-b2c/design-tokens/komi-consumer';
+import { KOMI_TOKENS as KOMA_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
 import { CATEGORIES, getPrototypeDiscoveryCategories, SYNTHETIC_RESTAURANTS } from '@koma-b2c/domain';
 import { restaurantMatchesMarket, MARKET_CATEGORY_LABELS, normalizeExplore } from '@koma-b2c/domain/prototype-explore';
 import { usePrototype, type LocalCity } from '../../src/PrototypeContext';
@@ -70,6 +70,7 @@ function FloatingBag({ theme, quantity, totalCents, onPress }: {
 }
 
 export default function InicioScreen() {
+  const compactCategories = useWindowDimensions().width < 360;
   const theme = useColorScheme() === 'light' ? 'light' : 'dark';
   const palette = KOMA_TOKENS[theme];
   const router = useRouter();
@@ -275,7 +276,7 @@ export default function InicioScreen() {
           else openExplore();
         }} onSaved={showSaved} onDiary={openDiary} />}
         {relevantCategories.length > 1 && (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categories}>
           {relevantCategories.map((entry) => {
             const selected = category === entry.id;
             return (
@@ -284,18 +285,21 @@ export default function InicioScreen() {
                 accessibilityRole="button"
                 accessibilityState={{ selected }}
                 onPress={() => setCategory(entry.id)}
-                style={styles.category}
+                style={[styles.category, compactCategories && styles.categoryCompact, {
+                  backgroundColor: selected ? palette.accentSoft : palette.panel,
+                  borderColor: selected ? palette.actionBg : palette.border,
+                }]}
               >
-                <View style={[styles.categoryGlyph, { backgroundColor: KOMI_CATEGORY_TILES[theme][selected ? 'selected' : 'resting'], borderColor: selected ? palette.actionBg : 'transparent', borderWidth: 1 }]}>
-                  <KomaVitrine25d name={komaCategoryIcon(entry.id)} size={39} palette="komi" />
-                </View>
-                <Text style={[styles.meta, styles.semibold, { color: selected ? palette.accentText : palette.textMuted }]}>{MARKET_CATEGORY_LABELS[entry.id] ?? entry.label}</Text>
+                <KomaVitrine25d name={komaCategoryIcon(entry.id)} size={compactCategories ? 18 : 22} palette="komi" />
+                <Text style={[styles.categoryLabel, { color: selected ? palette.accentText : palette.textPrimary }]}>
+                  {MARKET_CATEGORY_LABELS[entry.id] ?? entry.label}
+                </Text>
               </Pressable>
             );
           })}
         </ScrollView>
         )}
-        {noCityRestaurants ? <NativeCityEmpty city={city} theme={theme} onInterest={() => setInterestOpen(true)} /> : <View style={[styles.feedSection, relevantCategories.length > 1 && styles.afterCategories]}>
+        {noCityRestaurants ? <NativeCityEmpty city={city} theme={theme} onInterest={() => setInterestOpen(true)} /> : <View style={styles.feedSection}>
           <View style={styles.sectionHeader}>
             <Text accessibilityRole="header" style={[styles.sectionHeading, { color: palette.textPrimary }]}>
               {savedOnly ? 'Quero Provar' : query ? 'Restaurantes encontrados' : homeRestaurantHeading(city)}
@@ -419,14 +423,17 @@ const styles = StyleSheet.create({
   badge: { position: 'absolute', top: 2, right: 1, minWidth: 17, height: 17, paddingHorizontal: 2, textAlign: 'center', lineHeight: 17, borderRadius: 10, fontSize: 10, fontWeight: '800', fontVariant: ['tabular-nums'] },
   avatar: { width: 35, height: 35, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   feedSection: { gap: 3 },
-  afterCategories: { marginTop: -5 },
   sectionHeader: { gap: 8, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' },
   sectionHeading: { fontSize: 20, fontWeight: '800', letterSpacing: -0.6, flexShrink: 1 },
   sectionLink: { minWidth: 44, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 5 },
   emptyMessage: { flexShrink: 1 },
-  filters: { gap: 10, paddingHorizontal: 2 },
-  category: { minWidth: 50, minHeight: 60, alignItems: 'center', gap: 4 },
-  categoryGlyph: { width: 46, height: 44, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  categories: { gap: 5 },
+  category: {
+    minWidth: 44, minHeight: 44, paddingHorizontal: 6, borderWidth: 1, borderRadius: 10,
+    flexDirection: 'row', alignItems: 'center', gap: 4,
+  },
+  categoryCompact: { gap: 3, paddingHorizontal: 3 },
+  categoryLabel: { fontSize: 12, fontWeight: '700' },
   posters: { width: '100%' },
   meta: { fontSize: 12, lineHeight: 18 },
   inline: { flexDirection: 'row', alignItems: 'center', gap: 5 },

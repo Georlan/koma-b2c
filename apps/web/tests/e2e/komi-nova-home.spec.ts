@@ -1,6 +1,30 @@
 import { expect, test } from '@playwright/test';
 import { selectKomiCity } from './support/komi-city';
 
+test('mantém os filtros de categoria alinhados e acessíveis na Home', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/app');
+
+  const categories = page.getByRole('group', { name: 'Categorias gastronômicas' });
+  const all = categories.getByRole('button', { name: 'Todas', exact: true });
+  const burgers = categories.getByRole('button', { name: 'Hamburguerias', exact: true });
+  await expect(all).toHaveAttribute('aria-pressed', 'true');
+  await page.evaluate(() => document.fonts.ready);
+  await expect(categories.getByRole('button', { name: 'Marmitarias', exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(burgers).toHaveCSS('align-items', 'center');
+  const bounds = await burgers.boundingBox();
+  expect(bounds?.width).toBeGreaterThanOrEqual(44);
+  expect(bounds?.height).toBeGreaterThanOrEqual(44);
+
+  await all.focus();
+  await page.keyboard.press('Tab');
+  await expect(burgers).toBeFocused();
+  await expect(burgers).toHaveCSS('outline-style', 'solid');
+  await page.keyboard.press('Enter');
+  await expect(burgers).toHaveAttribute('aria-pressed', 'true');
+  await expect(all).toHaveAttribute('aria-pressed', 'false');
+});
+
 test('liga atalhos, ocasiões, busca de pratos e histórico da cidade', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/app');

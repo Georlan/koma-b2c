@@ -66,6 +66,19 @@ export default function InicioScreen() {
   const [savedOnly, setSavedOnly] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const avatarRef = useRef<View>(null);
+  const campaignViewport = useRef({ top: 0, bottom: 0, y: 0, height: 0 });
+  const [campaignVisible, setCampaignVisible] = useState(true);
+  const campaignWasVisible = useRef(true);
+  function syncCampaignVisibility() {
+    const { top, bottom, y, height } = campaignViewport.current;
+    if (!height || !bottom) return;
+    const visible = Math.max(0, Math.min(y + height, bottom) - Math.max(y, top));
+    const next = visible / height >= .55;
+    if (next !== campaignWasVisible.current) {
+      campaignWasVisible.current = next;
+      setCampaignVisible(next);
+    }
+  }
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState<Category>('Todas');
   const [choosingCity, setChoosingCity] = useState(false);
@@ -119,7 +132,19 @@ export default function InicioScreen() {
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={[styles.screen, { backgroundColor: palette.page }]}>
       <Tabs.Screen options={{ headerShown: false }} />
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.pageContent, bagQuantity > 0 && styles.pageWithBag]}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.pageContent, bagQuantity > 0 && styles.pageWithBag]}
+        onLayout={({ nativeEvent }) => {
+          campaignViewport.current.bottom = campaignViewport.current.top + nativeEvent.layout.height;
+          syncCampaignVisibility();
+        }}
+        scrollEventThrottle={64}
+        onScroll={({ nativeEvent }) => {
+          if (!showHomeBanner) return;
+          const { y } = nativeEvent.contentOffset;
+          campaignViewport.current.top = y;
+          campaignViewport.current.bottom = y + nativeEvent.layoutMeasurement.height;
+          syncCampaignVisibility();
+        }}>
         <View style={styles.topbar}>
           <View accessible accessibilityLabel="KÔMA Local" style={styles.inline}>
             <Image accessible={false} resizeMode="contain" style={styles.wordmark}
@@ -167,7 +192,12 @@ export default function InicioScreen() {
             placeholderTextColor={palette.textMuted} value={search} onChangeText={setSearch}
             returnKeyType="search" style={[styles.searchInput, { color: palette.textPrimary }]} />
         </View>
-        {showHomeBanner && <HomeEditorialBanner city={city} categories={relevantCategories.map(({ id }) => id)} onExplore={openExplore} blocked={drawerOpen || choosingCity} />}
+        {showHomeBanner && <HomeEditorialBanner city={city} categories={relevantCategories.map(({ id }) => id)} onExplore={openExplore} blocked={drawerOpen || choosingCity || Boolean(selection) || !campaignVisible}
+          onVisibilityLayout={(y, height) => {
+            campaignViewport.current.y = y;
+            campaignViewport.current.height = height;
+            syncCampaignVisibility();
+          }} />}
         {relevantCategories.length > 1 && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
           {relevantCategories.map((entry) => {

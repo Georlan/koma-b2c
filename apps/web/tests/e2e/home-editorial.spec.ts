@@ -133,3 +133,28 @@ test('rotação espera 5,5 s e pausa em toque, perda de foco e no controle', asy
   await page.clock.runFor(5800);
   await expect(title).toHaveText('Restaurantes em destaque');
 });
+
+test('o piloto usa camadas independentes, pausa fora de foco e não anima em movimento reduzido', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'mobile-360', 'piloto visual no viewport de referência');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/app');
+  await page.bringToFront();
+  const banner = page.getByRole('complementary', { name: 'Destaque editorial da cidade' });
+  const before = await banner.boundingBox();
+  await banner.getByRole('button', { name: /Hambúrguer da semana/ }).click();
+  await expect(banner.getByRole('heading')).toHaveText('Hambúrguer da semana');
+  const layers = banner.locator('[data-motion-layer]');
+  expect(await layers.evaluateAll(nodes => nodes.map(n => n.getAttribute('data-motion-layer')).sort())).toEqual([
+    'accent','arc','backdrop','benefit','cta','food','progress','rule','title',
+  ]);
+  const food = banner.locator('[data-motion-layer="food"]');
+  await expect.poll(() => food.evaluate(n => n.getAnimations().length)).toBe(1);
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  await expect.poll(() => food.evaluate(n => n.getAnimations()[0]?.playState)).toBe('paused');
+  await expect(banner.getByRole('heading')).toBeVisible();
+  expect((await banner.boundingBox())!.height).toBe(before!.height);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect.poll(() => food.evaluate(n => n.getAnimations().length)).toBe(0);
+  await expect(banner.locator('[data-motion-layer="progress"]')).toHaveCount(0);
+  await expect(banner.getByRole('heading')).toBeVisible();
+});

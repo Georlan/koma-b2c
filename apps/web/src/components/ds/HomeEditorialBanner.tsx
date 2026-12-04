@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import { KOMA_CAMPAIGN_INKS } from '@koma-b2c/design-tokens/editorial';
 import { HAS_TIMED_HOME_EDITORIAL, HOME_EDITORIAL_HIGHLIGHTS, listHomeEditorial, localEditorialMinute, type EditorialArtwork } from '@koma-b2c/domain/prototype-home-editorial';
 import { HOME_EDITORIAL_GEOMETRY, HOME_EDITORIAL_VIEWBOX } from '@koma-b2c/domain/prototype-home-editorial-geometry';
 import { campaignIndex, campaignSwipeDirection, HOME_CAMPAIGN_HOLD_MS } from '@koma-b2c/domain/prototype-home-carousel';
+import { BURGER_EXIT_TRACKS, BURGER_MOTION_MS, BURGER_OUT_MS, BURGER_REVEAL_MS, BURGER_TRACKS } from '@koma-b2c/domain/prototype-home-campaign-motion';
+import { playCampaignTracks } from './campaign-motion';
 import { KomaIcon } from './KomaIcon';
 
 const artwork: Record<EditorialArtwork, string> = {
@@ -15,7 +17,7 @@ export function HomeEditorialBanner({ city, categories, onExplore, onClub, block
   city: string; categories: readonly string[]; onExplore: () => void; onClub: () => void; blocked?: boolean;
 }) {
   const [minute, setMinute] = useState<number | null>(null);
-  const [selection, setSelection] = useState<{ id: string; direction: number } | null>(null);
+  const [selection, setSelection] = useState<{ id: string; direction: number; fromPilot?: boolean } | null>(null);
   const [focused, setFocused] = useState(false);
   const [inView, setInView] = useState(false);
   const [reduced, setReduced] = useState(true);
@@ -24,12 +26,18 @@ export function HomeEditorialBanner({ city, categories, onExplore, onClub, block
   const [keyboard, setKeyboard] = useState(false);
   const [touching, setTouching] = useState(false);
   const root = useRef<HTMLElement>(null);
+  const revealPlayers = useRef<Animation[]>([]);
+  const canReveal = useRef(false);
   const gesture = useRef<{ id: number; x: number; y: number; swipe: boolean } | null>(null);
   const slides = listHomeEditorial(HOME_EDITORIAL_HIGHLIGHTS, { city, categories, localMinute: minute });
   const index = Math.max(0, slides.findIndex(({ id }) => id === selection?.id));
   const slide = slides[index];
   const autoplay = !blocked && focused && inView && !reduced && !paused && !hover && !keyboard && !touching && slides.length > 1;
-  const nextId = slides[campaignIndex(index, 1, slides.length)]?.id;
+  const next = slides[campaignIndex(index, 1, slides.length)];
+  const nextId = next?.id;
+  const nextArtwork = next?.artwork;
+  const isPilot = slide?.tone === 'brasa';
+  const allowReveal = !blocked && focused && inView && !reduced && !paused && !touching;
 
   useEffect(() => {
     if (!HAS_TIMED_HOME_EDITORIAL) return;
@@ -65,16 +73,45 @@ export function HomeEditorialBanner({ city, categories, onExplore, onClub, block
     observer.observe(root.current);
     return () => observer.disconnect();
   }, [hasSlide]);
+  useLayoutEffect(() => {
+    canReveal.current = allowReveal;
+    for (const player of revealPlayers.current) {
+      if (!allowReveal && player.playState === 'running') player.pause();
+      else if (allowReveal && player.playState === 'paused') player.play();
+    }
+  }, [allowReveal]);
+  useLayoutEffect(() => {
+    if (!isPilot || reduced || !root.current) return;
+    const { progress: _progress, ...reveal } = BURGER_TRACKS;
+    const players = playCampaignTracks(root.current, reveal, BURGER_REVEAL_MS);
+    revealPlayers.current = players;
+    if (!canReveal.current) players.forEach((player) => player.pause());
+    return () => {
+      revealPlayers.current = [];
+      players.forEach((player) => player.cancel());
+    };
+  }, [isPilot, reduced]);
+  useEffect(() => {
+    if (!focused || !inView || !nextArtwork) return;
+    const img = new window.Image();
+    img.decoding = 'async';
+    img.src = artwork[nextArtwork];
+  }, [focused, inView, nextArtwork]);
   useEffect(() => {
     if (!autoplay || !nextId) return;
-    const timer = window.setTimeout(() => setSelection({ id: nextId, direction: 1 }), HOME_CAMPAIGN_HOLD_MS);
-    return () => window.clearTimeout(timer);
-  }, [autoplay, nextId, selection]);
+    const duration = isPilot ? BURGER_MOTION_MS : HOME_CAMPAIGN_HOLD_MS;
+    const players = isPilot && root.current ? [
+      ...playCampaignTracks(root.current, { progress: BURGER_TRACKS.progress }, duration),
+      ...playCampaignTracks(root.current, BURGER_EXIT_TRACKS, BURGER_OUT_MS, duration - BURGER_OUT_MS),
+    ] : [];
+    const timer = window.setTimeout(() => setSelection({ id: nextId, direction: 1, fromPilot: isPilot }), duration);
+    return () => { window.clearTimeout(timer); players.forEach((player) => player.cancel()); };
+  }, [autoplay, nextId, selection, isPilot]);
   if (!slide) return null;
 
   function select(next: number, dir: number) {
     const entry = slides[next];
-    if (entry) setSelection({ id: entry.id, direction: dir });
+    if (entry) setSelection({ id: entry.id, direction: dir, fromPilot: isPilot && entry.id !== slide?.id });
   }
   function offsetBy(dir: number) {
     select(campaignIndex(index, dir, slides.length), dir);
@@ -121,31 +158,50 @@ export function HomeEditorialBanner({ city, categories, onExplore, onClub, block
         '--koma-campaign-paper': KOMA_CAMPAIGN_INKS.paper,
         '--koma-campaign-mint': KOMA_CAMPAIGN_INKS.mint,
         '--koma-campaign-shadow': KOMA_CAMPAIGN_INKS.shadow,
-      } as CSSProperties} data-enter={selection ? "true" : undefined} data-direction={selection?.direction === -1 ? 'back' : 'forward'}>
+      } as CSSProperties} data-enter={selection && !isPilot && !selection.fromPilot ? "true" : undefined} data-pilot={isPilot ? "true" : undefined} data-direction={selection?.direction === -1 ? 'back' : 'forward'}>
         <div className="local-campaign-copy">
           <div className="local-campaign-heading">
-            {badge && <p className="local-campaign-badge">{badge}</p>}
-            <h2>{slide.title}</h2>
+            {badge && <p className="local-campaign-badge" data-motion-layer="benefit">{badge}</p>}
+            <h2 data-motion-layer="title">{slide.title}</h2>
             {slide.subtitle && <p className="local-campaign-subtitle">{slide.subtitle}</p>}
           </div>
-          <button className="local-campaign-cta" type="button" onClick={slide.cta.to === 'club' ? onClub : onExplore}>
+          <button className="local-campaign-cta" data-motion-layer="cta" type="button" onClick={slide.cta.to === 'club' ? onClub : onExplore}>
             {slide.cta.label} <KomaIcon name="arrow" size={14} />
           </button>
         </div>
         <div className={`local-campaign-art local-campaign-art--${slide.artwork}`} aria-hidden="true">
-          <svg className="local-campaign-plate" viewBox={HOME_EDITORIAL_VIEWBOX} preserveAspectRatio="none" focusable="false">
-            <path d={geometry.block} fill={inks.panel} />
-            <path d={geometry.arc} fill={inks.arc} />
-            <path d={geometry.edge} fill="none" stroke={inks.edge} strokeOpacity=".7" strokeWidth="1.2" />
-          </svg>
-          <img src={artwork[slide.artwork]} alt="" decoding="async" />
+          {isPilot ? (
+            <>
+              <svg data-motion-layer="backdrop" className="local-campaign-plate" viewBox={HOME_EDITORIAL_VIEWBOX} preserveAspectRatio="none" focusable="false">
+                <path d={geometry.block} fill={inks.panel} />
+              </svg>
+              <svg data-motion-layer="arc" className="local-campaign-plate" viewBox={HOME_EDITORIAL_VIEWBOX} preserveAspectRatio="none" focusable="false">
+                <path d={geometry.arc} fill={inks.arc} />
+              </svg>
+              <svg data-motion-layer="rule" className="local-campaign-plate" viewBox={HOME_EDITORIAL_VIEWBOX} preserveAspectRatio="none" focusable="false">
+                <path d={geometry.edge} fill="none" stroke={inks.edge} strokeOpacity=".7" strokeWidth="1.2" />
+              </svg>
+              <svg data-motion-layer="accent" className="local-campaign-sparks" viewBox={HOME_EDITORIAL_VIEWBOX} preserveAspectRatio="none" focusable="false">
+                <path d="M21 38l6 5m1-17 3 9m9-11-3 10" stroke={inks.edge} strokeWidth="2.5" strokeLinecap="round" fill="none" />
+              </svg>
+            </>
+          ) : (
+            <svg className="local-campaign-plate" viewBox={HOME_EDITORIAL_VIEWBOX} preserveAspectRatio="none" focusable="false">
+              <path d={geometry.block} fill={inks.panel} />
+              <path d={geometry.arc} fill={inks.arc} />
+              <path d={geometry.edge} fill="none" stroke={inks.edge} strokeOpacity=".7" strokeWidth="1.2" />
+            </svg>
+          )}
+          <img data-motion-layer="food" src={artwork[slide.artwork]} alt="" decoding="async" />
         </div>
       </div>
       {slides.length > 1 && (
         <div className="local-campaign-pages" role="group" aria-label="Escolher campanha" onKeyDown={handleKeys}>
           {slides.map((entry, i) => (
             <button type="button" data-page key={entry.id} aria-label={`${i + 1} de ${slides.length}: ${entry.title}`}
-              aria-current={index === i ? 'true' : undefined} onClick={() => select(i, i >= index ? 1 : -1)}><span /></button>
+              aria-current={index === i ? 'true' : undefined} onClick={() => select(i, i >= index ? 1 : -1)}>
+              <span>{index === i && isPilot && !reduced && <i data-motion-layer="progress" />}</span>
+            </button>
           ))}
           {!reduced && <button type="button" className="local-campaign-play" aria-label={paused ? 'Retomar rotação' : 'Pausar rotação'}
             onClick={() => setPaused(!paused)}>

@@ -804,6 +804,13 @@ html:has(.local-dialog[open]) { overflow: hidden; }
 }
 .local-campaign-pages span { width: 8px; height: 3px; border-radius: 999px; background: var(--koma-text-muted); }
 .local-campaign-pages [aria-current="true"] span { width: 18px; background: var(--koma-accent-text); }
+.local-campaign-sparks { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.local-campaign-pages [aria-current="true"]:has([data-motion-layer="progress"]) span {
+  position: relative; overflow: hidden; background: var(--koma-border-strong);
+}
+.local-campaign-pages [data-motion-layer="progress"] {
+  position: absolute; inset: 0; display: block; background: var(--koma-accent-text); transform: scaleX(0); transform-origin: left;
+}
 .local-campaign-play { margin-inline-start: -2px; }
 @container (max-width: 310px) {
   .local-campaign-copy { width: 56%; padding-inline-start: 11px; }

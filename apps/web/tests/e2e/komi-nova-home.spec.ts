@@ -25,6 +25,77 @@ test('mantém os filtros de categoria alinhados e acessíveis na Home', async ({
   await expect(all).toHaveAttribute('aria-pressed', 'false');
 });
 
+test('mantém o ritmo do feed e libera o último atalho acima da navegação', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-04T15:00:00Z'));
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/app');
+
+  await page.getByRole('button', { name: /^Ver cardápio de Brasa do Vale Burger/ }).click();
+  await page.getByRole('button', { name: 'Voltar', exact: true }).click();
+  const occasions = page.getByRole('region', { name: 'Escolha pela ocasião' });
+  const feed = page.locator('.local-home');
+  const readLayout = () => feed.evaluate(home => {
+    const regions = Array.from(home.children).filter(child => child.matches('section, .komi-club-home'));
+    const bounds = regions.map(region => region.getBoundingClientRect());
+    return {
+      sectionGaps: bounds.slice(1).map((region, i) => Math.round(region.top - bounds[i].bottom)),
+      pageOverflow: document.documentElement.scrollWidth - innerWidth,
+    };
+  });
+
+  await expect(occasions).toBeVisible();
+  await selectKomiCity(page, 'Todas as cidades');
+  await expect(page.getByRole('region', { name: 'Hora do almoço' })).toBeVisible();
+  const { sectionGaps, pageOverflow } = await readLayout();
+  const mainGap = sectionGaps[0];
+  expect(mainGap).toBeGreaterThanOrEqual(20);
+  expect(sectionGaps).toEqual([mainGap, mainGap, mainGap, mainGap, 8, mainGap]);
+  expect(pageOverflow).toBe(0);
+
+  await selectKomiCity(page, 'Limoeiro do Norte');
+  const offers = page.getByRole('region', { name: 'Ofertas da cidade' });
+  const cards = await offers.getByRole('article').evaluateAll(articles => articles.map(article => ({
+    top: article.getBoundingClientRect().top,
+    width: article.getBoundingClientRect().width,
+  })));
+  expect(cards).toHaveLength(2);
+  if (page.viewportSize()!.width < 530) {
+    expect(cards[1].top).toBeGreaterThan(cards[0].top);
+    expect(cards[1].width).toBe(cards[0].width);
+  }
+
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const orders = page.getByRole('region', { name: 'Seu KÔMI' }).getByRole('button', { name: 'Ver Pedidos' });
+  const dock = page.getByRole('navigation', { name: 'Navegação principal do aplicativo' });
+  const target = await orders.boundingBox();
+  const navigation = await dock.boundingBox();
+  expect(target!.y + target!.height).toBeLessThan(navigation!.y);
+  await orders.click();
+  await expect(page.getByRole('heading', { name: 'Sua Sacola' })).toBeVisible();
+});
+
+test('volta à sugestão mesmo quando abrir o restaurante cria a seção de recentes', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-04T15:00:00Z'));
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/app');
+  await selectKomiCity(page, 'Todas as cidades');
+  const suggestion = page.getByRole('button', { name: 'Ver Cantina do Sertão', exact: true });
+  await suggestion.evaluate(button => {
+    button.addEventListener('click', () => {
+      sessionStorage.setItem('qa-suggestion-top', String(button.getBoundingClientRect().top));
+    }, { once: true });
+  });
+  await suggestion.click();
+  const before = await page.evaluate(() => sessionStorage.getItem('qa-suggestion-top'));
+  expect(before).not.toBeNull();
+  await page.getByRole('button', { name: 'Voltar', exact: true }).click();
+  await expect(suggestion).toBeFocused();
+  await expect(page.getByRole('region', { name: 'Vistos recentemente' })).toBeVisible();
+  await expect(suggestion).toBeInViewport({ ratio: 1 });
+  const after = (await suggestion.boundingBox())!.y;
+  expect(Math.abs(after - Number(before))).toBeLessThanOrEqual(24);
+});
+
 test('liga atalhos, ocasiões, busca de pratos e histórico da cidade', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/app');

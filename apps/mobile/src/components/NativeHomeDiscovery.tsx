@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Image, Modal, PanResponder, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Image, Modal, PanResponder, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import Animated, { cancelAnimation, FadeIn, runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KOMI_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
@@ -7,6 +7,7 @@ import type { PrototypeRestaurant } from '@koma-b2c/domain';
 import { homeDiscoveryImage, homeDiscoveryStatus, type homeDiscover } from '@koma-b2c/domain/prototype-home-discovery';
 import { KomaIcon } from './KomaIcon';
 import type { LocalTheme } from './KomaNativeEditorialArt';
+import { NativeFeedTitle, nativeFeedStyles } from './NativeHomeFeed';
 
 type Item = ReturnType<typeof homeDiscover>[number];
 const photos = {
@@ -70,10 +71,11 @@ function NativeCollectionRail({ children, city, width, scrollMemory }: {
     onScroll={event => scrollMemory.current.set(city, event.nativeEvent.contentOffset.x)}>{children}</ScrollView>;
 }
 
-export function NativeHomeDiscovery({ title, city, scrollMemory, items, theme, savedIds, onOpen, onSave }: {
+export function NativeHomeDiscovery({ title, city, scrollMemory, items, theme, savedIds, onOpen, onSave, onLayout }: {
   title: string; city: string; scrollMemory: ScrollMemory;
   items: Item[]; theme: LocalTheme; savedIds: string[]; onOpen: (value: PrototypeRestaurant) => void;
   onSave: (id: string) => void;
+  onLayout: (event: LayoutChangeEvent) => void;
 }) {
   const p = KOMI_TOKENS[theme], viewport = useWindowDimensions();
   if (!items.length) return null;
@@ -81,10 +83,8 @@ export function NativeHomeDiscovery({ title, city, scrollMemory, items, theme, s
   const cards = items.map(item => <NativeDiscoveryCard key={item.store.id} item={item} theme={theme} city={city} title={title}
     width={items.length > 1 ? width : undefined} saved={savedIds.includes(item.store.id)}
     open={() => onOpen(item.store)} toggle={() => onSave(item.store.id)} />);
-  return <View style={styles.section}>
-    <View style={styles.head}>
-      <Text accessibilityRole="header" style={[styles.heading, { color: p.textPrimary }]}>{title}</Text>
-    </View>
+  return <View style={nativeFeedStyles.block} onLayout={onLayout}>
+    <NativeFeedTitle title={title} p={p} />
     {items.length > 1 ? <NativeCollectionRail key={city} city={city} width={width} scrollMemory={scrollMemory}>{cards}</NativeCollectionRail> : cards}
   </View>;
 }
@@ -149,7 +149,6 @@ export function NativeHomePreferenceSheet({ theme, preferences, options, onApply
 }
 
 const styles = StyleSheet.create({
-  section: { paddingTop: 4 },
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 6 },
   heading: { fontSize: 19, fontWeight: '700', letterSpacing: -.4, flexShrink: 1 },
   touch: { minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 4 },

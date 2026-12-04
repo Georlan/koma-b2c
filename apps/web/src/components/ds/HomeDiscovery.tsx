@@ -26,17 +26,14 @@ export function EditorialCollection({ children, id, scrollMemory, rail, label = 
 export function HomeDiscovery({ title, city, scrollMemory, items, savedIds, onSave, onOpen }: {
   title: string; city: string; scrollMemory: ScrollMemory;
   items: DiscoveryItem[]; savedIds: string[]; onSave: (id: string) => void;
-  onOpen: (store: PrototypeRestaurant) => void;
+  onOpen: (store: PrototypeRestaurant, source: HTMLButtonElement) => void;
 }) {
   const [failedPhotos, setFailedPhotos] = useState<string[]>([]);
   if (!items.length) return null;
   const rail = items.length > 1;
   return (
-    <section className="komi-discovery" aria-labelledby="komi-discovery-title">
-      <div className="komi-discovery-head">
-        <p>Do guia local</p>
-        <h2 id="komi-discovery-title">{title}</h2>
-      </div>
+    <section className="komi-discovery komi-feed-block" aria-labelledby="komi-discovery-title">
+      <h2 id="komi-discovery-title">{title}</h2>
       <EditorialCollection id={city} scrollMemory={scrollMemory} rail={rail}>
         {items.map(({ store, reason, status }) => {
           const candidate = homeDiscoveryImage(store, { prototypeIllustrations: true });
@@ -47,7 +44,7 @@ export function HomeDiscovery({ title, city, scrollMemory, items, savedIds, onSa
           const reasonId = `komi-discovery-reason-${store.id}`;
           const saved = savedIds.includes(store.id);
           return <article key={store.id} data-discovery-id={store.id} className="komi-discovery-entry">
-            <button className="komi-discovery-open" type="button" onClick={() => onOpen(store)}
+            <button className="komi-discovery-open" type="button" onClick={event => onOpen(store, event.currentTarget)}
               aria-label={`Ver ${store.name}`} aria-describedby={showReason ? `${statusId} ${reasonId}` : statusId}>
               {(candidate || rail) && <div className="komi-discovery-visual">
                 {photo ? <img src={photo.url} alt="" loading="lazy" decoding="async" width={384} height={288} data-position={photo.position}

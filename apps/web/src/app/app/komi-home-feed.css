@@ -19,12 +19,22 @@
 }
 .komi-home-address span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .komi-home-address > svg { color: var(--koma-accent-text); }
-.komi-market-home .local-home { gap: 12px; }
+.local-app.komi-market-home:not(:has(.local-cart-shortcut)) { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+.komi-market-home .local-home {
+  --koma-home-section-space: 16px;
+  --koma-home-content-space: 10px;
+  gap: 8px;
+}
+.komi-market-home .local-home > :is(.komi-feed-block, .komi-club-home) {
+  margin-block-start: var(--koma-home-section-space);
+}
+.komi-market-home .komi-offer-section + .komi-club-home { margin-block-start: 0; }
+.komi-market-home .local-campaign-pages { margin-block-start: -12px; }
 .komi-market-home .local-campaign-stage { min-height: clamp(144px, 41cqi, 176px); border-radius: 13px 30px 13px 13px; }
 .komi-market-home .local-campaign h2 { font-size: clamp(1.29rem, 6.9cqi, 2.45rem); }
-.komi-quick-actions { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); padding: 2px; gap: 4px; }
+.komi-quick-actions { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 4px; }
 .komi-quick-actions button {
-  min-height: 48px; min-width: 44px; padding: 4px 1px; border: 1px solid var(--koma-border-default);
+  min-height: 52px; min-width: 44px; padding: 5px 2px; border: 1px solid var(--koma-border-default);
   border-radius: 9px; background: var(--koma-surface-panel); color: var(--koma-text-primary); font-size: .66rem;
   font-weight: 700; gap: 3px; line-height: 1.12; display: grid; justify-items: center; align-content: center; cursor: pointer;
 }
@@ -36,7 +46,6 @@
   min-width: 0;
   overflow-x: auto;
   scrollbar-width: thin;
-  margin-block: -4px;
 }
 .komi-market-home .local-category {
   display: inline-flex;
@@ -67,48 +76,89 @@
   .komi-market-home .local-category { gap: 3px; padding-inline: 3px; font-size: .6875rem; }
   .komi-market-home .local-category > :is(img, svg) { width: 18px; height: 18px; }
 }
-@media (max-width: 599px) {
-  .komi-market-home .local-campaign-pages { margin-top: -20px; }
-}
-.komi-feed-block {
-  display: grid; min-width: 0; gap: 12px; margin-top: 20px; padding-top: 15px;
-  border-top: 1px solid var(--koma-border-default);
-}
+.komi-feed-block { display: grid; min-width: 0; gap: var(--koma-home-content-space); }
 .komi-feed-block h2, .komi-home-panel h2 {
-  margin: 0; font-family: var(--koma-font-display); color: var(--koma-text-primary); font-size: clamp(1.32rem, 5.25vw, 2rem);
-  line-height: 1.15; letter-spacing: -.04em;
+  margin: 0;
+  font-family: var(--koma-font-display);
+  color: var(--koma-text-primary);
+  font-size: clamp(1.32rem, 5.25vw, 2rem);
+  line-height: 1.15;
+  letter-spacing: -.035em;
 }
+.komi-feed-block h2 { font-size: clamp(1.25rem, 5.1vw, 1.625rem); line-height: 1.2; }
 .komi-feed-block h2[tabindex] { scroll-margin-top: 14px; }
 .komi-feed-block p, .komi-home-panel p { margin: 0; color: var(--koma-text-muted); line-height: 1.45; }
-.komi-recent-list, .komi-occasion-grid, .komi-personal-grid, .komi-offer-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.komi-recent-list, .komi-occasion-grid, .komi-personal-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+:is(.komi-recent-list, .komi-occasion-grid) > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 .komi-recent-list button, .komi-occasion-grid button, .komi-personal-grid button {
-  display: flex; align-items: center; min-height: 55px; gap: 7px; padding: 9px;
-  border: 1px solid var(--koma-border-default); border-radius: 10px; color: var(--koma-text-primary);
-  background: var(--koma-surface-panel); text-align: start; cursor: pointer; overflow-wrap: anywhere;
-  font-size: .82rem; line-height: 1.22;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  padding: 9px 10px;
+  border: 1px solid var(--koma-border-default);
+  border-radius: 10px;
+  background: var(--koma-surface-panel);
+  color: var(--koma-text-primary);
+  text-align: start;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  font-size: .8125rem;
+  line-height: 1.25;
 }
-.komi-recent-list small, .komi-occasion-grid small, .komi-personal-grid small { display: block; margin-top: 4px; color: var(--koma-text-muted); font-size: .69rem; }
-.komi-recent-glyph { display: grid; place-items: center; min-width: 29px; height: 29px; border-radius: 8px; background: var(--koma-accent-soft); color: var(--koma-accent-text); }
+.komi-feed-tile-copy { display: grid; min-width: 0; gap: 2px; }
+.komi-feed-tile-copy small { color: var(--koma-text-muted); font-size: .75rem; }
+.komi-recent-glyph {
+  display: grid;
+  place-items: center;
+  flex: 0 0 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--koma-accent-soft);
+  color: var(--koma-accent-text);
+}
 .komi-occasion-grid button {
-  position: relative; isolation: isolate; min-height: 82px; overflow: hidden; background: var(--koma-surface-raised);
-  border-radius: 12px 25px 12px 12px; justify-content: space-between;
+  min-height: 80px;
+  background: var(--koma-surface-raised);
+  border-radius: 12px 22px 12px 12px;
+  justify-content: space-between;
 }
-.komi-occasion-grid img, .komi-occasion-grid svg { flex: 0 1 auto; width: min(40%, 76px); height: 60px; object-fit: contain; color: var(--koma-accent-text); }
+.komi-occasion-grid img { width: clamp(38px, 36%, 68px); height: 56px; object-fit: contain; }
+.komi-occasion-grid svg, .komi-personal-grid svg { color: var(--koma-accent-text); }
 .komi-offer-section {
-  padding: 15px 12px 12px; background: var(--koma-accent-soft); border: 1px solid var(--koma-border-default); border-radius: 16px;
+  padding: 12px;
+  background: var(--koma-accent-soft);
+  border: 1px solid var(--koma-border-default);
+  border-radius: 16px;
 }
 .komi-offer-section header { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--koma-accent-text); }
-.komi-offer-section header p { margin-top: 3px; font-size: .8rem; }
-.komi-offer-grid article { display: grid; gap: 5px; padding: 10px; background: var(--koma-surface-panel); border-radius: 9px; }
-.komi-offer-grid h3, .komi-home-panel h3 { margin: 0; color: var(--koma-text-primary); font-size: .95rem; line-height: 1.2; overflow-wrap: anywhere; }
-.komi-offer-grid article p, .komi-offer-grid article small { font-size: .74rem; color: var(--koma-text-muted); }
-.komi-feed-block .home-demo-label, .komi-home-panel .home-demo-label { color: var(--koma-accent-text); font-size: .71rem; font-weight: 750; }
+.komi-offer-section header p { margin-top: 2px; font-size: .8125rem; }
+.komi-offer-section > .local-text-button { justify-self: start; }
+.komi-offer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 255px), 1fr)); gap: 8px; }
+.komi-offer-grid article {
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  grid-template-rows: auto auto 1fr auto;
+  gap: 5px;
+  padding: 10px 12px 4px;
+  background: var(--koma-surface-panel);
+  border-radius: 10px;
+}
+.komi-offer-card-heading { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: flex-start; gap: 4px 12px; }
+.komi-offer-card-heading > div:first-child { flex: 1 1 132px; min-width: 0; }
+.komi-offer-grid h3, .komi-home-panel h3 { margin: 0; color: var(--koma-text-primary); font-size: .9375rem; line-height: 1.2; overflow-wrap: anywhere; }
+.komi-offer-grid article :is(p, small) { font-size: .75rem; color: var(--koma-text-muted); }
+.komi-feed-block .home-demo-label, .komi-home-panel .home-demo-label { color: var(--koma-accent-text); font-size: .75rem; font-weight: 750; }
 .home-offer-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 7px; }
-.home-offer-price s { font-size: .73rem; color: var(--koma-text-muted); }
-.home-offer-price strong { color: var(--koma-accent-text); font-size: .92rem; }
-.komi-offer-grid button { justify-self: start; font-size: .74rem; }
-.komi-personal-grid button svg { color: var(--koma-accent-text); }
-.komi-personal-grid button small { margin: 0 0 0 auto; }
+.komi-offer-grid .home-offer-price { display: grid; gap: 1px; white-space: nowrap; }
+.home-offer-price s { font-size: .75rem; color: var(--koma-text-muted); }
+.home-offer-price strong { color: var(--koma-accent-text); font-size: .9375rem; }
+.komi-offer-grid button { justify-self: start; }
 .local-app .komi-home-panel { width: min(calc(100% - 28px), 500px); max-height: min(80dvh, 660px); color: var(--koma-text-primary); }
 .komi-home-panel[open] { display: grid; gap: 12px; align-content: start; }
 .komi-home-panel header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
@@ -133,6 +183,10 @@
 .komi-home-header button:focus-visible, .komi-feed-block button:focus-visible, .komi-quick-actions button:focus-visible, .komi-home-panel :focus-visible {
   outline: 2px solid var(--koma-focus-ring); outline-offset: 1px;
 }
+@media (max-width: 359px) {
+  .komi-occasion-grid button { gap: 5px; padding-inline: 8px; }
+  .komi-occasion-grid img { width: 38px; height: 46px; }
+}
 @media (min-width: 700px) {
   .local-inicio .komi-home-header {
     grid-template-columns: max-content minmax(200px,1fr) max-content 44px 44px;
@@ -143,8 +197,10 @@
   .komi-market-home .local-campaign-stage { min-height: 193px; }
   .komi-market-home .local-campaign-art { width: 53%; }
   .komi-quick-actions button { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: .83rem; }
-  .komi-feed-block { margin-top: 27px; padding-top: 21px; }
-  .komi-recent-list, .komi-occasion-grid, .komi-personal-grid { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  .komi-market-home .local-home { --koma-home-section-space: 24px; --koma-home-content-space: 12px; }
+  .komi-personal-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .komi-recent-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .komi-recent-list > :last-child:nth-child(odd) { grid-column: auto; }
   .komi-occasion-grid button { min-height: 94px; }
   .komi-offer-grid article, .komi-offer-section { padding: 16px; }
 }

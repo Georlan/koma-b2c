@@ -328,7 +328,7 @@ export default function ConsumerAppPage() {
     const toRestore: RestaurantReturn = {
       id: value.id, tab: origin, scroll: window.scrollY, itemId: item?.id,
       trigger: label,
-      offset: (source || label?.startsWith('Reabrir ')) ? trigger?.getBoundingClientRect().top : undefined,
+      offset: source?.getBoundingClientRect().top,
     };
     tabScroll.current[origin] = toRestore.scroll;
     restaurantReturn.current = toRestore;
@@ -629,9 +629,9 @@ export default function ConsumerAppPage() {
               )}
             </section>}
 
-            {showSuggestions && <HomeRecentAndOccasions sections={sections} onRestaurant={openRestaurant} onGuide={enterGuide} />}
+            {showSuggestions && <HomeRecentAndOccasions sections={sections} onRestaurant={(store, source) => openRestaurant(store, undefined, source)} onGuide={enterGuide} />}
             {showSuggestions && <HomeDiscovery title={homeCollectionTitle(suggestions, discoveryMinute)} city={city} scrollMemory={discoveryScroll} items={suggestions} savedIds={savedIds} onSave={toggleSaved}
-              onOpen={openRestaurant} />}
+              onOpen={(store, source) => openRestaurant(store, undefined, source)} />}
             {showHomeEditorial && !hasFilters && <HomeOffers offers={sections.offers} allCities={city === 'Todas'}
               onChooseCity={() => { setOffersAfterCity(true); setCityPickerOpen(true); }} onOffer={setOfferOpen} />}
             {clubHome && <ClubStrip key={clubHome.state} city={city} view={clubHome} onLearnMore={() => setClubPreviewOpen(true)} />}
@@ -640,8 +640,10 @@ export default function ConsumerAppPage() {
               onGuide={enterGuide} onDiary={openDiary} onOrder={() => openOrder(!cart.bag && !!cart.order)} />}
             {showSuggestions && sections.remaining.length > 0 && <section className="komi-feed-block" aria-labelledby="home-more-title">
               <h2 id="home-more-title">Mais restaurantes</h2>
-              {sections.remaining.map(entry => <HomeRestaurantCard key={entry.id} restaurant={entry} showCity={city === 'Todas'} saved={savedIds.includes(entry.id)}
-                onToggleSave={() => toggleSaved(entry.id)} onOpen={() => openRestaurant(entry)} />)}
+              <div className="home-restaurant-list">
+                {sections.remaining.map(entry => <HomeRestaurantCard key={entry.id} restaurant={entry} showCity={city === 'Todas'} saved={savedIds.includes(entry.id)}
+                  onToggleSave={() => toggleSaved(entry.id)} onOpen={source => openRestaurant(entry, undefined, source)} />)}
+              </div>
             </section>}
             {clubPreviewOpen && <ClubHomePreview city={city} view={clubHome ?? buildPrototypeClubHome(city, cityRestaurants, clubDemo)} onClose={() => setClubPreviewOpen(false)} />}
             {interestOpen && noCityRestaurants && <CityInterest city={city} onClose={() => setInterestOpen(false)} />}

@@ -13,7 +13,7 @@ interface RestaurantCardProps {
   showCity?: boolean;
   previewPhotoUrl?: string;
   onToggleSave: () => void;
-  onOpen: () => void;
+  onOpen: (source: HTMLButtonElement) => void;
 }
 
 export function HomeRestaurantCard({ restaurant, saved, showCity = false, previewPhotoUrl, onToggleSave, onOpen }: RestaurantCardProps) {
@@ -52,7 +52,7 @@ export function HomeRestaurantCard({ restaurant, saved, showCity = false, previe
       </div>
       <button type="button" className="home-list-open"
         aria-label={`${status === 'guia' ? 'Ver detalhes' : 'Ver cardápio'} de ${restaurant.name}`}
-        aria-describedby={detailsId} onClick={onOpen} />
+        aria-describedby={detailsId} onClick={event => onOpen(event.currentTarget)} />
       <button type="button" className="local-icon-button home-list-save"
         aria-label={saved ? `Remover ${restaurant.name} de Quero Provar` : `Salvar ${restaurant.name} em Quero Provar`} aria-pressed={saved} onClick={onToggleSave}>
         <KomaIcon name="bookmark" size={17} />

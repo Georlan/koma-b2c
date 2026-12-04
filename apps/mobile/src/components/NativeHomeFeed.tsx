@@ -3,7 +3,7 @@ import type { PrototypeRestaurant } from '@koma-b2c/domain';
 import type { ClubBenefitCardData } from '@koma-b2c/domain/prototype-club-home';
 import type { GuideIntent, homeSections } from '@koma-b2c/domain/prototype-home-personal';
 import { KomaIcon } from './KomaIcon';
-import { JourneyAction, type JourneyPalette } from './NativeJourney';
+import type { JourneyPalette } from './NativeJourney';
 import { formatLocalMoney } from './NativeLocalMenu';
 
 const artwork = {
@@ -38,16 +38,18 @@ export function NativeHomeRecentAndOccasions({ p, sections, onRestaurant, onGuid
   onGuide: (intent: GuideIntent) => void; onOccasionsLayout: (event: LayoutChangeEvent) => void;
 }) {
   return <>
-    {sections.recents.length > 0 && <View style={[styles.block, { borderColor: p.border }]}>
+    {sections.recents.length > 0 && <View style={styles.block}>
       <NativeFeedTitle title="Vistos recentemente" p={p} />
       <View style={styles.grid}>{sections.recents.map(store => <Pressable key={store.id} accessibilityRole="button"
         accessibilityLabel={`Reabrir ${store.name}`} onPress={() => onRestaurant(store)}
         style={[styles.tile, { backgroundColor: p.panel, borderColor: p.border }]}>
-        <KomaIcon name="clock" size={19} color={p.accentText} />
+        <View style={[styles.recentGlyph, { backgroundColor: p.accentSoft }]}>
+          <KomaIcon name="clock" size={19} color={p.accentText} />
+        </View>
         <View style={styles.copy}><Text style={[styles.label, { color: p.textPrimary }]}>{store.name}</Text><Text style={[styles.meta, { color: p.textMuted }]}>{store.category} · {store.neighborhood}</Text></View>
       </Pressable>)}</View>
     </View>}
-    {sections.occasions.length > 0 && <View onLayout={onOccasionsLayout} style={[styles.block, { borderColor: p.border }]}>
+    {sections.occasions.length > 0 && <View onLayout={onOccasionsLayout} style={styles.block}>
       <NativeFeedTitle title="Escolha pela ocasião" p={p} />
       <View style={styles.grid}>{sections.occasions.map(occasion => <Pressable key={occasion.id} accessibilityRole="button" accessibilityLabel={occasion.label}
         onPress={() => onGuide({ occasion: occasion.id })} style={[styles.tile, styles.occasion, { backgroundColor: p.raised, borderColor: p.border }]}>
@@ -62,6 +64,13 @@ export function NativeHomeRecentAndOccasions({ p, sections, onRestaurant, onGuid
   </>;
 }
 
+function OfferAction({ label, p, onPress }: { label: string; p: JourneyPalette; onPress: () => void }) {
+  return <Pressable accessibilityRole="button" onPress={onPress} style={styles.offerAction}>
+    <Text style={[styles.label, { color: p.accentText }]}>{label}</Text>
+    <KomaIcon name="arrow" size={15} color={p.accentText} />
+  </Pressable>;
+}
+
 export function NativeHomeOffers({ p, offers, allCities, onCity, onOffer, onLayout }: {
   p: JourneyPalette; offers: readonly ClubBenefitCardData[]; allCities: boolean; onCity: () => void;
   onOffer: (offer: ClubBenefitCardData) => void; onLayout: (event: LayoutChangeEvent) => void;
@@ -71,16 +80,22 @@ export function NativeHomeOffers({ p, offers, allCities, onCity, onOffer, onLayo
       <View style={styles.copy}><NativeFeedTitle title="Ofertas da cidade" p={p} /><Text style={[styles.meta, { color: p.textMuted }]}>Benefícios em prévia do Clube KÔMI</Text></View>
       <KomaIcon name="club" size={29} color={p.accentText} />
     </View>
-    {allCities ? <JourneyAction label="Escolher cidade" palette={p} onPress={onCity} /> : offers.length === 0
+    {allCities ? <OfferAction label="Escolher cidade" p={p} onPress={onCity} /> : offers.length === 0
       ? <Text style={[styles.meta, { color: p.textMuted }]}>Sem benefícios demonstrativos disponíveis nesta cidade.</Text>
-      : <View style={styles.grid}>{offers.map(offer => <View key={offer.id} style={[styles.offerCard, { backgroundColor: p.panel }]}>
+      : <View style={styles.offerList}>{offers.map(offer => <View key={offer.id} style={[styles.offerCard, { backgroundColor: p.panel }]}>
         <Text style={[styles.meta, { color: p.accentText, fontWeight: '700' }]}>Demonstração</Text>
-        <Text style={[styles.label, { color: p.textPrimary }]}>{offer.dish}</Text>
-        <Text style={[styles.meta, { color: p.textMuted }]}>{offer.restaurant}</Text>
-        <View style={styles.prices}><Text style={[styles.meta, { color: p.textMuted, textDecorationLine: 'line-through' }]}>{formatLocalMoney(offer.price.normalCents)}</Text>
-          <Text style={[styles.label, { color: p.accentText, fontVariant: ['tabular-nums'] }]}>{formatLocalMoney(offer.price.memberCents)}</Text></View>
-        <Text style={[styles.meta, styles.offerCondition, { color: p.textMuted }]}>{offer.conditions}</Text>
-        <JourneyAction label="Ver condições" palette={p} onPress={() => onOffer(offer)} />
+        <View style={styles.offerCardHeading}>
+          <View style={styles.offerCopy}>
+            <Text style={[styles.dish, { color: p.textPrimary }]}>{offer.dish}</Text>
+            <Text style={[styles.meta, { color: p.textMuted }]}>{offer.restaurant}</Text>
+          </View>
+          <View style={styles.prices}>
+            <Text style={[styles.meta, { color: p.textMuted, textDecorationLine: 'line-through' }]}>{formatLocalMoney(offer.price.normalCents)}</Text>
+            <Text style={[styles.dish, { color: p.accentText, fontVariant: ['tabular-nums'] }]}>{formatLocalMoney(offer.price.memberCents)}</Text>
+          </View>
+        </View>
+        <Text style={[styles.meta, { color: p.textMuted }]}>{offer.conditions}</Text>
+        <OfferAction label="Ver condições" p={p} onPress={() => onOffer(offer)} />
       </View>)}</View>}
   </View>;
 }
@@ -95,7 +110,7 @@ export function NativeHomeYourKomi({ p, saved, visits, hasBag, hasOrder, onGuide
     { icon: 'journal', label: 'Ver diário', run: onDiary },
     { icon: 'bag', label: hasBag ? 'Abrir sacola' : hasOrder ? 'Ver último pedido' : 'Ver Pedidos', run: onOrder },
   ] as const;
-  return <View style={[styles.block, { borderColor: p.border }]}>
+  return <View style={styles.block}>
     <NativeFeedTitle title="Seu KÔMI" p={p} />
     <View style={styles.grid}>{links.map(link => <Pressable key={link.label} accessibilityRole="button" accessibilityLabel={link.label} onPress={link.run}
       style={[styles.tile, { backgroundColor: p.panel, borderColor: p.border }]}>
@@ -107,23 +122,28 @@ export function NativeHomeYourKomi({ p, saved, visits, hasBag, hasOrder, onGuide
 }
 
 export const nativeFeedStyles = StyleSheet.create({
-  block: { borderTopWidth: 1, marginTop: 12, paddingTop: 13, gap: 10 },
-  title: { fontSize: 23, lineHeight: 28, fontWeight: '800', letterSpacing: -.7 },
+  block: { marginTop: 16, gap: 10 },
+  title: { fontSize: 21, lineHeight: 26, fontWeight: '800', letterSpacing: -.55 },
   quick: { flexDirection: 'row', gap: 4 },
-  quickAction: { flex: 1, minWidth: 44, minHeight: 48, gap: 3, alignItems: 'center', justifyContent: 'center', paddingVertical: 4, borderWidth: 1, borderRadius: 9 },
+  quickAction: { flex: 1, minWidth: 44, minHeight: 52, gap: 3, alignItems: 'center', justifyContent: 'center', paddingVertical: 5, paddingHorizontal: 2, borderWidth: 1, borderRadius: 9 },
   quickLabel: { fontSize: 11, lineHeight: 13, fontWeight: '700', textAlign: 'center' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  tile: { width: '48%', minHeight: 56, flexGrow: 0, flexDirection: 'row', alignItems: 'center', gap: 7, padding: 9, borderRadius: 9, borderWidth: 1 },
-  occasion: { minHeight: 82, borderTopRightRadius: 23 },
-  art: { width: '35%', height: 57 },
-  copy: { flex: 1, gap: 4 },
+  tile: { flexBasis: '46%', flexGrow: 1, minWidth: 0, minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 9, paddingHorizontal: 10, borderRadius: 10, borderWidth: 1 },
+  recentGlyph: { width: 30, height: 30, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  occasion: { minHeight: 80, borderTopRightRadius: 22 },
+  art: { width: '30%', maxWidth: 64, height: 56 },
+  copy: { flex: 1, minWidth: 0, gap: 2 },
   label: { fontSize: 13, lineHeight: 17, fontWeight: '700' },
-  meta: { fontSize: 11, lineHeight: 16, fontVariant: ['tabular-nums'] },
-  offerBlock: { padding: 12, gap: 10, marginTop: 14, borderWidth: 1, borderRadius: 16 },
+  meta: { fontSize: 12, lineHeight: 16, fontVariant: ['tabular-nums'] },
+  offerBlock: { padding: 12, gap: 10, marginTop: 16, borderWidth: 1, borderRadius: 16 },
   offerHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  offerCard: { width: '48%', gap: 4, padding: 9, borderRadius: 9 },
-  prices: { flexDirection: 'row', flexWrap: 'wrap', gap: 5, alignItems: 'center' },
-  offerCondition: { flexGrow: 1 },
+  offerList: { gap: 8 },
+  offerCard: { gap: 5, paddingTop: 10, paddingHorizontal: 12, paddingBottom: 4, borderRadius: 10 },
+  offerCardHeading: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, justifyContent: 'space-between' },
+  offerCopy: { flexBasis: 132, flexGrow: 1 },
+  dish: { fontSize: 15, lineHeight: 19, fontWeight: '700' },
+  prices: { gap: 1 },
+  offerAction: { alignSelf: 'flex-start', minWidth: 44, minHeight: 44, flexDirection: 'row', gap: 5, alignItems: 'center' },
 });
 
 const styles = nativeFeedStyles;

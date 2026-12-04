@@ -51,13 +51,22 @@ test('row is compact in both themes and bookmark does not open the restaurant', 
   }
 });
 
-test('banner compacto é editorial e não abre prato, promoções ou compra', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== 'mobile-360', 'target size for the approved banner');
+test('banner compacto é editorial e não abre prato, promoções ou compra', async ({ page }) => {
   await page.goto('/app');
   const editorial = page.getByRole('complementary', { name: 'Destaque editorial da cidade' });
   await expect(editorial.getByRole('heading', { name: 'Sabores da terra.' })).toBeVisible();
   await expect(editorial.locator('img')).toHaveAttribute('src', '/images/sabores-da-terra-recorte.webp');
-  expect((await editorial.boundingBox())!.height).toBeLessThanOrEqual(115);
+  const height = (await editorial.boundingBox())!.height;
+  expect(height).toBeGreaterThanOrEqual(120);
+  expect(height).toBeLessThanOrEqual(150);
+  await expect(editorial).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  const contours = editorial.locator('.local-home-banner-contours path');
+  await expect(contours).toHaveCount(2);
+  for (const path of await contours.all()) {
+    await expect(path).toHaveAttribute('d', /^M.+ C.+ Z$/);
+  }
+  await expect(editorial.locator('img')).toHaveCSS('animation-name', 'none');
+  expect((await editorial.getByRole('button').boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await expect(editorial.getByRole('button')).toHaveCount(1);
   await expect(editorial).not.toContainText(/R\$|desconto|oferta|disponível/i);
   await editorial.getByRole('button', { name: 'Explorar lojas da cidade' }).click();

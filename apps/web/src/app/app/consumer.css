@@ -547,62 +547,17 @@ html:has(.local-dialog[open]) { overflow: hidden; }
 .local-inicio .local-brand img { width: 74px; }
 .local-inicio .local-search { border-radius: 14px; }
 .local-inicio .local-categories { margin-top: 0; }
-.local-home-banner {
-  display: grid;
-  grid-template-columns: minmax(0, 1.21fr) minmax(0, 1fr);
-  min-width: 0;
-  position: relative;
-  isolation: isolate;
-  align-items: stretch;
-  overflow: hidden;
-  border-radius: 17px 17px 29px 17px;
-  color: var(--koma-editorial-paper);
-  background: var(--koma-editorial-ink);
-}
-.local-home-banner-copy { align-self: center; padding: 12px 0 10px clamp(14px, 3.5vw, 40px); }
-.local-home-banner-kicker {
-  font-weight: 800; letter-spacing: .16em; text-transform: uppercase;
-  color: var(--koma-editorial-mint); font-size: 10px; margin: 0 0 5px;
-}
-.local-home-banner h2 {
-  font-family: "KÔMA Fachada", var(--koma-font-display);
-  color: inherit; margin: 0; letter-spacing: -.045em;
-  font-size: clamp(22px, 6.5vw, 47px); line-height: 1.04; font-weight: 700;
-}
-.local-home-banner-caption { margin: 5px 0 3px; font-size: clamp(11px, 2.8vw, 15px); line-height: 1.35; }
-.local-home-banner button {
-  min-width: 44px; min-height: 44px; display: inline-flex; align-items: center;
-  gap: 8px; border: none; background: transparent; padding: 0;
-  color: var(--koma-editorial-mint); font-size: 13px; font-weight: 750; cursor: pointer;
-}
-.local-home-banner button:hover { text-decoration: underline; text-underline-offset: 4px; }
-.local-home-banner button:focus-visible { outline: 2px solid var(--koma-editorial-mint); outline-offset: 3px; }
-.local-home-banner-photo {
-  position: relative; min-width: 0; overflow: hidden;
-  border-radius: 44% 0 0 47% / 56% 0 0 48%;
-  background: var(--koma-editorial-line); border-inline-start: 3px solid var(--koma-editorial-mint);
-}
-.local-home-banner-photo > :is(img, svg) {
-  display: block; position: absolute; width: 100%; height: 100%;
-  object-fit: cover; object-position: 51% 55%; inset: 0;
-}
 @media (min-width: 750px) {
   .local-inicio .local-header {
     grid-template-columns: max-content minmax(0, 1fr) max-content;
     grid-template-areas: "brand search city";
     column-gap: clamp(16px, 2.5vw, 32px);
   }
-  .local-home-banner-copy { padding-block: 22px 15px; }
-  .local-home-banner-photo > img { object-position: 55% 57%; }
 }
 
 @media (max-width: 380px) {
   .local-inicio .local-header { margin-bottom: 10px; }
   .local-inicio .local-home { gap: 10px; }
-  .local-home-banner-copy { padding-block: 8px 4px; }
-  .local-home-banner h2 { font-size: clamp(17px, 5vw, 20px); }
-  .local-home-banner-kicker { letter-spacing: .12em; }
-  .local-home-banner button { line-height: 1; }
   .local-inicio .local-restaurant-art { aspect-ratio: 1.75; }
   .local-inicio .local-discovery-filters { margin-bottom: 8px; }
 }
@@ -704,8 +659,6 @@ html:has(.local-dialog[open]) { overflow: hidden; }
 /* The Home previews places, not dishes. Keep the approved two-column hierarchy. */
 .local-facade-mint { background: var(--koma-accent-soft); }
 .local-facade-warm { background: var(--koma-surface-raised); }
-.local-home-banner-photo > img { object-position: 50% 63%; }
-.local-home-banner h2 { overflow-wrap: normal; }
 
 /* Only marketplace Home: the photo grid in Explorar uses its own styles. */
 .home-restaurant-list { width: 100%; }
@@ -801,28 +754,54 @@ html:has(.local-dialog[open]) { overflow: hidden; }
 }
 @keyframes local-open-drawer { from { transform: translateX(-100%); } to { transform: translateX(0); } }
 
-/* Etapa 04: recorte editorial, painel da direita e um único reset. */
-.local-home-banner--food { min-height: 115px; }
-.local-home-banner--food .local-home-banner-copy { padding-block: 7px 3px; }
-.local-home-banner--food h2 {
-  max-width: 10ch;
-  font-size: clamp(19px, 5.25vw, 34px);
-  line-height: .99;
-  margin: 0;
+/* The page surface is the negative space: no card background or clipping. */
+.local-home-banner--curves {
+  position: relative; isolation: isolate; display: flex; align-items: center;
+  min-width: 0; min-height: clamp(120px, 35vw, 150px);
+  container-type: inline-size;
 }
-.local-home-banner--food .local-home-banner-caption { margin: 4px 0 0; }
-.local-home-banner--food .local-home-banner-photo {
-  border: 0; border-radius: 0; background: none; overflow: visible; pointer-events: none;
+.local-home-banner-copy {
+  position: relative; z-index: 1;
+  width: 49%; min-width: 0; padding-block: 4px; padding-inline-start: clamp(2px, 1.1vw, 10px);
+  display: flex; flex-direction: column; align-items: flex-start;
 }
-.local-home-banner--food .local-home-banner-photo::before {
-  position: absolute; content: ''; inset: 9% -9% -24% -12%;
-  border-radius: 58% 10% 20% 47% / 54% 38% 42% 40%;
-  background: color-mix(in srgb, var(--koma-editorial-line) 48%, var(--koma-editorial-ink));
-  transform: rotate(-10deg);
+.local-home-banner h2 {
+  margin: 0; max-width: 100%;
+  font-family: "KÔMA Fachada", var(--koma-font-display); font-weight: 700;
+  color: var(--koma-text-primary); letter-spacing: -.048em;
+  font-size: clamp(23px, 7.5cqi, 38px); line-height: 1.01;
 }
-.local-home-banner--food .local-home-banner-photo > img {
-  inset: -6% -3% -4% -10%; width: 109%; height: 110%; object-position: 50% 55%; object-fit: contain;
+.local-home-banner-caption {
+  margin: 0 0 6px; color: var(--koma-accent-text);
+  font-size: 9px; font-weight: 800; line-height: 1.15;
+  text-transform: uppercase; letter-spacing: .11em;
 }
+.local-home-banner button {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-width: 44px; min-height: 44px; padding: 0; margin: 0;
+  border: none; background: transparent; cursor: pointer;
+  color: var(--koma-accent-text); font-size: 12px; font-weight: 750; line-height: 1.2;
+}
+.local-home-banner button:hover { text-decoration: underline; text-underline-offset: 4px; }
+.local-home-banner button:focus-visible { outline: 2px solid var(--koma-focus-ring); outline-offset: 2px; }
+.local-home-banner--curves { --koma-home-editorial-fold: var(--koma-editorial-ink); }
+[data-koma-theme='dark'] .local-home-banner--curves { --koma-home-editorial-fold: var(--koma-editorial-line); }
+.local-home-banner-photo {
+  position: absolute; inset: 0 0 0 auto; width: min(63%, 440px); pointer-events: none;
+}
+.local-home-banner-contours { display: block; width: 100%; height: 100%; position: absolute; inset: 0; }
+.local-home-banner-photo > img {
+  display: block; position: absolute; width: 91%; height: 94%; top: 4%; right: -3%;
+  object-fit: contain; object-position: 100% 50%;
+}
+@container (max-width: 310px) {
+  .local-home-banner-photo { width: 60%; }
+}
+@container (min-width: 560px) {
+  .local-home-banner-photo { right: clamp(0px, 6cqi, 68px); }
+  .local-home-banner-photo > img { object-position: 75% 50%; }
+}
+
 .local-home-pills .local-home-clear-pills {
   padding-inline: 6px; font-size: 11px; color: var(--koma-accent-text); text-decoration: underline; text-underline-offset: 3px;
 }

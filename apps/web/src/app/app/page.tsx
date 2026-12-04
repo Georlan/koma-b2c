@@ -5,18 +5,14 @@ import {
   getPrototypeDiscoveryCategories, KOMA_CLUBE_PLANS, SYNTHETIC_RESTAURANTS,
   type PrototypeMenuItem, type PrototypeRestaurant,
 } from '@koma-b2c/domain';
-import { findPrototypeHomeMoment } from '@koma-b2c/domain/prototype-home-moment';
-import { findPrototypePromotion } from '@koma-b2c/domain/prototype-promotion';
-import { KomaVitrine25d } from '@/components/ds/KomaVitrine25d';
 import { CategoryItem } from '@/components/ds/CategoryItem';
-import { DishCard, DishArt } from '@/components/ds/DishCard';
 import { DishDetail } from '@/components/ds/DishDetail';
 import { EditorialDishCard } from '@/components/ds/EditorialDishCard';
+import { restaurantMatches, normalizeExplore, type StoreCollection } from '@koma-b2c/domain/prototype-explore';
 import { ExploreGallery } from '@/components/ds/ExploreGallery';
 import { FloatingCart } from '@/components/ds/FloatingCart';
 import { formatMoney } from '@/components/ds/formatMoney';
 import { KomaHeader } from '@/components/ds/KomaHeader';
-import { HomeEditorialBanner } from '@/components/ds/HomeEditorialBanner';
 import { KomaIcon } from '@/components/ds/KomaIcon';
 import { KomandinhaLocal } from '@/components/ds/KomandinhaLocal';
 import { KomaTabBarWeb, type KomaTabItem } from '@/components/ds/KomaTabBarWeb';
@@ -42,10 +38,6 @@ function ordersAvailable(restaurant: PrototypeRestaurant) {
   return restaurant.isOpen && restaurant.isPartner && restaurant.menu.length > 0;
 }
 
-function normalize(value: string) {
-  return value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('pt-BR').trim();
-}
-
 export default function ConsumerAppPage() {
   const [tab, setTab] = useState<ConsumerTab>('inicio');
   const [restaurant, setRestaurant] = useState<PrototypeRestaurant | null>(null);
@@ -53,16 +45,14 @@ export default function ConsumerAppPage() {
   const [menuDensity, setMenuDensity] = useState<'grid' | 'list'>('grid');
   const [activeDish, setActiveDish] = useState<{ item: PrototypeMenuItem; restaurant: PrototypeRestaurant } | null>(null);
   const [city, setCity] = useState('Limoeiro do Norte');
+  const [exploreCollection, setExploreCollection] = useState<StoreCollection>('todas');
   const [category, setCategory] = useState('Todas');
   const [orderableOnly, setOrderableOnly] = useState(false);
-  const [exploreMode, setExploreMode] = useState<'pratos' | 'restaurantes'>('pratos');
-  const [savedPins, setSavedPins] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [savedIds, setSavedIds] = useState(['rest-01']);
   const [diaryNote, setDiaryNote] = useState('');
   const [diaryLogs, setDiaryLogs] = useState(['Brasa do Vale Burger · Smash Duplo da Casa · Pedido verificado · 5,0']);
   const [toast, setToast] = useState('');
-  const [momentClock, setMomentClock] = useState<Date | null>(null);
   const [themePref, setThemePref] = useState<ThemePreference>('system');
   const [resolvedTheme, setResolvedTheme] = useState<'light' | 'dark'>('light');
   const toastTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -84,19 +74,6 @@ export default function ConsumerAppPage() {
     };
   }, []);
 
-  useEffect(() => {
-    let timer: number | undefined;
-    const update = () => {
-      if (timer !== undefined) window.clearTimeout(timer);
-      const current = new Date();
-      setMomentClock(current);
-      timer = window.setTimeout(update, 60_000 - current.getTime() % 60_000);
-    };
-    update();
-    window.addEventListener('focus', update);
-    return () => { if (timer !== undefined) window.clearTimeout(timer); window.removeEventListener('focus', update); };
-  }, []);
-
   function showToast(message: string) {
     if (toastTimeout.current) clearTimeout(toastTimeout.current);
     setToast(message);
@@ -107,17 +84,6 @@ export default function ConsumerAppPage() {
     setRestaurant(null);
     setTab(id);
     window.scrollTo(0, 0);
-  }
-
-  function openPlaces() {
-    setCategory('Todas');
-    setExploreMode('restaurantes');
-    openTab('explorar');
-  }
-
-  function openGallery() {
-    setExploreMode('pratos');
-    openTab('explorar');
   }
 
   function openRestaurant(value: PrototypeRestaurant) {
@@ -139,25 +105,15 @@ export default function ConsumerAppPage() {
     setSavedIds((previous) => previous.includes(id) ? previous.filter((saved) => saved !== id) : [...previous, id]);
   }
 
-  const query = normalize(searchQuery);
+  const query = normalizeExplore(searchQuery);
   const cityRestaurants = SYNTHETIC_RESTAURANTS.filter((entry) => city === 'Todas' || entry.city === city);
   const relevantCategories = getPrototypeDiscoveryCategories(cityRestaurants);
   const showCategories = relevantCategories.length > 1;
   const restaurants = cityRestaurants.filter((entry) => (
     (category === 'Todas' || entry.category === category) &&
     (!orderableOnly || ordersAvailable(entry)) &&
-    (!query || normalize(`${entry.name} ${entry.category} ${entry.neighborhood} ${entry.menu.map((item) => item.name).join(' ')}`).includes(query))
+    restaurantMatches(entry, query)
   ));
-  const showHomeBanner = tab === 'inicio' && !restaurant && !query && category === 'Todas' && !orderableOnly && cityRestaurants.length > 0;
-  const promotion = !query && category === 'Todas' ? findPrototypePromotion(restaurants) : null;
-  const moment = showHomeBanner && momentClock ? findPrototypeHomeMoment(
-    cityRestaurants, momentClock, promotion && { restaurantId: promotion.restaurant.id, itemId: promotion.item.id },
-  ) : null;
-  const featured = restaurants.flatMap((entry) => ordersAvailable(entry)
-    ? entry.menu.filter((item) => item.available !== false && (
-        !query || normalize(`${item.name} ${entry.name} ${entry.category} ${entry.neighborhood}`).includes(query)
-      )).slice(0, 2).map((item) => ({ item, restaurant: entry }))
-    : []).slice(0, 4);
   const menuCategories = restaurant ? Array.from(new Set(restaurant.menu.map((item) => item.category))) : [];
   const cartOrderCode = cart.order?.order_id.slice(0, 8).toUpperCase();
 
@@ -169,12 +125,13 @@ export default function ConsumerAppPage() {
         cityFilter={city}
         onCityChange={(value) => {
           setCity(value);
+          setExploreCollection('todas');
           setCategory('Todas');
           setRestaurant(null);
           if (tab !== 'explorar') setTab('inicio');
         }}
         searchQuery={searchQuery}
-        searchPlaceholder={tab === 'explorar' ? 'Buscar prato ou restaurante' : undefined}
+        searchPlaceholder={tab === 'explorar' || tab === 'inicio' ? 'Buscar restaurante' : undefined}
         onSearchChange={(value) => {
           setSearchQuery(value);
           setRestaurant(null);
@@ -263,26 +220,12 @@ export default function ConsumerAppPage() {
         )}
 
         {tab === 'explorar' && (
-          <section aria-labelledby="explore-title" className="explore-intro">
-            <h1 id="explore-title">Explorar</h1>
-            <div className="explore-mode" role="group" aria-label="O que explorar">
-              <button type="button" aria-pressed={exploreMode === 'pratos'} onClick={openGallery}>Pratos</button>
-              <button type="button" aria-pressed={exploreMode === 'restaurantes'} onClick={openPlaces}>Restaurantes</button>
-            </div>
-          </section>
-        )}
-        {tab === 'explorar' && exploreMode === 'pratos' && (
-          <ExploreGallery key={city} restaurants={cityRestaurants} query={searchQuery} saved={savedPins}
-            onOpen={(pin) => setActiveDish({ item: pin.item, restaurant: pin.restaurant })}
-            onSave={(key) => setSavedPins((previous) => previous.includes(key) ? previous.filter((id) => id !== key) : [...previous, key])}
-            onPlaces={openPlaces} />
+          <ExploreGallery key={city} restaurants={cityRestaurants} query={searchQuery} saved={savedIds}
+            filter={exploreCollection} onFilterChange={setExploreCollection} onOpen={openRestaurant} onSave={toggleSaved} />
         )}
 
-        {((tab === 'explorar' && exploreMode === 'restaurantes') || (tab === 'inicio' && !restaurant)) && (
+        {tab === 'inicio' && !restaurant && (
           <section className="local-home">
-            {showHomeBanner && (
-              <HomeEditorialBanner onExplore={openGallery} />
-            )}
             {showCategories && (
             <div className="local-categories" role="group" aria-label="Categorias gastronômicas">
               {relevantCategories.map((entry) => (
@@ -293,12 +236,10 @@ export default function ConsumerAppPage() {
 
             <section className="local-section" aria-labelledby="local-restaurants">
               <div className="local-section-head">
-                {tab === 'inicio'
-                  ? <h1 id="local-restaurants">{query ? 'Restaurantes encontrados' : 'Restaurantes próximos'}</h1>
-                  : <h2 id="local-restaurants">{query ? 'Restaurantes encontrados' : 'Restaurantes próximos'}</h2>}
-                {tab === 'inicio' && !query && (
-                  <button className="local-text-button" type="button" onClick={openPlaces}>
-                    Ver todos <KomaIcon name="arrow" size={16} />
+                <h1 id="local-restaurants">{query ? 'Restaurantes encontrados' : 'Restaurantes próximos'}</h1>
+                {!query && (
+                  <button className="local-text-button" type="button" onClick={() => openTab('explorar')}>
+                    Explorar <KomaIcon name="arrow" size={16} />
                   </button>
                 )}
               </div>
@@ -321,47 +262,6 @@ export default function ConsumerAppPage() {
                 </div>
               )}
             </section>
-
-            {moment && (
-              <section className="local-section local-moment" aria-labelledby="local-moment-title">
-                <p className="local-moment-kicker">DA COZINHA LOCAL</p>
-                <h2 id="local-moment-title">{moment.title}</h2>
-                <button type="button" className="local-moment-card"
-                  aria-label={`Ver prato: ${moment.item.name}, ${moment.restaurant.name}`}
-                  onClick={() => setActiveDish({ item: moment.item, restaurant: moment.restaurant })}>
-                  <span className="local-moment-art" aria-hidden="true"><DishArt item={moment.item} /></span>
-                  <span className="local-moment-copy">
-                    <small>{moment.restaurant.name}</small>
-                    <strong>{moment.item.name}</strong>
-                    {moment.priceCents !== null && <span className="local-moment-price koma-num">{moment.adjustable ? 'A partir de ' : ''}{formatMoney(moment.priceCents)}</span>}
-                    <span className="local-moment-link">Ver prato <KomaIcon name="arrow" size={16} /></span>
-                  </span>
-                </button>
-              </section>
-            )}
-
-            {tab === 'inicio' && promotion && (
-              <button type="button" className="local-promo"
-                onClick={() => setActiveDish({ item: promotion.item, restaurant: promotion.restaurant })}>
-                <span className="local-promo-copy">
-                  <span className="local-promo-label">Oferta de demonstração</span>
-                  <strong>{promotion.item.name}</strong>
-                  <span className="local-promo-link">Ver prato <KomaIcon name="arrow" size={15} /></span>
-                </span>
-                <span className="local-promo-art" aria-hidden="true"><KomaVitrine25d name="offer" size={52} /></span>
-              </button>
-            )}
-
-            {featured.length > 0 && tab === 'inicio' && query && (
-              <section className="local-section">
-                <div className="local-section-head"><h2>{query ? 'Pratos encontrados' : 'Da cozinha local'}</h2></div>
-                <div className="local-dish-grid">
-                  {featured.map(({ item, restaurant: entry }) => (
-                    <DishCard key={item.id} item={item} restaurantName={entry.name} onOrder={() => setActiveDish({ item, restaurant: entry })} />
-                  ))}
-                </div>
-              </section>
-            )}
 
           </section>
         )}

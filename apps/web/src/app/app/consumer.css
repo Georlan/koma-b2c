@@ -666,3 +666,40 @@ html:has(.local-dialog[open]) { overflow: hidden; }
 @media (min-width: 750px) {
   .explore-tiles { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 20px; }
 }
+
+/* Marketplace abre a loja; o guia dá mais espaço à capa, não a produtos. */
+.local-restaurant--market {
+  display: grid; grid-template-columns: minmax(88px, 31%) minmax(0, 1fr);
+  align-items: stretch; column-gap: 12px; min-width: 0;
+  border: 1px solid var(--koma-border-default); border-radius: 13px;
+  background: var(--koma-surface-panel);
+}
+.local-restaurant--market .local-restaurant-art {
+  height: 100%; width: 100%; aspect-ratio: auto; min-height: 126px;
+  border-radius: 12px 0 0 12px; overflow: hidden;
+}
+.local-restaurant--market .local-restaurant-info { padding: 10px 10px 0 0; min-width: 0; }
+.local-restaurant--market .local-restaurant-info h3 { font-size: clamp(16px, 4.4vw, 21px); }
+.local-restaurant--market .local-restaurant-open { padding-right: 0; }
+.local-restaurant--market .local-save { inset: 5px auto auto 5px; }
+.local-restaurant--guide {
+  display: block; border: 1px solid var(--koma-border-default); border-radius: 15px;
+  background: var(--koma-surface-panel);
+}
+.local-restaurant--guide .local-restaurant-art { height: auto; aspect-ratio: 1.05; border-radius: 14px 14px 0 0; overflow: hidden; }
+.local-restaurant--guide .local-restaurant-info { padding: 10px 10px 0; }
+.local-restaurant--guide .local-restaurant-open { min-height: 44px; }
+.explore-guide {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  background: var(--koma-editorial-ink); color: var(--koma-editorial-paper);
+  border-radius: 14px 14px 26px 14px; padding: 16px 15px; margin-bottom: 14px;
+}
+.explore-guide p { margin: 0 0 5px; font-size: 10px; letter-spacing: .15em; font-weight: 800; color: var(--koma-editorial-mint); }
+.explore-guide h1 { margin: 0; font-size: clamp(25px, 7vw, 37px); line-height: 1; letter-spacing: -.055em; color: inherit; }
+.explore-guide-icon { display: grid; place-items: center; color: var(--koma-editorial-mint); padding: 4px 10px; }
+@media (max-width: 679px) {
+  .local-home .local-restaurant-grid { grid-template-columns: minmax(0,1fr); }
+}
+@media (min-width: 750px) {
+  .explore-gallery .local-restaurant-grid { grid-template-columns: repeat(3, minmax(0,1fr)); }
+}

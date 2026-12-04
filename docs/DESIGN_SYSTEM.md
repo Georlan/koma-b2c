@@ -20,37 +20,12 @@
 - **Ativos oficiais:** wordmark e símbolo em `apps/web/public/brand/koma-*.svg` (`on-dark` para fundo escuro, `on-light` para fundo claro).
 
 
-## Filosofia da home: cada espaço precisa justificar sua presença
+## Marketplace: primeiro a loja, depois o prato
 
-Na primeira tela do celular, dê caminho para encontrar, decidir ou agir. Tire textos, banners e enfeites que não ajudem a realizar uma dessas tarefas. Nunca mantenha um bloco vazio só para preencher a composição.
+A Home mostra cidade, busca, categorias com restaurantes na praça e lojas. Não montar banner, promoção, preço de prato, recomendações de itens ou resultados de pratos fora do cardápio. Buscar “smash” pode levar à loja que vende smash, mas nunca adicionar o item pelo marketplace. Estado de aceitação, bairro, tipo de cozinha, avaliações verificadas quando disponíveis e atalho “Explorar” resolvem a escolha. Só no guia não significa fechado.
 
-- A área promocional é opcional e fica depois da primeira lista de restaurantes. Mostra uma oferta apenas se ela estiver vigente, aplicável à cidade/loja e ao produto, com regras e ação claras. Se não houver oferta elegível, os restaurantes sobem.
-- Use no máximo uma oferta visível de cada vez. Movimento curto e funcional, sem rotação automática, sem vídeo pesado e respeitando a opção de reduzir movimento. Nunca dependa da animação para explicar o benefício.
-- Oferta é um benefício para a pessoa; publicidade é exposição paga. Não as confunda. Posicionamento pago segue seu próprio roadmap e exige identificação explícita.
-- A implementação de protótipo é identificada como demonstração e abre o prato existente. Não publica desconto, não altera preço e não substitui a validação comercial no servidor.
+Em Explorar, use a lógica visual de coleções do Pinterest sobre **restaurantes**, nunca pratos. A galeria tem capa da loja, título, informações curtas e ação de guardar em Quero Provar. Sem capa, use ilustração de vitrine, sem atribuir foto de comida a parceiro errado. Coleções derivam do recorte real: Todas, Aceita pedidos agora, Só no guia e Quero Provar quando úteis. Não duplicar galeria em uma subaba de lojas.
 
-### Ordem da descoberta na home mobile
+O mesmo favorito aparece na Home, no guia e no Perfil enquanto durar a sessão de demonstração. A compra só começa no cardápio de um restaurante. Se outra loja já estiver na sacola, o fluxo de confirmação de substituição continua intacto. Não há pedido, pagamento ou carrinho multi-loja. Clube, Diário e informações do Perfil continuam fora da descoberta do marketplace.
 
-Cidade e busca visíveis, seguidas do banner editorial compacto “Sabores da terra”, das categorias com lojas na praça e da lista de restaurantes. Lojas devem aparecer na primeira dobra web; em tela nativa, validar com aparelho e fontes ampliadas. O banner tem uma ação para Explorar e sai durante buscas, filtros ou quando a praça não tem lojas. Não é anúncio nem oferta; a promoção opcional de um prato continua depois das lojas. Um único botão liga ou desliga “Aceita pedidos agora”. O cartão abre o restaurante, com favorito separado. “Só no guia” não se confunde com “Fechado”. Preço, ranking e lista Quero Provar continuam em Explorar; não replicar tudo na primeira dobra. Evitar pop-ups promocionais, atalhos de verticais fora da gastronomia e notificações que cubram os resultados.
-
-No Expo e na web, claro e escuro usam a mesma estrutura e a mesma imagem editorial (ilustrativa, não é foto de parceiro). O banner usa KÔMA Fachada, carregada no Expo em TTF com texto de reserva enquanto a fonte carrega. A barra permanece fora da rolagem. A cidade selecionada é compartilhada entre Início e Explorar durante a sessão. O Clube não ganha espaço na Home até existir benefício local aplicável.
-
-### Categorias são tipos de estabelecimento
-
-A taxonomia inicial da descoberta distingue Hamburgueria, Marmitaria, Cozinha regional, Cafeteria, Pizzaria e Doceria. Os rótulos curtos da home são Burgers, Marmitas, Regional, Cafés, Pizzas e Doces. A opção “Todas” é um filtro, não uma categoria comercial. A home só mostra o atalho se houver estabelecimentos do tipo no recorte geográfico; fechados e lojas “Só no guia” continuam descobríveis, salvo se o usuário pedir apenas quem aceita pedidos agora. Um tipo novo não vira atalho por ter um ícone: antes verifique se representa uma intenção de busca distinta, sem duplicar nomes e sem criar uma categoria por prato. O catálogo geral continua incluindo estabelecimentos sem atalho específico.
-
-Ofertas, Clube e favoritos são ações ou coleções, não categorias de restaurante. Vitrines 2.5D é a iconografia das categorias e do banner opcional. Abas, busca e controles de ação preservam seus ícones simples e rótulos acessíveis.
-
-### Cartão da loja como porta de entrada
-
-Na home, os restaurantes vêm antes da oferta e de sugestões de pratos. Nome, bairro, estado de disponibilidade e favoritos são prioritários. A nota aparece apenas com sua quantidade de avaliações verificadas. “Prato da casa” é seleção editorial explícita da loja, ligada ao cardápio e com disponibilidade verificável; não é um anúncio, ranking ou palpite da interface. Se o destaque estiver ausente ou indisponível, não montar linha vazia. No protótipo, os vínculos são sintéticos; fluxo de cadastro no painel e validação comercial de dados reais ficam fora desta alteração.
-
-### Descoberta por horário
-
-Abaixo das lojas, a Home pode ter um único cartão de contexto, “Da cozinha local”. A regra inicial usa hora do Ceará (não o fuso do aparelho), a cidade selecionada, as categorias do cardápio e o estado fornecido pelo catálogo. Prioriza categorias compatíveis com café, almoço, tarde e jantar sem inferir gosto ou precisar de IA. Só entra prato com estoque de parceiro aberto, antes do encerramento estruturado da loja e sem duplicar a oferta de demonstração. Sem encerramento no catálogo de teste, o cartão não é servido; não extrair horários do texto exibido. Sem opção elegível, durante busca ou com filtro ativo, o espaço some. Um toque abre a ficha exata do prato. O preço, quando exibido, usa a mesma regra mínima do prato da casa. Catálogo, disponibilidade, fotos e preços da bancada são demonstrativos; produção requer fonte real de disponibilidade.
-
-### Explorar
-
-A aba abre em Pratos: fotos à frente, duas colunas no celular e duas linhas de informação (nome do prato e restaurante). Experiências sem foto usam ilustração do catálogo, não imagem emprestada. Coleções filtram a mesma galeria e aparecem apenas quando úteis para a cidade/busca; Salvos só aparece com um item guardado ou quando é o filtro ativo. Tocar no card abre o prato; o botão separado salva o prato apenas na sessão de demonstração. Não altera Quero Provar, que salva restaurantes. Restaurante fechado pode ser consultado, mas o fluxo canônico impede compra indisponível.
-
-A opção Restaurantes mantém o guia e o filtro de disponibilidade. “Ver todos” da Home leva a essa opção; “Explorar” leva à galeria. Não repetir Clube, ranking ou listas salvas como blocos de texto nessa aba. Não prometer sincronização de favoritos enquanto o protótipo não tiver autenticação/persistência.
+Categorias são tipos de estabelecimento, não pratos ou ações. Vitrines 2.5D continuam como atalhos somente quando há lojas do tipo na cidade. Navegação fixa; densidade da Home prioriza decisão rápida, enquanto Explorar dá mais espaço à imagem da loja.

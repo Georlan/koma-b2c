@@ -67,9 +67,10 @@ test.describe('KÔMA Local — Consumer App, Environments, A11y & Responsive', (
     const favBtn = page.getByLabel('Salvar Marmitaria Raiz em Quero Provar');
     await favBtn.click();
 
-    // Explore keeps dish discovery separate from the restaurant-first home.
+    // Explore opens a restaurant before showing its dishes.
     await page.getByRole('tab', { name: /Explorar/i }).click();
-    await page.getByRole('button', { name: /Smash Duplo da Casa.*Brasa do Vale Burger/ }).click();
+    await page.getByRole('button', { name: 'Ver cardápio de Brasa do Vale Burger' }).click();
+    await page.getByRole('button', { name: /Personalizar Smash Duplo da Casa|Ver detalhes de Smash Duplo da Casa/ }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
     await dialog.getByText('Duplo 180g (Padrão)', { exact: true }).click();
@@ -77,7 +78,7 @@ test.describe('KÔMA Local — Consumer App, Environments, A11y & Responsive', (
 
     // Navigate through all 5 tabs
     await page.getByRole('tab', { name: /Explorar/i }).click();
-    await expect(page.getByRole('region', { name: 'Galeria de pratos' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Restaurantes do guia' })).toBeVisible();
     await page.getByRole('tab', { name: /Perfil/i }).click();
     await expect(page.getByRole('heading', { name: 'Quero Provar (2)' })).toBeVisible();
 

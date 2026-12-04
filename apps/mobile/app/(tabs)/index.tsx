@@ -1,20 +1,18 @@
 import { useEffect, useState } from 'react';
 import { Tabs, useRouter } from 'expo-router';
-import { AppState, Image, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useColorScheme, useWindowDimensions } from 'react-native';
+import { Image, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useColorScheme, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Animated, { FadeIn, ReduceMotion, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { KOMA_TOKENS } from '@koma-b2c/design-tokens';
 import { VITRINES_PALETTE } from '@koma-b2c/design-tokens/icons/vitrines';
 import { CATEGORIES, getPrototypeDiscoveryCategories, SYNTHETIC_RESTAURANTS } from '@koma-b2c/domain';
-import { findPrototypeHomeMoment } from '@koma-b2c/domain/prototype-home-moment';
-import { findPrototypePromotion } from '@koma-b2c/domain/prototype-promotion';
+import { restaurantMatches, normalizeExplore } from '@koma-b2c/domain/prototype-explore';
 import { LOCAL_CITIES, usePrototype, type LocalCity } from '../../src/PrototypeContext';
 import { KomaVitrine25d } from '../../src/components/KomaVitrine25d';
 import { KomaIcon, komaCategoryIcon } from '../../src/components/KomaIcon';
-import { KomaCatalogArt, type LocalTheme } from '../../src/components/KomaNativeEditorialArt';
-import { HomeEditorialBanner } from '../../src/components/HomeEditorialBanner';
+import { type LocalTheme } from '../../src/components/KomaNativeEditorialArt';
 import { NativeRestaurantPoster } from '../../src/components/NativeRestaurantPoster';
-import { NativeDishRow, NativeLocalMenu, canOrderLocally, formatLocalMoney, type LocalSelection } from '../../src/components/NativeLocalMenu';
+import { NativeLocalMenu, canOrderLocally, formatLocalMoney, type LocalSelection } from '../../src/components/NativeLocalMenu';
 
 type Category = (typeof CATEGORIES)[number]['id'];
 
@@ -62,19 +60,6 @@ export default function InicioScreen() {
   const palette = KOMA_TOKENS[theme];
   const router = useRouter();
   const { width } = useWindowDimensions();
-  const [momentClock, setMomentClock] = useState(() => new Date());
-  useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const update = () => {
-      if (timer !== undefined) clearTimeout(timer);
-      const current = new Date();
-      setMomentClock(current);
-      timer = setTimeout(update, 60_000 - current.getTime() % 60_000);
-    };
-    update();
-    const subscription = AppState.addEventListener('change', (state) => { if (state === 'active') update(); });
-    return () => { if (timer !== undefined) clearTimeout(timer); subscription.remove(); };
-  }, []);
   const [orderableOnly, setOrderableOnly] = useState(false);
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState<Category>('Todas');
@@ -83,28 +68,19 @@ export default function InicioScreen() {
   const { city, setCity, savedIds, toggleSaved, addToCart, bag } = usePrototype();
   const bagQuantity = bag?.lines.reduce((total, line) => total + line.quantity, 0) ?? 0;
   const bagTotalCents = bag?.lines.reduce((total, line) => total + line.quantity * line.unitPriceCents, 0) ?? 0;
-  const normalize = (value: string) => value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('pt-BR').trim();
-  const query = normalize(search);
+  const query = normalizeExplore(search);
   const cityRestaurants = SYNTHETIC_RESTAURANTS.filter((restaurant) => city === 'Todas as cidades' || restaurant.city === city);
   const relevantCategories = getPrototypeDiscoveryCategories(cityRestaurants);
   const restaurants = cityRestaurants.filter((restaurant) =>
     (category === 'Todas' || restaurant.category === category) &&
     (!orderableOnly || canOrderLocally(restaurant)) &&
-    (!query || normalize(`${restaurant.name} ${restaurant.category} ${restaurant.neighborhood} ${restaurant.menu.map((item) => item.name).join(' ')}`).includes(query)),
+    restaurantMatches(restaurant, query),
   );
-  const showBanner = !query && category === 'Todas' && !orderableOnly && cityRestaurants.length > 0;
-  const cardWidth = Math.min((width - 42) / 2, 320);
-  const promotion = !query && category === 'Todas' ? findPrototypePromotion(restaurants) : null;
-  const moment = showBanner ? findPrototypeHomeMoment(
-    cityRestaurants, momentClock, promotion && { restaurantId: promotion.restaurant.id, itemId: promotion.item.id },
-  ) : null;
-  const picks = restaurants.flatMap((restaurant) => canOrderLocally(restaurant)
-    ? restaurant.menu.filter((item) => item.available !== false && (!query || normalize(item.name).includes(query))).slice(0, 2).map((item) => ({ restaurant, item }))
-    : []);
+  const cardWidth = Math.min(width - 32, 668);
 
-  function openExplore(mode: 'pratos' | 'restaurantes' = 'pratos') {
+  function openExplore() {
     Keyboard.dismiss();
-    router.navigate({ pathname: '/explorar', params: { mode } });
+    router.navigate('/explorar');
   }
 
   function chooseCity(value: LocalCity) {
@@ -153,11 +129,10 @@ export default function InicioScreen() {
         )}
         <View style={[styles.search, { backgroundColor: palette.raised, borderColor: palette.border }]}>
           <KomaIcon name="search" size={18} color={palette.textMuted} />
-          <TextInput accessibilityLabel="Buscar pratos ou restaurantes" placeholder="O que você quer comer hoje?"
+          <TextInput accessibilityLabel="Buscar pratos ou restaurantes" placeholder="Buscar restaurante"
             placeholderTextColor={palette.textMuted} value={search} onChangeText={setSearch}
             returnKeyType="search" style={[styles.searchInput, { color: palette.textPrimary }]} />
         </View>
-        {showBanner && <HomeEditorialBanner onExplore={() => openExplore()} />}
         {relevantCategories.length > 1 && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
           {relevantCategories.map((entry) => {
@@ -184,8 +159,8 @@ export default function InicioScreen() {
             <Text accessibilityRole="header" style={[styles.sectionHeading, { color: palette.textPrimary }]}>
               {query ? 'Restaurantes encontrados' : 'Restaurantes próximos'}
             </Text>
-            {!query && <Pressable accessibilityRole="button" accessibilityLabel="Ver todos os restaurantes" onPress={() => openExplore('restaurantes')} style={styles.sectionLink}>
-              <Text style={[styles.meta, styles.semibold, { color: palette.accentText }]}>Ver todos</Text>
+            {!query && <Pressable accessibilityRole="button" accessibilityLabel="Explorar restaurantes" onPress={openExplore} style={styles.sectionLink}>
+              <Text style={[styles.meta, styles.semibold, { color: palette.accentText }]}>Explorar</Text>
               <KomaIcon name="arrow" size={16} color={palette.accentText} />
             </Pressable>}
           </View>
@@ -202,6 +177,7 @@ export default function InicioScreen() {
                   theme={theme}
                   restaurant={restaurant}
                   width={cardWidth}
+                  variant="market"
                   saved={savedIds.includes(restaurant.id)}
                   onOpen={() => setSelection({ restaurant })}
                   onSave={() => toggleSaved(restaurant.id)}
@@ -215,52 +191,6 @@ export default function InicioScreen() {
             </View>
           )}
         </View>
-        {moment && (
-          <View style={styles.momentSection}>
-            <Text style={[styles.momentKicker, { color: palette.accentText }]}>DA COZINHA LOCAL</Text>
-            <Text accessibilityRole="header" style={[styles.sectionHeading, { color: palette.textPrimary }]}>{moment.title}</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel={`Ver prato: ${moment.item.name}, ${moment.restaurant.name}`}
-              onPress={() => setSelection({ restaurant: moment.restaurant, item: moment.item })}
-              style={[styles.momentCard, { backgroundColor: palette.raised, borderColor: palette.border }]}>
-              <View style={styles.momentArt} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-                <KomaCatalogArt theme={theme} category={moment.item.category} imageUrl={moment.item.imageUrl} />
-              </View>
-              <View style={styles.momentCopy}>
-                <Text style={[styles.meta, { color: palette.textMuted }]}>{moment.restaurant.name}</Text>
-                <Text style={[styles.body, styles.semibold, { color: palette.textPrimary }]}>{moment.item.name}</Text>
-                {moment.priceCents !== null && <Text style={[styles.meta, styles.tabular, { color: palette.textSecondary }]}>
-                  {moment.adjustable ? 'A partir de ' : ''}{formatLocalMoney(moment.priceCents)}
-                </Text>}
-                <View style={styles.inline}>
-                  <Text style={[styles.meta, styles.semibold, { color: palette.accentText }]}>Ver prato</Text>
-                  <KomaIcon name="arrow" size={16} color={palette.accentText} />
-                </View>
-              </View>
-            </Pressable>
-          </View>
-        )}
-        {promotion && (
-          <Pressable accessibilityRole="button" accessibilityLabel={`Oferta de demonstração, ${promotion.item.name}, Ver prato`}
-            onPress={() => setSelection({ restaurant: promotion.restaurant, item: promotion.item })}
-            style={[styles.promotion, { backgroundColor: KOMA_TOKENS.dark.accentSoft }]}>
-            <View style={styles.promotionCopy}>
-              <Text style={[styles.meta, styles.semibold, { color: KOMA_TOKENS.dark.accentText }]}>Oferta de demonstração</Text>
-              <Text style={[styles.promotionTitle, { color: KOMA_TOKENS.light.page }]}>{promotion.item.name}</Text>
-              <Text style={[styles.meta, styles.semibold, { color: KOMA_TOKENS.dark.textSecondary }]}>Ver prato</Text>
-            </View>
-            <Animated.View entering={FadeIn.duration(300).reduceMotion(ReduceMotion.System)} pointerEvents="none">
-              <KomaVitrine25d name="offer" size={52} />
-            </Animated.View>
-          </Pressable>
-        )}
-        {query && picks.length > 0 && (
-          <View style={styles.feedSection}>
-            <Text accessibilityRole="header" style={[styles.sectionHeading, { color: palette.textPrimary }]}>Pratos encontrados</Text>
-            {picks.map(({ restaurant, item }) => (
-              <NativeDishRow key={item.id} theme={theme} item={item} restaurantName={restaurant.name} onPress={() => setSelection({ restaurant, item })} />
-            ))}
-          </View>
-        )}
       </ScrollView>
       {bagQuantity > 0 && <FloatingBag theme={theme} quantity={bagQuantity} totalCents={bagTotalCents} onPress={() => router.navigate('/pedidos')} />}
       <NativeLocalMenu
@@ -284,14 +214,6 @@ const styles = StyleSheet.create({
   cityButton: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 4 },
   cityList: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 10 },
   cityOption: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  momentSection: { paddingTop: 5, gap: 6 },
-  momentKicker: { fontSize: 9, fontWeight: '800', letterSpacing: 1.45 },
-  momentCard: { minHeight: 112, flexDirection: 'row', borderRadius: 13, overflow: 'hidden', borderWidth: 1 },
-  momentArt: { width: '37%', overflow: 'hidden' },
-  momentCopy: { flex: 1, minWidth: 0, justifyContent: 'center', padding: 10, gap: 3 },
-  promotion: { minHeight: 100, flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 12, borderBottomRightRadius: 30, padding: 13 },
-  promotionCopy: { flex: 1, minWidth: 0, gap: 3 },
-  promotionTitle: { fontSize: 20, lineHeight: 23, fontWeight: '800', letterSpacing: -0.5 },
   search: { minHeight: 46, borderWidth: 1, borderRadius: 11, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 9 },
   searchInput: { flex: 1, minHeight: 44, fontSize: 15 },
   availability: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 10 },

@@ -5,9 +5,7 @@ import ExplorarScreen from '../../app/(tabs)/explorar';
 import { PrototypeProvider } from '../PrototypeContext';
 
 const mockNavigate = jest.fn();
-const mockSetParams = jest.fn();
-let mockMode: string | undefined;
-jest.mock('expo-router', () => ({ Tabs: { Screen: () => null }, useRouter: () => ({ navigate: mockNavigate, setParams: mockSetParams }), useLocalSearchParams: () => ({ mode: mockMode }) }));
+jest.mock('expo-router', () => ({ Tabs: { Screen: () => null }, useRouter: () => ({ navigate: mockNavigate }) }));
 jest.mock('expo-font', () => ({ useFonts: () => [true] }));
 jest.mock('react-native-safe-area-context', () => ({
   SafeAreaView: require('react-native').View,
@@ -40,14 +38,12 @@ jest.mock('../components/NativeLocalMenu', () => ({
 }));
 
 describe('Home editorial no Expo', () => {
-  beforeEach(() => { mockNavigate.mockClear(); mockSetParams.mockClear(); mockMode = undefined; });
+  beforeEach(() => mockNavigate.mockClear());
 
   it('abre Explorar e separa toque na loja do botão Quero Provar', async () => {
     await render(<PrototypeProvider><InicioScreen /></PrototypeProvider>);
-    const hero = within(screen.getByTestId('home-editorial-banner'));
-    expect(hero.getByRole('header', { name: 'O melhor daqui.' })).toBeTruthy();
-    await fireEvent.press(hero.getByRole('button', { name: 'Explorar os sabores da cidade' }));
-    expect(mockNavigate).toHaveBeenCalledWith({ pathname: '/explorar', params: { mode: 'pratos' } });
+    await fireEvent.press(screen.getByRole('button', { name: 'Explorar restaurantes' }));
+    expect(mockNavigate).toHaveBeenCalledWith('/explorar');
     await fireEvent.press(screen.getByRole('button', { name: /Remover Brasa do Vale Burger em Quero Provar/ }));
     expect(screen.getByRole('button', { name: /Salvar Brasa do Vale Burger em Quero Provar/ })).toBeTruthy();
     expect(screen.queryByText('Detalhe aberto: Brasa do Vale Burger')).toBeNull();
@@ -62,7 +58,8 @@ describe('Home editorial no Expo', () => {
     expect(screen.queryByTestId('home-editorial-banner')).toBeNull();
     expect(screen.getByText('Restaurantes encontrados')).toBeTruthy();
     expect(screen.queryByText('Marmitaria Raiz')).toBeNull();
-    expect(screen.getByText('Pratos encontrados')).toBeTruthy();
+    expect(screen.queryByText('Pratos encontrados')).toBeNull();
+    expect(screen.queryByText('Smash Duplo da Casa')).toBeNull();
     await fireEvent.changeText(search, '');
     await fireEvent.press(screen.getByRole('button', { name: 'Cidade, Limoeiro do Norte' }));
     await fireEvent.press(screen.getByRole('radio', { name: 'Tabuleiro do Norte' }));
@@ -72,7 +69,6 @@ describe('Home editorial no Expo', () => {
   });
 
   it('mantém a cidade entre abas e abre restaurantes reais da vitrine de demonstração', async () => {
-    mockMode = 'restaurantes';
     await render(<PrototypeProvider><InicioScreen /><ExplorarScreen /></PrototypeProvider>);
     await fireEvent.press(screen.getByRole('button', { name: 'Cidade, Limoeiro do Norte' }));
     await fireEvent.press(screen.getByRole('radio', { name: 'Russas' }));
@@ -82,7 +78,7 @@ describe('Home editorial no Expo', () => {
     await fireEvent.press(explore.getByRole('button', { name: /Ver detalhes de Cantina do Sertão\. Só no guia/ }));
     expect(explore.getByText('Detalhe aberto: Cantina do Sertão')).toBeTruthy();
     await fireEvent.changeText(screen.getByLabelText('Buscar no Explorar'), 'zz999');
-    expect(screen.getByText('Nenhum restaurante encontrado nesta busca.')).toBeTruthy();
+    expect(screen.getByText('Nenhum restaurante encontrado.')).toBeTruthy();
   });
 
   it('distingue Só no guia de Fechado e não oferece pedido para nenhum deles', async () => {
@@ -96,16 +92,15 @@ describe('Home editorial no Expo', () => {
     expect(screen.queryByText('Cozinha da Praça')).toBeNull();
     expect(screen.queryByTestId('home-editorial-banner')).toBeNull();
   });
-  it('filtra coleções, guarda um prato e abre a ficha sem confundir com restaurantes salvos', async () => {
+  it('Quero Provar filtra restaurantes sem abrir a loja ao salvar', async () => {
     await render(<PrototypeProvider><ExplorarScreen /></PrototypeProvider>);
-    await fireEvent.press(screen.getByRole('button', { name: 'Para beliscar' }));
-    expect(screen.queryByRole('button', { name: 'Ver prato: Smash Duplo da Casa' })).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: 'Salvar prato: Fritas Rústicas com Páprica' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Salvos' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Ver prato: Fritas Rústicas com Páprica' }));
-    expect(screen.getByText('Detalhe aberto: Brasa do Vale Burger')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Restaurantes' }));
-    expect(mockSetParams).toHaveBeenCalledWith({ mode: 'restaurantes' });
+    await fireEvent.press(screen.getByRole('button', { name: 'Quero Provar' }));
+    expect(screen.queryByText('Marmitaria Raiz')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Todas' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar Marmitaria Raiz em Quero Provar' }));
+    expect(screen.queryByText('Detalhe aberto: Marmitaria Raiz')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Quero Provar' }));
+    await fireEvent.press(screen.getByRole('button', { name: /Ver cardápio de Marmitaria Raiz/ }));
+    expect(screen.getByText('Detalhe aberto: Marmitaria Raiz')).toBeTruthy();
   });
-
 });

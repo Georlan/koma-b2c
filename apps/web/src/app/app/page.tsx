@@ -241,17 +241,6 @@ export default function ConsumerAppPage() {
             </div>
             )}
 
-            {tab === 'inicio' && promotion && (
-              <button type="button" className="local-promo"
-                onClick={() => setActiveDish({ item: promotion.item, restaurant: promotion.restaurant })}>
-                <span className="local-promo-copy">
-                  <span className="local-promo-label">Oferta de demonstração</span>
-                  <strong>{promotion.item.name}</strong>
-                  <span className="local-promo-link">Ver prato <KomaIcon name="arrow" size={15} /></span>
-                </span>
-                <span className="local-promo-art" aria-hidden="true"><KomaVitrine25d name="offer" size={52} /></span>
-              </button>
-            )}
             {tab === 'explorar' && (
               <div>
                 <h1 style={{ marginBottom: 8 }}>Explorar</h1>
@@ -296,7 +285,19 @@ export default function ConsumerAppPage() {
               )}
             </section>
 
-            {featured.length > 0 && (
+            {tab === 'inicio' && promotion && (
+              <button type="button" className="local-promo"
+                onClick={() => setActiveDish({ item: promotion.item, restaurant: promotion.restaurant })}>
+                <span className="local-promo-copy">
+                  <span className="local-promo-label">Oferta de demonstração</span>
+                  <strong>{promotion.item.name}</strong>
+                  <span className="local-promo-link">Ver prato <KomaIcon name="arrow" size={15} /></span>
+                </span>
+                <span className="local-promo-art" aria-hidden="true"><KomaVitrine25d name="offer" size={52} /></span>
+              </button>
+            )}
+
+            {featured.length > 0 && (tab === 'explorar' || query) && (
               <section className="local-section">
                 <div className="local-section-head"><h2>{query ? 'Pratos encontrados' : 'Da cozinha local'}</h2></div>
                 <div className="local-dish-grid">

@@ -523,3 +523,13 @@ html:has(.local-dialog[open]) { overflow: hidden; }
 /* The stretched hit area must not move away from the pointer on press. */
 .local-restaurant-open:active { transform: none; }
 .local-restaurant-open::after { z-index: 1; }
+
+.local-signature {
+  display: grid; gap: 3px; padding: 7px 0 1px; margin-top: 7px;
+  border-top: 1px solid var(--koma-border-default); line-height: 1.25;
+}
+.local-signature-label { color: var(--koma-accent-text); font-size: 10px; font-weight: 700; }
+.local-signature strong { color: var(--koma-text-primary); font-size: 12px; }
+.local-signature-price { color: var(--koma-text-secondary); font-size: 11px; }
+.local-restaurant-meta small { color: var(--koma-text-muted); font-size: inherit; }
+.local-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

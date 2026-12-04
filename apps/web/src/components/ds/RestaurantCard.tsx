@@ -1,6 +1,7 @@
 'use client';
 
-import type { PrototypeRestaurant } from '@koma-b2c/domain';
+import { getPrototypeSignatureDish, type PrototypeRestaurant } from '@koma-b2c/domain';
+import { formatMoney } from './formatMoney';
 import { KomaEditorialArt, KomaIcon } from './KomaIcon';
 
 interface RestaurantCardProps {
@@ -22,6 +23,8 @@ export function RestaurantArt({ restaurant, eager }: { restaurant: PrototypeRest
 
 export function RestaurantCard({ restaurant, saved, onToggleSave, onOpen }: RestaurantCardProps) {
   const ordering = restaurant.isPartner && restaurant.menu.length > 0;
+  const signature = getPrototypeSignatureDish(restaurant);
+  const canRate = restaurant.verifiedRating !== null && restaurant.verifiedCount > 0;
 
   return (
     <article className="local-restaurant">
@@ -44,13 +47,25 @@ export function RestaurantCard({ restaurant, saved, onToggleSave, onOpen }: Rest
           <span className={ordering && restaurant.isOpen ? 'local-open' : undefined}>
             {!ordering ? 'Só no guia' : restaurant.isOpen ? 'Aberto' : 'Fechado'}
           </span>
-          {restaurant.verifiedRating !== null && restaurant.verifiedCount > 0 && (
-            <span aria-label={`${restaurant.verifiedRating.toLocaleString('pt-BR')} de 5 em avaliações verificadas`}>
+          {canRate && restaurant.verifiedRating !== null && (
+            <span title={`${restaurant.verifiedCount} avaliações verificadas`}>
               <KomaIcon name="verified" size={15} />
-              {restaurant.verifiedRating.toLocaleString('pt-BR')}
+              {restaurant.verifiedRating.toLocaleString('pt-BR')} <small aria-hidden="true">({restaurant.verifiedCount})</small>
+              <span className="local-sr-only">de 5 em {restaurant.verifiedCount} avaliações verificadas</span>
             </span>
           )}
         </div>
+        {signature && (
+          <div className="local-signature" aria-label="Prato da casa">
+            <span className="local-signature-label">Prato da casa</span>
+            <strong>{signature.item.name}</strong>
+            {signature.priceCents !== null && (
+              <span className="local-signature-price koma-num">
+                {signature.adjustable && 'A partir de '}{formatMoney(signature.priceCents)}
+              </span>
+            )}
+          </div>
+        )}
         <button type="button" className="local-text-button local-restaurant-open" onClick={onOpen} aria-label={`${ordering ? 'Ver cardápio' : 'Ver detalhes'} de ${restaurant.name}`}>
           {ordering ? 'Ver cardápio' : 'Ver detalhes'}
           <KomaIcon name="arrow" size={17} />

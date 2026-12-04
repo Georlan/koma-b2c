@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { FadeIn, ReduceMotion, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { KOMA_TOKENS } from '@koma-b2c/design-tokens';
 import { VITRINES_PALETTE } from '@koma-b2c/design-tokens/icons/vitrines';
-import { CATEGORIES, getPrototypeDiscoveryCategories, SYNTHETIC_RESTAURANTS, type PrototypeRestaurant } from '@koma-b2c/domain';
+import { CATEGORIES, getPrototypeDiscoveryCategories, getPrototypeSignatureDish, SYNTHETIC_RESTAURANTS, type PrototypeRestaurant } from '@koma-b2c/domain';
 import { findPrototypePromotion } from '@koma-b2c/domain/prototype-promotion';
 import { usePrototype } from '../../src/PrototypeContext';
 import { KomaVitrine25d } from '../../src/components/KomaVitrine25d';
@@ -26,19 +26,20 @@ function RestaurantPoster({ theme, restaurant, saved, width, onOpen, onSave }: {
 }) {
   const palette = KOMA_TOKENS[theme];
   const open = canOrderLocally(restaurant);
+  const signature = getPrototypeSignatureDish(restaurant);
   const state = !restaurant.isPartner || !restaurant.menu.length ? 'Só no guia' : open ? 'Aberto' : 'Fechado';
   const rating = restaurant.verifiedCount > 0 && restaurant.verifiedRating !== null
     ? restaurant.verifiedRating.toLocaleString('pt-BR', { minimumFractionDigits: 1 })
     : null;
 
   const action = restaurant.isPartner && restaurant.menu.length ? 'Ver cardápio' : 'Ver detalhes';
-  const status = [state, rating && `${rating} de 5 em avaliações verificadas`].filter(Boolean).join('. ');
+  const status = [state, rating && `${rating} de 5 em ${restaurant.verifiedCount} avaliações verificadas`].filter(Boolean).join('. ');
 
   return (
     <View style={[styles.poster, { width, borderColor: palette.border }]}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${action} de ${restaurant.name}. ${status}`}
+        accessibilityLabel={`${action} de ${restaurant.name}. ${status}${signature ? `. Prato da casa: ${signature.item.name}` : ''}`}
         onPress={onOpen}
         style={({ pressed }) => ({ opacity: pressed ? 0.78 : 1 })}
       >
@@ -52,10 +53,21 @@ function RestaurantPoster({ theme, restaurant, saved, width, onOpen, onSave }: {
           {rating && (
             <View style={styles.inline}>
               <KomaIcon name="verified" size={15} color={palette.warmAccent} />
-              <Text style={[styles.meta, styles.tabular, { color: palette.textSecondary }]}>{rating}</Text>
+              <Text style={[styles.meta, styles.tabular, { color: palette.textSecondary }]}>{rating} ({restaurant.verifiedCount})</Text>
             </View>
           )}
         </View>
+        {signature && (
+          <View style={[styles.signature, { borderColor: palette.border }]}>
+            <Text style={[styles.meta, styles.semibold, { color: palette.accentText }]}>Prato da casa</Text>
+            <Text style={[styles.body, styles.semibold, { color: palette.textPrimary }]}>{signature.item.name}</Text>
+            {signature.priceCents !== null && (
+              <Text style={[styles.meta, styles.tabular, { color: palette.textMuted }]}>
+                {signature.adjustable ? 'A partir de ' : ''}{formatLocalMoney(signature.priceCents)}
+              </Text>
+            )}
+          </View>
+        )}
         <View style={styles.posterAction}>
           <Text style={[styles.meta, styles.semibold, { color: palette.accentText }]}>
             {action}
@@ -140,7 +152,7 @@ export default function InicioScreen() {
   );
   const promotion = !query && category === 'Todas' ? findPrototypePromotion(restaurants) : null;
   const picks = restaurants.flatMap((restaurant) => canOrderLocally(restaurant)
-    ? restaurant.menu.filter((item) => item.available !== false).slice(0, 1).map((item) => ({ restaurant, item }))
+    ? restaurant.menu.filter((item) => item.available !== false && (!query || normalize(item.name).includes(query))).slice(0, 2).map((item) => ({ restaurant, item }))
     : []);
 
   function chooseCity(value: string) {
@@ -210,20 +222,6 @@ export default function InicioScreen() {
           })}
         </ScrollView>
         )}
-        {promotion && (
-          <Pressable accessibilityRole="button" accessibilityLabel={`Oferta de demonstração, ${promotion.item.name}, Ver prato`}
-            onPress={() => setSelection({ restaurant: promotion.restaurant, item: promotion.item })}
-            style={[styles.promotion, { backgroundColor: KOMA_TOKENS.dark.accentSoft }]}>
-            <View style={styles.promotionCopy}>
-              <Text style={[styles.meta, styles.semibold, { color: KOMA_TOKENS.dark.accentText }]}>Oferta de demonstração</Text>
-              <Text style={[styles.promotionTitle, { color: KOMA_TOKENS.light.page }]}>{promotion.item.name}</Text>
-              <Text style={[styles.meta, styles.semibold, { color: KOMA_TOKENS.dark.textSecondary }]}>Ver prato</Text>
-            </View>
-            <Animated.View entering={FadeIn.duration(300).reduceMotion(ReduceMotion.System)} pointerEvents="none">
-              <KomaVitrine25d name="offer" size={52} />
-            </Animated.View>
-          </Pressable>
-        )}
         <View style={styles.feedSection}>
           <Text accessibilityRole="header" style={[styles.sectionHeading, { color: palette.textPrimary }]}>Restaurantes</Text>
           <Pressable accessibilityRole="button" accessibilityState={{ selected: orderableOnly }}
@@ -252,9 +250,23 @@ export default function InicioScreen() {
             </View>
           )}
         </View>
-        {picks.length > 0 && (
+        {promotion && (
+          <Pressable accessibilityRole="button" accessibilityLabel={`Oferta de demonstração, ${promotion.item.name}, Ver prato`}
+            onPress={() => setSelection({ restaurant: promotion.restaurant, item: promotion.item })}
+            style={[styles.promotion, { backgroundColor: KOMA_TOKENS.dark.accentSoft }]}>
+            <View style={styles.promotionCopy}>
+              <Text style={[styles.meta, styles.semibold, { color: KOMA_TOKENS.dark.accentText }]}>Oferta de demonstração</Text>
+              <Text style={[styles.promotionTitle, { color: KOMA_TOKENS.light.page }]}>{promotion.item.name}</Text>
+              <Text style={[styles.meta, styles.semibold, { color: KOMA_TOKENS.dark.textSecondary }]}>Ver prato</Text>
+            </View>
+            <Animated.View entering={FadeIn.duration(300).reduceMotion(ReduceMotion.System)} pointerEvents="none">
+              <KomaVitrine25d name="offer" size={52} />
+            </Animated.View>
+          </Pressable>
+        )}
+        {query && picks.length > 0 && (
           <View style={styles.feedSection}>
-            <Text accessibilityRole="header" style={[styles.sectionHeading, { color: palette.textPrimary }]}>Da cozinha local</Text>
+            <Text accessibilityRole="header" style={[styles.sectionHeading, { color: palette.textPrimary }]}>Pratos encontrados</Text>
             {picks.map(({ restaurant, item }) => (
               <NativeDishRow key={item.id} theme={theme} item={item} restaurantName={restaurant.name} onPress={() => setSelection({ restaurant, item })} />
             ))}
@@ -312,6 +324,7 @@ const styles = StyleSheet.create({
   restaurantName: { fontSize: 18, marginTop: 7, fontWeight: '800', letterSpacing: -0.5 },
   meta: { fontSize: 12, lineHeight: 18 },
   posterAction: { minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 5 },
+  signature: { borderTopWidth: StyleSheet.hairlineWidth, marginTop: 7, paddingTop: 5 },
   posterMeta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 9, marginTop: 2 },
   inline: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   semibold: { fontWeight: '700' },

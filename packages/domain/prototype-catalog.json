@@ -1,6 +1,7 @@
 [
   {
     "id": "rest-01",
+    "signatureDishId": "item-01",
     "slug": "brasa-do-vale",
     "name": "Brasa do Vale Burger",
     "city": "Limoeiro do Norte",
@@ -128,6 +129,7 @@
   },
   {
     "id": "rest-02",
+    "signatureDishId": "item-03",
     "slug": "marmitaria-raiz",
     "name": "Marmitaria Raiz",
     "city": "Limoeiro do Norte",

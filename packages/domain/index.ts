@@ -41,6 +41,7 @@ export interface PrototypeRestaurant {
   verifiedCount: number;
   heroImageUrl: string;
   clubOfferLabel?: string;
+  signatureDishId?: string;
   menu: PrototypeMenuItem[];
 }
 
@@ -110,6 +111,29 @@ export function getPrototypeUnitPriceCents(
     0,
   ) ?? 0;
   return item.priceCents + (size?.priceDeltaCents ?? 0) + addonTotal;
+}
+
+// Editorial selection from the store fixture, never inferred from price or order volume.
+export function getPrototypeSignatureDish(restaurant: PrototypeRestaurant) {
+  if (!restaurant.isPartner || !restaurant.signatureDishId) return null;
+  const item = restaurant.menu.find(({ id }) => id === restaurant.signatureDishId);
+  if (!item || getPrototypeQuantityLimit(item) < 1) return null;
+  const sizes = item.sizes?.length ? item.sizes.map(({ id }) => id) : [undefined];
+  const required = item.requiredAddonGroup?.optionIds;
+  const options = required ? required.map((id) => [id]) : [[]];
+  const possible = sizes.flatMap((sizeId) => options.flatMap((addonIds) => {
+    const config = { sizeId, addonIds };
+    return checkPrototypeConfiguration(item, config) === null ? [getPrototypeUnitPriceCents(item, config)] : [];
+  })).filter((price) => Number.isFinite(price) && price > 0);
+  // Do not advertise a minimum when optional negative add-ons could change it.
+  const canShowPrice = possible.length > 0 && !item.addons?.some(({ id, priceDeltaCents }) =>
+    priceDeltaCents < 0 && !required?.includes(id),
+  );
+  return {
+    item,
+    priceCents: canShowPrice ? Math.min(...possible) : null,
+    adjustable: Boolean(item.sizes?.length || item.addons?.length),
+  };
 }
 
 export const KOMA_CLUBE_PLANS = {

@@ -57,3 +57,19 @@ test('shows only local categories and opens stores by tapping the photo without 
   await expect(cats.getByRole('button', { name: 'Regional' })).toBeVisible();
   await expect(cats.getByRole('button', { name: 'Burgers' })).toHaveCount(0);
 });
+
+test('puts stores ahead of promotions and shares only configured signature dishes', async ({ page }) => {
+  await page.goto('/app');
+  const list = page.getByRole('region', { name: 'Restaurantes próximos' });
+  const dish = list.locator('.local-signature').first();
+  await expect(dish).toContainText('Smash Duplo da Casa');
+  await expect(dish).toContainText(/30,00/);
+  await expect(list.getByText(/42 avaliações verificadas/)).toHaveCount(1);
+  const order = await page.locator('.local-restaurant-grid').evaluate((grid) =>
+    Boolean(grid.compareDocumentPosition(document.querySelector('.local-promo')!) & Node.DOCUMENT_POSITION_FOLLOWING));
+  expect(order).toBe(true);
+  await expect(page.getByRole('heading', { name: 'Da cozinha local' })).toHaveCount(0);
+  await page.getByLabel('Cidade', { exact: true }).selectOption('Russas');
+  await expect(list.locator('.local-signature')).toHaveCount(0);
+  await expect(list.getByText('Só no guia')).toBeVisible();
+});

@@ -24,17 +24,21 @@
 
 Na primeira tela do celular, dê caminho para encontrar, decidir ou agir. Tire textos, banners e enfeites que não ajudem a realizar uma dessas tarefas. Nunca mantenha um bloco vazio só para preencher a composição.
 
-- A área acima dos restaurantes é opcional. Mostra uma oferta apenas se ela estiver vigente, aplicável à cidade/loja e ao produto, com regras e ação claras. Se não houver oferta elegível, os restaurantes sobem.
+- A área promocional é opcional e fica depois da primeira lista de restaurantes. Mostra uma oferta apenas se ela estiver vigente, aplicável à cidade/loja e ao produto, com regras e ação claras. Se não houver oferta elegível, os restaurantes sobem.
 - Use no máximo uma oferta visível de cada vez. Movimento curto e funcional, sem rotação automática, sem vídeo pesado e respeitando a opção de reduzir movimento. Nunca dependa da animação para explicar o benefício.
 - Oferta é um benefício para a pessoa; publicidade é exposição paga. Não as confunda. Posicionamento pago segue seu próprio roadmap e exige identificação explícita.
 - A implementação de protótipo é identificada como demonstração e abre o prato existente. Não publica desconto, não altera preço e não substitui a validação comercial no servidor.
 
 ### Ordem da descoberta na home mobile
 
-Cidade e busca visíveis, seguidas de atalhos de categorias que têm restaurantes no recorte, oferta opcional e lista de restaurantes. Um único botão liga ou desliga “Aceita pedidos agora”. O cartão abre o restaurante, com favorito separado. “Só no guia” não se confunde com “Fechado”. Preço, ranking e lista Quero Provar continuam em Explorar; não replicar tudo na primeira dobra. Evitar pop-ups promocionais, atalhos de verticais fora da gastronomia e notificações que cubram os resultados.
+Cidade e busca visíveis, seguidas de atalhos de categorias que têm restaurantes no recorte e da lista de restaurantes; a oferta opcional fica depois. Um único botão liga ou desliga “Aceita pedidos agora”. O cartão abre o restaurante, com favorito separado. “Só no guia” não se confunde com “Fechado”. Preço, ranking e lista Quero Provar continuam em Explorar; não replicar tudo na primeira dobra. Evitar pop-ups promocionais, atalhos de verticais fora da gastronomia e notificações que cubram os resultados.
 
 ### Categorias são tipos de estabelecimento
 
 A taxonomia inicial da descoberta distingue Hamburgueria, Marmitaria, Cozinha regional, Cafeteria, Pizzaria e Doceria. Os rótulos curtos da home são Burgers, Marmitas, Regional, Cafés, Pizzas e Doces. A opção “Todas” é um filtro, não uma categoria comercial. A home só mostra o atalho se houver estabelecimentos do tipo no recorte geográfico; fechados e lojas “Só no guia” continuam descobríveis, salvo se o usuário pedir apenas quem aceita pedidos agora. Um tipo novo não vira atalho por ter um ícone: antes verifique se representa uma intenção de busca distinta, sem duplicar nomes e sem criar uma categoria por prato. O catálogo geral continua incluindo estabelecimentos sem atalho específico.
 
 Ofertas, Clube e favoritos são ações ou coleções, não categorias de restaurante. Vitrines 2.5D é a iconografia das categorias e do banner opcional. Abas, busca e controles de ação preservam seus ícones simples e rótulos acessíveis.
+
+### Cartão da loja como porta de entrada
+
+Na home, os restaurantes vêm antes da oferta e de sugestões de pratos. Nome, bairro, estado de disponibilidade e favoritos são prioritários. A nota aparece apenas com sua quantidade de avaliações verificadas. “Prato da casa” é seleção editorial explícita da loja, ligada ao cardápio e com disponibilidade verificável; não é um anúncio, ranking ou palpite da interface. Se o destaque estiver ausente ou indisponível, não montar linha vazia. No protótipo, os vínculos são sintéticos; fluxo de cadastro no painel e validação comercial de dados reais ficam fora desta alteração.

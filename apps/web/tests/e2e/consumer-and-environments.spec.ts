@@ -67,7 +67,8 @@ test.describe('KÔMA Local — Consumer App, Environments, A11y & Responsive', (
     const favBtn = page.getByLabel('Salvar Marmitaria Raiz em Quero Provar');
     await favBtn.click();
 
-    // Open DishDetailSheet and customize
+    // Explore keeps dish discovery separate from the restaurant-first home.
+    await page.getByRole('tab', { name: /Explorar/i }).click();
     await page.getByLabel('Pedir Smash Duplo da Casa').click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();

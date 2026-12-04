@@ -34,12 +34,14 @@ export function HomeDiscovery({ title, city, scrollMemory, items, savedIds, onSa
   return (
     <section className="komi-discovery" aria-labelledby="komi-discovery-title">
       <div className="komi-discovery-head">
+        <p>Do guia local</p>
         <h2 id="komi-discovery-title">{title}</h2>
       </div>
       <EditorialCollection id={city} scrollMemory={scrollMemory} rail={rail}>
         {items.map(({ store, reason, status }) => {
           const candidate = homeDiscoveryImage(store, { prototypeIllustrations: true });
           const photo = candidate && !failedPhotos.includes(candidate.url) ? candidate : null;
+          const displayReason = reason === 'Disponível para pedidos' ? 'Para conhecer na cidade' : reason;
           const showReason = !rail || (reason.startsWith('Você gosta de') || (title !== 'Hora do almoço' && reason.startsWith('Ideia para')));
           const statusId = `komi-discovery-status-${store.id}`;
           const reasonId = `komi-discovery-reason-${store.id}`;
@@ -57,7 +59,7 @@ export function HomeDiscovery({ title, city, scrollMemory, items, savedIds, onSa
                 <strong>{store.name}</strong>
                 <span className="komi-discovery-location">{city === 'Todas' ? store.city : store.neighborhood}</span>
                 <span id={statusId} className="komi-discovery-status" data-ordering={status === 'pedidos' ? 'yes' : undefined}>{homeDiscoveryStatus(status)}</span>
-                {showReason && <span key={reason} id={reasonId} className="komi-discovery-why">{reason}</span>}
+                {showReason && <span key={reason} id={reasonId} className="komi-discovery-why">{displayReason}</span>}
               </span>
             </button>
             <button type="button" className="komi-discovery-save" aria-label={`${saved ? 'Remover' : 'Salvar'} ${store.name} ${saved ? 'de' : 'em'} Quero Provar`}

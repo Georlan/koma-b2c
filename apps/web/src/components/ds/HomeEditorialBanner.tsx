@@ -28,6 +28,7 @@ export function HomeEditorialBanner({ city, categories, onExplore, onClub, block
   const root = useRef<HTMLElement>(null);
   const revealPlayers = useRef<Animation[]>([]);
   const canReveal = useRef(false);
+  const settleReveal = useRef(false);
   const gesture = useRef<{ id: number; x: number; y: number; swipe: boolean } | null>(null);
   const slides = listHomeEditorial(hideClub ? HOME_EDITORIAL_HIGHLIGHTS.filter(entry => entry.cta.to !== 'club') : HOME_EDITORIAL_HIGHLIGHTS, { city, categories, localMinute: minute });
   const index = Math.max(0, slides.findIndex(({ id }) => id === selection?.id));
@@ -76,18 +77,22 @@ export function HomeEditorialBanner({ city, categories, onExplore, onClub, block
   }, [hasSlide]);
   useLayoutEffect(() => {
     canReveal.current = allowReveal;
+    settleReveal.current = paused;
     for (const player of revealPlayers.current) {
-      if (!allowReveal && player.playState === 'running') player.pause();
+      if (paused) player.finish();
+      else if (!allowReveal && player.playState === 'running') player.pause();
       else if (allowReveal && player.playState === 'paused') player.play();
     }
-  }, [allowReveal]);
+  }, [allowReveal, paused]);
   useLayoutEffect(() => {
     if (!tone || reduced || !root.current) return;
     const { progress: _progress, ...burgerReveal } = BURGER_TRACKS;
     const motion = tone === 'brasa' ? { tracks: burgerReveal, duration: BURGER_REVEAL_MS } : EDITORIAL_MOTION[tone];
     const players = playCampaignTracks(root.current, motion.tracks, motion.duration);
     revealPlayers.current = players;
-    if (!canReveal.current) players.forEach((player) => player.pause());
+    // A manually paused campaign remains readable when selecting another slide.
+    if (settleReveal.current) players.forEach((player) => player.finish());
+    else if (!canReveal.current) players.forEach((player) => player.pause());
     return () => {
       revealPlayers.current = [];
       players.forEach((player) => player.cancel());

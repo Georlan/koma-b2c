@@ -35,6 +35,8 @@ export function ClubBenefitCard({ item }: { item: ClubBenefitCardData }) {
 export function ClubStrip({ view, city, onLearnMore }: { view: ClubHomeView; city: string; onLearnMore: () => void }) {
   const scrollMemory = useRef(new Map<string, number>());
   const copy = CLUB_HOME_COPY[view.state];
+  const scopedCity = city !== 'Todas' && city !== 'Todas as cidades';
+  const coverageOnly = view.state === 'uncovered';
   const priceVisible = view.state === 'visitor' || view.state === 'not-homologated';
   return <section className="komi-club-home" aria-labelledby="komi-club-home-title" data-club-state={view.state}>
     <div className="komi-club-strip">
@@ -42,12 +44,12 @@ export function ClubStrip({ view, city, onLearnMore }: { view: ClubHomeView; cit
       <div className="komi-club-copy">
         <h2 id="komi-club-home-title">{CLUB_HOME_NAME}</h2>
         <div className="komi-club-state" role="status">
-          <p><strong>{copy.label}</strong>{view.demonstration && ' · Demonstração'}</p>
+          <p><strong>{copy.label}</strong>{coverageOnly && scopedCity && ` · ${city}`}{view.demonstration && ' · Demonstração'}</p>
           {priceVisible && <p className="koma-num"><strong>{formatMoney(KOMA_CLUBE_PLANS.monthlyCents)}/mês</strong> · preço previsto</p>}
         </div>
       </div>
-      <button className="komi-club-action" type="button" aria-label="Ver Clube KÔMI, prévia" onClick={onLearnMore}>
-        Ver Clube <KomaIcon name="arrow" treatment="outline" size={13} />
+      <button className="komi-club-action" type="button" aria-label={coverageOnly ? "Ver cobertura do Clube KÔMI" : "Ver Clube KÔMI, prévia"} onClick={onLearnMore}>
+        {coverageOnly ? 'Ver cobertura' : 'Ver Clube'} <KomaIcon name="arrow" treatment="outline" size={13} />
       </button>
     </div>
     {!!view.benefits.length && <div className="komi-club-offers">
@@ -60,7 +62,7 @@ export function ClubStrip({ view, city, onLearnMore }: { view: ClubHomeView; cit
   </section>;
 }
 
-export function ClubHomePreview({ view, onClose }: { view: ClubHomeView; onClose: () => void }) {
+export function ClubHomePreview({ city, view, onClose }: { city: string; view: ClubHomeView; onClose: () => void }) {
   const copy = CLUB_HOME_COPY[view.state];
   return <LocalDialog label={CLUB_HOME_NAME} onClose={onClose} sheet dismissOnBackdrop className="komi-home-detail">
     <LocalSheetHandle onDismiss={onClose} />
@@ -69,8 +71,9 @@ export function ClubHomePreview({ view, onClose }: { view: ClubHomeView; onClose
       <h2>{CLUB_HOME_NAME}</h2>
       <button type="button" className="local-text-button" onClick={onClose}>Fechar</button>
     </header>
+    <p className="komi-detail-scope">{city === 'Todas' || city === 'Todas as cidades' ? 'Cobertura por cidade' : city}</p>
     <p className="komi-detail-status"><strong>{copy.label}</strong>{view.demonstration && ' · Demonstração'}</p>
-    <p>{copy.detail} Os benefícios são oferecidos pelos restaurantes parceiros.</p>
+    <p>{copy.detail}{view.state === 'visitor' && ' Os benefícios são oferecidos pelos restaurantes parceiros.'}</p>
     {(view.state === 'not-homologated' || view.state === 'visitor') && <p className="koma-num"><strong>{formatMoney(KOMA_CLUBE_PLANS.monthlyCents)}/mês</strong> ou <strong>{formatMoney(KOMA_CLUBE_PLANS.annualCents)}/ano</strong> · valores previstos</p>}
     {!!view.benefits.length && <div className="komi-detail-offers" aria-label="Benefícios demonstrativos para membros ativos">
       {view.benefits.map(item => <ClubBenefitCard key={item.id} item={item} />)}

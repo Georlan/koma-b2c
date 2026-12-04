@@ -495,7 +495,7 @@ export default function ConsumerAppPage() {
               {storefront.length > 0 ? (
                 <div className="home-restaurant-list">
                   {storefront.map((entry) => (
-                    <HomeRestaurantCard key={entry.id} restaurant={entry} saved={savedIds.includes(entry.id)}
+                    <HomeRestaurantCard key={entry.id} restaurant={entry} showCity={city === 'Todas'} saved={savedIds.includes(entry.id)}
                       previewPhotoUrl={storePhotoPreview ? STORE_PHOTO_PREVIEW[entry.id]?.replace('/store-photo-preview/', storePhotoPreview === 'ia' ? '/store-photo-preview/ia/' : '/store-photo-preview/') : undefined}
                       onToggleSave={() => toggleSaved(entry.id)} onOpen={() => openRestaurant(entry)} />
                   ))}
@@ -513,7 +513,7 @@ export default function ConsumerAppPage() {
             </section>}
 
             {clubHome && <ClubStrip key={clubHome.state} city={city} view={clubHome} onLearnMore={() => setClubPreviewOpen(true)} />}
-            {clubPreviewOpen && <ClubHomePreview view={clubHome ?? buildPrototypeClubHome(city, cityRestaurants, clubDemo)} onClose={() => setClubPreviewOpen(false)} />}
+            {clubPreviewOpen && <ClubHomePreview city={city} view={clubHome ?? buildPrototypeClubHome(city, cityRestaurants, clubDemo)} onClose={() => setClubPreviewOpen(false)} />}
             {interestOpen && noCityRestaurants && <CityInterest city={city} onClose={() => setInterestOpen(false)} />}
 
             {showSuggestions && <HomeDiscovery title={homeCollectionTitle(suggestions, discoveryMinute)} city={city} scrollMemory={discoveryScroll} items={suggestions} savedIds={savedIds} onSave={toggleSaved}

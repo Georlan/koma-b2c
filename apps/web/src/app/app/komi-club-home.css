@@ -11,7 +11,7 @@
 .komi-club-copy h2 {
   font:700 16px/1.18 var(--koma-font-display); letter-spacing:-.025em; margin:0 0 3px;
 }
-.komi-club-state p { font-size:11px; line-height:1.33; margin:0; color:var(--koma-text-muted); }
+.komi-club-state p { font-size:12px; line-height:1.33; margin:0; color:var(--koma-text-muted); }
 .komi-club-state strong { color:var(--koma-text-primary); font-weight:650; }
 .komi-club-action {
   min-height:44px; min-width:44px; border:0; border-radius:8px; padding:0 3px;
@@ -67,6 +67,7 @@
 .komi-detail-header { display:flex; align-items:center; gap:10px; }
 .komi-detail-header h2 { margin:0; flex:1; font:700 24px/1.15 var(--koma-font-display); }
 .komi-detail-header button { min-height:44px; min-width:44px; }
+.komi-home-detail .komi-detail-scope { margin:0; font-size:12px; color:var(--koma-text-secondary); }
 .komi-detail-status strong { color:var(--koma-text-primary); }
 .komi-detail-offers { margin-block:12px; }
 .komi-home-detail .komi-detail-footnote { font-size:12px; }

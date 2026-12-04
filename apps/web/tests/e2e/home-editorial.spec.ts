@@ -44,7 +44,7 @@ test('row is compact in both themes and bookmark does not open the restaurant', 
     await expect(row.getByText('Ver cardápio', { exact: true })).toHaveCount(0);
     await expect(row).toContainText('Entrega');
     await expect(row).not.toContainText(/min|R\$|grátis|Smash Duplo/);
-    const save = row.getByRole('button', { name: 'Salvar Brasa do Vale Burger em Quero Provar' });
+    const save = row.getByRole('button', { name: /(?:Salvar|Remover) Brasa do Vale Burger/ });
     const previous = await save.getAttribute('aria-pressed');
     await save.click();
     await expect(page.getByRole('heading', { name: 'Restaurantes da cidade' })).toBeVisible();

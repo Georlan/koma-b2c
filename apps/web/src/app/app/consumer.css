@@ -678,11 +678,12 @@ html:has(.local-dialog[open]) { overflow: hidden; }
 .home-list-copy h3 { margin: 0 0 2px; font-size: 15px; line-height: 1.2; letter-spacing: -.025em; }
 .home-list-meta {
   display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; row-gap: 1px;
-  margin: 0; color: var(--koma-text-muted); font-size: 11px; line-height: 1.36;
+  margin: 0; color: var(--koma-text-secondary); font-size: 12px; line-height: 1.3;
 }
 .home-list-rating { display: inline-flex; gap: 3px; align-items: center; color: var(--koma-text-primary); font-weight: 700; white-space: nowrap; }
 .home-list-rating svg { color: var(--koma-warm-accent); }
-.home-list-availability { margin-top: 2px; }
+.home-list-availability { margin-top: 3px; }
+.home-list-row:not([data-availability="guia"]) .home-list-availability > span:first-child { font-weight: 700; }
 .home-list-availability > span { white-space: nowrap; }
 .home-list-availability > span + span::before {
   content: ''; display: inline-block; width: 3px; height: 3px; margin: 0 5px 2px 0;
@@ -696,6 +697,8 @@ html:has(.local-dialog[open]) { overflow: hidden; }
 .home-list-open:focus-visible { outline-offset: -2px; }
 .home-list-save { position: relative; z-index: 2; color: var(--koma-text-muted); }
 .home-list-save[aria-pressed="true"] { color: var(--koma-accent-text); }
+.home-list-save[aria-pressed="true"] svg { fill: var(--koma-accent-soft); }
+.home-list-open:active { background: var(--koma-accent-soft); opacity: .35; }
 
 /* Home-only shortcut drawer and filters. Do not change banner, categories or tab bar. */
 .local-inicio .local-header--with-shortcuts {

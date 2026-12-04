@@ -21,8 +21,8 @@ test('scopes campaigns, categories and discovery across the three prototype citi
   const section = page.getByRole('region', { name: 'Seu próximo favorito' });
   await expect(section.getByText('No guia · Não aceita pedidos pelo app')).toBeVisible();
   const photo = await section.locator('img').boundingBox();
-  expect(photo?.width).toBe(80);
-  expect(photo?.height).toBe(80);
+  expect(photo?.width).toBe(88);
+  expect(photo?.height).toBe(66);
   await expect(section.locator('[data-rail]')).toHaveCount(0);
   await selectKomiCity(page, 'Tabuleiro do Norte');
   await expect(page.getByRole('heading', { name: 'Ainda não chegamos a Tabuleiro do Norte' })).toBeVisible();

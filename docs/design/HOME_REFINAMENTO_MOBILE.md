@@ -1,0 +1,16 @@
+# KÔMI | Refinamento incremental da Home
+**Base revisável:** PR #5, `5049101624362121fa81b53650f6a06852da5be5`. A porta 3100 continuou na prévia R11 local `8ebc4fa` com alterações não commitadas. Comparação entre o #5 e esta branch em servidores separados, 3191 e 3192, sem tocar a cópia ativa. A referência é o [benchmark da Home](APP_BENCHMARK.md), não uma reprodução das interfaces externas.
+
+| Problema observado | Referência e decisão | Verificação local |
+| --- | --- | --- |
+| A lista mostrava entrega sem anunciar retirada; no recorte geral não dizia em que cidade estava cada loja. | **iFood.** Nome, categoria e cidade/bairro com mais contraste; status e modalidades reais na linha compacta; cardápio ainda abre em um toque. Taxa e prazo só aparecem se existirem no catálogo. | Brasa em Todas as cidades: Limoeiro, Aberto, Entrega e Retirada; sem preço ou prazo inventado. A linha continua acionável sem que o ícone de salvar abra o restaurante. |
+| A sugestão única competia com a lista; o recorte quadrado apertava a foto e o motivo perdia opacidade ao atualizar. | **Airbnb/Pinterest.** Miniatura horizontal de 88 × 66; contexto editorial separado da operação e indicação de imagem ilustrativa preservada. **Beli/Letterboxd.** Motivo legível e ações Salvar/Remover iguais na lista e no guia; preferência visível sem conta. | Russas a 12h Fortaleza: quadro 4:3, motivo de almoço e aviso de que a Cantina não recebe pedidos pelo app. Após selecionar Cozinha Regional, aparece o motivo da preferência. |
+| A pausa explícita podia congelar camadas intermediárias; a faixa do Clube não situava a cobertura. | **Spotify.** Pausar mantém a campanha completa e os controles manuais; não altera a geometria ou o tamanho dos alvos. **Duo Gourmet.** Cidade e cobertura no painel; CTA de cobertura no estado indisponível. | Trocou campanha com rotação pausada e o título ficou legível; no modo reduzido não há rotação automática. Tabuleiro exibe Sem cobertura sem CTA de compra. O preço previsto vem do contrato inalterado. |
+
+## Não regressão e limites
+- Playwright/Chromium local em 390 × 844, mesmos dados sintéticos, data e recorte nos dois temas. Validação de cidade, busca, filtros, Quero Provar, cardápio e volta, dock, preferência, Clube e cidade sem catálogo. Filtrar não muda a posição do banner ou dos controles; a volta ao cardápio preserva a posição com tolerância a arredondamento/ancoragem do navegador.
+- Marca, mascote no Ô, paleta, geometria da dock, cinco abas, URLs, dados, regras comerciais e KÔMA PDV não foram alterados. Não houve compra, captação real, publicação ou alteração de produção.
+- As capturas e a gravação são do app Web local em emulação Chromium, não de um aparelho físico. Android/iOS físicos, sensibilidade do toque e homologação comercial do Clube continuam pendentes.
+
+## Explorar: proposta, sem implementação
+No próximo ciclo, testar um recorte editorial por ocasião com título + foto comprovada + um CTA para o restaurante. Manter a posição do trilho ao voltar, rotular estabelecimentos que só estão no Guia e usar o mesmo Quero Provar. Começar por uma única prateleira de duas ou três lojas; não duplicar a lista comercial, inventar metadados ou introduzir mapa/reservas.

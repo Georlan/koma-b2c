@@ -134,6 +134,7 @@ html[data-koma-theme="light"] .komi-consumer {
 }
 .komi-market-home .local-categories + .local-section { margin-top: -2px; }
 .komi-market-home .local-campaign-pages { margin-top: -6px; }
+@media (max-width: 600px) { .komi-market-home .local-campaign-pages { margin-top: -10px; } }
 .komi-market-home .local-campaign-play { position:relative; margin-inline-start:0; isolation:isolate; }
 .komi-market-home .local-campaign-play::before {
   position:absolute; content:""; width:27px; height:27px; border-radius:50%; z-index:-1;

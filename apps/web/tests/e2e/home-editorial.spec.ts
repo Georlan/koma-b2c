@@ -26,3 +26,26 @@ test('home search matches stores, not menu items', async ({ page }) => {
   await list.getByRole('button', { name: 'Ver cardápio de Brasa do Vale Burger' }).click();
   await expect(page.getByText('Smash Duplo da Casa', { exact: true })).toBeVisible();
 });
+
+test('row is compact in both themes and bookmark does not open the restaurant', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'mobile-360', 'the accepted review size is 360 × 800');
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    await page.goto('/app');
+    const row = page.getByRole('article').filter({ hasText: 'Brasa do Vale Burger' });
+    const art = await row.locator('.home-list-art').boundingBox();
+    const bounds = await row.boundingBox();
+    expect(art?.width).toBe(68);
+    expect(art?.height).toBe(68);
+    expect(bounds!.width).toBeGreaterThan(290);
+    expect(bounds!.height).toBeLessThan(106);
+    await expect(row.getByText('Ver cardápio', { exact: true })).toHaveCount(0);
+    await expect(row).toContainText('Entrega');
+    await expect(row).not.toContainText(/min|R\$|grátis|Smash Duplo/);
+    await row.getByRole('button', { name: 'Salvar Brasa do Vale Burger em Quero Provar' }).click();
+    await expect(page.getByRole('heading', { name: 'Restaurantes próximos' })).toBeVisible();
+    await expect(row.getByRole('button', { name: 'Salvar Brasa do Vale Burger em Quero Provar' })).toHaveAttribute('aria-pressed', 'false');
+    await row.locator('.home-list-open').click({ position: { x: 132, y: 40 } });
+    await expect(page.getByRole('heading', { name: 'Brasa do Vale Burger', level: 1 })).toBeVisible();
+  }
+});

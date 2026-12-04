@@ -109,7 +109,7 @@ test.describe('KÔMA Local — Consumer App, Environments, A11y & Responsive', (
     await page.goto('/app');
 
     // 1-2. Select restaurant from Home
-    await page.locator('button:has-text("Ver cardápio")').first().click();
+    await page.getByRole('button', { name: /Ver cardápio de/ }).first().click();
     await expect(page.locator('h1')).toContainText('Brasa do Vale Burger');
 
     // 3. Navigate menu categories and toggle density (grid/list)

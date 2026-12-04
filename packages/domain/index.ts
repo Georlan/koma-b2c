@@ -42,6 +42,12 @@ export interface PrototypeRestaurant {
   verifiedRating: number | null;
   verifiedCount: number;
   heroImageUrl: string;
+  /** Optional verified data for this surface. Absent in the current synthetic catalog. */
+  marketplace?: {
+    storeImageUrl?: string;
+    deliveryEstimateMinutes?: { min: number; max: number };
+    deliveryFeeCents?: number;
+  };
   clubOfferLabel?: string;
   signatureDishId?: string;
   menu: PrototypeMenuItem[];

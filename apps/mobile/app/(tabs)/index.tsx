@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Tabs, useRouter } from 'expo-router';
-import { Image, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useColorScheme, useWindowDimensions } from 'react-native';
+import { Image, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useColorScheme } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { KOMA_TOKENS } from '@koma-b2c/design-tokens';
@@ -12,7 +12,7 @@ import { KomaVitrine25d } from '../../src/components/KomaVitrine25d';
 import { KomaIcon, komaCategoryIcon } from '../../src/components/KomaIcon';
 import { type LocalTheme } from '../../src/components/KomaNativeEditorialArt';
 import { HomeEditorialBanner } from '../../src/components/HomeEditorialBanner';
-import { NativeRestaurantPoster } from '../../src/components/NativeRestaurantPoster';
+import { NativeHomeRestaurantRow } from '../../src/components/NativeHomeRestaurantRow';
 import { NativeLocalMenu, canOrderLocally, formatLocalMoney, type LocalSelection } from '../../src/components/NativeLocalMenu';
 
 type Category = (typeof CATEGORIES)[number]['id'];
@@ -60,7 +60,6 @@ export default function InicioScreen() {
   const theme = useColorScheme() === 'light' ? 'light' : 'dark';
   const palette = KOMA_TOKENS[theme];
   const router = useRouter();
-  const { width } = useWindowDimensions();
   const [orderableOnly, setOrderableOnly] = useState(false);
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState<Category>('Todas');
@@ -78,7 +77,6 @@ export default function InicioScreen() {
     restaurantMatchesMarket(restaurant, query),
   );
   const showHomeBanner = !query && category === 'Todas' && !orderableOnly && cityRestaurants.length > 0;
-  const cardWidth = Math.min((width - 42) / 2, 320);
 
   function openExplore() {
     Keyboard.dismiss();
@@ -175,12 +173,10 @@ export default function InicioScreen() {
           {restaurants.length > 0 ? (
             <View style={styles.posters}>
               {restaurants.map((restaurant) => (
-                <NativeRestaurantPoster
+                <NativeHomeRestaurantRow
                   key={restaurant.id}
                   theme={theme}
                   restaurant={restaurant}
-                  width={cardWidth}
-                  variant="home"
                   saved={savedIds.includes(restaurant.id)}
                   onOpen={() => setSelection({ restaurant })}
                   onSave={() => toggleSaved(restaurant.id)}
@@ -228,7 +224,7 @@ const styles = StyleSheet.create({
   filters: { gap: 11, paddingHorizontal: 1 },
   category: { minWidth: 50, minHeight: 60, alignItems: 'center', gap: 4 },
   categoryGlyph: { width: 46, height: 44, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-  posters: { gap: 10, flexDirection: 'row', flexWrap: 'wrap' },
+  posters: { width: '100%' },
   meta: { fontSize: 12, lineHeight: 18 },
   inline: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   semibold: { fontWeight: '700' },

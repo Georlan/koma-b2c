@@ -252,7 +252,7 @@ export default function ConsumerAppPage() {
                   onClick={() => setOrderableOnly((value) => !value)}>Aceita pedidos agora</button>
               </div>
               {restaurants.length > 0 ? (
-                <div className="local-restaurant-grid">
+                <div className="home-restaurant-list">
                   {restaurants.map((entry) => (
                     <HomeRestaurantCard key={entry.id} restaurant={entry} saved={savedIds.includes(entry.id)}
                       onToggleSave={() => toggleSaved(entry.id)} onOpen={() => openRestaurant(entry)} />

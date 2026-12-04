@@ -5,10 +5,11 @@ import {
   getPrototypeDiscoveryCategories, KOMA_CLUBE_PLANS, SYNTHETIC_RESTAURANTS,
   type PrototypeMenuItem, type PrototypeRestaurant,
 } from '@koma-b2c/domain';
+import { findPrototypeHomeMoment } from '@koma-b2c/domain/prototype-home-moment';
 import { findPrototypePromotion } from '@koma-b2c/domain/prototype-promotion';
 import { KomaVitrine25d } from '@/components/ds/KomaVitrine25d';
 import { CategoryItem } from '@/components/ds/CategoryItem';
-import { DishCard } from '@/components/ds/DishCard';
+import { DishCard, DishArt } from '@/components/ds/DishCard';
 import { DishDetail } from '@/components/ds/DishDetail';
 import { EditorialDishCard } from '@/components/ds/EditorialDishCard';
 import { FloatingCart } from '@/components/ds/FloatingCart';
@@ -59,6 +60,7 @@ export default function ConsumerAppPage() {
   const [diaryNote, setDiaryNote] = useState('');
   const [diaryLogs, setDiaryLogs] = useState(['Brasa do Vale Burger · Smash Duplo da Casa · Pedido verificado · 5,0']);
   const [toast, setToast] = useState('');
+  const [momentClock, setMomentClock] = useState<Date | null>(null);
   const [themePref, setThemePref] = useState<ThemePreference>('system');
   const [resolvedTheme, setResolvedTheme] = useState<'light' | 'dark'>('light');
   const toastTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -78,6 +80,14 @@ export default function ConsumerAppPage() {
       window.removeEventListener('koma-theme-change', sync);
       if (toastTimeout.current) clearTimeout(toastTimeout.current);
     };
+  }, []);
+
+  useEffect(() => {
+    const update = () => setMomentClock(new Date());
+    update();
+    const interval = window.setInterval(update, 60_000);
+    window.addEventListener('focus', update);
+    return () => { window.clearInterval(interval); window.removeEventListener('focus', update); };
   }, []);
 
   function showToast(message: string) {
@@ -123,6 +133,9 @@ export default function ConsumerAppPage() {
   ));
   const showHomeBanner = tab === 'inicio' && !restaurant && !query && category === 'Todas' && !orderableOnly && cityRestaurants.length > 0;
   const promotion = !query && category === 'Todas' ? findPrototypePromotion(restaurants) : null;
+  const moment = showHomeBanner && momentClock ? findPrototypeHomeMoment(
+    cityRestaurants, momentClock, promotion && { restaurantId: promotion.restaurant.id, itemId: promotion.item.id },
+  ) : null;
   const featured = restaurants.flatMap((entry) => ordersAvailable(entry)
     ? entry.menu.filter((item) => item.available !== false && (
         !query || normalize(`${item.name} ${entry.name} ${entry.category} ${entry.neighborhood}`).includes(query)
@@ -289,6 +302,24 @@ export default function ConsumerAppPage() {
                 </div>
               )}
             </section>
+
+            {moment && (
+              <section className="local-section local-moment" aria-labelledby="local-moment-title">
+                <p className="local-moment-kicker">DA COZINHA LOCAL</p>
+                <h2 id="local-moment-title">{moment.title}</h2>
+                <button type="button" className="local-moment-card"
+                  aria-label={`Ver prato: ${moment.item.name}, ${moment.restaurant.name}`}
+                  onClick={() => setActiveDish({ item: moment.item, restaurant: moment.restaurant })}>
+                  <span className="local-moment-art" aria-hidden="true"><DishArt item={moment.item} /></span>
+                  <span className="local-moment-copy">
+                    <small>{moment.restaurant.name}</small>
+                    <strong>{moment.item.name}</strong>
+                    {moment.priceCents !== null && <span className="local-moment-price koma-num">{moment.adjustable ? 'A partir de ' : ''}{formatMoney(moment.priceCents)}</span>}
+                    <span className="local-moment-link">Ver prato <KomaIcon name="arrow" size={16} /></span>
+                  </span>
+                </button>
+              </section>
+            )}
 
             {tab === 'inicio' && promotion && (
               <button type="button" className="local-promo"

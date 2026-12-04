@@ -118,6 +118,10 @@ export function getPrototypeSignatureDish(restaurant: PrototypeRestaurant) {
   if (!restaurant.isPartner || !restaurant.signatureDishId) return null;
   const item = restaurant.menu.find(({ id }) => id === restaurant.signatureDishId);
   if (!item || getPrototypeQuantityLimit(item) < 1) return null;
+  return { item, ...getPrototypeMenuPriceFrom(item) };
+}
+
+export function getPrototypeMenuPriceFrom(item: PrototypeMenuItem) {
   const sizes = item.sizes?.length ? item.sizes.map(({ id }) => id) : [undefined];
   const required = item.requiredAddonGroup?.optionIds;
   const options = required ? required.map((id) => [id]) : [[]];
@@ -130,7 +134,6 @@ export function getPrototypeSignatureDish(restaurant: PrototypeRestaurant) {
     priceDeltaCents < 0 && !required?.includes(id),
   );
   return {
-    item,
     priceCents: canShowPrice ? Math.min(...possible) : null,
     adjustable: Boolean(item.sizes?.length || item.addons?.length),
   };

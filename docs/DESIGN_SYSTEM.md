@@ -44,3 +44,7 @@ Ofertas, Clube e favoritos são ações ou coleções, não categorias de restau
 ### Cartão da loja como porta de entrada
 
 Na home, os restaurantes vêm antes da oferta e de sugestões de pratos. Nome, bairro, estado de disponibilidade e favoritos são prioritários. A nota aparece apenas com sua quantidade de avaliações verificadas. “Prato da casa” é seleção editorial explícita da loja, ligada ao cardápio e com disponibilidade verificável; não é um anúncio, ranking ou palpite da interface. Se o destaque estiver ausente ou indisponível, não montar linha vazia. No protótipo, os vínculos são sintéticos; fluxo de cadastro no painel e validação comercial de dados reais ficam fora desta alteração.
+
+### Descoberta por horário
+
+Abaixo das lojas, a Home pode ter um único cartão de contexto, “Da cozinha local”. A regra inicial usa hora do Ceará (não o fuso do aparelho), a cidade selecionada, as categorias do cardápio e o estado fornecido pelo catálogo. Prioriza categorias compatíveis com café, almoço, tarde e jantar sem inferir gosto ou precisar de IA. Só entra prato com estoque de parceiro aberto e que não esteja destacado como oferta de demonstração. Sem opção elegível, durante busca ou com filtro ativo, o espaço some. Um toque abre a ficha exata do prato. O preço, quando exibido, usa a mesma regra mínima do prato da casa. Catálogo, disponibilidade, fotos e preços da bancada são demonstrativos; produção requer fonte real de disponibilidade.

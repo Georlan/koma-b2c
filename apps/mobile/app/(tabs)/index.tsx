@@ -1,16 +1,17 @@
 import { useEffect, useState } from 'react';
 import { Tabs, useRouter } from 'expo-router';
-import { Image, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useColorScheme, useWindowDimensions } from 'react-native';
+import { AppState, Image, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useColorScheme, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { FadeIn, ReduceMotion, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { KOMA_TOKENS } from '@koma-b2c/design-tokens';
 import { VITRINES_PALETTE } from '@koma-b2c/design-tokens/icons/vitrines';
 import { CATEGORIES, getPrototypeDiscoveryCategories, SYNTHETIC_RESTAURANTS } from '@koma-b2c/domain';
+import { findPrototypeHomeMoment } from '@koma-b2c/domain/prototype-home-moment';
 import { findPrototypePromotion } from '@koma-b2c/domain/prototype-promotion';
 import { LOCAL_CITIES, usePrototype, type LocalCity } from '../../src/PrototypeContext';
 import { KomaVitrine25d } from '../../src/components/KomaVitrine25d';
 import { KomaIcon, komaCategoryIcon } from '../../src/components/KomaIcon';
-import { type LocalTheme } from '../../src/components/KomaNativeEditorialArt';
+import { KomaCatalogArt, type LocalTheme } from '../../src/components/KomaNativeEditorialArt';
 import { HomeEditorialBanner } from '../../src/components/HomeEditorialBanner';
 import { NativeRestaurantPoster } from '../../src/components/NativeRestaurantPoster';
 import { NativeDishRow, NativeLocalMenu, canOrderLocally, formatLocalMoney, type LocalSelection } from '../../src/components/NativeLocalMenu';
@@ -61,6 +62,13 @@ export default function InicioScreen() {
   const palette = KOMA_TOKENS[theme];
   const router = useRouter();
   const { width } = useWindowDimensions();
+  const [momentClock, setMomentClock] = useState(() => new Date());
+  useEffect(() => {
+    const update = () => setMomentClock(new Date());
+    const timer = setInterval(update, 60_000);
+    const subscription = AppState.addEventListener('change', (state) => { if (state === 'active') update(); });
+    return () => { clearInterval(timer); subscription.remove(); };
+  }, []);
   const [orderableOnly, setOrderableOnly] = useState(false);
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState<Category>('Todas');
@@ -81,6 +89,9 @@ export default function InicioScreen() {
   const showBanner = !query && category === 'Todas' && !orderableOnly && cityRestaurants.length > 0;
   const cardWidth = Math.min((width - 42) / 2, 320);
   const promotion = !query && category === 'Todas' ? findPrototypePromotion(restaurants) : null;
+  const moment = showBanner ? findPrototypeHomeMoment(
+    cityRestaurants, momentClock, promotion && { restaurantId: promotion.restaurant.id, itemId: promotion.item.id },
+  ) : null;
   const picks = restaurants.flatMap((restaurant) => canOrderLocally(restaurant)
     ? restaurant.menu.filter((item) => item.available !== false && (!query || normalize(item.name).includes(query))).slice(0, 2).map((item) => ({ restaurant, item }))
     : []);
@@ -198,6 +209,30 @@ export default function InicioScreen() {
             </View>
           )}
         </View>
+        {moment && (
+          <View style={styles.momentSection}>
+            <Text style={[styles.momentKicker, { color: palette.accentText }]}>DA COZINHA LOCAL</Text>
+            <Text accessibilityRole="header" style={[styles.sectionHeading, { color: palette.textPrimary }]}>{moment.title}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={`Ver prato: ${moment.item.name}, ${moment.restaurant.name}`}
+              onPress={() => setSelection({ restaurant: moment.restaurant, item: moment.item })}
+              style={[styles.momentCard, { backgroundColor: palette.raised, borderColor: palette.border }]}>
+              <View style={styles.momentArt} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                <KomaCatalogArt theme={theme} category={moment.item.category} imageUrl={moment.item.imageUrl} />
+              </View>
+              <View style={styles.momentCopy}>
+                <Text style={[styles.meta, { color: palette.textMuted }]}>{moment.restaurant.name}</Text>
+                <Text style={[styles.body, styles.semibold, { color: palette.textPrimary }]}>{moment.item.name}</Text>
+                {moment.priceCents !== null && <Text style={[styles.meta, styles.tabular, { color: palette.textSecondary }]}>
+                  {moment.adjustable ? 'A partir de ' : ''}{formatLocalMoney(moment.priceCents)}
+                </Text>}
+                <View style={styles.inline}>
+                  <Text style={[styles.meta, styles.semibold, { color: palette.accentText }]}>Ver prato</Text>
+                  <KomaIcon name="arrow" size={16} color={palette.accentText} />
+                </View>
+              </View>
+            </Pressable>
+          </View>
+        )}
         {promotion && (
           <Pressable accessibilityRole="button" accessibilityLabel={`Oferta de demonstração, ${promotion.item.name}, Ver prato`}
             onPress={() => setSelection({ restaurant: promotion.restaurant, item: promotion.item })}
@@ -243,6 +278,11 @@ const styles = StyleSheet.create({
   cityButton: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 4 },
   cityList: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 10 },
   cityOption: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  momentSection: { paddingTop: 5, gap: 6 },
+  momentKicker: { fontSize: 9, fontWeight: '800', letterSpacing: 1.45 },
+  momentCard: { minHeight: 112, flexDirection: 'row', borderRadius: 13, overflow: 'hidden', borderWidth: 1 },
+  momentArt: { width: '37%', overflow: 'hidden' },
+  momentCopy: { flex: 1, minWidth: 0, justifyContent: 'center', padding: 10, gap: 3 },
   promotion: { minHeight: 100, flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 12, borderBottomRightRadius: 30, padding: 13 },
   promotionCopy: { flex: 1, minWidth: 0, gap: 3 },
   promotionTitle: { fontSize: 20, lineHeight: 23, fontWeight: '800', letterSpacing: -0.5 },

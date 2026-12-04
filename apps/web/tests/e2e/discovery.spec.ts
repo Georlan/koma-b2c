@@ -35,12 +35,12 @@ test('returns to the same orderable results after opening a store menu', async (
 test('shows only local categories and opens stores by tapping the photo without stealing favorites', async ({ page }) => {
   await page.goto('/app');
   const cats = page.getByRole('group', { name: 'Categorias gastronômicas' });
-  await expect(cats.getByRole('button', { name: 'Burgers' })).toBeVisible();
-  await expect(cats.getByRole('button', { name: 'Cafés' })).toHaveCount(0);
-  await expect(cats.getByRole('button', { name: 'Pizzas' })).toHaveCount(0);
-  await expect(cats.getByRole('button', { name: 'Doces' })).toHaveCount(0);
+  await expect(cats.getByRole('button', { name: 'Hamburguerias' })).toBeVisible();
+  await expect(cats.getByRole('button', { name: 'Cafeterias' })).toHaveCount(0);
+  await expect(cats.getByRole('button', { name: 'Pizzarias' })).toHaveCount(0);
+  await expect(cats.getByRole('button', { name: 'Docerias' })).toHaveCount(0);
   await expect(cats.getByRole('button', { name: 'Ofertas' })).toHaveCount(0);
-  const icon = cats.getByRole('button', { name: 'Burgers' }).locator('img');
+  const icon = cats.getByRole('button', { name: 'Hamburguerias' }).locator('img');
   await expect(icon).toHaveAttribute('src', /^data:image\/svg/);
   await expect.poll(() => icon.evaluate((image) => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
   const restaurant = page.getByRole('article').filter({ hasText: 'Brasa do Vale Burger' }).first();
@@ -54,16 +54,17 @@ test('shows only local categories and opens stores by tapping the photo without 
   await expect(page.getByRole('heading', { level: 1, name: 'Brasa do Vale Burger' })).toBeVisible();
   await page.getByRole('button', { name: 'Voltar' }).click();
   await page.getByLabel('Cidade', { exact: true }).selectOption('Russas');
-  await expect(cats.getByRole('button', { name: 'Regional' })).toBeVisible();
-  await expect(cats.getByRole('button', { name: 'Burgers' })).toHaveCount(0);
+  await expect(cats.getByRole('button', { name: 'Cozinha regional' })).toBeVisible();
+  await expect(cats.getByRole('button', { name: 'Hamburguerias' })).toHaveCount(0);
 });
 
 test('marketplace shows restaurant metadata and never renders item shortcuts', async ({ page }) => {
   await page.goto('/app');
   const list = page.getByRole('region', { name: 'Restaurantes próximos' });
   await expect(list.getByText(/42 avaliações verificadas/)).toHaveCount(1);
-  await expect(list.getByText('Prato da casa', { exact: true })).toHaveCount(2);
-  await expect(list.getByText('Smash Duplo da Casa', { exact: true })).toBeVisible();
+  await expect(list.getByText(/Prato da casa|Smash Duplo da Casa|R\$/)).toHaveCount(0);
+  await expect(list.locator('img[src^="/images/"]')).toHaveCount(0);
+  await expect(page.getByRole('complementary', { name: 'Comércio local' }).locator('img')).toHaveAttribute('src', '/brand/koma-rua-local.svg');
   await expect(page.getByRole('button', { name: /Pedir|Adicionar|Ver prato|Oferta de demonstração/ })).toHaveCount(0);
   await page.getByLabel('Cidade', { exact: true }).selectOption('Russas');
   await expect(list.getByText('Só no guia')).toBeVisible();

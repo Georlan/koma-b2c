@@ -6,7 +6,7 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTimin
 import { KOMA_TOKENS } from '@koma-b2c/design-tokens';
 import { VITRINES_PALETTE } from '@koma-b2c/design-tokens/icons/vitrines';
 import { CATEGORIES, getPrototypeDiscoveryCategories, SYNTHETIC_RESTAURANTS } from '@koma-b2c/domain';
-import { restaurantMatches, normalizeExplore } from '@koma-b2c/domain/prototype-explore';
+import { restaurantMatchesMarket, MARKET_CATEGORY_LABELS, normalizeExplore } from '@koma-b2c/domain/prototype-explore';
 import { LOCAL_CITIES, usePrototype, type LocalCity } from '../../src/PrototypeContext';
 import { KomaVitrine25d } from '../../src/components/KomaVitrine25d';
 import { KomaIcon, komaCategoryIcon } from '../../src/components/KomaIcon';
@@ -75,7 +75,7 @@ export default function InicioScreen() {
   const restaurants = cityRestaurants.filter((restaurant) =>
     (category === 'Todas' || restaurant.category === category) &&
     (!orderableOnly || canOrderLocally(restaurant)) &&
-    restaurantMatches(restaurant, query),
+    restaurantMatchesMarket(restaurant, query),
   );
   const showHomeBanner = !query && category === 'Todas' && !orderableOnly && cityRestaurants.length > 0;
   const cardWidth = Math.min((width - 42) / 2, 320);
@@ -131,7 +131,7 @@ export default function InicioScreen() {
         )}
         <View style={[styles.search, { backgroundColor: palette.raised, borderColor: palette.border }]}>
           <KomaIcon name="search" size={18} color={palette.textMuted} />
-          <TextInput accessibilityLabel="Buscar pratos ou restaurantes" placeholder="O que você quer comer hoje?"
+          <TextInput accessibilityLabel="Buscar pratos ou restaurantes" placeholder="Buscar restaurante"
             placeholderTextColor={palette.textMuted} value={search} onChangeText={setSearch}
             returnKeyType="search" style={[styles.searchInput, { color: palette.textPrimary }]} />
         </View>
@@ -151,7 +151,7 @@ export default function InicioScreen() {
                 <View style={[styles.categoryGlyph, { backgroundColor: VITRINES_PALETTE.tile, borderColor: selected ? palette.actionBg : 'transparent', borderWidth: 1 }]}>
                   <KomaVitrine25d name={komaCategoryIcon(entry.id)} size={39} />
                 </View>
-                <Text style={[styles.meta, styles.semibold, { color: selected ? palette.accentText : palette.textMuted }]}>{entry.label}</Text>
+                <Text style={[styles.meta, styles.semibold, { color: selected ? palette.accentText : palette.textMuted }]}>{MARKET_CATEGORY_LABELS[entry.id] ?? entry.label}</Text>
               </Pressable>
             );
           })}
@@ -181,7 +181,6 @@ export default function InicioScreen() {
                   restaurant={restaurant}
                   width={cardWidth}
                   variant="home"
-                  showSignature={!query}
                   saved={savedIds.includes(restaurant.id)}
                   onOpen={() => setSelection({ restaurant })}
                   onSave={() => toggleSaved(restaurant.id)}

@@ -9,21 +9,21 @@ export function HomeEditorialBanner({ onExplore }: { onExplore: () => void }) {
   return (
     <View style={[styles.banner, compact && styles.bannerNarrow]} testID="home-editorial-banner">
       <View style={[styles.copy, compact && styles.copyNarrow]}>
-        <Text style={styles.kicker}>SABORES DA TERRA</Text>
+        <Text style={styles.kicker}>COMÉRCIO LOCAL</Text>
         <Text
           accessibilityRole="header"
-          accessibilityLabel="O melhor daqui."
+          accessibilityLabel="Lojas daqui."
           style={[styles.title, compact && styles.titleNarrow, fontLoaded ? styles.titleFachada : styles.titleFallback]}
-        >O MELHOR DAQUI.</Text>
-        <Text style={styles.caption}>Descubra os sabores da sua cidade.</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="Explorar os sabores da cidade"
+        >LOJAS DAQUI.</Text>
+        <Text style={styles.caption}>Restaurantes da sua cidade.</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Explorar restaurantes da cidade"
           onPress={onExplore} style={({ pressed }) => [styles.cta, pressed && styles.pressed]}>
           <Text style={styles.ctaText}>Explorar</Text>
           <KomaIcon name="arrow" size={16} color={color.mint} />
         </Pressable>
       </View>
       <View style={styles.art} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" pointerEvents="none">
-        <Image accessible={false} source={require('../../../web/public/images/sabores-da-terra.webp')} resizeMode="cover" style={styles.image} />
+        <Image accessible={false} source={require('../../assets/brand/koma-rua-local.png')} resizeMode="cover" style={styles.image} />
       </View>
     </View>
   );

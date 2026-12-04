@@ -1,14 +1,13 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { KOMA_TOKENS } from '@koma-b2c/design-tokens';
-import { getPrototypeSignatureDish, type PrototypeRestaurant } from '@koma-b2c/domain';
+import type { PrototypeRestaurant } from '@koma-b2c/domain';
 import { getStoreStatus } from '@koma-b2c/domain/prototype-explore';
-import { KomaCatalogArt, type LocalTheme } from './KomaNativeEditorialArt';
+import { KomaCatalogArt, KomaNativeEditorialArt, type LocalTheme } from './KomaNativeEditorialArt';
 import { KomaIcon } from './KomaIcon';
-import { formatLocalMoney } from './NativeLocalMenu';
 
-export function NativeRestaurantPoster({ theme, restaurant, saved, width, variant = 'guide', showSignature = true, onOpen, onSave }: {
+export function NativeRestaurantPoster({ theme, restaurant, saved, width, variant = 'guide', onOpen, onSave }: {
   theme: LocalTheme; restaurant: PrototypeRestaurant; saved: boolean; width: number;
-  variant?: 'home' | 'guide'; showSignature?: boolean; onOpen: () => void; onSave: () => void;
+  variant?: 'home' | 'guide'; onOpen: () => void; onSave: () => void;
 }) {
   const p = KOMA_TOKENS[theme];
   const kind = getStoreStatus(restaurant);
@@ -17,14 +16,13 @@ export function NativeRestaurantPoster({ theme, restaurant, saved, width, varian
     ? restaurant.verifiedRating.toLocaleString('pt-BR', { minimumFractionDigits: 1 }) : null;
   const action = kind === 'guia' ? 'Ver detalhes' : 'Ver cardápio';
   const home = variant === 'home';
-  const signature = home && showSignature ? getPrototypeSignatureDish(restaurant) : null;
   return (
     <View style={[styles.poster, { width, borderColor: p.border, backgroundColor: p.panel }]}>
       <Pressable accessibilityRole="button"
         accessibilityLabel={`${action} de ${restaurant.name}. ${state}${rating ? `. ${rating} de 5 em ${restaurant.verifiedCount} avaliações verificadas` : ''}`}
         onPress={onOpen} style={({ pressed }) => [pressed && styles.pressed]}>
-        <View style={[styles.art, home ? styles.homeArt : styles.guideArt, { backgroundColor: p.raised }]}>
-          <KomaCatalogArt theme={theme} category={home ? restaurant.category : ""} imageUrl={restaurant.heroImageUrl} />
+        <View style={[styles.art, home ? styles.homeArt : styles.guideArt, { backgroundColor: home ? (restaurant.category === 'Marmitaria' ? p.warmSoft : p.accentSoft) : p.raised }]}>
+          {home ? <KomaNativeEditorialArt theme={theme} variant="cover" /> : <KomaCatalogArt theme={theme} category="" imageUrl={restaurant.heroImageUrl} />}
         </View>
         <View style={styles.copy}>
           <Text style={[styles.name, { color: p.textPrimary }]}>{restaurant.name}</Text>
@@ -34,15 +32,6 @@ export function NativeRestaurantPoster({ theme, restaurant, saved, width, varian
             {rating && <View style={styles.inline}><KomaIcon name="verified" size={14} color={p.warmAccent} />
               <Text style={[styles.meta, styles.tabular, { color: p.textSecondary }]}>{rating} ({restaurant.verifiedCount})</Text></View>}
           </View>
-          {signature && (
-            <View style={[styles.signature, { borderColor: p.border }]}>
-              <Text style={[styles.meta, styles.semibold, { color: p.accentText }]}>Prato da casa</Text>
-              <Text style={[styles.semibold, { color: p.textPrimary }]}>{signature.item.name}</Text>
-              {signature.priceCents !== null && <Text style={[styles.meta, styles.tabular, { color: p.textMuted }]}>
-                {signature.adjustable ? 'A partir de ' : ''}{formatLocalMoney(signature.priceCents)}
-              </Text>}
-            </View>
-          )}
           <View style={styles.action}>
             <Text style={[styles.meta, styles.semibold, { color: p.accentText }]}>{action}</Text>
             <KomaIcon name="arrow" size={15} color={p.accentText} />
@@ -63,7 +52,6 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.78 },
   art: { overflow: 'hidden' },
   homeArt: { width: '100%', aspectRatio: 1.36 },
-  signature: { borderTopWidth: StyleSheet.hairlineWidth, marginTop: 5, paddingTop: 5 },
   guideArt: { width: '100%', aspectRatio: 1.05 },
   copy: { padding: 10, paddingBottom: 0, gap: 3 },
   name: { fontWeight: '800', fontSize: 15, letterSpacing: -.3 },

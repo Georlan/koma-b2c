@@ -700,3 +700,9 @@ html:has(.local-dialog[open]) { overflow: hidden; }
 @media (min-width: 750px) {
   .explore-gallery .local-restaurant-grid { grid-template-columns: repeat(3, minmax(0,1fr)); }
 }
+
+/* The Home previews places, not dishes. Keep the approved two-column hierarchy. */
+.local-facade-mint { background: var(--koma-accent-soft); }
+.local-facade-warm { background: var(--koma-surface-raised); }
+.local-home-banner-photo > img { object-position: 50% 63%; }
+.local-home-banner h2 { overflow-wrap: normal; }

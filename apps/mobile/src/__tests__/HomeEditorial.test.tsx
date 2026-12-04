@@ -28,7 +28,7 @@ jest.mock('../components/KomaIcon', () => ({
   komaCategoryIcon: require('@koma-b2c/design-tokens/icons').komaCategoryIcon,
 }));
 jest.mock('../components/KomaVitrine25d', () => ({ KomaVitrine25d: () => null }));
-jest.mock('../components/KomaNativeEditorialArt', () => ({ KomaCatalogArt: () => null }));
+jest.mock('../components/KomaNativeEditorialArt', () => ({ KomaCatalogArt: () => null, KomaNativeEditorialArt: () => null }));
 jest.mock('../components/NativeLocalMenu', () => ({
   ...jest.requireActual('../components/NativeLocalMenu'),
   NativeLocalMenu: ({ selection }: { selection: { restaurant: { name: string } } | null }) => {
@@ -55,6 +55,9 @@ describe('Home editorial no Expo', () => {
     await render(<PrototypeProvider><InicioScreen /></PrototypeProvider>);
     const search = screen.getByLabelText('Buscar pratos ou restaurantes');
     await fireEvent.changeText(search, 'smash');
+    expect(screen.queryByText('Brasa do Vale Burger')).toBeNull();
+    await fireEvent.changeText(search, 'hamburguerias');
+    expect(screen.getByText('Brasa do Vale Burger')).toBeTruthy();
     expect(screen.queryByTestId('home-editorial-banner')).toBeNull();
     expect(screen.getByText('Restaurantes encontrados')).toBeTruthy();
     expect(screen.queryByText('Marmitaria Raiz')).toBeNull();
@@ -64,7 +67,7 @@ describe('Home editorial no Expo', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Cidade, Limoeiro do Norte' }));
     await fireEvent.press(screen.getByRole('radio', { name: 'Tabuleiro do Norte' }));
     expect(screen.queryByTestId('home-editorial-banner')).toBeNull();
-    expect(screen.queryByText('Burgers')).toBeNull();
+    expect(screen.queryByText('Hamburguerias')).toBeNull();
     expect(screen.getByText(/Nenhum restaurante encontrado/)).toBeTruthy();
   });
 

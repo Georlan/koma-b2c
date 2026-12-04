@@ -1,36 +1,24 @@
 'use client';
 
-import { getPrototypeSignatureDish, type PrototypeRestaurant } from '@koma-b2c/domain';
-import { formatMoney } from './formatMoney';
+import type { PrototypeRestaurant } from '@koma-b2c/domain';
+import { getStoreStatus } from '@koma-b2c/domain/prototype-explore';
 import { KomaEditorialArt, KomaIcon } from './KomaIcon';
 
 interface RestaurantCardProps {
   restaurant: PrototypeRestaurant;
   saved: boolean;
-  showSignature?: boolean;
   onToggleSave: () => void;
   onOpen: () => void;
 }
 
-function RestaurantArt({ restaurant, eager }: { restaurant: PrototypeRestaurant; eager?: boolean }) {
-  if (restaurant.heroImageUrl) {
-    return <img src={restaurant.heroImageUrl} alt="" loading={eager ? 'eager' : 'lazy'} />;
-  }
-
-  const variant = restaurant.category === 'Marmitaria' ? 'marmita' :
-    restaurant.category === 'Regional' ? 'regional' : 'restaurant';
-  return <KomaEditorialArt variant={variant} />;
-}
-
-export function HomeRestaurantCard({ restaurant, saved, showSignature = true, onToggleSave, onOpen }: RestaurantCardProps) {
-  const ordering = restaurant.isPartner && restaurant.menu.length > 0;
-  const signature = showSignature ? getPrototypeSignatureDish(restaurant) : null;
+export function HomeRestaurantCard({ restaurant, saved, onToggleSave, onOpen }: RestaurantCardProps) {
+  const ordering = getStoreStatus(restaurant) !== 'guia';
   const canRate = restaurant.verifiedRating !== null && restaurant.verifiedCount > 0;
 
   return (
     <article className="local-restaurant">
-      <div className="local-restaurant-art">
-        <RestaurantArt restaurant={restaurant} eager={restaurant.id === 'rest-01'} />
+      <div className={`local-restaurant-art ${restaurant.category === 'Marmitaria' ? 'local-facade-warm' : 'local-facade-mint'}`}>
+        <KomaEditorialArt variant="cover" />
         <button
           type="button"
           className="local-icon-button local-save"
@@ -56,17 +44,6 @@ export function HomeRestaurantCard({ restaurant, saved, showSignature = true, on
             </span>
           )}
         </div>
-        {signature && (
-          <div className="local-signature" aria-label="Prato da casa">
-            <span className="local-signature-label">Prato da casa</span>
-            <strong>{signature.item.name}</strong>
-            {signature.priceCents !== null && (
-              <span className="local-signature-price koma-num">
-                {signature.adjustable && 'A partir de '}{formatMoney(signature.priceCents)}
-              </span>
-            )}
-          </div>
-        )}
         <button type="button" className="local-text-button local-restaurant-open" onClick={onOpen} aria-label={`${ordering ? 'Ver cardápio' : 'Ver detalhes'} de ${restaurant.name}`}>
           {ordering ? 'Ver cardápio' : 'Ver detalhes'}
           <KomaIcon name="arrow" size={17} />

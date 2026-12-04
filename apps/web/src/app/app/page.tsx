@@ -8,7 +8,7 @@ import {
 import { CategoryItem } from '@/components/ds/CategoryItem';
 import { DishDetail } from '@/components/ds/DishDetail';
 import { EditorialDishCard } from '@/components/ds/EditorialDishCard';
-import { restaurantMatches, normalizeExplore, type StoreCollection } from '@koma-b2c/domain/prototype-explore';
+import { restaurantMatchesMarket, MARKET_CATEGORY_LABELS, normalizeExplore, type StoreCollection } from '@koma-b2c/domain/prototype-explore';
 import { ExploreGallery } from '@/components/ds/ExploreGallery';
 import { FloatingCart } from '@/components/ds/FloatingCart';
 import { formatMoney } from '@/components/ds/formatMoney';
@@ -114,7 +114,7 @@ export default function ConsumerAppPage() {
   const restaurants = cityRestaurants.filter((entry) => (
     (category === 'Todas' || entry.category === category) &&
     (!orderableOnly || ordersAvailable(entry)) &&
-    restaurantMatches(entry, query)
+    restaurantMatchesMarket(entry, query)
   ));
   const showHomeBanner = tab === 'inicio' && !restaurant && !query && category === 'Todas' && !orderableOnly && cityRestaurants.length > 0;
   const menuCategories = restaurant ? Array.from(new Set(restaurant.menu.map((item) => item.category))) : [];
@@ -134,7 +134,7 @@ export default function ConsumerAppPage() {
           if (tab !== 'explorar') setTab('inicio');
         }}
         searchQuery={searchQuery}
-        searchPlaceholder={tab === 'explorar' ? 'Buscar restaurante' : undefined}
+        searchPlaceholder={tab === 'explorar' || (tab === 'inicio' && !restaurant) ? 'Buscar restaurante' : undefined}
         onSearchChange={(value) => {
           setSearchQuery(value);
           setRestaurant(null);
@@ -233,7 +233,7 @@ export default function ConsumerAppPage() {
             {showCategories && (
             <div className="local-categories" role="group" aria-label="Categorias gastronômicas">
               {relevantCategories.map((entry) => (
-                <CategoryItem key={entry.id} id={entry.id} label={entry.label} active={category === entry.id} onSelect={() => setCategory(entry.id)} />
+                <CategoryItem key={entry.id} id={entry.id} label={MARKET_CATEGORY_LABELS[entry.id] ?? entry.label} active={category === entry.id} onSelect={() => setCategory(entry.id)} />
               ))}
             </div>
             )}
@@ -254,7 +254,7 @@ export default function ConsumerAppPage() {
               {restaurants.length > 0 ? (
                 <div className="local-restaurant-grid">
                   {restaurants.map((entry) => (
-                    <HomeRestaurantCard key={entry.id} restaurant={entry} showSignature={!query} saved={savedIds.includes(entry.id)}
+                    <HomeRestaurantCard key={entry.id} restaurant={entry} saved={savedIds.includes(entry.id)}
                       onToggleSave={() => toggleSaved(entry.id)} onOpen={() => openRestaurant(entry)} />
                   ))}
                 </div>

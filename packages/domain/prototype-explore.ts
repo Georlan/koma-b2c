@@ -12,6 +12,15 @@ export function normalizeExplore(value: string) {
   return value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('pt-BR').trim();
 }
 
+export const MARKET_CATEGORY_LABELS: Readonly<Record<string, string>> = {
+  Todas: 'Todas', Hamburgueria: 'Hamburguerias', Marmitaria: 'Marmitarias',
+  Regional: 'Cozinha regional', Cafeteria: 'Cafeterias', Pizzaria: 'Pizzarias', Doceria: 'Docerias',
+};
+
+export function restaurantMatchesMarket(store: PrototypeRestaurant, normalizedQuery: string) {
+  return !normalizedQuery || normalizeExplore(`${store.name} ${store.category} ${MARKET_CATEGORY_LABELS[store.category] ?? ''} ${store.neighborhood}`).includes(normalizedQuery);
+}
+
 export function restaurantMatches(store: PrototypeRestaurant, normalizedQuery: string) {
   return !normalizedQuery || normalizeExplore(
     `${store.name} ${store.category} ${store.neighborhood} ${store.menu.map(({ name }) => name).join(' ')}`,

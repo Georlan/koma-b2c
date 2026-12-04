@@ -85,11 +85,12 @@ function Choice({ theme, option, checked, optional, onPress }: {
   );
 }
 
-function DishForm({ theme, restaurant, item, onAdd }: {
+function DishForm({ theme, restaurant, item, onAdd, onRegister }: {
   theme: LocalTheme;
   restaurant: PrototypeRestaurant;
   item: PrototypeMenuItem;
   onAdd: (configuration: PrototypeConfiguration, quantity: number) => void;
+  onRegister?: () => void;
 }) {
   const palette = KOMA_TOKENS[theme];
   const [sizeId, setSizeId] = useState(item.requiresConfiguration ? undefined : item.sizes?.[0]?.id);
@@ -117,6 +118,10 @@ function DishForm({ theme, restaurant, item, onAdd }: {
       </View>
       <Text style={[styles.title, { color: palette.textPrimary }]} accessibilityRole="header">{item.name}</Text>
       {item.description ? <Text style={[styles.description, { color: palette.textSecondary }]}>{item.description}</Text> : null}
+      {onRegister && <Pressable accessibilityRole="button" style={styles.visitAction} onPress={onRegister}>
+        <KomaIcon name="journal" size={18} color={palette.accentText} />
+        <Text style={[styles.itemName, { color: palette.accentText }]}>Registrar no diário</Text>
+      </Pressable>}
       {available ? (
         <>
           {item.sizes?.length ? (
@@ -259,21 +264,15 @@ export function NativeLocalMenu({ theme, selection, onSelection, onClose, onAdd,
         </View>
         <ScrollView key={item?.id ?? restaurant.id} contentContainerStyle={styles.modalBody}>
           {item ? (
-            <>
             <DishForm
               theme={theme}
               restaurant={restaurant}
               item={item}
+              onRegister={onRegister && (() => dismiss(() => onRegister(restaurant, item)))}
               onAdd={(configuration, quantity) => dismiss(() => {
                 onAdd(restaurant, item, configuration, quantity);
               })}
             />
-            {onRegister && <Pressable accessibilityRole="button" style={styles.visitAction}
-              onPress={() => dismiss(() => onRegister(restaurant, item))}>
-              <KomaIcon name="journal" size={18} color={palette.accentText} />
-              <Text style={[styles.itemName, { color: palette.accentText }]}>Registrar no diário</Text>
-            </Pressable>}
-            </>
           ) : (
             <>
               <View style={[styles.menuArt, { backgroundColor: palette.raised }]}>

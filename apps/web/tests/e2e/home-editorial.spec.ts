@@ -1,3 +1,4 @@
+import { selectKomiCity } from './support/komi-city';
 import { expect, test } from '@playwright/test';
 
 test('home keeps restaurants in the first fold and the bar fixed', async ({ page }) => {
@@ -43,9 +44,11 @@ test('row is compact in both themes and bookmark does not open the restaurant', 
     await expect(row.getByText('Ver cardápio', { exact: true })).toHaveCount(0);
     await expect(row).toContainText('Entrega');
     await expect(row).not.toContainText(/min|R\$|grátis|Smash Duplo/);
-    await row.getByRole('button', { name: 'Salvar Brasa do Vale Burger em Quero Provar' }).click();
+    const save = row.getByRole('button', { name: 'Salvar Brasa do Vale Burger em Quero Provar' });
+    const previous = await save.getAttribute('aria-pressed');
+    await save.click();
     await expect(page.getByRole('heading', { name: 'Restaurantes da cidade' })).toBeVisible();
-    await expect(row.getByRole('button', { name: 'Salvar Brasa do Vale Burger em Quero Provar' })).toHaveAttribute('aria-pressed', 'false');
+    await expect(save).toHaveAttribute('aria-pressed', previous === 'true' ? 'false' : 'true');
     await row.locator('.home-list-open').click({ position: { x: 132, y: 40 } });
     await expect(page.getByRole('heading', { name: 'Brasa do Vale Burger', level: 1 })).toBeVisible();
   }
@@ -158,4 +161,43 @@ test('o piloto usa camadas independentes, pausa fora de foco e não anima em mov
   await expect.poll(() => food.evaluate(n => n.getAnimations().length)).toBe(0);
   await expect(banner.locator('[data-motion-layer="progress"]')).toHaveCount(0);
   await expect(banner.getByRole('heading')).toBeVisible();
+});
+
+test('retorna do cardápio com o navegador e preserva a posição ao alternar abas', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/app');
+  const restaurant = page.getByRole('button', { name: 'Ver cardápio de Brasa do Vale Burger' });
+  await selectKomiCity(page, 'Todas as cidades');
+  await expect(restaurant).toBeVisible();
+  await restaurant.evaluate(node => {
+    node.focus({ preventScroll: true });
+    window.scrollTo(0, 100);
+  });
+  const scroll = await page.evaluate(() => window.scrollY);
+  expect(scroll).toBeGreaterThan(0);
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Brasa do Vale Burger', level: 1 })).toBeFocused();
+  await page.goBack();
+  await expect(restaurant).toBeFocused();
+  await expect(restaurant).toBeInViewport();
+  await expect.poll(() => page.evaluate(target => Math.abs(window.scrollY - target), scroll)).toBeLessThanOrEqual(16);
+  await page.goForward();
+  await expect(page.getByRole('heading', { name: 'Brasa do Vale Burger', level: 1 })).toBeVisible();
+  await page.getByRole('button', { name: 'Voltar' }).click();
+  await expect(restaurant).toBeFocused();
+  const homeScroll = await page.evaluate(() => window.scrollY);
+  await page.getByRole('tab', { name: 'Pedidos' }).click();
+  await page.getByRole('tab', { name: 'Início' }).click();
+  await expect.poll(() => page.evaluate(target => Math.abs(window.scrollY - target), homeScroll)).toBeLessThanOrEqual(16);
+});
+
+test('na prévia, a fachada que falha dá lugar ao ícone no mesmo espaço', async ({ page }) => {
+  test.skip(process.env.KOMI_TEST_DEV_PREVIEW !== '1', 'fotos ilustrativas habilitadas no servidor de desenvolvimento');
+  await page.route('**/store-photo-preview/brasa.webp', route => route.abort());
+  await page.goto('/app?fotos=reais');
+  await expect(page.getByText('Prévia · fotos reais ilustrativas')).toBeVisible();
+  const avatar = page.getByRole('article').filter({ hasText: 'Brasa do Vale Burger' }).locator('.home-list-art');
+  await expect(avatar.locator('.local-vitrine-25d')).toBeVisible();
+  await expect(avatar.locator('[data-avatar-photo]')).toHaveCount(0);
+  expect((await avatar.boundingBox())?.width).toBe(48);
 });

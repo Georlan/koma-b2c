@@ -1,6 +1,8 @@
-# Tasklist Canônica Integral — KÔMA Local (`C0–C14`)
+# Tasklist Canônica Integral — KÔMI (`C0–C14`)
 
 > **Estados válidos:** `DIRETRIZ DEFINIDA` · `ESPECIFICADO` · `EM DESENVOLVIMENTO` · `IMPLEMENTADO` · `TESTADO` · `INTEGRADO` · `PUBLICADO` · `HOMOLOGADO` · `BLOQUEADO` · `PENDENTE` · `ROADMAP`.
+
+**C3, C6, C7 e C8:** [auditoria interativa e benchmarking](design/APP_BENCHMARK.md) com aplicação por página, separação de ações de identidade, curadoria determinística e proposta de eventos. A coleta de eventos, Explorar incremental e o aceite do protótipo seguem seus próprios critérios de entrega.
 
 ## 1. Descoberta, Estratégia e Contratos (`C1`–`C11`)
 
@@ -34,26 +36,26 @@
 |---|---|---|---|---|---|---|
 | **C12.00** | Guia Mestre v1.0 canônico + contratos locais | P0 | CTO/Equipe | — | `docs/GUIA_MESTRE_B2C.md` + `tests/validate_contracts.py` verdes | **IMPLEMENTADO** |
 | **C12.01** | Repositório `koma-b2c` (Turborepo) e template Expo/Next | P0 | Mobile/Web | C12.00 | Monorepo inicializado com lint/typecheck/CI | **IMPLEMENTADO** *(local)* |
-| **C12.02** | Design system `--koma-*` (claro/escuro, sem emojis) | P0 | Mobile | C12.01 | Tokens KÔMI preto/creme/laranja, escopados ao consumidor; compatibilidade com `--koma-*` e PDV | **IMPLEMENTADO** *(local)* |
-| **C12.03** | Protótipo navegável 5 abas (dados sintéticos) | P1 | Mobile/Web | C12.02 | Dock única (círculo e recorte em SVG), sequência completa e interrupção; Home compacta com coleções 4:3, temas e faixa do Clube em prévia. Ver [notas de descoberta e dock](design/HOME_DESCOBERTA_KOMI.md). | **TESTADO** *(local; Chromium 360/390 dp, claro/escuro e movimento reduzido; Jest Expo; aceite visual e aparelho físico pendentes)* |
+| **C12.02** | Design system `--koma-*` (claro/escuro, sem emojis) | P0 | Mobile | C12.01 | Tokens KÔMI preto/creme/laranja e wordmark por tema no primeiro desenho Web; compatibilidade com `--koma-*` e PDV | **IMPLEMENTADO** *(local)* |
+| **C12.03** | Protótipo navegável 5 abas (dados sintéticos) | P1 | Mobile/Web | C12.02 | Dock única (círculo e recorte em SVG), sequência completa e interrupção; Home compacta com filtros estáveis, retorno do cardápio, reposição de rolagem, temas e Clube em prévia. Ver [notas de descoberta e dock](design/HOME_DESCOBERTA_KOMI.md). | **TESTADO** *(local; Chromium 360/390 dp, claro/escuro e movimento reduzido; Jest Expo; aceite visual e aparelho físico pendentes)* |
 | **C12.04** | Validação do protótipo (C9) | P1 | Fundador | C12.03 | Feedback real documentado | **PENDENTE** |
 | **C12.05** | Banco Supabase #2, PostGIS, Supabase Auth e LGPD | P0 | Backend | C12.01 | Migrations + testes RLS/export/delete | **PENDENTE** |
 | **C12.06** | Catálogo amplo e Gestor de Pedidos Web/PWA (Fluxo B) | P0 | Web/Ops | C12.05 | Aceite/recusa, alerta sonoro, status, impressão manual | **PENDENTE** |
-| **C12.07** | Busca (`PostGIS` + `pg_trgm` + `unaccent`), mapa MapLibre e descoberta | P0 | Backend/Mob | C12.05 | Descoberta visual local preparada; P95 < 50ms em 10k itens + mapa Protomaps R2 continuam pendentes | **PENDENTE** |
+| **C12.07** | Busca (`PostGIS` + `pg_trgm` + `unaccent`), mapa MapLibre e descoberta | P0 | Backend/Mob | C12.05 | Busca por loja e filtros combinados no catálogo de demonstração; Explorar incremental especificado; P95 < 50ms em 10k itens + mapa Protomaps R2 continuam pendentes | **PENDENTE** |
 | **C12.08** | Carrinho e motor de pedidos (validação autoritativa pré-Pix) | P0 | Backend | C12.05 | Rejeita `409` em preço/horário/estoque divergente | **PENDENTE** |
 | **C12.09** | Pagamentos, comissões e ledger double-entry | P0 | Backend | C11.17 | `SUM(DEBIT)=SUM(CREDIT)` + estorno + presencial | **PENDENTE** |
 | **C12.10** | Integração B2B2C (`B2CBridgeAdapter` + Outbox/CB/DLQ) | P0 | Backend | C12.08 | Zero impacto no `DB_POOL_SIZE=4` do PDV | **PENDENTE** |
 | **C12.11** | KÔMA Clube e assinaturas (mensal R$ 19,90 / anual R$ 189,90) | P0 | Backend/Mob | C12.09 | Faixa e 7 estados da [prévia visual](design/HOME_CLUBE_KOMI.md) preparados; 17 regras de `docs/CLUBE.md`, backend e homologação continuam pendentes | **PENDENTE** |
 | **C12.12** | Reservas simples e agendamentos (vouchers em tarefa separada) | P1 | Backend | C12.08 | Lock transacional anti-double-booking | **PENDENTE** |
-| **C12.13** | Perfil público (gastos privados), 4 favoritos, diário e Quero Provar | P0 | Mobile/Web | C12.05 | Privacidade LGPD garantida por testes | **PENDENTE** |
+| **C12.13** | Perfil público (gastos privados), 4 favoritos, diário e Quero Provar | P0 | Mobile/Web | C12.05 | Quero Provar compartilhado e persistido no navegador. Perfil público, identidade sincronizada e privacidade LGPD pendentes. | **PENDENTE** |
 | **C12.14** | Verificação de consumo (QR dinâmico HMAC + replay protection) | P0 | Backend/Mob | C12.11 | Bloqueia replay, expirado, adulterado e cross-tenant | **PENDENTE** |
-| **C12.15** | Rankings oficiais (só verificadas), desafios e conquistas | P1 | Backend/Mob | C12.14 | Avaliação não-verificada excluída do ranking oficial | **PENDENTE** |
+| **C12.15** | Rankings oficiais (só verificadas), desafios e conquistas | P1 | Backend/Mob | C12.14 | Critério especificado no benchmark. Ranking oficial depende de avaliação associada a consumo comprovado. | **PENDENTE** |
 | **C12.16** | IA bastidores (teto R$ 50/mês + fallback determinístico) | P1 | Backend | C12.07 | Hard cutoff em R$ 50 sem quebrar busca/checkout | **PENDENTE** |
 | **C12.17** | Web pública SSR/SEO (`Next.js`/`vinext`), OG tags e deep links | P0 | Web | C12.06 | Compra web sem app e Universal/App Links | **PENDENTE** |
 | **C12.18** | Notificações (`FCM`/`APNs` + `Amazon SES`) | P1 | Backend/Mob | C12.08 | Push de status e alertas opt-in | **PENDENTE** |
 | **C12.19** | Super Admin B2C (moderação, parceiros, conciliação, suporte) | P0 | Web/Ops | C12.09 | Ações auditadas com motivo obrigatório | **PENDENTE** |
 | **C12.20** | Segurança, LGPD (export/delete) e teste de backup/restauração | P0 | QA/Infra | C12.05 | Restore testado em clone + zero PII em logs | **PENDENTE** |
-| **C12.21** | Desempenho (Android entrada, `FlashList v2`, resize R2) | P0 | QA/Infra | C12.03 | Scroll 60fps e payload R2 otimizado | **PENDENTE** |
+| **C12.21** | Desempenho (Android entrada, `FlashList v2`, resize R2) | P0 | QA/Infra | C12.03 | Prevenção de deslocamento no filtro, imagens opcionais com espaço reservado e movimento reduzido testados na Web. 60 fps no Android e payload R2 ainda pendentes. | **PENDENTE** |
 | **C12.22** | Homologação Android, iOS (EAS/TestFlight) e Web | P0 | QA/Infra | C12.21 | Builds assinados + aprovação Apple/Google | **PENDENTE** |
 | **C12.23** | Piloto comercial fechado na cidade validada | P0 | Fundador | C12.22 | 15–20 lojas reais + fluxo completo validado | **PENDENTE** |
 | **C12.24** | Aprovação final de lançamento público (`C13`) | P0 | Fundador | C12.23 | Todos os gates C13 verdes | **PENDENTE** |

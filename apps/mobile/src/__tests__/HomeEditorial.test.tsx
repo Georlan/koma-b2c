@@ -98,7 +98,7 @@ describe('Home editorial no Expo', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Abertos' }));
     expect(screen.queryByText('Cantina do Sertão')).toBeNull();
     expect(screen.queryByText('Cozinha da Praça')).toBeNull();
-    expect(screen.queryByTestId('home-editorial-banner')).toBeNull();
+    expect(screen.getByTestId('home-editorial-banner')).toBeTruthy();
   });
   it('Quero Provar filtra restaurantes sem abrir a loja ao salvar', async () => {
     await render(<PrototypeProvider><ExplorarScreen /></PrototypeProvider>);

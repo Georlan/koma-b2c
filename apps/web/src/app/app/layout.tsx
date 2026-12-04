@@ -14,4 +14,17 @@ export const metadata: Metadata = {
   },
 };
 
-export default function ConsumerLayout({ children }: { children: React.ReactNode }) { return <div className="komi-shell">{children}</div>; }
+// Apply the saved theme before the consumer shell paints, including its wordmark.
+const THEME_FIRST_PAINT = `(() => {
+  let preference;
+  try { preference = localStorage.getItem('koma-theme-pref'); } catch {}
+  document.documentElement.dataset.komaTheme = preference === 'light' || preference === 'dark'
+    ? preference : matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+})()`;
+
+export default function ConsumerLayout({ children }: { children: React.ReactNode }) {
+  return <div className="komi-shell">
+    <script dangerouslySetInnerHTML={{ __html: THEME_FIRST_PAINT }} />
+    {children}
+  </div>;
+}

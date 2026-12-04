@@ -6,7 +6,7 @@ import { MobileOpeningScene } from './MobileOpeningScene';
 import './mobile-opening.css';
 
 function viewport() {
-  const anchor = document.querySelector<HTMLImageElement>('.local-header .local-brand img')?.getBoundingClientRect();
+  const anchor = document.querySelector('.local-header .komi-wordmark')?.getBoundingClientRect();
   return {
     width: window.innerWidth, height: window.innerHeight,
     anchorX: anchor ? anchor.left+anchor.width/2 : 56,

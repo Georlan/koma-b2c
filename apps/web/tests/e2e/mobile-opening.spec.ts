@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test.describe('abertura mobile V2', () => {
+
   for (const theme of ['light', 'dark'] as const) {
     test(`revela a Home montada e devolve a interação em ${theme}`, async ({ page }) => {
       await page.addInitScript(() => {
@@ -14,7 +15,7 @@ test.describe('abertura mobile V2', () => {
               const ready = document.querySelector('.local-search input') && document.getElementById('local-panel-inicio') &&
                 document.querySelector('.local-campaign') && photo?.complete && photo.naturalWidth > 0;
               document.documentElement.setAttribute('data-qa-opening-first-reveal', ready ? 'ready' : 'incomplete');
-              const live = document.querySelector('.local-brand img')?.getBoundingClientRect();
+              const live = document.querySelector('.komi-wordmark')?.getBoundingClientRect();
               const animated = cover?.querySelector('image[data-wordmark]')?.getBoundingClientRect();
               if (live && animated && Math.abs(live.x-animated.x)<1 && Math.abs(live.width-animated.width)<1 &&
                 Math.abs(live.y+live.height/2-animated.y-animated.height/2)<1) {
@@ -28,7 +29,8 @@ test.describe('abertura mobile V2', () => {
         requestAnimationFrame(sample);
       });
       await page.emulateMedia({ colorScheme: theme, reducedMotion: 'no-preference' });
-      await page.goto('/app?abertura=mobile-v2');
+      await page.bringToFront();
+      await page.goto('/app?abertura=mobile-v2', { waitUntil: 'domcontentloaded' });
       const scene = page.getByTestId('mobile-opening');
       await expect(scene).toHaveAttribute('data-opening-mode','full');
       await expect(scene.locator('image[data-character="komandinha-pixel-original"]')).toHaveAttribute('href', /^\/brand\/abertura\/(idle|look1|wave)-[0-9]+\.png$/);
@@ -42,7 +44,7 @@ test.describe('abertura mobile V2', () => {
       await expect(page.locator('html')).toHaveAttribute('data-qa-opening-logo-docked','yes');
       await expect(page.locator('html')).not.toHaveAttribute('data-qa-opening-skip-overlap','yes');
       expect(await search.evaluate((current,initial)=>current===initial,node)).toBe(true);
-      await expect(page.getByRole('heading',{name:'Restaurantes próximos'})).toBeVisible();
+      await expect(page.getByRole('heading',{name:'Restaurantes da cidade'})).toBeVisible();
       await search.fill('Hamburgueria');
       await expect(search).toHaveValue('Hamburgueria');
       await expect(page.getByTestId('mobile-opening')).toHaveCount(0);
@@ -51,7 +53,8 @@ test.describe('abertura mobile V2', () => {
 
   test('pulo imediato e versão curta ao reabrir a prévia', async ({page})=>{
     await page.emulateMedia({reducedMotion:'no-preference'});
-    await page.goto('/app?abertura=mobile-v2');
+    await page.bringToFront();
+    await page.goto('/app?abertura=mobile-v2', { waitUntil: 'domcontentloaded' });
     await page.getByRole('button',{name:'Pular abertura'}).click();
     await expect(page.getByTestId('mobile-opening')).toHaveCount(0);
     // Observe an intentionally short stage from its first mutation, without polling races.
@@ -65,18 +68,18 @@ test.describe('abertura mobile V2', () => {
     await page.reload({waitUntil:'domcontentloaded'});
     await expect(page.locator('html')).toHaveAttribute('data-test-saw-quick','yes');
     await expect(page.getByTestId('mobile-opening')).toHaveCount(0);
-    await expect(page.getByRole('heading',{name:'Restaurantes próximos'})).toBeVisible();
+    await expect(page.getByRole('heading',{name:'Restaurantes da cidade'})).toBeVisible();
   });
 
   test('desligada por padrão, não intercepta QR/deep link e respeita redução de movimento', async ({page})=>{
     for (const url of ['/app','/app?abertura=mobile-v2&restaurant_id=demo','/app?abertura=mobile-v2#explorar','/app?abertura=mobile-v2&qr=campanha']) {
       await page.goto(url);
       await expect(page.getByTestId('mobile-opening')).toHaveCount(0);
-      await expect(page.getByRole('heading',{name:'Restaurantes próximos'})).toBeVisible();
+      await expect(page.getByRole('heading',{name:'Restaurantes da cidade'})).toBeVisible();
     }
     await page.emulateMedia({reducedMotion:'reduce'});
     await page.goto('/app?abertura=mobile-v2');
     await expect(page.getByTestId('mobile-opening')).toHaveCount(0);
-    await expect(page.getByRole('heading',{name:'Restaurantes próximos'})).toBeVisible();
+    await expect(page.getByRole('heading',{name:'Restaurantes da cidade'})).toBeVisible();
   });
 });

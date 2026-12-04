@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { registerCityInterest } from '@koma-b2c/api-client';
 import { LocalDialog } from './LocalDialog';
 import { LocalSheetHandle } from './LocalSheetHandle';
@@ -10,6 +10,10 @@ export function CityInterest({ city, onClose }: { city: string; onClose: () => v
   const [sending, setSending] = useState(false);
   const [done, setDone] = useState(false);
   const busy = useRef(false);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (done) closeButton.current?.focus();
+  }, [done]);
   const demo = process.env.NODE_ENV === 'development';
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -30,7 +34,7 @@ export function CityInterest({ city, onClose }: { city: string; onClose: () => v
 
   return <LocalDialog label="Registrar interesse na cidade" onClose={onClose} sheet dismissOnBackdrop className="komi-home-detail komi-city-interest">
     <LocalSheetHandle onDismiss={onClose} />
-    <header className="komi-detail-header"><h2>Quero o KÔMI aqui</h2><button type="button" className="local-text-button" onClick={onClose}>Fechar</button></header>
+    <header className="komi-detail-header"><h2>Quero o KÔMI aqui</h2><button ref={closeButton} type="button" className="local-text-button" onClick={onClose}>Fechar</button></header>
     <p>{city}{demo && ' · Demonstração, use dados fictícios'}</p>
     {!done && <form className="koma-card komi-interest-form" onSubmit={submit}>
       <label>Seu nome<input className="koma-input" name="name" autoComplete="name" required minLength={2} maxLength={160} /></label>

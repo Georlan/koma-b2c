@@ -48,6 +48,8 @@ test('renders all explicit demo states without blocking marketplace navigation',
       await selectKomiCity(page, 'Tabuleiro do Norte');
       await expect(club).toHaveAttribute('data-club-state', 'uncovered');
       await expect(club.getByRole('article')).toHaveCount(0);
+      await selectKomiCity(page, 'Limoeiro do Norte');
+      await expect(page.getByRole('button', { name: 'Cidade, Limoeiro do Norte' })).toBeVisible();
     } else await expect(club.getByRole('article')).toHaveCount(0);
   }
 });

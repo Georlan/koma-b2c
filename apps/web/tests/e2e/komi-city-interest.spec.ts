@@ -32,6 +32,7 @@ test('cidade sem catálogo: mascote, navegação e registro somente com resposta
   await sheet.getByRole('button', { name: 'Registrar interesse' }).click();
   await expect(sheet.getByRole('status')).toContainText(/interesse (foi registrado|registrado somente)/i);
   expect(calls).toBe(2);
+  await expect(sheet.getByRole('button', { name: 'Fechar' })).toBeFocused();
   await sheet.getByRole('button', { name: 'Fechar' }).click();
   await expect(empty.getByRole('button')).toBeFocused();
 });

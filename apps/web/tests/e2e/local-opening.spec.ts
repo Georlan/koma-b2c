@@ -11,7 +11,7 @@ test.describe('prévia da abertura do KÔMA Local', () => {
     await expect(splash.getByRole('button', { name: 'Pular abertura' })).toBeVisible();
     await expect(splash.locator('image.local-opening-sprite')).toHaveAttribute('href', /^\/brand\/abertura\/.*\.png$/);
     await expect(splash).toHaveCount(0);
-    await expect(page.getByRole('heading', { name: 'Restaurantes próximos' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Restaurantes da cidade' })).toBeVisible();
   });
 
   test('pode ser pulada sem esperar a timeline', async ({ page }) => {
@@ -20,7 +20,7 @@ test.describe('prévia da abertura do KÔMA Local', () => {
     await page.goto('/app?abertura=preview');
     await page.getByRole('button', { name: 'Pular abertura' }).click();
     await expect(page.getByTestId('local-opening')).toHaveCount(0);
-    await expect(page.getByRole('heading', { name: 'Restaurantes próximos' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Restaurantes da cidade' })).toBeVisible();
   });
 
   test('não se impõe na entrada normal nem com movimento reduzido', async ({ page }) => {
@@ -29,14 +29,14 @@ test.describe('prévia da abertura do KÔMA Local', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/app?abertura=preview');
     await expect(page.getByTestId('local-opening')).toHaveCount(0);
-    await expect(page.getByRole('heading', { name: 'Restaurantes próximos' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Restaurantes da cidade' })).toBeVisible();
   });
   test('preserva QR/deep link e não prende a Home se o sprite falhar', async ({ page }) => {
     await page.goto('/app?abertura=preview&restaurante=demo');
     await expect(page.getByTestId('local-opening')).toHaveCount(0);
     await page.route('**/brand/abertura/*.png', route => route.abort());
     await page.goto('/app?abertura=preview');
-    await expect(page.getByRole('heading', { name: 'Restaurantes próximos' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Restaurantes da cidade' })).toBeVisible();
     await expect(page.getByTestId('local-opening')).toHaveCount(0);
   });
 

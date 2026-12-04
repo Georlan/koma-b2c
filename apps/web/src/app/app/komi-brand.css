@@ -1,3 +1,9 @@
+html:has(.komi-shell) { --koma-consumer-wordmark: url('/brand/komi/komi-wordmark-dark.png'); }
+html[data-koma-theme="light"]:has(.komi-shell) { --koma-consumer-wordmark: url('/brand/komi/komi-wordmark-light.png'); }
+@media (prefers-color-scheme: light) {
+  html:not([data-koma-theme]):has(.komi-shell) { --koma-consumer-wordmark: url('/brand/komi/komi-wordmark-light.png'); }
+}
+
 /* Consumer only. The PDV, manager and public B2B pages keep KÔMA's own tokens. */
 html:has(.komi-shell),
 html:root:not([data-koma-theme]):has(.komi-shell) {
@@ -85,8 +91,8 @@ html[data-koma-theme="light"]:has(.komi-shell) {
   }
 }
 
-.komi-consumer .local-brand img,
-.komi-consumer.local-inicio .local-brand img {
+.komi-consumer .komi-wordmark {
+  background: var(--koma-consumer-wordmark) center / contain no-repeat;
   display: block;
   width: clamp(70px, 23vw, 94px);
   height: auto;
@@ -118,6 +124,9 @@ html[data-koma-theme="light"] .komi-consumer {
 /* Home finish: angled campaign marks, calm list chrome, no extra UI. */
 .komi-market-home .local-header { margin-bottom: 10px; }
 .komi-market-home .local-home { gap: 8px; }
+.komi-market-home .home-list-art > .local-vitrine-25d { width: 34px; height: 34px; }
+.komi-market-home .home-list-art > [data-avatar-photo] { position: absolute; inset: 0; }
+.komi-market-home [data-avatar-photo]:not([data-loaded]) { opacity: 0; }
 .komi-market-home .local-categories { gap: 10px; padding-inline: 2px; }
 .komi-market-home .local-categories .local-category { min-height: 59px; }
 .komi-market-home .local-categories .local-category > span {

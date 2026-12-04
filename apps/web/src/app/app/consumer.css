@@ -668,6 +668,7 @@ html:has(.local-dialog[open]) { overflow: hidden; }
   border-bottom: 1px solid var(--koma-border-default);
 }
 .home-list-row .home-list-art {
+  position: relative;
   display: grid; place-items: center;
   width: 48px; height: 48px; aspect-ratio: 1; border-radius: 50%; overflow: hidden;
 }

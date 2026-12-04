@@ -26,8 +26,9 @@ test('a busca e a cidade recortam o guia sem sugerir pratos', async ({ page }) =
   await expect(guide).toContainText('Marmitaria Raiz');
   await expect(guide).not.toContainText('Frango Grelhado');
   await selectKomiCity(page, 'Russas');
-  await expect(guide.getByRole('article')).toHaveCount(0);
-  await expect(guide).toContainText('Nenhum restaurante encontrado.');
+  await expect(page.getByRole('searchbox')).toHaveValue('');
+  await expect(guide.getByRole('article')).toHaveCount(2);
+  await expect(guide).not.toContainText('Marmitaria Raiz');
 });
 
 test('guia mantém contraste e largura em claro e escuro', async ({ page }) => {

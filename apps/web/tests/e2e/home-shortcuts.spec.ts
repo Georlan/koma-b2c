@@ -34,8 +34,10 @@ test('at 360×800 the avatar drawer closes outside, on Escape, Back and after ch
     await saved.getByRole('button', { name: 'Limpar filtros' }).click();
     await avatar.click();
     await drawer.getByRole('button', { name: 'Clube KÔMI' }).click();
-    await expect(page.locator('#koma-clube')).toBeFocused();
-    await page.getByRole('tab', { name: 'Início' }).click();
+    const club = page.getByRole('dialog', { name: 'Clube KÔMI' });
+    await expect(club).toBeVisible();
+    await club.getByRole('button', { name: 'Fechar' }).click();
+    await expect(avatar).toBeFocused();
     await avatar.click();
     await drawer.getByRole('button', { name: /Configurações/ }).click();
     await expect(page.locator('#local-appearance')).toBeFocused();
@@ -47,7 +49,12 @@ test('filtros combinam estado e modalidades e Limpar aparece só com seleção',
   const chips = page.getByRole('group', { name: 'Filtros de restaurantes' });
   const list = page.getByRole('region', { name: 'Restaurantes da cidade' });
   await selectKomiCity(page, 'Russas');
+  const campaign = page.getByRole('complementary', { name: 'Destaque editorial da cidade' });
+  await expect(campaign).toBeVisible();
+  const y = (await chips.boundingBox())!.y;
   await chips.getByRole('button', { name: 'Retirada' }).click();
+  await expect(campaign).toBeVisible();
+  expect((await chips.boundingBox())!.y).toBe(y);
   await expect(list.getByRole('article')).toHaveCount(1);
   await expect(list).toContainText('Cozinha da Praça');
   await chips.getByRole('button', { name: 'Entrega' }).click();

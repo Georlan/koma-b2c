@@ -14,7 +14,7 @@ for (const theme of ['light', 'dark'] as const) {
     const open = page.getByRole('button', { name: 'Abertos', exact: true });
     await open.click();
     await expect(open).toHaveAttribute('aria-pressed', 'true');
-    await expect(club).toHaveCount(0);
+    await expect(club).toBeVisible();
     await page.getByRole('button', { name: 'Limpar filtros' }).click();
     await expect(open).toHaveAttribute('aria-pressed', 'false');
     await expect(club).toBeVisible();

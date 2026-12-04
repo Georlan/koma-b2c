@@ -28,6 +28,7 @@ export function HomeDiscovery({ title, city, scrollMemory, items, savedIds, onSa
   items: DiscoveryItem[]; savedIds: string[]; onSave: (id: string) => void;
   onOpen: (store: PrototypeRestaurant) => void;
 }) {
+  const [failedPhotos, setFailedPhotos] = useState<string[]>([]);
   if (!items.length) return null;
   const rail = items.length > 1;
   return (
@@ -37,7 +38,8 @@ export function HomeDiscovery({ title, city, scrollMemory, items, savedIds, onSa
       </div>
       <EditorialCollection id={city} scrollMemory={scrollMemory} rail={rail}>
         {items.map(({ store, reason, status }) => {
-          const photo = homeDiscoveryImage(store, { prototypeIllustrations: true });
+          const candidate = homeDiscoveryImage(store, { prototypeIllustrations: true });
+          const photo = candidate && !failedPhotos.includes(candidate.url) ? candidate : null;
           const showReason = !rail || (reason.startsWith('Você gosta de') || (title !== 'Hora do almoço' && reason.startsWith('Ideia para')));
           const statusId = `komi-discovery-status-${store.id}`;
           const reasonId = `komi-discovery-reason-${store.id}`;
@@ -45,8 +47,9 @@ export function HomeDiscovery({ title, city, scrollMemory, items, savedIds, onSa
           return <article key={store.id} data-discovery-id={store.id} className="komi-discovery-entry">
             <button className="komi-discovery-open" type="button" onClick={() => onOpen(store)}
               aria-label={`Ver ${store.name}`} aria-describedby={showReason ? `${statusId} ${reasonId}` : statusId}>
-              {(photo || rail) && <div className="komi-discovery-visual">
-                {photo ? <img src={photo.url} alt="" loading="lazy" decoding="async" width={384} height={288} data-position={photo.position} />
+              {(candidate || rail) && <div className="komi-discovery-visual">
+                {photo ? <img src={photo.url} alt="" loading="lazy" decoding="async" width={384} height={288} data-position={photo.position}
+                  onError={() => setFailedPhotos(previous => [...previous, photo.url])} />
                   : <KomaIcon name="empty-search" size={28} />}
                 {photo?.illustrative && <span>Foto ilustrativa</span>}
               </div>}
@@ -80,7 +83,7 @@ export function HomePreferenceSheet({ preferences, options, onApply, onClose }: 
   preferences: string[]; options: Option[]; onApply: (value: string[]) => void; onClose: () => void;
 }) {
   const [draft, setDraft] = useState(preferences);
-  return <LocalDialog label="Preferências gastronômicas" onClose={onClose} sheet className="komi-preferences-sheet">
+  return <LocalDialog label="Preferências gastronômicas" onClose={onClose} sheet dismissOnBackdrop className="komi-preferences-sheet">
     <LocalSheetHandle onDismiss={onClose} />
     <div className="komi-preferences-title">
       <h2>O que você gosta?</h2>

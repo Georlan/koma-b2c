@@ -24,3 +24,9 @@
 3. **Redução de movimento (`prefers-reduced-motion` / `useReducedMotion`):** quando ativo, todas as durações caem para `0.01ms` na web e `withTiming(..., { duration: 0 })` no mobile, preservando funcionalidade integral.
 4. **Consequência de estado:** a animação do `FloatingCart` dispara somente após a inclusão confirmada no estado do carrinho; produtos com complementos obrigatórios abrem `DishDetail` antes da inclusão.
 5. **Proteção contra toque duplo:** controles de adição e checkout aplicam bloqueio curto contra duplicação acidental.
+
+## 3. Padrões da Home KÔMI
+
+- **Campanha editorial:** a geometria, o alimento, a tipografia e a ação têm camadas independentes em `HomeEditorialBanner`. A caixa conserva altura ao mudar de campanha, e a rotação pausa com painel, gesto, perda de foco ou baixa visibilidade. A tecla de direção acompanha o controle de página em foco.
+- **Movimento funcional:** o círculo e o recorte da dock compartilham posição e seguem o último destino selecionado. A abertura de um painel mantém a ação de origem e a volta do cardápio recupera o ponto da lista. Em movimento reduzido, os destinos e os estados ficam disponíveis sem animação.
+- **Imagens:** a vitrine ilustrada sustenta o estado de carregamento das fachadas de prévia. Fotos de demonstração dependem de escolha explícita em desenvolvimento. A abertura animada continua uma prévia separada.

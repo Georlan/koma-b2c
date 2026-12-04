@@ -20,7 +20,7 @@ test.describe('KÔMA Local — Consumer App, Environments, A11y & Responsive', (
     });
 
     await page.goto('/app');
-    await expect(page.locator('h1')).toContainText('Restaurantes próximos');
+    await expect(page.locator('h1')).toContainText('Restaurantes da cidade');
 
     // Consumer isolation: zero admin/gestor/QR buttons in consumer UI
     await expect(page.locator('button:has-text("Gestor B2C"), a:has-text("QRs"), header a:has-text("App")')).toHaveCount(0);

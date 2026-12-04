@@ -30,7 +30,8 @@ test('scopes campaigns, categories and discovery across the three prototype citi
   await expect(page.getByRole('button', { name: /Hambúrguer da semana/ })).toHaveCount(0);
 });
 
-test('peeks the next collection item, preserves scroll on selection and back, and has no storefront duplicates', async ({ page, context }) => {
+test('peeks the next collection item, preserves scroll on selection and back, and has no storefront duplicates', async ({ page, context }, testInfo) => {
+  test.skip(!testInfo.project.use.hasTouch, 'valida gesto em viewport com toque');
   await selectKomiCity(page, 'Todas as cidades');
   const rail = page.locator('.komi-discovery-items[data-rail]');
   await rail.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));

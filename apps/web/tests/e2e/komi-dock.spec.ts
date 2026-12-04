@@ -29,7 +29,7 @@ for (const mode of ['light', 'dark'] as const) {
       });
       const home = (await read()).x;
       for (const name of [...names.slice(1), 'Início']) {
-        await tab(name).tap();
+        await tab(name).click();
         await expect(tab(name)).toHaveAttribute('aria-selected', 'true');
         await expect.poll(async () => {
           const { x, cx } = await read();

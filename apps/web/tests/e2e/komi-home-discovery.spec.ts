@@ -39,7 +39,8 @@ test('saves Quero Provar and applies, restores and clears preferences without lo
   await expect(page.getByText('Você gosta de cozinha regional')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Abrir atalhos' })).toBeFocused();
   await page.reload();
-  await selectKomiCity(page, 'Russas');
+  await expect(page.getByRole('button', { name: 'Cidade, Russas' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Remover Cantina do Sertão de Quero Provar' })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByText('Você gosta de cozinha regional')).toBeVisible();
   await openPreferences(page);
   await sheet.getByRole('button', { name: 'Limpar' }).click();

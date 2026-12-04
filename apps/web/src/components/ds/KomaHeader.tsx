@@ -5,7 +5,6 @@ import { KomiCitySelector } from './KomiCitySelector';
 
 interface KomaHeaderProps {
   compact?: boolean;
-  resolvedTheme: 'light' | 'dark';
   cityFilter: string;
   cityPickerOpen: boolean;
   onCityPickerOpen: (value: boolean) => void;
@@ -20,17 +19,12 @@ interface KomaHeaderProps {
 }
 
 export function KomaHeader({
-  compact = false, resolvedTheme, cityFilter, cityPickerOpen, onCityPickerOpen, onCityChange, searchQuery, searchPlaceholder, searchLabel, homeShortcuts, onSearchChange, onNotifyClick, onProfileClick,
+  compact = false, cityFilter, cityPickerOpen, onCityPickerOpen, onCityChange, searchQuery, searchPlaceholder, searchLabel, homeShortcuts, onSearchChange, onNotifyClick, onProfileClick,
 }: KomaHeaderProps) {
   return (
     <header className={homeShortcuts ? "local-header local-header--with-shortcuts" : "local-header"}>
       <div className="local-brand">
-        <img
-          src={resolvedTheme === 'dark' ? '/brand/komi/komi-wordmark-dark.png' : '/brand/komi/komi-wordmark-light.png'}
-          alt="KÔMI"
-          width={94}
-          height={43}
-        />
+        <span className="komi-wordmark" role="img" aria-label="KÔMI" />
       </div>
 
       <KomiCitySelector value={cityFilter} open={cityPickerOpen} onOpenChange={onCityPickerOpen} onSelect={onCityChange} />

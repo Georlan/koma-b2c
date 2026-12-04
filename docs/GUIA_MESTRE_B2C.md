@@ -1,4 +1,4 @@
-# Guia Mestre KÔMA Local (B2C) — v1.1 Canônica (Preserva v1.0)
+# Guia Mestre KÔMI (B2C) — v1.1 Canônica (Preserva v1.0)
 
 **Data v1.0:** 03/12/2026 | **Data v1.1:** 03/12/2026 | **Referência PDV (`sistema-gourmet-bistro`):** `origin/main` @ `2e4e86cc48ae9cc1f1f94caf71a8473e59ea2c02` (`product-contract.json`: `2026-11-business-v4`)
 
@@ -8,14 +8,14 @@
 ---
 
 ## C0 — Concepção e Posicionamento
-- **Ecossistema B2B2C:** `KÔMA PDV` (B2B operacional) + `KÔMA Local` (marketplace + comunidade gastronômica) + `KÔMA Clube` (assinatura de benefícios). Os três produtos se complementam e não competem entre si `[Decisão aprovada]`.
+- **Ecossistema B2B2C:** `KÔMA PDV` (B2B operacional) + `KÔMI` (marketplace + comunidade gastronômica) + `Clube KÔMI` (assinatura de benefícios). Os três produtos se complementam e não competem entre si `[Decisão aprovada]`.
 - **Proposta:** Descoberta de pratos/restaurantes, pedidos práticos, identidade gastronômica, avaliações, comunidade e economia local para cidades pequenas e médias do Brasil, sem nicho obrigatório e sem copiar o iFood `[Decisão aprovada]`.
 - **Catálogo Amplo:** Qualquer restaurante pode constar no catálogo (inclusive não parceiros, diferenciados por status explícito) `[Decisão aprovada]`.
 
 ## C1 — Pesquisa Competitiva, Cidade Piloto e Naming
 - **Mercado:** No interior pequeno/médio, o maior concorrente prático é o combo manual **WhatsApp + Instagram + Pix + cardápio digital**, além de `aiqfome` (9,99%–14,99% + R$ 89,90), `iFood` (12% + 3,2%–3,5% + R$ 110), `99Food` (0% mensal + 10,9% + 3,2%), `Delivery Much` (12%–21%) e `UaiRango` `[Evidência comprovada]`. `aiqfome` já integra com `GrandChef`, logo integração com gestão não é exclusividade absoluta `[Evidência comprovada]`.
 - **Cidade Piloto:** **Limoeiro do Norte - CE** (`7,08/10`) é a candidata prioritária, seguida de **Russas - CE** (`6,90/10`) e **Tabuleiro do Norte - CE** (`5,35/10`) `[Recomendação]`. Decisão final depende de auditoria de campo presencial (restaurantes captáveis, cobertura concorrente e presença real) `[Pendente de validação]`.
-- **Naming:** **`KÔMA Local`** (app/marketplace), **`KÔMA Clube`** (assinatura), **`KÔMA PDV`** (SaaS B2B); `KÔMA Mesa` como alternativa `[Decisão aprovada como direção]`. Busca oficial no INPI (Classes 9, 35, 42, 43), `registro.br`, redes e lojas `[Pendente de validação]`.
+- **Naming:** **`KÔMI`** (app/marketplace), **`Clube KÔMI`** (assinatura), **`KÔMA PDV`** (SaaS B2B). KÔMA Local e KÔMA Clube são os nomes históricos nos identificadores comerciais `[Decisão aprovada]`. Busca oficial no INPI (Classes 9, 35, 42, 43), `registro.br`, redes e lojas `[Pendente de validação]`.
 
 ## C2 — Modelo de Negócios e Precificação
 - **KÔMA Local Entrada (sem PDV):** **R$ 0/mês** + **9%** comissão marketplace + **0%** canal próprio `[Decisão aprovada]`.
@@ -30,6 +30,8 @@
 - **Avaliações:** Permitir verificadas (pedido elegível ou QR individual confirmado) e não verificadas; **apenas verificadas** entram nos rankings oficiais `[Decisão aprovada]`.
 - **Comunidade futura:** Feeds `Seguindo` e `Explorar`, seguidores, curtidas e comentários ficam para etapa posterior `[Roadmap]`.
 - **Retenção:** Desafios semanais/mensais, alertas de promoção (opt-in), cards compartilháveis e coleta de dados preparada para Wrapped anual `[Decisão aprovada]`.
+
+- **Identidade ao longo da jornada:** Quero Provar é intenção persistida no navegador na prévia Web. Registro pessoal, avaliação, verificação de consumo e escolha de favorito são operações distintas. O [benchmark](design/APP_BENCHMARK.md) especifica uma proposta de eventos mínimos e privacidade para estatísticas, sem ativar coleta adicional.
 
 ## C4 — Aquisição de Consumidores & KÔMA pela Cidade (v1.1)
 - **100% Orgânica no início:** QR Codes em mesas/embalagens, parceiros, Instagram, WhatsApp, perfis locais, Komandinha, cards compartilháveis e links públicos indexáveis (compra web sem exigir app) `[Decisão aprovada]`.
@@ -48,13 +50,19 @@
 ## C6 — Inteligência Artificial
 - **Bastidores sob teto rígido de R$ 50/mês:** Cache, processamento em lote e **fallback 100% determinístico** (`PostGIS` + `pg_trgm` + `unaccent`). Checkout, pedidos e pagamentos **nunca** dependem de LLM. Proibido cruzar histórico privado entre restaurantes sem consentimento `[Decisão aprovada]`.
 
+- **Aplicação no KÔMI:** curadoria por contexto, categoria e disponibilidade dá o primeiro resultado com catálogo pequeno, com o motivo da sugestão legível na Home. Inteligência por padrão de consumo fica condicionada à base de dados e ao teto aprovado.
+
 ## C7 — MVP e Escopo de Lançamento
 - Ver matriz completa em [`ESCOPO_MVP.md`](ESCOPO_MVP.md). Escopo conservador v0.19 adia vouchers pré-pagos, carteira, cashback financiado pelo KÔMA, publicidade/ads, feeds completos, conectores específicos de outros PDVs, assinatura digital premium e busca avançada por IA `[Decisão aprovada como base conservadora]`.
+
+- **Sequência de implementação:** concluir a revisão da Home antes de evoluir Explorar em coleções, mapa sob demanda e integração de intenção com registro. Todo incremento usa o catálogo compartilhado e dados próprios ou autorizados.
 
 ## C8 — Identidade Visual e Experiência
 - Editorial premium (claro/escuro seguindo o aparelho por padrão, com escolha no Perfil), 5 abas (`Início`, `Explorar`, `Registrar`, `Pedidos`, `Perfil`), restaurantes protagonistas na primeira dobra da home, destaque compacto de descoberta (Clube complementar, nunca barreira), foco em fotos de pratos, Komandinha em boas-vindas e Wrapped, tokens `--koma-*` sem emojis nem `backdrop-blur` decorativo `[Decisão aprovada]`.
 - **Separação Obrigatória dos Ambientes (Regra de Arquitetura e UI):** O aplicativo do consumidor (`/app`) é estritamente isolado de ferramentas de restaurante (`/gestor`), administração KÔMA (`/admin`), gerenciamento de campanhas/QRs (`/admin/campaigns`) e hub interno (`/dev`, exclusivo de desenvolvimento). Proibido exibir botões administrativos, QRs ou Gestor na navegação do consumidor `[Decisão aprovada — Correção Prioritária]`.
 - **Identidade visual aprovada do app consumidor:** KÔMI, paleta preta, creme e laranja. Identificadores técnicos e comerciais permanecem canônicos. A Home usa uma faixa compacta Clube KÔMI, em prévia, sem contratação. [Especificação da Etapa 07](design/HOME_CLUBE_KOMI.md). [Revisão final local da Home](design/HOME_REVISAO_FINAL_KOMI.md): dock sem colisão intermediária, prévia direta do Clube e captação consentida em cidade sem catálogo. Nenhuma homologação comercial inferida.
+
+- **Auditoria de 04/12/2026:** filtros mantêm a estrutura da Home, com lista focada na busca e em Quero Provar. A Web recupera cidade, salvos, preferências e tema; conserva a posição da lista ao voltar do cardápio ou alternar abas. [Auditoria interativa, comparativo e proposta de Explorar](design/APP_BENCHMARK.md).
 
 ## C9 — Validação Comercial e Financeira
 - Ver [`VALIDACAO_COMERCIAL.md`](VALIDACAO_COMERCIAL.md). Validação via protótipo navegável no celular + pesquisa de campo, medindo **Resultado Econômico Incremental do Ecossistema** `[Decisão aprovada]`.

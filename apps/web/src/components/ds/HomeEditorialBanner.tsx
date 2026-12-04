@@ -119,13 +119,15 @@ export function HomeEditorialBanner({ city, categories, onExplore, onClub, block
     select(campaignIndex(index, dir, slides.length), dir);
   }
   function handleKeys(event: KeyboardEvent<HTMLDivElement>) {
+    const controls = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[data-page]'));
+    const focused = controls.findIndex(control => control === event.target);
     const direction = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
-    const next = direction ? campaignIndex(index, direction, slides.length)
+    const next = direction ? campaignIndex(focused >= 0 ? focused : index, direction, slides.length)
       : event.key === 'Home' ? 0 : event.key === 'End' ? slides.length - 1 : null;
     if (next === null) return;
     event.preventDefault();
     select(next, direction || (next > index ? 1 : -1));
-    event.currentTarget.querySelectorAll<HTMLButtonElement>('[data-page]')[next]?.focus();
+    controls[next]?.focus();
   }
   function startPointer(event: PointerEvent<HTMLElement>) {
     if (!event.isPrimary || event.button !== 0 || slides.length < 2) return;

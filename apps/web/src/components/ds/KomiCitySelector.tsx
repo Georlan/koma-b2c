@@ -5,7 +5,7 @@ import { KomaIcon } from './KomaIcon';
 import { LocalDialog } from './LocalDialog';
 import { LocalSheetHandle } from './LocalSheetHandle';
 
-const cities = [
+export const KOMI_CITIES = [
   { value: 'Limoeiro do Norte', label: 'Limoeiro do Norte' },
   { value: 'Russas', label: 'Russas' },
   { value: 'Tabuleiro do Norte', label: 'Tabuleiro do Norte' },
@@ -15,7 +15,7 @@ const cities = [
 export function KomiCitySelector({ value, open, onOpenChange, onSelect }: {
   value: string; open: boolean; onOpenChange: (open: boolean) => void; onSelect: (value: string) => void;
 }) {
-  const current = cities.find(city => city.value === value);
+  const current = KOMI_CITIES.find(city => city.value === value);
   const list = useRef<HTMLDivElement>(null);
   const close = () => onOpenChange(false);
   function moveFocus(event: KeyboardEvent<HTMLDivElement>) {
@@ -41,7 +41,7 @@ export function KomiCitySelector({ value, open, onOpenChange, onSelect }: {
         <button type="button" aria-label="Fechar seletor de cidade" className="local-icon-button" onClick={close}><KomaIcon name="close" size={20} /></button>
       </div>
       <div className="komi-city-list" role="group" aria-label="Cidades disponíveis" ref={list} onKeyDown={moveFocus}>
-        {cities.map(({ value: candidate, label }) => <button type="button" key={candidate}
+        {KOMI_CITIES.map(({ value: candidate, label }) => <button type="button" key={candidate}
           aria-pressed={candidate === value} data-all={candidate === 'Todas' || undefined}
           {...(candidate === value ? { autoFocus: true } : {})}
           onClick={() => { close(); if (candidate !== value) onSelect(candidate); }}>

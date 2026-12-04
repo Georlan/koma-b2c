@@ -45,7 +45,7 @@ test('shows only local categories and opens stores by tapping the photo without 
   await expect.poll(() => icon.evaluate((image) => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
   const restaurant = page.getByRole('article').filter({ hasText: 'Brasa do Vale Burger' }).first();
   await restaurant.getByRole('button', { name: /Salvar Brasa/ }).click();
-  await expect(page.getByRole('heading', { name: 'Restaurantes próximos' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Restaurantes da cidade' })).toBeVisible();
   const cover = restaurant.locator('.local-restaurant-art');
   await cover.scrollIntoViewIfNeeded();
   const box = await cover.boundingBox();
@@ -60,12 +60,13 @@ test('shows only local categories and opens stores by tapping the photo without 
 
 test('marketplace shows restaurant metadata and never renders item shortcuts', async ({ page }) => {
   await page.goto('/app');
-  const list = page.getByRole('region', { name: 'Restaurantes próximos' });
+  const list = page.getByRole('region', { name: 'Restaurantes da cidade' });
   await expect(list.getByText(/42 avaliações verificadas/)).toHaveCount(1);
   await expect(list.getByText(/Prato da casa|Smash Duplo da Casa|R\$/)).toHaveCount(0);
   await expect(list.locator('img[src^="/images/"]')).toHaveCount(0);
   await expect(page.getByRole('complementary', { name: 'Destaque editorial da cidade' }).locator('img')).toHaveAttribute('src', '/images/sabores-da-terra-recorte.webp');
   await expect(page.getByRole('button', { name: /Pedir|Adicionar|Ver prato|Oferta de demonstração/ })).toHaveCount(0);
   await selectKomiCity(page, 'Russas');
-  await expect(list.getByText('Só no guia')).toBeVisible();
+  await expect(list.getByText('Só no guia')).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Seu próximo favorito' })).toContainText('No guia');
 });

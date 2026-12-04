@@ -285,7 +285,7 @@ export default function ConsumerAppPage() {
 
         {tab === 'inicio' && !restaurant && (
           <section className="local-home local-home--compact-filters">
-            {showHomeBanner && <HomeEditorialBanner city={city} categories={relevantCategories.map(({ id }) => id)} onExplore={() => openTab('explorar')} />}
+            {showHomeBanner && <HomeEditorialBanner city={city} categories={relevantCategories.map(({ id }) => id)} onExplore={() => openTab('explorar')} onClub={() => takeShortcut('club')} />}
             {showCategories && (
             <div className="local-categories" role="group" aria-label="Categorias gastronômicas">
               {relevantCategories.map((entry) => (

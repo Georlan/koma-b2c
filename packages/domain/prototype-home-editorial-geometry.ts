@@ -1,10 +1,9 @@
-/** Authorial silhouette shared by the Web and Expo editorial banners.
- * The outline is art only, never a mask for the photograph or a surface for copy.
+/** Fita da mesa: one continuous silhouette with a folded face and an exposed edge.
+ * The lower return is drawn in front of the cutout: the photograph is not clipped.
  */
 export const HOME_EDITORIAL_GEOMETRY = {
-  viewBox: '0 0 220 144',
-  silhouette: 'M3 106 C13 89 41 79 53 61 C72 34 76 12 107 11 C139 10 140 36 165 41 C185 45 207 45 208 67 C209 90 185 98 168 112 C145 132 121 135 93 127 C65 119 48 127 25 124 C9 122 -3 117 3 106 Z',
-  fold: 'M13 115 C30 101 52 107 77 92 C102 76 124 66 152 72 C170 76 195 63 211 74 C229 86 199 111 177 125 C153 141 128 142 95 135 C69 129 52 136 29 130 C16 127 7 121 13 115 Z',
+  viewBox: '0 0 244 174',
+  ribbon: 'M5 127 C33 122 53 99 73 71 C98 35 128 19 159 20 C181 20 197 34 213 37 C224 39 235 34 241 27 C243 53 221 78 198 89 C173 100 142 101 116 114 C89 128 70 151 42 153 C24 155 11 145 5 127 Z',
+  fold: 'M5 127 C20 142 41 143 61 133 C80 124 91 111 113 101 C139 88 170 89 195 77 C215 67 233 49 241 27 C243 53 221 78 198 89 C173 100 142 101 116 114 C89 128 70 151 42 153 C24 155 11 145 5 127 Z',
+  hem: 'M42 147 C76 150 91 129 120 120 C149 111 174 119 202 105 C215 99 224 90 229 82 C226 105 211 117 197 124 C173 136 147 127 123 133 C95 140 74 159 52 155 C47 154 43 151 42 147 Z',
 } as const;
-
-export const HOME_EDITORIAL_HEIGHT = { min: 120, max: 150 } as const;

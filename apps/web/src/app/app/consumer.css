@@ -754,53 +754,69 @@ html:has(.local-dialog[open]) { overflow: hidden; }
 }
 @keyframes local-open-drawer { from { transform: translateX(-100%); } to { transform: translateX(0); } }
 
-/* The page surface is the negative space: no card background or clipping. */
-.local-home-banner--curves {
-  position: relative; isolation: isolate; display: flex; align-items: center;
-  min-width: 0; min-height: clamp(120px, 35vw, 150px);
-  container-type: inline-size;
+/* Fita da mesa. Paper and type sit on the Home, not inside a card. */
+.local-campaign { position: relative; container-type: inline-size; min-width: 0; isolation: isolate; }
+.local-campaign-stage {
+  display: flex; position: relative; align-items: center;
+  min-height: clamp(135px, 40cqi, 166px); padding-block: 3px;
 }
-.local-home-banner-copy {
-  position: relative; z-index: 1;
-  width: 49%; min-width: 0; padding-block: 4px; padding-inline-start: clamp(2px, 1.1vw, 10px);
-  display: flex; flex-direction: column; align-items: flex-start;
+.local-campaign-copy { position: relative; z-index: 1; width: 54%; padding-inline-start: 4px; }
+.local-campaign h2 {
+  margin: 0; font: 700 clamp(23px, 7.6cqi, 41px)/1.02 "KÔMA Fachada", var(--koma-font-display);
+  letter-spacing: -.045em; color: var(--koma-text-primary); text-wrap: balance;
 }
-.local-home-banner h2 {
-  margin: 0; max-width: 100%;
-  font-family: "KÔMA Fachada", var(--koma-font-display); font-weight: 700;
-  color: var(--koma-text-primary); letter-spacing: -.048em;
-  font-size: clamp(23px, 7.5cqi, 38px); line-height: 1.01;
+.local-campaign-subtitle { margin: 5px 0 0; font-size: 11px; line-height: 1.25; color: var(--koma-text-secondary); }
+.local-campaign-badge {
+  display: table; margin: 0 0 6px; padding: 3px 6px;
+  border: 1px solid currentColor; border-radius: 3px;
+  color: var(--koma-accent-text); font-size: 9px; font-weight: 750; line-height: 1.1;
 }
-.local-home-banner-caption {
-  margin: 0 0 6px; color: var(--koma-accent-text);
-  font-size: 9px; font-weight: 800; line-height: 1.15;
-  text-transform: uppercase; letter-spacing: .11em;
+.local-campaign-cta {
+  position: relative; isolation: isolate; min-height: 44px; min-width: 44px; max-width: 100%;
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 3px; padding: 0 10px;
+  background: transparent; border: none; border-radius: 9px; cursor: pointer; text-align: start;
+  color: var(--koma-action-text); font-size: 11px; font-weight: 750; line-height: 1.12;
 }
-.local-home-banner button {
-  display: inline-flex; align-items: center; gap: 6px;
-  min-width: 44px; min-height: 44px; padding: 0; margin: 0;
-  border: none; background: transparent; cursor: pointer;
-  color: var(--koma-accent-text); font-size: 12px; font-weight: 750; line-height: 1.2;
+.local-campaign-cta::before {
+  position: absolute; content: ''; inset: 5px 0; z-index: -1; border-radius: 7px;
+  background: var(--koma-action-bg);
 }
-.local-home-banner button:hover { text-decoration: underline; text-underline-offset: 4px; }
-.local-home-banner button:focus-visible { outline: 2px solid var(--koma-focus-ring); outline-offset: 2px; }
-.local-home-banner--curves { --koma-home-editorial-fold: var(--koma-editorial-ink); }
-[data-koma-theme='dark'] .local-home-banner--curves { --koma-home-editorial-fold: var(--koma-editorial-line); }
-.local-home-banner-photo {
-  position: absolute; inset: 0 0 0 auto; width: min(63%, 440px); pointer-events: none;
+.local-campaign-cta:hover::before { background: var(--koma-action-hover); }
+.local-campaign :is(.local-campaign-cta, .local-campaign-pages button):focus-visible {
+  outline: 2px solid var(--koma-focus-ring); outline-offset: -2px;
 }
-.local-home-banner-contours { display: block; width: 100%; height: 100%; position: absolute; inset: 0; }
-.local-home-banner-photo > img {
-  display: block; position: absolute; width: 91%; height: 94%; top: 4%; right: -3%;
-  object-fit: contain; object-position: 100% 50%;
+.local-campaign-art { position: absolute; inset: 0 0 0 auto; width: min(60%, 420px); pointer-events: none; }
+.local-campaign-art > svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.local-campaign-art > img {
+  position: absolute; top: 2%; right: 2%; width: 91%; height: 87%;
+  object-fit: contain; object-position: 86% 48%;
 }
+.local-campaign-art--burger > img { width: 83%; height: 92%; top: -1%; right: 3%; }
+.local-campaign-art--cafe > img { width: 88%; height: 88%; top: 2%; right: 0; }
+.local-campaign-pages { position: relative; z-index: 2; display: flex; width: fit-content; padding-inline-start: 4px; margin-top: -10px; }
+.local-campaign-pages button {
+  display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0;
+  background: transparent; border: 0; border-radius: 9px; cursor: pointer;
+}
+.local-campaign-pages span { width: 7px; height: 6px; border-radius: 6px; background: var(--koma-text-subtle); }
+.local-campaign-pages [aria-current="true"] span { width: 22px; background: var(--koma-accent-text); }
 @container (max-width: 310px) {
-  .local-home-banner-photo { width: 60%; }
+  .local-campaign-copy { width: 53%; }
+  .local-campaign-art { width: 56%; }
 }
 @container (min-width: 560px) {
-  .local-home-banner-photo { right: clamp(0px, 6cqi, 68px); }
-  .local-home-banner-photo > img { object-position: 75% 50%; }
+  .local-campaign-art { right: clamp(0px, 6cqi, 68px); }
 }
+@media (prefers-reduced-motion: no-preference) {
+  .local-campaign-stage { animation: koma-stage-in 220ms var(--koma-ease-standard) both; }
+  .local-campaign-ribbon { animation: koma-ribbon-in 520ms var(--koma-ease-standard) both; }
+  .local-campaign-art > img { animation: koma-plate-in 540ms var(--koma-ease-standard) both; }
+  .local-campaign-cta { transition: transform var(--koma-motion-fast) var(--koma-ease-standard); }
+  .local-campaign-cta:active { transform: scale(.97); }
+}
+@keyframes koma-stage-in { from { opacity: 0; transform: translateX(6px); } }
+@keyframes koma-ribbon-in { from { transform: translate(3px, 2px) rotate(-1.5deg); } }
+@keyframes koma-plate-in { from { transform: translate(2px, 5px); } 65% { transform: translateY(-1px); } }
 
 .local-home-pills .local-home-clear-pills {
   padding-inline: 6px; font-size: 11px; color: var(--koma-accent-text); text-decoration: underline; text-underline-offset: 3px;
@@ -819,7 +835,5 @@ html:has(.local-dialog[open]) { overflow: hidden; }
 .local-drawer-link small { margin-top: 2px; }
 @media (prefers-reduced-motion: no-preference) {
   .local-home-drawer[open] { animation-name: local-open-drawer-right; }
-  .local-editorial-swap { animation: local-editorial-reveal 150ms ease-out both; }
 }
 @keyframes local-open-drawer-right { from { transform: translateX(100%); } to { transform: translateX(0); } }
-@keyframes local-editorial-reveal { from { opacity: 0; } to { opacity: 1; } }

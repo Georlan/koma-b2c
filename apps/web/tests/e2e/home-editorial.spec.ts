@@ -51,24 +51,44 @@ test('row is compact in both themes and bookmark does not open the restaurant', 
   }
 });
 
-test('banner compacto é editorial e não abre prato, promoções ou compra', async ({ page }) => {
+test('vitrine editorial gira sob comando, tem três CTAs válidos e não cria oferta real', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/app');
   const editorial = page.getByRole('complementary', { name: 'Destaque editorial da cidade' });
-  await expect(editorial.getByRole('heading', { name: 'Sabores da terra.' })).toBeVisible();
-  await expect(editorial.locator('img')).toHaveAttribute('src', '/images/sabores-da-terra-recorte.webp');
-  const height = (await editorial.boundingBox())!.height;
-  expect(height).toBeGreaterThanOrEqual(120);
-  expect(height).toBeLessThanOrEqual(150);
-  await expect(editorial).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-  const contours = editorial.locator('.local-home-banner-contours path');
-  await expect(contours).toHaveCount(2);
-  for (const path of await contours.all()) {
-    await expect(path).toHaveAttribute('d', /^M.+ C.+ Z$/);
+  const pages = editorial.getByRole('group', { name: 'Escolher campanha' });
+  const dots = pages.getByRole('button');
+  const stage = editorial.locator('.local-campaign-stage');
+  await expect(dots).toHaveCount(3);
+  await expect(dots.first()).toHaveAttribute('aria-current', 'true');
+  await expect(stage).toHaveCSS('animation-name', 'none');
+  await expect(stage.getByRole('heading', { name: 'Sabores da terra.' })).toBeVisible();
+  await expect(stage.locator('img')).toHaveAttribute('src', '/images/sabores-da-terra-recorte.webp');
+  await expect(stage.locator('svg path[d^="M5 127"], svg path[d^="M42 147"]')).toHaveCount(3);
+  const visited = [];
+  for (const [index, title, image] of [[0, 'Sabores da terra.', 'sabores-da-terra-recorte'], [1, 'Burger em oferta.', 'koma-campanha-burger'], [2, 'Clube KÔMA.', 'koma-campanha-cafe']] as const) {
+    await dots.nth(index).click();
+    await expect(stage.getByRole('heading', { name: title })).toBeVisible();
+    await expect(dots.nth(index)).toHaveAttribute('aria-current', 'true');
+    await expect(stage.locator('img')).toHaveAttribute('src', `/images/${image}.webp`);
+    await expect.poll(() => stage.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+    await expect(stage.getByRole('button')).toHaveCount(1);
+    expect((await stage.getByRole('button').boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect((await dots.nth(index).boundingBox())!.width).toBeGreaterThanOrEqual(44);
+    visited.push((await editorial.boundingBox())!.height);
   }
-  await expect(editorial.locator('img')).toHaveCSS('animation-name', 'none');
-  expect((await editorial.getByRole('button').boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  await expect(editorial.getByRole('button')).toHaveCount(1);
-  await expect(editorial).not.toContainText(/R\$|desconto|oferta|disponível/i);
-  await editorial.getByRole('button', { name: 'Explorar lojas da cidade' }).click();
+  expect(Math.max(...visited) - Math.min(...visited)).toBeLessThanOrEqual(3);
+  await expect(stage).toContainText('Prévia do Clube');
+  await stage.getByRole('button', { name: 'Conhecer o Clube' }).click();
+  await expect(page.locator('#koma-clube')).toBeFocused();
+  await page.getByRole('tab', { name: 'Início' }).click();
+  await dots.first().focus();
+  await dots.first().press('ArrowRight');
+  await expect(dots.nth(1)).toBeFocused();
+  await expect(stage).toContainText('Campanha-modelo');
+  await expect(stage).not.toContainText(/R\$|%|grátis/i);
+  await stage.getByRole('button', { name: 'Ver restaurantes' }).click();
+  await expect(page.getByRole('heading', { name: 'Guia da cidade' })).toBeVisible();
+  await page.getByRole('tab', { name: 'Início' }).click();
+  await stage.getByRole('button', { name: 'Explorar lojas' }).click();
   await expect(page.getByRole('heading', { name: 'Guia da cidade' })).toBeVisible();
 });

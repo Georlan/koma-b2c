@@ -1,4 +1,5 @@
 import React from 'react';
+import { Alert } from 'react-native';
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import InicioScreen from '../../app/(tabs)/index';
 import ExplorarScreen from '../../app/(tabs)/explorar';
@@ -123,6 +124,24 @@ describe('Home editorial no Expo', () => {
     expect(screen.queryByText('Marmitaria Raiz')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Limpar filtros' }));
     expect(screen.getByText('Marmitaria Raiz')).toBeTruthy();
+  });
+
+  it('seleciona três campanhas e mantém destinos reais sem aplicar promoções', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    try {
+      await render(<PrototypeProvider><InicioScreen /></PrototypeProvider>);
+      const banner = within(screen.getByTestId('home-editorial-banner'));
+      expect(banner.getByRole('header', { name: 'Sabores da terra.' })).toBeTruthy();
+      await fireEvent.press(banner.getByRole('button', { name: '2 de 3: Burger em oferta.' }));
+      expect(banner.getByText('Campanha-modelo')).toBeTruthy();
+      await fireEvent.press(banner.getByRole('button', { name: 'Ver restaurantes' }));
+      expect(mockNavigate).toHaveBeenCalledWith('/explorar');
+      await fireEvent.press(banner.getByRole('button', { name: '3 de 3: Clube KÔMA.' }));
+      await fireEvent.press(banner.getByRole('button', { name: 'Conhecer o Clube' }));
+      expect(alert).toHaveBeenCalledWith('Clube KÔMA', expect.stringContaining('Não há ofertas ativas'));
+    } finally {
+      alert.mockRestore();
+    }
   });
 
 });

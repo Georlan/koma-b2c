@@ -1,8 +1,13 @@
-export type EditorialArtwork = 'cuscuz';
+export type EditorialArtwork = 'cuscuz' | 'burger' | 'cafe';
+export type EditorialTone = 'territorio' | 'brasa' | 'clube';
+export type EditorialDestination = 'guide' | 'club';
 export type HomeEditorialHighlight = {
   id: string;
   title: string;
-  caption: string;
+  subtitle?: string;
+  badge?: string;
+  cta: { label: string; to: EditorialDestination };
+  tone: EditorialTone;
   artwork: EditorialArtwork;
   cities?: readonly string[];
   categories?: readonly string[];
@@ -10,7 +15,9 @@ export type HomeEditorialHighlight = {
 };
 
 export const HOME_EDITORIAL_HIGHLIGHTS: readonly HomeEditorialHighlight[] = [
-  { id: 'sabores-da-terra', title: 'Sabores da terra.', caption: 'Guia de restaurantes', artwork: 'cuscuz' },
+  { id: 'sabores-da-terra', title: 'Sabores da terra.', subtitle: 'O melhor daqui.', cta: { label: 'Explorar lojas', to: 'guide' }, artwork: 'cuscuz', tone: 'territorio' },
+  { id: 'burger-da-semana', title: 'Burger em oferta.', badge: 'Campanha-modelo', cta: { label: 'Ver restaurantes', to: 'guide' }, artwork: 'burger', tone: 'brasa' },
+  { id: 'koma-clube', title: 'Clube KÔMA.', badge: 'Prévia do Clube', subtitle: 'Benefícios à mesa.', cta: { label: 'Conhecer o Clube', to: 'club' }, artwork: 'cafe', tone: 'clube' },
 ];
 
 export const HAS_TIMED_HOME_EDITORIAL = HOME_EDITORIAL_HIGHLIGHTS.some(({ window }) => Boolean(window));
@@ -25,12 +32,12 @@ export function localEditorialMinute(at: Date): number | null {
   return Number.isInteger(hour) && Number.isInteger(minute) ? hour * 60 + minute : null;
 }
 
-export function pickHomeEditorial(
+export function listHomeEditorial(
   highlights: readonly HomeEditorialHighlight[],
   context: { city: string; categories: readonly string[]; localMinute?: number | null },
-): HomeEditorialHighlight | null {
+): HomeEditorialHighlight[] {
   // Curated order: scoped entries should go above the general fallback. Never infer restaurant availability.
-  return highlights.find((entry) => {
+  return highlights.filter((entry) => {
     if (entry.cities && !entry.cities.includes(context.city)) return false;
     if (entry.categories && !entry.categories.some((id) => context.categories.includes(id))) return false;
     if (!entry.window) return true;
@@ -39,5 +46,5 @@ export function pickHomeEditorial(
     if (minute == null || !Number.isInteger(minute) || minute < 0 || minute > 1439 || !Number.isInteger(start)
         || !Number.isInteger(end) || start < 0 || start > 1439 || end < 0 || end > 1440 || start === end) return false;
     return start < end ? minute >= start && minute < end : minute >= start || minute < end;
-  }) ?? null;
+  });
 }

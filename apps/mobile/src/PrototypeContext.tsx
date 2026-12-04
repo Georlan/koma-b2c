@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { Alert, Platform } from 'react-native';
 import {
   createJournalEntry, EMPTY_JOURNAL, toggleJournalFavorite, type JournalDraft, type JournalState,
@@ -16,6 +16,7 @@ import {
 } from '@koma-b2c/domain';
 
 import { LOCAL_CITIES, restoreConsumerPreferences, saveConsumerPreferences, type LocalCity } from './consumerPreferences';
+import { EMPTY_HOME_PERSONAL, recordRecent, type GuideIntent, type HomePersonal } from '@koma-b2c/domain/prototype-home-personal';
 
 export { LOCAL_CITIES, type LocalCity } from './consumerPreferences';
 
@@ -50,6 +51,13 @@ interface PrototypeState {
   busy: boolean;
   error: string;
   order: PrototypeOrderResult | null;
+  viewOrderReceipt: boolean;
+  setViewOrderReceipt: (visible: boolean) => void;
+  homePersonal: HomePersonal;
+  setHomePersonal: Dispatch<SetStateAction<HomePersonal>>;
+  rememberRestaurant: (id: string) => void;
+  guideIntent: GuideIntent | null;
+  setGuideIntent: (intent: GuideIntent | null) => void;
   journal: JournalState;
   journalSelection: { restaurantId: string; itemId: string } | null;
   setJournalSelection: (selection: { restaurantId: string; itemId: string } | null) => void;
@@ -72,14 +80,21 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
   const [bag, setBag] = useState<Bag | null>(null);
   const [modality, setModality] = useState<PrototypeFulfillmentModality>('delivery');
   const [order, setOrder] = useState<PrototypeOrderResult | null>(null);
+  const [viewOrderReceipt, setViewOrderReceipt] = useState(false);
+  const [homePersonal, setHomePersonal] = useState(persisted?.homePersonal ?? EMPTY_HOME_PERSONAL);
+  const [guideIntent, setGuideIntent] = useState<GuideIntent | null>(null);
+  const rememberRestaurant = useCallback((id: string) => setHomePersonal(previous => {
+    const recentIds = recordRecent(previous.recentIds, id);
+    return recentIds === previous.recentIds ? previous : { ...previous, recentIds };
+  }), []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [journal, setJournal] = useState<JournalState>(persisted?.journal ?? EMPTY_JOURNAL);
   const [journalSelection, setJournalSelection] = useState<PrototypeState['journalSelection']>(null);
   useEffect(() => {
     const next = revision.current + 1;
-    if (saveConsumerPreferences({ revision: next, city, savedIds, journal })) revision.current = next;
-  }, [city, savedIds, journal]);
+    if (saveConsumerPreferences({ revision: next, city, savedIds, journal, homePersonal })) revision.current = next;
+  }, [city, savedIds, journal, homePersonal]);
   const bagRef = useRef<Bag | null>(null);
   const lastTap = useRef<{ id: string; at: number } | null>(null);
   const changingStore = useRef(false);
@@ -99,7 +114,7 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
 
   function confirmAddition(next: Bag) {
     changeBag(next);
-    setOrder(null);
+    setViewOrderReceipt(false);
     if (Platform.OS === 'ios' || Platform.OS === 'android') {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     }
@@ -218,7 +233,8 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
   return (
     <PrototypeContext.Provider value={{ city, setCity,
       savedIds, toggleSaved, bag, addToCart, removeLine, modality, setModality,
-      checkout, busy, error, order, journal, journalSelection, setJournalSelection, addVisit, toggleFavorite,
+      checkout, busy, error, order, viewOrderReceipt, setViewOrderReceipt, homePersonal, setHomePersonal,
+      rememberRestaurant, guideIntent, setGuideIntent, journal, journalSelection, setJournalSelection, addVisit, toggleFavorite,
     }}>
       {children}
     </PrototypeContext.Provider>

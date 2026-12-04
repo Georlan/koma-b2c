@@ -4,6 +4,8 @@ export type ClubAvailability = 'not-homologated' | 'uncovered' | 'visitor' | 'me
 export type MemberPrice = { normalCents: number; memberCents: number; discountPercent: number };
 export type ClubBenefitCardData = {
   id: string;
+  restaurantId: string;
+  itemId: string;
   city: string;
   restaurant: string;
   dish: string;
@@ -56,7 +58,8 @@ export function buildPrototypeClubHome(city: string, stores: readonly PrototypeR
       if (dish.available !== true || (dish.stock ?? 0) <= 0 || !Number.isInteger(normal) ||
         member === undefined || !Number.isInteger(member) || member <= 0 || member >= normal) return [];
       return [{
-        id: `${store.id}:${dish.id}`, city: store.city, restaurant: store.name, dish: dish.name,
+        id: `${store.id}:${dish.id}`, restaurantId: store.id, itemId: dish.id,
+        city: store.city, restaurant: store.name, dish: dish.name,
         imageUrl: dish.imageUrl, price: { normalCents: normal, memberCents: member, discountPercent: Math.floor(100 * (normal - member) / normal) },
         conditions: 'Sujeito a estoque e horário do parceiro.', eligibility: 'active-member',
       }];

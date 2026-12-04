@@ -1,0 +1,109 @@
+import { expect, test } from '@playwright/test';
+import { selectKomiCity } from './support/komi-city';
+
+test('liga atalhos, ocasiões, busca de pratos e histórico da cidade', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/app');
+  const actions = page.getByRole('navigation', { name: 'Atalhos da experiência' });
+  await actions.getByRole('button', { name: 'Pedir agora', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Aceita pedidos agora', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('tab', { name: 'Início' }).click();
+
+  await actions.getByRole('button', { name: 'Por ocasião' }).click();
+  await expect(page.getByRole('heading', { name: 'Escolha pela ocasião' })).toBeFocused();
+  await page.getByRole('region', { name: 'Escolha pela ocasião' }).getByRole('button', { name: /Para o almoço/ }).click();
+  await expect(page.getByRole('button', { name: /Para o almoço/ })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('region', { name: 'Restaurantes do guia' }).getByRole('article')).toHaveCount(1);
+
+  await page.getByRole('tab', { name: 'Início' }).click();
+  await page.getByRole('searchbox', { name: 'Buscar restaurante' }).fill('frango grelhado');
+  await page.getByRole('button', { name: 'Buscar pratos no Guia' }).click();
+  await expect(page.getByRole('searchbox')).toHaveValue('frango grelhado');
+  await page.getByRole('region', { name: 'Pratos encontrados' }).getByRole('button', { name: /Marmita M Frango Grelhado/ }).click();
+  await expect(page.getByRole('dialog', { name: 'Marmita M Frango Grelhado' })).toBeVisible();
+  await page.getByRole('button', { name: 'Registrar no diário' }).click();
+  await expect(page.getByRole('combobox', { name: 'Prato (opcional)' })).toHaveValue('item-03');
+
+  await page.reload();
+  const recents = page.getByRole('region', { name: 'Vistos recentemente' });
+  await recents.getByRole('button', { name: 'Reabrir Marmitaria Raiz' }).click();
+  await page.getByRole('button', { name: 'Voltar', exact: true }).click();
+  await expect(recents.getByRole('button', { name: 'Reabrir Marmitaria Raiz' })).toBeFocused();
+  await selectKomiCity(page, 'Russas');
+  await expect(recents).toHaveCount(0);
+  await selectKomiCity(page, 'Tabuleiro do Norte');
+  await expect(page.getByRole('heading', { name: /Ainda não chegamos/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Quero o KÔMI na minha cidade/ })).toBeVisible();
+});
+
+test('liga oferta, endereço local e aviso do recibo sem alterar o preço nem reenviar o pedido', async ({ page }) => {
+  let submissions = 0;
+  page.on('request', request => {
+    if (request.method() === 'POST' && new URL(request.url()).pathname === '/api/prototype/orders/simulate') {
+      submissions++;
+      expect(request.postData()).not.toContain('Travessa de Teste');
+    }
+  });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/app');
+  await page.getByRole('button', { name: 'Endereço de entrega' }).click();
+  const address = page.getByRole('dialog', { name: 'Endereço de entrega' });
+  await address.getByRole('button', { name: 'Novo endereço' }).click();
+  await address.getByLabel('Apelido').fill('Casa QA');
+  await address.getByLabel('Cidade do endereço').selectOption('Russas');
+  await address.getByLabel('Rua').fill('Travessa de Teste');
+  await address.getByLabel('Número', { exact: true }).fill('42');
+  await address.getByRole('button', { name: 'Salvar endereço' }).click();
+  await address.getByRole('button', { name: 'Fechar' }).click();
+
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Entregar em Casa QA' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Cidade, Limoeiro do Norte/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Avisos', exact: true }).click();
+  const inbox = page.getByRole('dialog', { name: 'Avisos' });
+  await expect(inbox).toContainText('Nenhum aviso');
+  await inbox.getByRole('checkbox', { name: 'Avisos de ofertas' }).check();
+  await inbox.getByRole('button', { name: /Marmita M Frango Grelhado/ }).click();
+
+  const offer = page.getByRole('dialog', { name: 'Condições da oferta' });
+  await expect(offer).toContainText('Demonstração');
+  await expect(offer).toContainText(/18,70/);
+  await offer.getByRole('button', { name: 'Ver prato' }).click();
+  const dish = page.getByRole('dialog', { name: 'Marmita M Frango Grelhado' });
+  await dish.getByRole('radio', { name: 'Tamanho M' }).check();
+  await dish.getByRole('radio', { name: 'Baião' }).check();
+  await expect(dish.getByRole('button', { name: /^Adicionar/ })).toContainText(/22,00/);
+  await dish.getByRole('button', { name: /^Adicionar/ }).click();
+  await page.getByRole('button', { name: /1 item na sacola/ }).click();
+
+  await expect(page.getByText('Endereço de outra cidade. A entrega é simulada.')).toBeVisible();
+  await page.getByRole('button', { name: 'Retirada', exact: true }).click();
+  await expect(page.getByText('Travessa de Teste', { exact: false })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Finalizar Pedido (Simulado)' }).click();
+  const receipt = page.getByRole('region', { name: 'Confirmação simulada do pedido' });
+  await expect(receipt).toContainText(/22,00/);
+  const orderHeading = await receipt.getByRole('heading').innerText();
+  await receipt.getByRole('button', { name: 'Voltar ao início' }).click();
+  await page.getByRole('button', { name: /^Avisos/ }).click();
+  await inbox.getByRole('button', { name: /Pedido simulado confirmado/ }).click();
+  await expect(receipt.getByRole('heading')).toHaveText(orderHeading);
+  expect(submissions).toBe(1);
+
+  await receipt.getByRole('button', { name: 'Voltar ao início' }).click();
+  await selectKomiCity(page, 'Todas as cidades');
+  const offers = page.getByRole('region', { name: 'Ofertas da cidade' });
+  await expect(offers.getByRole('article')).toHaveCount(0);
+  await offers.getByRole('button', { name: 'Escolher cidade' }).click();
+  await page.getByRole('dialog', { name: 'Escolher cidade' }).getByRole('button', { name: 'Russas', exact: true }).click();
+  await expect(offers).toContainText('Sem benefícios demonstrativos');
+  await expect(offers.getByRole('heading')).toBeFocused();
+
+  await page.getByRole('button', { name: 'Entregar em Casa QA' }).click();
+  await address.getByRole('button', { name: 'Editar Casa QA' }).click();
+  await address.getByLabel('Número', { exact: true }).fill('43');
+  await address.getByRole('button', { name: 'Salvar endereço' }).click();
+  await expect(address.getByText(/Travessa de Teste, 43/)).toBeVisible();
+  await address.getByRole('button', { name: 'Remover Casa QA' }).click();
+  await address.getByRole('button', { name: 'Confirmar remoção' }).click();
+  await expect(address).toContainText('Nenhum endereço salvo.');
+});

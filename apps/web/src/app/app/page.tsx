@@ -9,7 +9,8 @@ import { ClubHomePreview, ClubStrip } from '@/components/ds/ClubStrip';
 import { ConsumerJournal, ConsumerTaste } from '@/components/ds/ConsumerJournal';
 import { getVisitedStores } from '@koma-b2c/domain/prototype-journal';
 import { CityInterest } from '@/components/ds/CityInterest';
-import { buildPrototypeClubHome, readClubDemo } from '@koma-b2c/domain/prototype-club-home';
+import { buildPrototypeClubHome, readClubDemo, type ClubBenefitCardData } from '@koma-b2c/domain/prototype-club-home';
+import { activeDeliveryAddress, deliveryAddressLine, homeNotices, homeSections, recordRecent, type GuideIntent, type HomeNotice } from '@koma-b2c/domain/prototype-home-personal';
 import { CategoryItem } from '@/components/ds/CategoryItem';
 import { DishDetail } from '@/components/ds/DishDetail';
 import { EditorialDishCard } from '@/components/ds/EditorialDishCard';
@@ -33,16 +34,20 @@ import { localEditorialMinute } from '@koma-b2c/domain/prototype-home-editorial'
 import { HOME_PREFERENCES_KEY, homeCollectionTitle, homeDiscover, homeRestaurantHeading, homeMarketPreview, homePreferenceOptions, readHomePreferences } from '@koma-b2c/domain/prototype-home-discovery';
 import { HomeRestaurantCard } from '@/components/ds/HomeRestaurantCard';
 import { HomeEditorialBanner } from '@/components/ds/HomeEditorialBanner';
+import { HomeOffers, HomeQuickActions, HomeRecentAndOccasions, HomeYourKomi } from '@/components/ds/HomeFeed';
+import { HomeAddressPanel, HomeNoticePanel, HomeOfferPanel } from '@/components/ds/HomePersonalPanels';
 import dynamic from 'next/dynamic';
 import { applyThemePreference, readThemePreference, type ThemePreference } from '@/components/ThemeSync';
 import { deliveryModes, useConsumerCart } from './useConsumerCart';
 import { useConsumerJournal } from './useConsumerJournal';
+import { useHomePersonal } from './useHomePersonal';
 import './consumer.css';
 import './komi-journey.css';
 import './opening-preflight.css';
 import './komi-discovery.css';
 import './komi-city.css';
 import './komi-club-home.css';
+import './komi-home-feed.css';
 
 // A neutral paint is only opt-in; the standard app does not request the preview or its sprites.
 const OPENING_PREFLIGHT = `(() => {
@@ -64,7 +69,7 @@ const tabs: KomaTabItem[] = [
   { id: 'pedidos', label: 'Pedidos', icon: 'orders' },
   { id: 'perfil', label: 'Perfil', icon: 'profile' },
 ];
-type RestaurantReturn = { id: string; tab: 'inicio' | 'explorar' | 'perfil' | 'pedidos'; scroll: number; trigger?: string; itemId?: string };
+type RestaurantReturn = { id: string; tab: 'inicio' | 'explorar' | 'perfil' | 'pedidos'; scroll: number; trigger?: string; offset?: number; itemId?: string };
 const CITY_KEY = 'komi-home-city-v1';
 const SAVED_KEY = 'komi-home-saved-v1';
 
@@ -108,6 +113,12 @@ export default function ConsumerAppPage() {
   const [menuDensity, setMenuDensity] = useState<'grid' | 'list'>('grid');
   const [activeDish, setActiveDish] = useState<{ item: PrototypeMenuItem; restaurant: PrototypeRestaurant } | null>(null);
   const [clubPreviewOpen, setClubPreviewOpen] = useState(false);
+  const [addressOpen, setAddressOpen] = useState(false);
+  const [noticesOpen, setNoticesOpen] = useState(false);
+  const [offerOpen, setOfferOpen] = useState<ClubBenefitCardData | null>(null);
+  const [readOrderId, setReadOrderId] = useState<string>();
+  const [offersAfterCity, setOffersAfterCity] = useState(false);
+  const { personal, updatePersonal } = useHomePersonal();
   const [interestOpen, setInterestOpen] = useState(false);
   const [cityPickerOpen, setCityPickerOpen] = useState(false);
   const [city, setCity] = useState('Limoeiro do Norte');
@@ -168,7 +179,7 @@ export default function ConsumerAppPage() {
   const tabScroll = useRef<Partial<Record<ConsumerTab, number>>>({});
   const scrollTarget = useRef<number | null>(null);
   const restaurantReturn = useRef<RestaurantReturn | null>(null);
-  const restoreFocus = useRef<string | undefined>(undefined);
+  const restoreFocus = useRef<Pick<RestaurantReturn, 'trigger' | 'offset'> | undefined>(undefined);
   const menuHeading = useRef<HTMLHeadingElement>(null);
   const cart = useConsumerCart(showToast);
 
@@ -191,7 +202,7 @@ export default function ConsumerAppPage() {
     if (!origin) return;
     restaurantReturn.current = null;
     scrollTarget.current = origin.scroll;
-    restoreFocus.current = origin.trigger;
+    restoreFocus.current = origin;
     setActiveDish(null);
     setRestaurant(null);
     setTab(origin.tab);
@@ -232,9 +243,15 @@ export default function ConsumerAppPage() {
       scrollTarget.current = null;
     }
     if (restaurant) menuHeading.current?.focus({ preventScroll: true });
-    const trigger = restoreFocus.current;
+    const origin = restoreFocus.current;
     restoreFocus.current = undefined;
-    if (trigger) document.querySelector<HTMLButtonElement>(`[aria-label="${CSS.escape(trigger)}"]`)?.focus({ preventScroll: true });
+    if (origin?.trigger) {
+      const trigger = document.querySelector<HTMLButtonElement>(`[aria-label="${CSS.escape(origin.trigger)}"]`);
+      if (trigger && origin.offset !== undefined) {
+        window.scrollBy(0, trigger.getBoundingClientRect().top - origin.offset);
+      }
+      trigger?.focus({ preventScroll: true });
+    }
   }, [tab, restaurant]);
 
   useEffect(() => {
@@ -303,11 +320,15 @@ export default function ConsumerAppPage() {
     setTab(id);
   }
 
-  function openRestaurant(value: PrototypeRestaurant, item?: PrototypeMenuItem) {
+  function openRestaurant(value: PrototypeRestaurant, item?: PrototypeMenuItem, source?: HTMLElement) {
+    updatePersonal(previous => ({ ...previous, recentIds: recordRecent(previous.recentIds, value.id) }));
     const origin = tab === 'registrar' ? 'inicio' : tab;
+    const trigger = source ?? document.activeElement;
+    const label = trigger?.getAttribute('aria-label') ?? undefined;
     const toRestore: RestaurantReturn = {
       id: value.id, tab: origin, scroll: window.scrollY, itemId: item?.id,
-      trigger: document.activeElement?.getAttribute('aria-label') ?? undefined,
+      trigger: label,
+      offset: (source || label?.startsWith('Reabrir ')) ? trigger?.getBoundingClientRect().top : undefined,
     };
     tabScroll.current[origin] = toRestore.scroll;
     restaurantReturn.current = toRestore;
@@ -348,16 +369,55 @@ export default function ConsumerAppPage() {
   const suggestions = showSuggestions ? homeDiscover(cityRestaurants, {
     city, minute: discoveryMinute, preferences: discoveryPrefs, exclude: storefront.map(({ id }) => id),
   }) : [];
+  const sections = homeSections(city, cityRestaurants, personal.recentIds, [...storefront.map(store => store.id), ...suggestions.map(entry => entry.store.id)]);
+  const address = activeDeliveryAddress(personal);
+  const notices = homeNotices(personal, sections.offers, cart.order?.order_id, readOrderId);
   const menuCategories = restaurant ? Array.from(new Set(restaurant.menu.map((item) => item.category))) : [];
   const cartOrderCode = cart.order?.order_id.slice(0, 8).toUpperCase();
   const lastOrderStore = SYNTHETIC_RESTAURANTS.find(entry => entry.id === cart.order?.restaurant_id);
 
-  function openGuide() {
-    setExploreCollection('todas');
-    setExploreOccasion(null);
-    setExploreQuery('');
+  function enterGuide(intent: GuideIntent) {
+    setExploreCollection(intent.collection ?? 'todas');
+    setExploreOccasion(intent.occasion ?? null);
+    setExploreQuery(intent.query ?? '');
     openTab('explorar');
+    scrollTarget.current = 0;
   }
+  function openGuide() { enterGuide({}); }
+  function openDiary() {
+    setJournalTarget({ restaurantId: '', itemId: '' });
+    openTab('registrar');
+    scrollTarget.current = 0;
+  }
+  function openOrder(receipt: boolean) {
+    if (receipt) cart.showLastOrder();
+    else cart.dismissConfirmation();
+    openTab('pedidos');
+    scrollTarget.current = 0;
+  }
+  function openNotice(notice: HomeNotice) {
+    setNoticesOpen(false);
+    if (notice.offer) {
+      updatePersonal(previous => ({ ...previous, readOffers: [notice.id, ...previous.readOffers.filter(id => id !== notice.id)].slice(0, 30) }));
+      setOfferOpen(notice.offer);
+    } else {
+      setReadOrderId(notice.id);
+      openOrder(true);
+    }
+  }
+  function focusHomeSection(id: string) {
+    const heading = document.getElementById(id);
+    heading?.focus({ preventScroll: true });
+    heading?.scrollIntoView({ block: 'start' });
+  }
+  useEffect(() => {
+    if (!offersAfterCity || city === 'Todas' || cityPickerOpen) return;
+    const frame = requestAnimationFrame(() => {
+      focusHomeSection('home-offers-title');
+      setOffersAfterCity(false);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [offersAfterCity, city, cityPickerOpen]);
 
   function registerVisit(store: PrototypeRestaurant, item?: PrototypeMenuItem) {
     setJournalTarget({ restaurantId: store.id, itemId: item?.id ?? '' });
@@ -376,8 +436,9 @@ export default function ConsumerAppPage() {
         quiet={tab === 'registrar' || tab === 'pedidos' || tab === 'perfil'}
         cityFilter={city}
         cityPickerOpen={cityPickerOpen}
-        onCityPickerOpen={setCityPickerOpen}
+        onCityPickerOpen={open => { setCityPickerOpen(open); if (!open) setOffersAfterCity(false); }}
         onCityChange={(value) => {
+          if (offersAfterCity && value !== 'Todas') setOffersAfterCity(true);
           setCity(value);
           try { localStorage.setItem(CITY_KEY, value); } catch { /* City still applies in-session. */ }
           setExploreCollection('todas');
@@ -391,6 +452,8 @@ export default function ConsumerAppPage() {
         }}
         searchQuery={tab === 'explorar' ? exploreQuery : searchQuery}
         homeShortcuts={tab === 'inicio' && !restaurant ? { open: drawerOpen, onOpen: openHomeDrawer } : undefined}
+        homeActions={tab === 'inicio' && !restaurant ? { address: address?.label, unread: notices.filter(notice => notice.unread).length,
+          onAddress: () => setAddressOpen(true), onDishSearch: () => enterGuide({ query: searchQuery }) } : undefined}
         searchLabel={tab === 'inicio' && !restaurant ? 'Buscar restaurante' : undefined}
         searchPlaceholder={tab === 'explorar' ? 'Buscar prato ou restaurante' : tab === 'inicio' && !restaurant ? 'Buscar restaurante' : undefined}
         onSearchChange={(value) => {
@@ -402,10 +465,21 @@ export default function ConsumerAppPage() {
           setSearchQuery(value);
           if (tab !== 'inicio' || restaurant) openTab('inicio');
         }}
-        onNotifyClick={() => showToast('Nenhuma nova notificação')}
+        onNotifyClick={() => setNoticesOpen(true)}
         onProfileClick={() => openTab('perfil')}
       />
       {drawerOpen && tab === 'inicio' && !restaurant && <HomeShortcuts onClose={closeHomeDrawer} onSelect={takeShortcut} />}
+      {addressOpen && <HomeAddressPanel personal={personal} city={city} onUpdate={updatePersonal} onClose={() => setAddressOpen(false)} />}
+      {noticesOpen && <HomeNoticePanel notices={notices} enabled={personal.offerNotices}
+        onToggle={value => updatePersonal(previous => ({ ...previous, offerNotices: value }))}
+        onOpen={openNotice} onClose={() => setNoticesOpen(false)} />}
+      {offerOpen && <HomeOfferPanel offer={offerOpen} onClose={() => setOfferOpen(null)} onDish={() => {
+        const store = cityRestaurants.find(entry => entry.id === offerOpen.restaurantId);
+        const item = store?.menu.find(entry => entry.id === offerOpen.itemId);
+        setOfferOpen(null);
+        const source = document.querySelector<HTMLElement>(`[data-home-offer="${CSS.escape(offerOpen.id)}"]`) ?? undefined;
+        if (store && item) openRestaurant(store, item, source);
+      }} />}
       <div role="status" className="local-toast">{toast && <span>{toast}</span>}</div>
       <div role="tabpanel" id={`local-panel-${tab}`} aria-labelledby={`local-tab-${tab}`}>
         {tab === 'inicio' && restaurant && (
@@ -497,7 +571,11 @@ export default function ConsumerAppPage() {
 
         {tab === 'inicio' && !restaurant && (
           <section className="local-home local-home--compact-filters">
-            {showHomeBanner && <HomeEditorialBanner hideClub={!!clubHome} city={city} categories={relevantCategories.map(({ id }) => id)} onExplore={openGuide} onClub={() => takeShortcut('club')} blocked={drawerOpen || prefsOpen || cityPickerOpen || clubPreviewOpen || interestOpen || openingPreview !== null} />}
+            {showHomeBanner && <HomeEditorialBanner hideClub={!!clubHome} city={city} categories={relevantCategories.map(({ id }) => id)} onExplore={openGuide} onClub={() => takeShortcut('club')} blocked={drawerOpen || prefsOpen || cityPickerOpen || clubPreviewOpen || interestOpen || addressOpen || noticesOpen || offerOpen !== null || openingPreview !== null} />}
+            {showHomeBanner && <HomeQuickActions onGuide={enterGuide} onOccasions={() => {
+              if (showSuggestions && sections.occasions.length) focusHomeSection('home-occasion-title');
+              else openGuide();
+            }} onSaved={() => takeShortcut('saved')} onDiary={openDiary} />}
             {showCategories && (
             <div className="local-categories" role="group" aria-label="Categorias gastronômicas">
               {relevantCategories.map((entry) => (
@@ -551,12 +629,23 @@ export default function ConsumerAppPage() {
               )}
             </section>}
 
+            {showSuggestions && <HomeRecentAndOccasions sections={sections} onRestaurant={openRestaurant} onGuide={enterGuide} />}
+            {showSuggestions && <HomeDiscovery title={homeCollectionTitle(suggestions, discoveryMinute)} city={city} scrollMemory={discoveryScroll} items={suggestions} savedIds={savedIds} onSave={toggleSaved}
+              onOpen={openRestaurant} />}
+            {showHomeEditorial && !hasFilters && <HomeOffers offers={sections.offers} allCities={city === 'Todas'}
+              onChooseCity={() => { setOffersAfterCity(true); setCityPickerOpen(true); }} onOffer={setOfferOpen} />}
             {clubHome && <ClubStrip key={clubHome.state} city={city} view={clubHome} onLearnMore={() => setClubPreviewOpen(true)} />}
+            {showHomeEditorial && !hasFilters && <HomeYourKomi saved={cityRestaurants.filter(store => savedIds.includes(store.id)).length}
+              visits={cityRestaurants.filter(store => visited.includes(store.id)).length} hasBag={!!cart.bag} hasOrder={!!cart.order}
+              onGuide={enterGuide} onDiary={openDiary} onOrder={() => openOrder(!cart.bag && !!cart.order)} />}
+            {showSuggestions && sections.remaining.length > 0 && <section className="komi-feed-block" aria-labelledby="home-more-title">
+              <h2 id="home-more-title">Mais restaurantes</h2>
+              {sections.remaining.map(entry => <HomeRestaurantCard key={entry.id} restaurant={entry} showCity={city === 'Todas'} saved={savedIds.includes(entry.id)}
+                onToggleSave={() => toggleSaved(entry.id)} onOpen={() => openRestaurant(entry)} />)}
+            </section>}
             {clubPreviewOpen && <ClubHomePreview city={city} view={clubHome ?? buildPrototypeClubHome(city, cityRestaurants, clubDemo)} onClose={() => setClubPreviewOpen(false)} />}
             {interestOpen && noCityRestaurants && <CityInterest city={city} onClose={() => setInterestOpen(false)} />}
 
-            {showSuggestions && <HomeDiscovery title={homeCollectionTitle(suggestions, discoveryMinute)} city={city} scrollMemory={discoveryScroll} items={suggestions} savedIds={savedIds} onSave={toggleSaved}
-              onOpen={openRestaurant} />}
             {prefsOpen && <HomePreferenceSheet preferences={discoveryPrefs} options={DISCOVERY_OPTIONS}
               onClose={() => setPrefsOpen(false)} onApply={(value) => {
                 const next = readHomePreferences(value, PREFERENCE_IDS);
@@ -600,6 +689,12 @@ export default function ConsumerAppPage() {
                         onClick={() => cart.setModality(deliveryModes[mode])}>{mode}</button>
                     ))}
                   </div>
+                  {cart.modality === 'delivery' && <div className="komi-checkout-address">
+                    <div><strong>Endereço de entrega</strong><small>{address ? deliveryAddressLine(address) : 'Nenhum endereço selecionado.'}</small>
+                      {address && address.city !== cart.bag.restaurant.city && <small role="status">Endereço de outra cidade. A entrega é simulada.</small>}
+                    </div>
+                    <button type="button" className="local-text-button" onClick={() => setAddressOpen(true)}>{address ? 'Trocar endereço' : 'Selecionar endereço'}</button>
+                  </div>}
                   <div>
                     {cart.bag.lines.map((line) => (
                       <div key={line.id} className="local-order-line">

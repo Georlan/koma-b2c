@@ -1,7 +1,8 @@
 import { File, Paths } from 'expo-file-system';
 import { getJournalStore, readJournal, type JournalState } from '@koma-b2c/domain/prototype-journal';
+import { DELIVERY_CITIES, readHomePersonal, type HomePersonal } from '@koma-b2c/domain/prototype-home-personal';
 
-export const LOCAL_CITIES = ['Limoeiro do Norte', 'Russas', 'Tabuleiro do Norte', 'Todas as cidades'] as const;
+export const LOCAL_CITIES = [...DELIVERY_CITIES, 'Todas as cidades'] as const;
 export type LocalCity = (typeof LOCAL_CITIES)[number];
 
 interface ConsumerPreferences {
@@ -9,6 +10,7 @@ interface ConsumerPreferences {
   city: LocalCity;
   savedIds: string[];
   journal: JournalState;
+  homePersonal?: HomePersonal;
 }
 
 function preferenceFile(slot: number) {
@@ -28,6 +30,7 @@ function readSlot(slot: number): ConsumerPreferences | null {
       savedIds: [...new Set<string>(value.savedIds.filter((id: unknown): id is string =>
         typeof id === 'string' && Boolean(getJournalStore(id))))],
       journal: readJournal(value.journal),
+      homePersonal: readHomePersonal(value.homePersonal),
     };
   } catch {
     return null;

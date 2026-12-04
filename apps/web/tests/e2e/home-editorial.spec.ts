@@ -33,7 +33,7 @@ test('row is compact in both themes and bookmark does not open the restaurant', 
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme });
     await page.goto('/app');
-    const row = page.getByRole('article').filter({ hasText: 'Brasa do Vale Burger' });
+    const row = page.getByRole('region', { name: 'Restaurantes da cidade' }).getByRole('article').filter({ hasText: 'Brasa do Vale Burger' });
     const art = await row.locator('.home-list-art').boundingBox();
     const bounds = await row.boundingBox();
     expect(art?.width).toBe(48);

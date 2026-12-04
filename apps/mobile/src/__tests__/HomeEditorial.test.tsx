@@ -124,7 +124,7 @@ describe('Home editorial no Expo', () => {
     expect(screen.getByRole('header', { name: 'Quero Provar' })).toBeTruthy();
     expect(screen.queryByText('Marmitaria Raiz')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Limpar filtros' }));
-    expect(screen.getByText('Marmitaria Raiz')).toBeTruthy();
+    expect(within(screen.getByTestId('home-restaurant-list')).getByText('Marmitaria Raiz')).toBeTruthy();
   });
 
   it('separa a prévia do Clube das campanhas e mantém destinos válidos', async () => {

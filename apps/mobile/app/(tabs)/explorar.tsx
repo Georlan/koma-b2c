@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useColorScheme, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -26,11 +26,19 @@ export default function ExplorarScreen() {
   const [filter, setFilter] = useState<StoreCollection>('todas');
   const [occasion, setOccasion] = useState<ExploreOccasion | null>(null);
   const [selection, setSelection] = useState<LocalSelection | null>(null);
-  const { city, savedIds, toggleSaved, addToCart, journal, setJournalSelection } = usePrototype();
+  const { city, savedIds, toggleSaved, addToCart, journal, setJournalSelection, guideIntent, setGuideIntent } = usePrototype();
+  useEffect(() => { setQuery(''); setFilter('todas'); setOccasion(null); }, [city]);
+  useEffect(() => {
+    if (!guideIntent) return;
+    setQuery(guideIntent.query ?? '');
+    setFilter(guideIntent.collection ?? 'todas');
+    setOccasion(guideIntent.occasion ?? null);
+    setGuideIntent(null);
+  }, [guideIntent, setGuideIntent]);
   const stores = SYNTHETIC_RESTAURANTS.filter((r) => city === 'Todas as cidades' || r.city === city);
   const visited = getVisitedStores(journal.entries);
-  const options = getStoreCollections(stores, savedIds, visited);
-  const selected = options.some(({ id }) => id === filter) || filter === 'salvas' || filter === 'visitadas' ? filter : 'todas';
+  const options = getStoreCollections(stores, savedIds, visited, filter);
+  const selected = filter;
   const { matches, dishes, occasions, selectedOccasion } = getExploreResults(stores, {
     query, collection: selected, occasion, savedIds, visitedIds: visited,
   });

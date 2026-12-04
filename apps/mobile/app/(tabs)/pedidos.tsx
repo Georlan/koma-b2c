@@ -2,11 +2,13 @@ import { useState } from 'react';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { getJournalStore } from '@koma-b2c/domain/prototype-journal';
+import { activeDeliveryAddress, deliveryAddressLine } from '@koma-b2c/domain/prototype-home-personal';
 import { Pressable, ScrollView, Text, View, useColorScheme } from 'react-native';
 import { KOMI_TOKENS as KOMA_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
 import { JourneyAction, JourneyHeading, journeyStyles } from '../../src/components/NativeJourney';
 import { NativeLocalMenu, type LocalSelection } from '../../src/components/NativeLocalMenu';
 import { KomaIcon } from '../../src/components/KomaIcon';
+import { NativeAddressPanel } from '../../src/components/NativeHomePanels';
 import { fulfillmentOptions, usePrototype } from '../../src/PrototypeContext';
 
 const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -16,7 +18,10 @@ export default function PedidosScreen() {
   const p = KOMA_TOKENS[theme];
   const router = useRouter();
   const [selection, setSelection] = useState<LocalSelection | null>(null);
-  const { bag, removeLine, modality, setModality, checkout, busy, error, order, addToCart, setJournalSelection } = usePrototype();
+  const [addressOpen, setAddressOpen] = useState(false);
+  const { bag, removeLine, modality, setModality, checkout, busy, error, order, addToCart, setJournalSelection, city,
+    homePersonal, setHomePersonal, viewOrderReceipt, setViewOrderReceipt, setGuideIntent } = usePrototype();
+  const address = activeDeliveryAddress(homePersonal);
   const lastStore = order ? getJournalStore(order.restaurant_id) : undefined;
   const totalCents = bag?.lines.reduce((total, line) => total + line.unitPriceCents * line.quantity, 0) ?? 0;
 
@@ -24,7 +29,7 @@ export default function PedidosScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: p.page }} edges={['top', 'left', 'right']}>
       <ScrollView contentContainerStyle={journeyStyles.content}>
       <JourneyHeading title="Sua sacola" description={bag?.restaurant.name} palette={p} />
-      {bag ? (
+      {bag && !(order && viewOrderReceipt) ? (
         <>
           <Text accessibilityRole="header" style={[journeyStyles.sectionTitle, { color: p.textPrimary }]}>Como receber</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
@@ -39,6 +44,12 @@ export default function PedidosScreen() {
               );
             })}
           </View>
+          {modality === 'delivery' && <View style={[journeyStyles.card, { borderColor: p.border, backgroundColor: p.raised }]}>
+            <Text style={[journeyStyles.label, { color: p.textPrimary }]}>Endereço de entrega</Text>
+            <Text style={[journeyStyles.muted, { color: p.textMuted }]}>{address ? deliveryAddressLine(address) : 'Nenhum endereço selecionado.'}</Text>
+            {address && address.city !== bag.restaurant.city && <Text accessibilityLiveRegion="polite" style={{ color: p.accentText }}>Endereço de outra cidade. A entrega é simulada.</Text>}
+            <JourneyAction label={address ? 'Trocar endereço' : 'Selecionar endereço'} palette={p} onPress={() => setAddressOpen(true)} />
+          </View>}
           {bag.lines.map(({ id, item, configuration, quantity, unitPriceCents }) => (
             <View key={id} style={{ borderBottomWidth: 1, borderColor: p.border, paddingVertical: 8, gap: 4 }}>
               <Text style={{ color: p.textPrimary, fontWeight: '700', fontVariant: ['tabular-nums'] }}>
@@ -72,6 +83,7 @@ export default function PedidosScreen() {
             style={{ minHeight: 44, justifyContent: 'center', alignItems: 'center', borderRadius: 10, backgroundColor: p.actionBg, opacity: busy ? .55 : 1 }}>
             <Text style={{ color: p.actionText, fontWeight: '700' }}>{busy ? 'Validando sacola…' : 'Finalizar pedido (simulado)'}</Text>
           </Pressable>
+          {order && <JourneyAction label="Ver último pedido" palette={p} onPress={() => setViewOrderReceipt(true)} />}
         </>
       ) : order ? (
         <View accessibilityLiveRegion="polite" style={{ backgroundColor: p.accentSoft, borderRadius: 12, padding: 16, gap: 8 }}>
@@ -81,16 +93,18 @@ export default function PedidosScreen() {
           </Text>
           <Text style={{ color: p.textSecondary }}>Pagamento simulado, sem cobrança real.</Text>
           <Text style={{ color: p.textPrimary }}>Aguardando aceite do restaurante.</Text>
+          {bag && <JourneyAction label="Voltar à sacola" palette={p} onPress={() => setViewOrderReceipt(false)} />}
           {lastStore && <JourneyAction label="Ver cardápio" palette={p} onPress={() => setSelection({ restaurant: lastStore })} />}
         </View>
       ) : (
         <View style={{ gap: 8 }}>
           <KomaIcon name="empty-bag" size={38} color={p.accentText} />
           <Text style={{ color: p.textMuted }}>Sacola vazia.</Text>
-          <JourneyAction label="Explorar restaurantes" palette={p} onPress={() => router.navigate('/explorar')} />
+          <JourneyAction label="Explorar restaurantes" palette={p} onPress={() => { setGuideIntent({}); router.navigate('/explorar'); }} />
         </View>
       )}
       </ScrollView>
+      {addressOpen && <NativeAddressPanel personal={homePersonal} city={city} p={p} onUpdate={setHomePersonal} onClose={() => setAddressOpen(false)} />}
       <NativeLocalMenu theme={theme} selection={selection} onSelection={setSelection} onClose={() => setSelection(null)} onAdd={addToCart}
         onRegister={(restaurant, item) => { setJournalSelection({ restaurantId: restaurant.id, itemId: item?.id ?? '' }); router.navigate('/registrar'); }} />
     </SafeAreaView>

@@ -1,0 +1,117 @@
+.local-inicio .komi-home-header {
+  grid-template-columns: max-content minmax(0, 1fr) 44px 44px;
+  grid-template-areas: "brand city bell shortcut" "address address address address" "search search search search";
+  gap: 3px 4px;
+  margin-bottom: 12px;
+}
+.komi-home-header:has(.komi-dish-search) { grid-template-areas: "brand city bell shortcut" "address address address address" "search search search search" "dish dish dish dish"; }
+.komi-dish-search { grid-area: dish; justify-self: start; }
+.komi-home-bell { grid-area: bell; position: relative; }
+.komi-home-bell span {
+  position: absolute; inset: 2px 1px auto auto; background: var(--koma-action-bg); color: var(--koma-action-text);
+  min-width: 17px; height: 17px; padding-inline: 2px; display: grid; place-items: center; border-radius: 12px;
+  font-size: 10px; font-weight: 800;
+}
+.komi-home-address {
+  grid-area: address; display: flex; justify-content: flex-start; align-items: center; gap: 7px;
+  min-width: 44px; min-height: 44px; padding-inline: 2px; text-align: start; color: var(--koma-text-primary);
+  border: 0; background: transparent; cursor: pointer; font-size: .82rem; font-weight: 650;
+}
+.komi-home-address span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.komi-home-address > svg { color: var(--koma-accent-text); }
+.komi-market-home .local-home { gap: 12px; }
+.komi-market-home .local-campaign-stage { min-height: clamp(144px, 41cqi, 176px); border-radius: 13px 30px 13px 13px; }
+.komi-market-home .local-campaign h2 { font-size: clamp(1.29rem, 6.9cqi, 2.45rem); }
+.komi-quick-actions { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); padding: 2px; gap: 4px; }
+.komi-quick-actions button {
+  min-height: 48px; min-width: 44px; padding: 4px 1px; border: 1px solid var(--koma-border-default);
+  border-radius: 9px; background: var(--koma-surface-panel); color: var(--koma-text-primary); font-size: .66rem;
+  font-weight: 700; gap: 3px; line-height: 1.12; display: grid; justify-items: center; align-content: center; cursor: pointer;
+}
+.komi-quick-actions button:first-child { background: var(--koma-action-bg); color: var(--koma-action-text); border-color: var(--koma-action-bg); }
+.komi-quick-actions button:not(:first-child) svg { color: var(--koma-accent-text); }
+.komi-market-home .local-categories { margin-bottom: 0; }
+@media (max-width: 599px) {
+  .komi-market-home .local-campaign-pages { margin-top: -20px; }
+  .komi-market-home .local-categories .local-category { display: flex; flex-direction: row; min-height: 44px; padding-inline: 2px 5px; }
+  .komi-market-home .local-categories .local-category > span { width: 34px; height: 34px; border-radius: 8px; }
+  .komi-market-home .local-categories .local-category img { width: 29px; height: 29px; }
+}
+.komi-feed-block {
+  display: grid; min-width: 0; gap: 12px; margin-top: 20px; padding-top: 15px;
+  border-top: 1px solid var(--koma-border-default);
+}
+.komi-feed-block h2, .komi-home-panel h2 {
+  margin: 0; font-family: var(--koma-font-display); color: var(--koma-text-primary); font-size: clamp(1.32rem, 5.25vw, 2rem);
+  line-height: 1.15; letter-spacing: -.04em;
+}
+.komi-feed-block h2[tabindex] { scroll-margin-top: 14px; }
+.komi-feed-block p, .komi-home-panel p { margin: 0; color: var(--koma-text-muted); line-height: 1.45; }
+.komi-recent-list, .komi-occasion-grid, .komi-personal-grid, .komi-offer-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.komi-recent-list button, .komi-occasion-grid button, .komi-personal-grid button {
+  display: flex; align-items: center; min-height: 55px; gap: 7px; padding: 9px;
+  border: 1px solid var(--koma-border-default); border-radius: 10px; color: var(--koma-text-primary);
+  background: var(--koma-surface-panel); text-align: start; cursor: pointer; overflow-wrap: anywhere;
+  font-size: .82rem; line-height: 1.22;
+}
+.komi-recent-list small, .komi-occasion-grid small, .komi-personal-grid small { display: block; margin-top: 4px; color: var(--koma-text-muted); font-size: .69rem; }
+.komi-recent-glyph { display: grid; place-items: center; min-width: 29px; height: 29px; border-radius: 8px; background: var(--koma-accent-soft); color: var(--koma-accent-text); }
+.komi-occasion-grid button {
+  position: relative; isolation: isolate; min-height: 82px; overflow: hidden; background: var(--koma-surface-raised);
+  border-radius: 12px 25px 12px 12px; justify-content: space-between;
+}
+.komi-occasion-grid img, .komi-occasion-grid svg { flex: 0 1 auto; width: min(40%, 76px); height: 60px; object-fit: contain; color: var(--koma-accent-text); }
+.komi-offer-section {
+  padding: 15px 12px 12px; background: var(--koma-accent-soft); border: 1px solid var(--koma-border-default); border-radius: 16px;
+}
+.komi-offer-section header { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--koma-accent-text); }
+.komi-offer-section header p { margin-top: 3px; font-size: .8rem; }
+.komi-offer-grid article { display: grid; gap: 5px; padding: 10px; background: var(--koma-surface-panel); border-radius: 9px; }
+.komi-offer-grid h3, .komi-home-panel h3 { margin: 0; color: var(--koma-text-primary); font-size: .95rem; line-height: 1.2; overflow-wrap: anywhere; }
+.komi-offer-grid article p, .komi-offer-grid article small { font-size: .74rem; color: var(--koma-text-muted); }
+.komi-feed-block .home-demo-label, .komi-home-panel .home-demo-label { color: var(--koma-accent-text); font-size: .71rem; font-weight: 750; }
+.home-offer-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 7px; }
+.home-offer-price s { font-size: .73rem; color: var(--koma-text-muted); }
+.home-offer-price strong { color: var(--koma-accent-text); font-size: .92rem; }
+.komi-offer-grid button { justify-self: start; font-size: .74rem; }
+.komi-personal-grid button svg { color: var(--koma-accent-text); }
+.komi-personal-grid button small { margin: 0 0 0 auto; }
+.local-app .komi-home-panel { width: min(calc(100% - 28px), 500px); max-height: min(80dvh, 660px); color: var(--koma-text-primary); }
+.komi-home-panel[open] { display: grid; gap: 12px; align-content: start; }
+.komi-home-panel header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.komi-home-panel form, .komi-home-panel form label { display: grid; gap: 6px; }
+.komi-home-panel form { gap: 10px; }
+.komi-home-panel form :is(input, select) {
+  min-height: 44px; width: 100%; padding: 7px 9px; border: 1px solid var(--koma-border-default);
+  border-radius: 8px; background: var(--koma-surface-raised); color: var(--koma-text-primary); font-size: 1rem;
+}
+.home-panel-actions, .komi-checkout-address { display: flex; gap: 8px 14px; flex-wrap: wrap; align-items: center; }
+.home-address-entry { display: grid; gap: 3px; padding-block-end: 6px; border-bottom: 1px solid var(--koma-border-default); }
+.home-address-pick { padding: 9px; position: relative; min-height: 44px; width: 100%; display: grid; gap: 4px; justify-items: start; text-align: start;
+  border: 1px solid var(--koma-border-default); border-radius: 8px; background: var(--koma-surface-raised); color: inherit; cursor: pointer; }
+.home-address-pick[aria-pressed="true"] { border-color: var(--koma-action-bg); }
+.home-address-pick > svg { position: absolute; inset: 7px 7px auto auto; color: var(--koma-accent-text); }
+.home-address-pick small, .komi-checkout-address small { color: var(--koma-text-muted); overflow-wrap: anywhere; }
+.home-unread { font-size: .72rem; font-weight: 800; color: var(--koma-accent-text); }
+.home-notice-preference { min-height: 44px; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.home-notice-preference input { accent-color: var(--koma-action-bg); }
+.komi-checkout-address { padding: 8px 10px; justify-content: space-between; background: var(--koma-surface-raised); border-radius: 9px; }
+.komi-checkout-address small { display: block; margin-top: 3px; }
+.komi-home-header button:focus-visible, .komi-feed-block button:focus-visible, .komi-quick-actions button:focus-visible, .komi-home-panel :focus-visible {
+  outline: 2px solid var(--koma-focus-ring); outline-offset: 1px;
+}
+@media (min-width: 700px) {
+  .local-inicio .komi-home-header {
+    grid-template-columns: max-content minmax(200px,1fr) max-content 44px 44px;
+    grid-template-areas: "brand search city bell shortcut" "address address address address address";
+    gap: 5px 12px;
+  }
+  .local-inicio .komi-home-header:has(.komi-dish-search) { grid-template-areas: "brand search city bell shortcut" "address dish dish dish dish"; }
+  .komi-market-home .local-campaign-stage { min-height: 193px; }
+  .komi-market-home .local-campaign-art { width: 53%; }
+  .komi-quick-actions button { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: .83rem; }
+  .komi-feed-block { margin-top: 27px; padding-top: 21px; }
+  .komi-recent-list, .komi-occasion-grid, .komi-personal-grid { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  .komi-occasion-grid button { min-height: 94px; }
+  .komi-offer-grid article, .komi-offer-section { padding: 16px; }
+}

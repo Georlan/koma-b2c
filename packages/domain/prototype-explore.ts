@@ -34,9 +34,9 @@ export function getStoreStatus(store: Pick<PrototypeRestaurant, 'isPartner' | 'i
 }
 
 export function getStoreCollections(
-  stores: readonly PrototypeRestaurant[], savedIds: readonly string[], visitedIds: readonly string[] = [],
+  stores: readonly PrototypeRestaurant[], savedIds: readonly string[], visitedIds: readonly string[] = [], requested?: StoreCollection,
 ) {
-  return STORE_COLLECTIONS.filter(({ id }) => id === 'todas' || stores.some(store => matchesCollection(store, id, savedIds, visitedIds)));
+  return STORE_COLLECTIONS.filter(({ id }) => id === 'todas' || id === requested || stores.some(store => matchesCollection(store, id, savedIds, visitedIds)));
 }
 
 function matchesCollection(

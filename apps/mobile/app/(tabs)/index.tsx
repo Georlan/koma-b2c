@@ -22,6 +22,11 @@ import { localEditorialMinute } from '@koma-b2c/domain/prototype-home-editorial'
 import { homeCollectionTitle, homeDiscover, homeMarketPreview, homePreferenceOptions, homeRestaurantHeading } from '@koma-b2c/domain/prototype-home-discovery';
 import { NativeHomeRestaurantRow } from '../../src/components/NativeHomeRestaurantRow';
 import { NativeLocalMenu, formatLocalMoney, type LocalSelection } from '../../src/components/NativeLocalMenu';
+import type { ClubBenefitCardData } from '@koma-b2c/domain/prototype-club-home';
+import { activeDeliveryAddress, homeNotices, homeSections, type GuideIntent, type HomeNotice } from '@koma-b2c/domain/prototype-home-personal';
+import { getVisitedStores } from '@koma-b2c/domain/prototype-journal';
+import { NativeFeedTitle, NativeHomeOffers, NativeHomeQuickActions, NativeHomeRecentAndOccasions, NativeHomeYourKomi, nativeFeedStyles } from '../../src/components/NativeHomeFeed';
+import { NativeAddressPanel, NativeNoticePanel, NativeOfferPanel } from '../../src/components/NativeHomePanels';
 
 type Category = (typeof CATEGORIES)[number]['id'];
 
@@ -100,7 +105,13 @@ export default function InicioScreen() {
   const cityRef = useRef<View>(null);
   const [choosingCity, setChoosingCity] = useState(false);
   const [selection, setSelection] = useState<LocalSelection | null>(null);
-  const { city, setCity, savedIds, toggleSaved, addToCart, bag, setJournalSelection } = usePrototype();
+  const [panel, setPanel] = useState<'address' | 'notices' | ClubBenefitCardData | null>(null);
+  const [readOrderId, setReadOrderId] = useState<string>();
+  const scroll = useRef<ScrollView>(null);
+  const occasionY = useRef(0);
+  const offersRequested = useRef(false);
+  const { city, setCity, savedIds, toggleSaved, addToCart, bag, order, journal, setJournalSelection,
+    homePersonal, setHomePersonal, setGuideIntent, setViewOrderReceipt } = usePrototype();
   const bagQuantity = bag?.lines.reduce((total, line) => total + line.quantity, 0) ?? 0;
   const bagTotalCents = bag?.lines.reduce((total, line) => total + line.quantity * line.unitPriceCents, 0) ?? 0;
   const query = normalizeExplore(search);
@@ -124,11 +135,37 @@ export default function InicioScreen() {
   const suggestions = showSuggestions ? homeDiscover(cityRestaurants, {
     city, minute, preferences: discoveryPrefs, exclude: storefront.map(({ id }) => id),
   }) : [];
+  const sections = homeSections(city, cityRestaurants, homePersonal.recentIds, [...storefront.map(store => store.id), ...suggestions.map(entry => entry.store.id)]);
+  const address = activeDeliveryAddress(homePersonal);
+  const notices = homeNotices(homePersonal, sections.offers, order?.order_id, readOrderId);
+  const unread = notices.filter(notice => notice.unread).length;
+  const visited = getVisitedStores(journal.entries);
 
 
-  function openExplore() {
+  function enterGuide(intent: GuideIntent) {
     Keyboard.dismiss();
+    setGuideIntent(intent);
     router.navigate('/explorar');
+  }
+  function openExplore() { enterGuide({}); }
+
+  function openDiary() {
+    setJournalSelection(null);
+    router.navigate('/registrar');
+  }
+  function openOrder(receipt: boolean) {
+    setViewOrderReceipt(receipt);
+    router.navigate('/pedidos');
+  }
+  function openNotice(notice: HomeNotice) {
+    if (notice.offer) {
+      setHomePersonal(previous => ({ ...previous, readOffers: [notice.id, ...previous.readOffers.filter(id => id !== notice.id)].slice(0, 30) }));
+      setPanel(notice.offer);
+    } else {
+      setReadOrderId(notice.id);
+      setPanel(null);
+      requestAnimationFrame(() => openOrder(true));
+    }
   }
 
   function clearFilters() {
@@ -170,7 +207,7 @@ export default function InicioScreen() {
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={[styles.screen, { backgroundColor: palette.page }]}>
       <Tabs.Screen options={{ headerShown: false }} />
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.pageContent, bagQuantity > 0 && styles.pageWithBag]}
+      <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.pageContent, bagQuantity > 0 && styles.pageWithBag]}
         onLayout={({ nativeEvent }) => {
           campaignViewport.current.bottom = campaignViewport.current.top + nativeEvent.layout.height;
           syncCampaignVisibility();
@@ -200,6 +237,11 @@ export default function InicioScreen() {
             <Text numberOfLines={1} style={[styles.meta, styles.semibold, { flexShrink: 1, color: palette.textPrimary }]}>{city}</Text>
             <KomaIcon name="chevron" size={15} color={palette.textMuted} />
           </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={unread ? `Avisos, ${unread} não lidos` : 'Avisos'}
+            onPress={() => { Keyboard.dismiss(); setPanel('notices'); }} style={styles.avatarTouch}>
+            <KomaIcon name="notifications" size={20} color={palette.textPrimary} />
+            {unread > 0 && <Text style={[styles.badge, { backgroundColor: palette.actionBg, color: palette.actionText }]}>{unread}</Text>}
+          </Pressable>
           <Pressable ref={avatarRef} accessibilityRole="button" accessibilityLabel="Abrir atalhos"
             accessibilityState={{ expanded: drawerOpen }}
             onPress={() => { Keyboard.dismiss(); setDrawerOpen(true); }} style={styles.avatarTouch}>
@@ -208,18 +250,30 @@ export default function InicioScreen() {
             </View>
           </Pressable>
         </View>
+        <Pressable accessibilityRole="button" onPress={() => { Keyboard.dismiss(); setPanel('address'); }} style={styles.addressAction}>
+          <KomaIcon name="pin" size={17} color={palette.accentText} />
+          <Text numberOfLines={1} style={[styles.addressLabel, { color: palette.textPrimary }]}>{address ? `Entregar em ${address.label}` : 'Endereço de entrega'}</Text>
+          <KomaIcon name="chevron" size={15} color={palette.accentText} />
+        </Pressable>
         <View style={[styles.search, { backgroundColor: palette.raised, borderColor: palette.border }]}>
           <KomaIcon name="search" size={18} color={palette.textMuted} />
           <TextInput accessibilityLabel="Buscar restaurante" placeholder="Buscar restaurante"
             placeholderTextColor={palette.textMuted} value={search} onChangeText={setSearch}
             returnKeyType="search" style={[styles.searchInput, { color: palette.textPrimary }]} />
         </View>
-        {showHomeBanner && <HomeEditorialBanner hideClub={!!clubHome} city={city} categories={relevantCategories.map(({ id }) => id)} onExplore={openExplore} blocked={drawerOpen || prefsOpen || clubPreviewOpen || interestOpen || choosingCity || Boolean(selection) || !campaignVisible}
+        {query && <Pressable accessibilityRole="button" style={styles.sectionLink} onPress={() => enterGuide({ query: search })}>
+          <Text style={[styles.semibold, { color: palette.accentText }]}>Buscar pratos no Guia</Text><KomaIcon name="arrow" size={15} color={palette.accentText} />
+        </Pressable>}
+        {showHomeBanner && <HomeEditorialBanner hideClub={!!clubHome} city={city} categories={relevantCategories.map(({ id }) => id)} onExplore={openExplore} blocked={drawerOpen || prefsOpen || clubPreviewOpen || interestOpen || choosingCity || Boolean(selection) || panel !== null || !campaignVisible}
           onVisibilityLayout={(y, height) => {
             campaignViewport.current.y = y;
             campaignViewport.current.height = height;
             syncCampaignVisibility();
           }} />}
+        {showHomeBanner && <NativeHomeQuickActions p={palette} onGuide={enterGuide} onOccasions={() => {
+          if (showSuggestions && sections.occasions.length) scroll.current?.scrollTo({ y: occasionY.current, animated: false });
+          else openExplore();
+        }} onSaved={showSaved} onDiary={openDiary} />}
         {relevantCategories.length > 1 && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
           {relevantCategories.map((entry) => {
@@ -269,7 +323,7 @@ export default function InicioScreen() {
             </Pressable>}
           </ScrollView>
           {storefront.length > 0 ? (
-            <View style={styles.posters}>
+            <View testID="home-restaurant-list" style={styles.posters}>
               {storefront.map((restaurant) => (
                 <NativeHomeRestaurantRow
                   key={restaurant.id}
@@ -296,18 +350,43 @@ export default function InicioScreen() {
             </View>
           )}
         </View>}
-        {clubHome && <NativeClubStrip key={clubHome.state} theme={theme} view={clubHome}
-          onLearnMore={() => { setClubPreviewOpen(true); openNativeClubPreview(() => setClubPreviewOpen(false), clubHome); }} />}
+        {showSuggestions && <NativeHomeRecentAndOccasions p={palette} sections={sections} onRestaurant={restaurant => setSelection({ restaurant })}
+          onGuide={enterGuide} onOccasionsLayout={event => { occasionY.current = event.nativeEvent.layout.y; }} />}
         {showSuggestions && <NativeHomeDiscovery title={homeCollectionTitle(suggestions, minute)} city={city} scrollMemory={discoveryScroll} items={suggestions} theme={theme} savedIds={savedIds} onSave={toggleSaved}
           onOpen={restaurant => setSelection({ restaurant })} />}
+        {showHomeEditorial && !hasFilters && <NativeHomeOffers key={city} p={palette} offers={sections.offers} allCities={city === 'Todas as cidades'}
+          onCity={() => { offersRequested.current = true; setChoosingCity(true); }} onOffer={setPanel} onLayout={event => {
+            if (!offersRequested.current || city === 'Todas as cidades') return;
+            offersRequested.current = false;
+            scroll.current?.scrollTo({ y: event.nativeEvent.layout.y, animated: false });
+          }} />}
+        {clubHome && <NativeClubStrip key={clubHome.state} theme={theme} view={clubHome}
+          onLearnMore={() => { setClubPreviewOpen(true); openNativeClubPreview(() => setClubPreviewOpen(false), clubHome); }} />}
+        {showHomeEditorial && !hasFilters && <NativeHomeYourKomi p={palette} saved={cityRestaurants.filter(store => savedIds.includes(store.id)).length}
+          visits={cityRestaurants.filter(store => visited.includes(store.id)).length} hasBag={!!bag} hasOrder={!!order}
+          onGuide={enterGuide} onDiary={openDiary} onOrder={() => openOrder(!bag && !!order)} />}
+        {showSuggestions && sections.remaining.length > 0 && <View style={[nativeFeedStyles.block, { borderColor: palette.border }]}>
+          <NativeFeedTitle title="Mais restaurantes" p={palette} />
+          {sections.remaining.map(restaurant => <NativeHomeRestaurantRow key={restaurant.id} theme={theme} restaurant={restaurant} saved={savedIds.includes(restaurant.id)}
+            onOpen={() => setSelection({ restaurant })} onSave={() => toggleSaved(restaurant.id)} />)}
+        </View>}
       </ScrollView>
       {interestOpen && noCityRestaurants && <NativeCityInterest city={city} theme={theme} onClose={() => setInterestOpen(false)} />}
-      {choosingCity && <NativeCityPicker city={city} theme={theme} onClose={closeCityPicker} onSelect={chooseCity} />}
+      {choosingCity && <NativeCityPicker city={city} theme={theme} onClose={() => { offersRequested.current = false; closeCityPicker(); }} onSelect={chooseCity} />}
       {prefsOpen && <NativeHomePreferenceSheet theme={theme} preferences={discoveryPrefs}
         options={homePreferenceOptions(SYNTHETIC_RESTAURANTS)} onClose={() => setPrefsOpen(false)}
         onApply={next => { setDiscoveryPrefs(next); setPrefsOpen(false); }} />}
-      {bagQuantity > 0 && <FloatingBag theme={theme} quantity={bagQuantity} totalCents={bagTotalCents} onPress={() => router.navigate('/pedidos')} />}
+      {bagQuantity > 0 && <FloatingBag theme={theme} quantity={bagQuantity} totalCents={bagTotalCents} onPress={() => openOrder(false)} />}
       {drawerOpen && <NativeHomeShortcuts theme={theme} onClose={closeDrawer} onSaved={showSaved} onPreferences={() => { setDrawerOpen(false); setPrefsOpen(true); }} />}
+      {panel === 'address' && <NativeAddressPanel personal={homePersonal} city={city} p={palette} onUpdate={setHomePersonal} onClose={() => setPanel(null)} />}
+      {panel === 'notices' && <NativeNoticePanel p={palette} enabled={homePersonal.offerNotices} notices={notices}
+        onToggle={value => setHomePersonal(previous => ({ ...previous, offerNotices: value }))} onOpen={openNotice} onClose={() => setPanel(null)} />}
+      {panel && typeof panel === 'object' && <NativeOfferPanel p={palette} offer={panel} onClose={() => setPanel(null)} onDish={() => {
+        const restaurant = cityRestaurants.find(store => store.id === panel.restaurantId);
+        const item = restaurant?.menu.find(dish => dish.id === panel.itemId);
+        setPanel(null);
+        if (restaurant && item) requestAnimationFrame(() => setSelection({ restaurant, item }));
+      }} />}
       <NativeLocalMenu
         theme={theme}
         selection={selection}
@@ -322,7 +401,7 @@ export default function InicioScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  pageContent: { width: '100%', maxWidth: 700, alignSelf: 'center', paddingHorizontal: 16, paddingBottom: 48, gap: 12 },
+  pageContent: { width: '100%', maxWidth: 700, alignSelf: 'center', paddingHorizontal: 16, paddingBottom: 48, gap: 8 },
   pageWithBag: { paddingBottom: 94 },
   topbar: { minHeight: 44, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', columnGap: 4 },
   wordmark: { width: 80, height: 36.5 },
@@ -335,6 +414,9 @@ const styles = StyleSheet.create({
   pillTouch: { minHeight: 44, minWidth: 44, justifyContent: 'center' },
   pill: { borderRadius: 999, minHeight: 31, paddingHorizontal: 10, borderWidth: 1, justifyContent: 'center', alignItems: 'center' },
   avatarTouch: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  addressAction: { minHeight: 44, marginVertical: -5, flexDirection: 'row', gap: 6, alignItems: 'center', alignSelf: 'flex-start' },
+  addressLabel: { flexShrink: 1, fontSize: 13, fontWeight: '700' },
+  badge: { position: 'absolute', top: 2, right: 1, minWidth: 17, height: 17, paddingHorizontal: 2, textAlign: 'center', lineHeight: 17, borderRadius: 10, fontSize: 10, fontWeight: '800', fontVariant: ['tabular-nums'] },
   avatar: { width: 35, height: 35, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   feedSection: { gap: 3 },
   afterCategories: { marginTop: -5 },

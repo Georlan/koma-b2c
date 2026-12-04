@@ -67,7 +67,7 @@ test('marketplace shows restaurant metadata and never renders item shortcuts', a
   await expect(list.getByText(/Prato da casa|Smash Duplo da Casa|R\$/)).toHaveCount(0);
   await expect(list.locator('img[src^="/images/"]')).toHaveCount(0);
   await expect(page.getByRole('complementary', { name: 'Destaque editorial da cidade' }).locator('img')).toHaveAttribute('src', '/images/sabores-da-terra-recorte.webp');
-  await expect(page.getByRole('button', { name: /Pedir|Adicionar|Ver prato|Oferta de demonstração/ })).toHaveCount(0);
+  await expect(list.getByRole('button', { name: /Pedir|Adicionar|Ver prato|Oferta de demonstração/ })).toHaveCount(0);
   await selectKomiCity(page, 'Russas');
   await expect(list.getByText('Só no guia')).toHaveCount(0);
   await expect(page.getByRole('region', { name: 'Seu próximo favorito' })).toContainText('No guia');

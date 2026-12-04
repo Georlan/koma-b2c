@@ -14,21 +14,31 @@ interface KomaHeaderProps {
   searchPlaceholder?: string;
   searchLabel?: string;
   homeShortcuts?: { open: boolean; onOpen: () => void };
+  homeActions?: { address?: string; unread: number; onAddress: () => void; onDishSearch: () => void };
   onSearchChange: (query: string) => void;
   onNotifyClick: () => void;
   onProfileClick: () => void;
 }
 
 export function KomaHeader({
-  compact = false, quiet = false, cityFilter, cityPickerOpen, onCityPickerOpen, onCityChange, searchQuery, searchPlaceholder, searchLabel, homeShortcuts, onSearchChange, onNotifyClick, onProfileClick,
+  compact = false, quiet = false, cityFilter, cityPickerOpen, onCityPickerOpen, onCityChange, searchQuery, searchPlaceholder, searchLabel, homeShortcuts, homeActions, onSearchChange, onNotifyClick, onProfileClick,
 }: KomaHeaderProps) {
   return (
-    <header className={quiet ? "local-header local-header--quiet" : homeShortcuts ? "local-header local-header--with-shortcuts" : "local-header"}>
+    <header className={quiet ? 'local-header local-header--quiet' : homeActions ? 'local-header komi-home-header' : homeShortcuts ? 'local-header local-header--with-shortcuts' : 'local-header'}>
       <div className="local-brand">
         <span className="komi-wordmark" role="img" aria-label="KÔMI" />
       </div>
 
       {!quiet && <KomiCitySelector value={cityFilter} open={cityPickerOpen} onOpenChange={onCityPickerOpen} onSelect={onCityChange} />}
+
+      {homeActions && <button type="button" className="local-icon-button komi-home-bell" aria-label={homeActions.unread ? `Avisos, ${homeActions.unread} não lidos` : 'Avisos'} aria-haspopup="dialog" onClick={onNotifyClick}>
+        <KomaIcon name="notifications" size={20} />
+        {homeActions.unread > 0 && <span aria-hidden="true">{homeActions.unread}</span>}
+      </button>}
+
+      {homeActions && <button type="button" className="komi-home-address" aria-haspopup="dialog" onClick={homeActions.onAddress}>
+        <KomaIcon name="pin" size={17} /><span>{homeActions.address ? `Entregar em ${homeActions.address}` : 'Endereço de entrega'}</span><KomaIcon name="chevron" size={15} />
+      </button>}
 
       {!quiet && <label className="local-search">
         <KomaIcon name="search" size={20} />
@@ -40,6 +50,9 @@ export function KomaHeader({
           onChange={(event) => onSearchChange(event.target.value)}
         />
       </label>}
+      {homeActions && searchQuery.trim() && <button type="button" className="local-text-button komi-dish-search" onClick={homeActions.onDishSearch}>
+        Buscar pratos no Guia <KomaIcon name="arrow" size={15} />
+      </button>}
 
       {homeShortcuts && <button type="button" className="local-icon-button local-home-avatar"
         aria-label="Abrir atalhos" aria-haspopup="dialog" aria-expanded={homeShortcuts.open}

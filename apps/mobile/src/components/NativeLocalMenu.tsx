@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useReducedMotion } from 'react-native-reanimated';
@@ -14,6 +14,7 @@ import {
 } from '@koma-b2c/domain';
 import { KomaIcon, komaCategoryIcon } from './KomaIcon';
 import { KomaCatalogArt, type LocalTheme } from './KomaNativeEditorialArt';
+import { usePrototype } from '../PrototypeContext';
 
 export type LocalSelection = { restaurant: PrototypeRestaurant; item?: PrototypeMenuItem };
 const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -215,6 +216,9 @@ export function NativeLocalMenu({ theme, selection, onSelection, onClose, onAdd,
   const reducedMotion = useReducedMotion();
   const [dismissing, setDismissing] = useState(false);
   const afterDismiss = useRef<(() => void) | null>(null);
+  const { rememberRestaurant } = usePrototype();
+  const storeId = selection?.restaurant.id;
+  useEffect(() => { if (storeId) rememberRestaurant(storeId); }, [storeId, rememberRestaurant]);
 
   function finishDismiss() {
     const addition = afterDismiss.current;

@@ -23,8 +23,8 @@ export function ExploreGallery({
   restaurants, query, saved, visited, filter, occasion,
   onFilterChange, onOccasionChange, onClearSearch, onSave, onOpen,
 }: ExploreGalleryProps) {
-  const options = getStoreCollections(restaurants, saved, visited);
-  const selected = options.some(({ id }) => id === filter) || filter === 'salvas' || filter === 'visitadas' ? filter : 'todas';
+  const options = getStoreCollections(restaurants, saved, visited, filter);
+  const selected = filter;
   const { matches, dishes, occasions, selectedOccasion } = getExploreResults(restaurants, {
     query, collection: selected, occasion, savedIds: saved, visitedIds: visited,
   });

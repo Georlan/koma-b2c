@@ -44,28 +44,28 @@ test('row is compact in both themes and bookmark does not open the restaurant', 
     await expect(row).toContainText('Entrega');
     await expect(row).not.toContainText(/min|R\$|grátis|Smash Duplo/);
     await row.getByRole('button', { name: 'Salvar Brasa do Vale Burger em Quero Provar' }).click();
-    await expect(page.getByRole('heading', { name: 'Restaurantes próximos' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Restaurantes da cidade' })).toBeVisible();
     await expect(row.getByRole('button', { name: 'Salvar Brasa do Vale Burger em Quero Provar' })).toHaveAttribute('aria-pressed', 'false');
     await row.locator('.home-list-open').click({ position: { x: 132, y: 40 } });
     await expect(page.getByRole('heading', { name: 'Brasa do Vale Burger', level: 1 })).toBeVisible();
   }
 });
 
-test('vitrine editorial gira sob comando, tem três CTAs válidos e não cria oferta real', async ({ page }) => {
+test('vitrine editorial gira sob comando, tem CTAs válidos sem duplicar o Clube e não cria oferta real', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/app');
   const editorial = page.getByRole('complementary', { name: 'Destaque editorial da cidade' });
   const pages = editorial.getByRole('group', { name: 'Escolher campanha' });
   const dots = pages.getByRole('button');
   const stage = editorial.locator('.local-campaign-stage');
-  await expect(dots).toHaveCount(3);
+  await expect(dots).toHaveCount(2);
   await expect(dots.first()).toHaveAttribute('aria-current', 'true');
   await expect(stage.locator('.local-campaign-heading')).toHaveCSS('animation-name', 'none');
   await expect(stage.getByRole('heading', { name: 'Restaurantes em destaque' })).toBeVisible();
   await expect(stage.locator('img')).toHaveAttribute('src', '/images/sabores-da-terra-recorte.webp');
   await expect(stage.locator('.local-campaign-plate path:visible')).toHaveCount(3);
   const visited = [];
-  for (const [index, title, image] of [[0, 'Restaurantes em destaque', 'sabores-da-terra-recorte'], [1, 'Hambúrguer da semana', 'koma-campanha-burger'], [2, 'KÔMA Clube', 'koma-campanha-cafe']] as const) {
+  for (const [index, title, image] of [[0, 'Restaurantes em destaque', 'sabores-da-terra-recorte'], [1, 'Hambúrguer da semana', 'koma-campanha-burger']] as const) {
     await dots.nth(index).click();
     await expect(stage.getByRole('heading', { name: title })).toBeVisible();
     await expect(dots.nth(index)).toHaveAttribute('aria-current', 'true');
@@ -77,10 +77,11 @@ test('vitrine editorial gira sob comando, tem três CTAs válidos e não cria of
     visited.push((await editorial.boundingBox())!.height);
   }
   expect(Math.max(...visited) - Math.min(...visited)).toBeLessThanOrEqual(3);
-  await expect(stage).toContainText('Prévia do Clube');
-  await stage.getByRole('button', { name: 'Conhecer o Clube' }).click();
-  await expect(page.locator('#koma-clube')).toBeFocused();
-  await page.getByRole('tab', { name: 'Início' }).click();
+  await expect(stage).not.toContainText('Clube');
+  await page.getByRole('button', { name: 'Ver Clube KÔMI, prévia' }).click();
+  const preview = page.getByRole('dialog', { name: 'Clube KÔMI' });
+  await expect(preview).toBeVisible();
+  await preview.getByRole('button', { name: 'Fechar' }).click();
   await dots.first().focus();
   await dots.first().press('ArrowRight');
   await expect(dots.nth(1)).toBeFocused();
@@ -120,18 +121,18 @@ test('rotação espera 5,5 s e pausa em toque, perda de foco e no controle', asy
   await expect(title).toHaveText('Hambúrguer da semana');
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x - 67, y: y + 4 }] });
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  await expect(title).toHaveText('KÔMA Clube');
+  await expect(title).toHaveText('Restaurantes em destaque');
 
   await banner.getByRole('button', { name: 'Pausar rotação' }).click();
   await page.mouse.move(8, 8);
   await expect(banner.getByRole('button', { name: 'Retomar rotação' })).toBeVisible();
   await page.clock.runFor(6500);
-  await expect(title).toHaveText('KÔMA Clube');
+  await expect(title).toHaveText('Restaurantes em destaque');
   await banner.getByRole('button', { name: 'Retomar rotação' }).click();
   await page.mouse.move(8, 8);
   await expect(banner.getByRole('button', { name: 'Pausar rotação' })).toBeVisible();
   await page.clock.runFor(5800);
-  await expect(title).toHaveText('Restaurantes em destaque');
+  await expect(title).toHaveText('Hambúrguer da semana');
 });
 
 test('o piloto usa camadas independentes, pausa fora de foco e não anima em movimento reduzido', async ({ page }, testInfo) => {

@@ -2,12 +2,12 @@ import { AccessibilityInfo, findNodeHandle, Modal, Pressable, StyleSheet, Text, 
 import { useRef } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { SlideInRight, useReducedMotion } from 'react-native-reanimated';
-import { KOMA_TOKENS } from '@koma-b2c/design-tokens';
+import { KOMI_TOKENS as KOMA_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
 import { KomaIcon } from './KomaIcon';
 import type { LocalTheme } from './KomaNativeEditorialArt';
 
-export function NativeHomeShortcuts({ theme, onClose, onSaved }: {
-  theme: LocalTheme; onClose: () => void; onSaved: () => void;
+export function NativeHomeShortcuts({ theme, onClose, onSaved, onPreferences }: {
+  theme: LocalTheme; onClose: () => void; onSaved: () => void; onPreferences: () => void;
 }) {
   const p = KOMA_TOKENS[theme];
   const reduced = useReducedMotion();
@@ -42,6 +42,11 @@ export function NativeHomeShortcuts({ theme, onClose, onSaved }: {
                 <Text style={[styles.linkLabel, { color: p.textPrimary }]}>Quero Provar</Text>
                 <Text style={[styles.hint, { color: p.textMuted }]}>Restaurantes salvos</Text>
               </View>
+              <KomaIcon name="arrow" size={16} color={p.accentText} />
+            </Pressable>
+            <Pressable accessibilityRole="button" onPress={onPreferences} style={[styles.link, { borderColor: p.border }]}>
+              <KomaIcon name="search" size={21} color={p.accentText} />
+              <Text style={[styles.copy, styles.linkLabel, { color: p.textPrimary }]}>Preferências gastronômicas</Text>
               <KomaIcon name="arrow" size={16} color={p.accentText} />
             </Pressable>
           </SafeAreaView>

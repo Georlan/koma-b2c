@@ -1,19 +1,25 @@
 import { useEffect, useRef, useState } from 'react';
-import { Tabs, useRouter } from 'expo-router';
+import { Tabs, useRouter, useLocalSearchParams } from 'expo-router';
 import { AccessibilityInfo, findNodeHandle, Image, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useColorScheme } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
-import { KOMA_TOKENS } from '@koma-b2c/design-tokens';
-import { VITRINES_PALETTE } from '@koma-b2c/design-tokens/icons/vitrines';
+import { KOMI_TOKENS as KOMA_TOKENS, KOMI_CATEGORY_TILES } from '@koma-b2c/design-tokens/komi-consumer';
 import { CATEGORIES, getPrototypeDiscoveryCategories, SYNTHETIC_RESTAURANTS } from '@koma-b2c/domain';
 import { restaurantMatchesMarket, MARKET_CATEGORY_LABELS, normalizeExplore } from '@koma-b2c/domain/prototype-explore';
-import { LOCAL_CITIES, usePrototype, type LocalCity } from '../../src/PrototypeContext';
+import { usePrototype, type LocalCity } from '../../src/PrototypeContext';
 import { KomaVitrine25d } from '../../src/components/KomaVitrine25d';
 import { KomaIcon, komaCategoryIcon } from '../../src/components/KomaIcon';
 import { type LocalTheme } from '../../src/components/KomaNativeEditorialArt';
 import { HomeEditorialBanner } from '../../src/components/HomeEditorialBanner';
 import { HOME_FILTERS, matchesHomeFilters, toggleHomeFilter, type HomeFilter } from '@koma-b2c/domain/prototype-home-filters';
 import { NativeHomeShortcuts } from '../../src/components/NativeHomeShortcuts';
+import { NativeCityEmpty, NativeCityInterest } from '../../src/components/NativeCityInterest';
+import { NativeClubStrip, openNativeClubPreview } from '../../src/components/NativeClubStrip';
+import { buildPrototypeClubHome, readClubDemo } from '@koma-b2c/domain/prototype-club-home';
+import { NativeCityPicker } from '../../src/components/NativeCityPicker';
+import { NativeHomeDiscovery, NativeHomePreferenceSheet } from '../../src/components/NativeHomeDiscovery';
+import { localEditorialMinute } from '@koma-b2c/domain/prototype-home-editorial';
+import { homeCollectionTitle, homeDiscover, homeMarketPreview, homePreferenceOptions, homeRestaurantHeading } from '@koma-b2c/domain/prototype-home-discovery';
 import { NativeHomeRestaurantRow } from '../../src/components/NativeHomeRestaurantRow';
 import { NativeLocalMenu, formatLocalMoney, type LocalSelection } from '../../src/components/NativeLocalMenu';
 
@@ -62,6 +68,16 @@ export default function InicioScreen() {
   const theme = useColorScheme() === 'light' ? 'light' : 'dark';
   const palette = KOMA_TOKENS[theme];
   const router = useRouter();
+  const [prefsOpen, setPrefsOpen] = useState(false);
+  const [interestOpen, setInterestOpen] = useState(false);
+  const [clubPreviewOpen, setClubPreviewOpen] = useState(false);
+  const discoveryScroll = useRef(new Map<string, number>());
+  const [discoveryPrefs, setDiscoveryPrefs] = useState<string[]>([]);
+  const [minute, setDiscoveryMinute] = useState(() => localEditorialMinute(new Date()));
+  useEffect(() => {
+    const timer = setInterval(() => setDiscoveryMinute(localEditorialMinute(new Date())), 60_000);
+    return () => clearInterval(timer);
+  }, []);
   const [homeFilters, setHomeFilters] = useState<HomeFilter[]>([]);
   const [savedOnly, setSavedOnly] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -81,6 +97,7 @@ export default function InicioScreen() {
   }
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState<Category>('Todas');
+  const cityRef = useRef<View>(null);
   const [choosingCity, setChoosingCity] = useState(false);
   const [selection, setSelection] = useState<LocalSelection | null>(null);
   const { city, setCity, savedIds, toggleSaved, addToCart, bag } = usePrototype();
@@ -88,6 +105,7 @@ export default function InicioScreen() {
   const bagTotalCents = bag?.lines.reduce((total, line) => total + line.quantity * line.unitPriceCents, 0) ?? 0;
   const query = normalizeExplore(search);
   const cityRestaurants = SYNTHETIC_RESTAURANTS.filter((restaurant) => city === 'Todas as cidades' || restaurant.city === city);
+  const noCityRestaurants = city !== 'Todas as cidades' && cityRestaurants.length === 0;
   const relevantCategories = getPrototypeDiscoveryCategories(cityRestaurants);
   const restaurants = cityRestaurants.filter((restaurant) =>
     (category === 'Todas' || restaurant.category === category) &&
@@ -95,7 +113,16 @@ export default function InicioScreen() {
     (!savedOnly || savedIds.includes(restaurant.id)) &&
     restaurantMatchesMarket(restaurant, query),
   );
-  const showHomeBanner = !query && category === 'Todas' && !homeFilters.length && !savedOnly && cityRestaurants.length > 0;
+  const showHomeEditorial = !query && category === 'Todas' && !homeFilters.length && !savedOnly;
+  const showHomeBanner = showHomeEditorial && cityRestaurants.length > 0;
+  const { clube } = useLocalSearchParams<{ clube?: string }>();
+  const clubHome = showHomeEditorial ? buildPrototypeClubHome(city, cityRestaurants,
+    readClubDemo(typeof clube === 'string' ? clube : null, __DEV__)) : null;
+  const storefront = showHomeBanner ? homeMarketPreview(restaurants) : restaurants;
+  const suggestions = showHomeBanner ? homeDiscover(cityRestaurants, {
+    city, minute, preferences: discoveryPrefs, exclude: storefront.map(({ id }) => id),
+  }) : [];
+
 
   function openExplore() {
     Keyboard.dismiss();
@@ -123,10 +150,17 @@ export default function InicioScreen() {
     setSavedOnly(true);
   }
 
+  function closeCityPicker() {
+    setChoosingCity(false);
+    requestAnimationFrame(() => {
+      const node = findNodeHandle(cityRef.current);
+      if (node) AccessibilityInfo.setAccessibilityFocus(node);
+    });
+  }
   function chooseCity(value: LocalCity) {
     setCity(value);
     setCategory('Todas');
-    setChoosingCity(false);
+    closeCityPicker();
   }
 
   return (
@@ -146,17 +180,17 @@ export default function InicioScreen() {
           syncCampaignVisibility();
         }}>
         <View style={styles.topbar}>
-          <View accessible accessibilityLabel="KÔMA Local" style={styles.inline}>
+          <View accessible accessibilityLabel="KÔMI" style={styles.inline}>
             <Image accessible={false} resizeMode="contain" style={styles.wordmark}
-              source={theme === 'dark' ? require('../../assets/brand/koma-wordmark-dark.png') : require('../../assets/brand/koma-wordmark-light.png')} />
-            <Text style={[styles.brand, { color: palette.accentText }]}>Local</Text>
+              source={theme === 'dark' ? require('../../assets/brand/komi-wordmark-dark.png') : require('../../assets/brand/komi-wordmark-light.png')} />
           </View>
           <Pressable
             accessibilityRole="button"
+            ref={cityRef}
             accessibilityLabel={`Cidade, ${city}`}
             accessibilityState={{ expanded: choosingCity }}
-            onPress={() => setChoosingCity((current) => !current)}
-            style={styles.cityButton}
+            onPress={() => { Keyboard.dismiss(); setChoosingCity(true); }}
+            style={[styles.cityButton, { backgroundColor: palette.raised }]}
           >
             <KomaIcon name="pin" size={16} color={palette.accentText} />
             <Text numberOfLines={1} style={[styles.meta, styles.semibold, { flexShrink: 1, color: palette.textPrimary }]}>{city}</Text>
@@ -170,29 +204,13 @@ export default function InicioScreen() {
             </View>
           </Pressable>
         </View>
-        {choosingCity && (
-          <View accessibilityRole="radiogroup" style={[styles.cityList, { backgroundColor: palette.card, borderColor: palette.border }]}>
-            {LOCAL_CITIES.map((option) => (
-              <Pressable
-                key={option}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: option === city }}
-                onPress={() => chooseCity(option)}
-                style={styles.cityOption}
-              >
-                <Text style={[styles.semibold, { color: option === city ? palette.accentText : palette.textPrimary }]}>{option}</Text>
-                {option === city && <KomaIcon name="checked" size={17} color={palette.accentText} />}
-              </Pressable>
-            ))}
-          </View>
-        )}
         <View style={[styles.search, { backgroundColor: palette.raised, borderColor: palette.border }]}>
           <KomaIcon name="search" size={18} color={palette.textMuted} />
           <TextInput accessibilityLabel="Buscar restaurante" placeholder="Buscar restaurante"
             placeholderTextColor={palette.textMuted} value={search} onChangeText={setSearch}
             returnKeyType="search" style={[styles.searchInput, { color: palette.textPrimary }]} />
         </View>
-        {showHomeBanner && <HomeEditorialBanner city={city} categories={relevantCategories.map(({ id }) => id)} onExplore={openExplore} blocked={drawerOpen || choosingCity || Boolean(selection) || !campaignVisible}
+        {showHomeBanner && <HomeEditorialBanner hideClub={!!clubHome} city={city} categories={relevantCategories.map(({ id }) => id)} onExplore={openExplore} blocked={drawerOpen || prefsOpen || clubPreviewOpen || interestOpen || choosingCity || Boolean(selection) || !campaignVisible}
           onVisibilityLayout={(y, height) => {
             campaignViewport.current.y = y;
             campaignViewport.current.height = height;
@@ -210,8 +228,8 @@ export default function InicioScreen() {
                 onPress={() => setCategory(entry.id)}
                 style={styles.category}
               >
-                <View style={[styles.categoryGlyph, { backgroundColor: VITRINES_PALETTE.tile, borderColor: selected ? palette.actionBg : 'transparent', borderWidth: 1 }]}>
-                  <KomaVitrine25d name={komaCategoryIcon(entry.id)} size={39} />
+                <View style={[styles.categoryGlyph, { backgroundColor: KOMI_CATEGORY_TILES[theme][selected ? 'selected' : 'resting'], borderColor: selected ? palette.actionBg : 'transparent', borderWidth: 1 }]}>
+                  <KomaVitrine25d name={komaCategoryIcon(entry.id)} size={39} palette="komi" />
                 </View>
                 <Text style={[styles.meta, styles.semibold, { color: selected ? palette.accentText : palette.textMuted }]}>{MARKET_CATEGORY_LABELS[entry.id] ?? entry.label}</Text>
               </Pressable>
@@ -219,10 +237,10 @@ export default function InicioScreen() {
           })}
         </ScrollView>
         )}
-        <View style={[styles.feedSection, relevantCategories.length > 1 && styles.afterCategories]}>
+        {noCityRestaurants ? <NativeCityEmpty city={city} theme={theme} onInterest={() => setInterestOpen(true)} /> : <View style={[styles.feedSection, relevantCategories.length > 1 && styles.afterCategories]}>
           <View style={styles.sectionHeader}>
             <Text accessibilityRole="header" style={[styles.sectionHeading, { color: palette.textPrimary }]}>
-              {savedOnly ? 'Quero Provar' : query ? 'Restaurantes encontrados' : 'Restaurantes próximos'}
+              {savedOnly ? 'Quero Provar' : query ? 'Restaurantes encontrados' : homeRestaurantHeading(city)}
             </Text>
             {!query && <Pressable accessibilityRole="button" accessibilityLabel="Ver todos os restaurantes" onPress={openExplore} style={styles.sectionLink}>
               <Text style={[styles.meta, styles.semibold, { color: palette.accentText }]}>Ver todos</Text>
@@ -246,9 +264,9 @@ export default function InicioScreen() {
               <Text style={[styles.meta, styles.semibold, { color: palette.accentText, textDecorationLine: 'underline' }]}>Limpar</Text>
             </Pressable>}
           </ScrollView>
-          {restaurants.length > 0 ? (
+          {storefront.length > 0 ? (
             <View style={styles.posters}>
-              {restaurants.map((restaurant) => (
+              {storefront.map((restaurant) => (
                 <NativeHomeRestaurantRow
                   key={restaurant.id}
                   theme={theme}
@@ -262,13 +280,22 @@ export default function InicioScreen() {
           ) : (
             <View style={styles.inline}>
               <KomaIcon name="empty-search" size={22} color={palette.accentText} />
-              <Text style={[styles.body, styles.emptyMessage, { color: palette.textMuted }]}>{savedOnly ? 'Nenhum restaurante salvo nesta cidade.' : homeFilters.length ? 'Nenhum restaurante com esses filtros.' : 'Nenhum restaurante encontrado. Experimente outra busca, cidade ou categoria.'}</Text>
+              <Text style={[styles.body, styles.emptyMessage, { color: palette.textMuted }]}>{savedOnly ? 'Nenhum restaurante salvo nesta cidade.' : homeFilters.length ? 'Nenhum restaurante com esses filtros.' : showHomeBanner ? 'Nenhum restaurante com pedidos pelo KÔMI nesta cidade.' : 'Nenhum restaurante encontrado. Experimente outra busca, cidade ou categoria.'}</Text>
             </View>
           )}
-        </View>
+        </View>}
+        {clubHome && <NativeClubStrip key={clubHome.state} theme={theme} view={clubHome}
+          onLearnMore={() => { setClubPreviewOpen(true); openNativeClubPreview(() => setClubPreviewOpen(false), clubHome); }} />}
+        {showHomeBanner && <NativeHomeDiscovery title={homeCollectionTitle(suggestions, minute)} city={city} scrollMemory={discoveryScroll} items={suggestions} theme={theme} savedIds={savedIds} onSave={toggleSaved}
+          onOpen={restaurant => setSelection({ restaurant })} />}
       </ScrollView>
+      {interestOpen && noCityRestaurants && <NativeCityInterest city={city} theme={theme} onClose={() => setInterestOpen(false)} />}
+      {choosingCity && <NativeCityPicker city={city} theme={theme} onClose={closeCityPicker} onSelect={chooseCity} />}
+      {prefsOpen && <NativeHomePreferenceSheet theme={theme} preferences={discoveryPrefs}
+        options={homePreferenceOptions(SYNTHETIC_RESTAURANTS)} onClose={() => setPrefsOpen(false)}
+        onApply={next => { setDiscoveryPrefs(next); setPrefsOpen(false); }} />}
       {bagQuantity > 0 && <FloatingBag theme={theme} quantity={bagQuantity} totalCents={bagTotalCents} onPress={() => router.navigate('/pedidos')} />}
-      {drawerOpen && <NativeHomeShortcuts theme={theme} onClose={closeDrawer} onSaved={showSaved} />}
+      {drawerOpen && <NativeHomeShortcuts theme={theme} onClose={closeDrawer} onSaved={showSaved} onPreferences={() => { setDrawerOpen(false); setPrefsOpen(true); }} />}
       <NativeLocalMenu
         theme={theme}
         selection={selection}
@@ -285,11 +312,9 @@ const styles = StyleSheet.create({
   pageContent: { width: '100%', maxWidth: 700, alignSelf: 'center', paddingHorizontal: 16, paddingBottom: 48, gap: 12 },
   pageWithBag: { paddingBottom: 94 },
   topbar: { minHeight: 44, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', columnGap: 4 },
-  wordmark: { width: 74, height: 23 },
+  wordmark: { width: 80, height: 36.5 },
   brand: { fontSize: 13, fontWeight: '800' },
-  cityButton: { flexShrink: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 4 },
-  cityList: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 10 },
-  cityOption: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  cityButton: { flexShrink: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, borderRadius: 14 },
   search: { minHeight: 46, borderWidth: 1, borderRadius: 11, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 9 },
   searchInput: { flex: 1, minHeight: 44, fontSize: 15 },
   pills: { gap: 6 },
@@ -304,7 +329,7 @@ const styles = StyleSheet.create({
   sectionHeading: { fontSize: 20, fontWeight: '800', letterSpacing: -0.6, flexShrink: 1 },
   sectionLink: { minWidth: 44, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 5 },
   emptyMessage: { flexShrink: 1 },
-  filters: { gap: 11, paddingHorizontal: 1 },
+  filters: { gap: 10, paddingHorizontal: 2 },
   category: { minWidth: 50, minHeight: 60, alignItems: 'center', gap: 4 },
   categoryGlyph: { width: 46, height: 44, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   posters: { width: '100%' },

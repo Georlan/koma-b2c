@@ -5,6 +5,9 @@ import {
   getPrototypeDiscoveryCategories, KOMA_CLUBE_PLANS, SYNTHETIC_RESTAURANTS,
   type PrototypeMenuItem, type PrototypeRestaurant,
 } from '@koma-b2c/domain';
+import { ClubHomePreview, ClubStrip } from '@/components/ds/ClubStrip';
+import { CityInterest } from '@/components/ds/CityInterest';
+import { buildPrototypeClubHome, readClubDemo } from '@koma-b2c/domain/prototype-club-home';
 import { CategoryItem } from '@/components/ds/CategoryItem';
 import { DishDetail } from '@/components/ds/DishDetail';
 import { EditorialDishCard } from '@/components/ds/EditorialDishCard';
@@ -22,6 +25,9 @@ import { LocalDialog } from '@/components/ds/LocalDialog';
 import { PaymentConfirmation } from '@/components/ds/PaymentConfirmation';
 import { QuantityStepper } from '@/components/ds/QuantityStepper';
 import { RestaurantArt } from '@/components/ds/RestaurantCard';
+import { HomeDiscovery, HomePreferenceSheet } from '@/components/ds/HomeDiscovery';
+import { localEditorialMinute } from '@koma-b2c/domain/prototype-home-editorial';
+import { HOME_PREFERENCES_KEY, homeCollectionTitle, homeDiscover, homeRestaurantHeading, homeMarketPreview, homePreferenceOptions, readHomePreferences } from '@koma-b2c/domain/prototype-home-discovery';
 import { HomeRestaurantCard } from '@/components/ds/HomeRestaurantCard';
 import { HomeEditorialBanner } from '@/components/ds/HomeEditorialBanner';
 import dynamic from 'next/dynamic';
@@ -29,6 +35,9 @@ import { applyThemePreference, resolveTheme, type ThemePreference } from '@/comp
 import { deliveryModes, useConsumerCart } from './useConsumerCart';
 import './consumer.css';
 import './opening-preflight.css';
+import './komi-discovery.css';
+import './komi-city.css';
+import './komi-club-home.css';
 
 // A neutral paint is only opt-in; the standard app does not request the preview or its sprites.
 const OPENING_PREFLIGHT = `(() => {
@@ -52,12 +61,24 @@ const tabs: KomaTabItem[] = [
 ];
 const pendingAcceptance = 'aguardando aceite do restaurante';
 
+type StorePhotoPreview = 'ia' | 'reais' | null;
+const DISCOVERY_OPTIONS = homePreferenceOptions(SYNTHETIC_RESTAURANTS);
+const PREFERENCE_IDS = DISCOVERY_OPTIONS.map(({ id }) => id);
+
+const STORE_PHOTO_PREVIEW: Readonly<Partial<Record<string, string>>> = {
+  'rest-01': '/images/store-photo-preview/brasa.webp',
+  'rest-02': '/images/store-photo-preview/raiz.webp',
+  'rest-03': '/images/store-photo-preview/cantina.webp',
+  'rest-04': '/images/store-photo-preview/praca.webp',
+};
+
 function ordersAvailable(restaurant: PrototypeRestaurant) {
   return restaurant.isOpen && restaurant.isPartner && restaurant.menu.length > 0;
 }
 
 export default function ConsumerAppPage() {
   const [tab, setTab] = useState<ConsumerTab>('inicio');
+  const [storePhotoPreview, setStorePhotoPreview] = useState<StorePhotoPreview>(null);
   const [openingPreview, setOpeningPreview] = useState<'preview'|'mobile-v2'|null>(null);
   const closeOpening = useCallback(() => {
     document.documentElement.removeAttribute('data-koma-opening-pending');
@@ -66,6 +87,10 @@ export default function ConsumerAppPage() {
   useEffect(() => {
     const query = new URLSearchParams(window.location.search);
     const preview = query.get('abertura');
+    if (process.env.NODE_ENV === 'development') {
+      const photos = query.get('fotos');
+      setStorePhotoPreview(photos === 'icones' ? null : photos === 'reais' ? 'reais' : 'ia');
+    }
     if (query.size === 1 && !window.location.hash && (preview === 'preview' || preview === 'mobile-v2') &&
         !window.matchMedia('(prefers-reduced-motion: reduce)').matches) setOpeningPreview(preview);
   }, []);
@@ -73,6 +98,9 @@ export default function ConsumerAppPage() {
   const [menuCategory, setMenuCategory] = useState('Todas');
   const [menuDensity, setMenuDensity] = useState<'grid' | 'list'>('grid');
   const [activeDish, setActiveDish] = useState<{ item: PrototypeMenuItem; restaurant: PrototypeRestaurant } | null>(null);
+  const [clubPreviewOpen, setClubPreviewOpen] = useState(false);
+  const [interestOpen, setInterestOpen] = useState(false);
+  const [cityPickerOpen, setCityPickerOpen] = useState(false);
   const [city, setCity] = useState('Limoeiro do Norte');
   const [exploreCollection, setExploreCollection] = useState<StoreCollection>('todas');
   const [category, setCategory] = useState('Todas');
@@ -81,6 +109,24 @@ export default function ConsumerAppPage() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [profileTarget, setProfileTarget] = useState<'koma-clube' | 'local-appearance' | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [discoveryPrefs, setDiscoveryPrefs] = useState<string[]>([]);
+  const [discoveryMinute, setDiscoveryMinute] = useState<number | null>(null);
+  const [prefsOpen, setPrefsOpen] = useState(false);
+  const [clubDemo, setClubDemo] = useState<ReturnType<typeof readClubDemo>>(null);
+  useEffect(() => {
+    setClubDemo(readClubDemo(new URLSearchParams(window.location.search).get('clube'),
+      process.env.NODE_ENV === 'development' || process.env.NEXT_PUBLIC_KOMI_CLUB_DEMO === '1'));
+  }, []);
+
+  const discoveryScroll = useRef(new Map<string, number>());
+  useEffect(() => {
+    try { setDiscoveryPrefs(readHomePreferences(JSON.parse(localStorage.getItem(HOME_PREFERENCES_KEY) ?? '[]'), PREFERENCE_IDS)); }
+    catch { /* preference storage is optional */ }
+    const tick = () => setDiscoveryMinute(localEditorialMinute(new Date()));
+    tick(); const timer = window.setInterval(tick, 60_000);
+    window.addEventListener('focus', tick);
+    return () => { window.clearInterval(timer); window.removeEventListener('focus', tick); };
+  }, []);
   const [savedIds, setSavedIds] = useState(['rest-01']);
   const [diaryNote, setDiaryNote] = useState('');
   const [diaryLogs, setDiaryLogs] = useState(['Brasa do Vale Burger · Smash Duplo da Casa · Pedido verificado · 5,0']);
@@ -142,6 +188,7 @@ export default function ConsumerAppPage() {
 
   function takeShortcut(value: HomeShortcut) {
     closeHomeDrawer();
+    if (value === 'preferences') { setPrefsOpen(true); return; }
     if (value === 'saved') {
       setSearchQuery('');
       setCategory('Todas');
@@ -149,7 +196,8 @@ export default function ConsumerAppPage() {
       setSavedOnly(true);
       return;
     }
-    setProfileTarget(value === 'club' ? 'koma-clube' : 'local-appearance');
+    if (value === 'club') { setClubPreviewOpen(true); return; }
+    setProfileTarget('local-appearance');
     openTab('perfil');
   }
 
@@ -188,18 +236,25 @@ export default function ConsumerAppPage() {
   const cityRestaurants = SYNTHETIC_RESTAURANTS.filter((entry) => city === 'Todas' || entry.city === city);
   const relevantCategories = getPrototypeDiscoveryCategories(cityRestaurants);
   const showCategories = relevantCategories.length > 1;
+  const noCityRestaurants = city !== 'Todas' && cityRestaurants.length === 0;
   const restaurants = cityRestaurants.filter((entry) => (
     (category === 'Todas' || entry.category === category) &&
     matchesHomeFilters(entry, homeFilters) &&
     (!savedOnly || savedIds.includes(entry.id)) &&
     restaurantMatchesMarket(entry, query)
   ));
-  const showHomeBanner = tab === 'inicio' && !restaurant && !query && category === 'Todas' && !homeFilters.length && !savedOnly && cityRestaurants.length > 0;
+  const showHomeEditorial = tab === 'inicio' && !restaurant && !query && category === 'Todas' && !homeFilters.length && !savedOnly;
+  const showHomeBanner = showHomeEditorial && cityRestaurants.length > 0;
+  const clubHome = showHomeEditorial ? buildPrototypeClubHome(city, cityRestaurants, clubDemo) : null;
+  const storefront = showHomeBanner ? homeMarketPreview(restaurants) : restaurants;
+  const suggestions = showHomeBanner ? homeDiscover(cityRestaurants, {
+    city, minute: discoveryMinute, preferences: discoveryPrefs, exclude: storefront.map(({ id }) => id),
+  }) : [];
   const menuCategories = restaurant ? Array.from(new Set(restaurant.menu.map((item) => item.category))) : [];
   const cartOrderCode = cart.order?.order_id.slice(0, 8).toUpperCase();
 
   return (
-    <main className={tab === 'inicio' && !restaurant ? 'local-app local-inicio' : tab === 'explorar' ? 'local-app local-inicio local-explore' : 'local-app'}>
+    <main className={tab === 'inicio' && !restaurant ? 'local-app local-inicio komi-consumer komi-market-home' : tab === 'explorar' ? 'local-app local-inicio local-explore komi-consumer' : 'local-app komi-consumer'}>
       <script dangerouslySetInnerHTML={{ __html: OPENING_PREFLIGHT }} />
       {openingPreview === 'preview' && <LocalOpening theme={resolvedTheme} onDone={closeOpening} />}
       {openingPreview === 'mobile-v2' && <MobileOpening theme={resolvedTheme} onDone={closeOpening} />}
@@ -207,6 +262,8 @@ export default function ConsumerAppPage() {
         compact={(tab === 'inicio' || tab === 'explorar') && !restaurant}
         resolvedTheme={resolvedTheme}
         cityFilter={city}
+        cityPickerOpen={cityPickerOpen}
+        onCityPickerOpen={setCityPickerOpen}
         onCityChange={(value) => {
           setCity(value);
           setExploreCollection('todas');
@@ -302,7 +359,7 @@ export default function ConsumerAppPage() {
                   </section>
                 ))}
               </>
-            ) : <p className="local-demo">Só no guia. Você pode conhecer o restaurante, mas ele não recebe pedidos pelo KÔMA Local.</p>}
+            ) : <p className="local-demo">Só no guia. Você pode conhecer o restaurante, mas ele não recebe pedidos pelo KÔMI.</p>}
           </section>
         )}
 
@@ -313,7 +370,7 @@ export default function ConsumerAppPage() {
 
         {tab === 'inicio' && !restaurant && (
           <section className="local-home local-home--compact-filters">
-            {showHomeBanner && <HomeEditorialBanner city={city} categories={relevantCategories.map(({ id }) => id)} onExplore={() => openTab('explorar')} onClub={() => takeShortcut('club')} blocked={drawerOpen || openingPreview !== null} />}
+            {showHomeBanner && <HomeEditorialBanner hideClub={!!clubHome} city={city} categories={relevantCategories.map(({ id }) => id)} onExplore={() => openTab('explorar')} onClub={() => takeShortcut('club')} blocked={drawerOpen || prefsOpen || cityPickerOpen || clubPreviewOpen || interestOpen || openingPreview !== null} />}
             {showCategories && (
             <div className="local-categories" role="group" aria-label="Categorias gastronômicas">
               {relevantCategories.map((entry) => (
@@ -322,9 +379,15 @@ export default function ConsumerAppPage() {
             </div>
             )}
 
-            <section className="local-section" aria-labelledby="local-restaurants">
+            {noCityRestaurants ? <section className="komi-city-empty" aria-labelledby="komi-city-empty-title">
+              <img src="/brand/abertura/wave-03.png" width={62} height={62} alt="" />
+              <div><h1 id="komi-city-empty-title">Ainda não chegamos a {city}</h1>
+                <p>Ainda não há restaurantes cadastrados por aqui.</p>
+                <button type="button" className="local-text-button" onClick={() => setInterestOpen(true)}>Quero o KÔMI na minha cidade <KomaIcon name="arrow" size={16} /></button>
+              </div>
+            </section> : <section className="local-section" aria-labelledby="local-restaurants">
               <div className="local-section-head">
-                <h1 id="local-restaurants">{savedOnly ? 'Quero Provar' : query ? 'Restaurantes encontrados' : 'Restaurantes próximos'}</h1>
+                <h1 id="local-restaurants">{savedOnly ? 'Quero Provar' : query ? 'Restaurantes encontrados' : homeRestaurantHeading(city)}</h1>
                 {!query && (
                   <button className="local-text-button" type="button" onClick={() => { setExploreCollection('todas'); openTab('explorar'); }}>
                     Ver todos <KomaIcon name="arrow" size={16} />
@@ -340,22 +403,38 @@ export default function ConsumerAppPage() {
                 ))}
                 {(homeFilters.length > 0 || savedOnly) && <button type="button" className="local-home-clear-pills" aria-label="Limpar filtros" onClick={clearHomeFilters}>Limpar</button>}
               </div>
-              {restaurants.length > 0 ? (
+              {storePhotoPreview && <p className="local-demo">{storePhotoPreview === 'ia' ? 'Prévia · fachadas fictícias geradas com IA' : 'Prévia · fotos reais ilustrativas'}</p>}
+              {storefront.length > 0 ? (
                 <div className="home-restaurant-list">
-                  {restaurants.map((entry) => (
+                  {storefront.map((entry) => (
                     <HomeRestaurantCard key={entry.id} restaurant={entry} saved={savedIds.includes(entry.id)}
+                      previewPhotoUrl={storePhotoPreview ? STORE_PHOTO_PREVIEW[entry.id]?.replace('/store-photo-preview/', storePhotoPreview === 'ia' ? '/store-photo-preview/ia/' : '/store-photo-preview/') : undefined}
                       onToggleSave={() => toggleSaved(entry.id)} onOpen={() => openRestaurant(entry)} />
                   ))}
                 </div>
               ) : (
                 <div className="local-empty">
                   <KomandinhaLocal />
-                  <p>{savedOnly ? 'Nenhum restaurante salvo nesta cidade.' : homeFilters.length ? 'Nenhum restaurante com esses filtros.' : 'Nenhum restaurante encontrado. Experimente outra busca, cidade ou categoria.'}</p>
+                  <p>{savedOnly ? 'Nenhum restaurante salvo nesta cidade.' : homeFilters.length ? 'Nenhum restaurante com esses filtros.' : showHomeBanner ? 'Nenhum restaurante com pedidos pelo KÔMI nesta cidade.' : 'Nenhum restaurante encontrado. Experimente outra busca, cidade ou categoria.'}</p>
                   {(savedOnly || homeFilters.length > 0) && <button type="button" className="local-text-button" onClick={clearHomeFilters}>Mostrar todos os restaurantes</button>}
                 </div>
               )}
-            </section>
+            </section>}
 
+            {clubHome && <ClubStrip key={clubHome.state} city={city} view={clubHome} onLearnMore={() => setClubPreviewOpen(true)} />}
+            {clubPreviewOpen && <ClubHomePreview view={clubHome ?? buildPrototypeClubHome(city, cityRestaurants, clubDemo)} onClose={() => setClubPreviewOpen(false)} />}
+            {interestOpen && noCityRestaurants && <CityInterest city={city} onClose={() => setInterestOpen(false)} />}
+
+            {showHomeBanner && <HomeDiscovery title={homeCollectionTitle(suggestions, discoveryMinute)} city={city} scrollMemory={discoveryScroll} items={suggestions} savedIds={savedIds} onSave={toggleSaved}
+              onOpen={openRestaurant} />}
+            {prefsOpen && <HomePreferenceSheet preferences={discoveryPrefs} options={DISCOVERY_OPTIONS}
+              onClose={() => setPrefsOpen(false)} onApply={(value) => {
+                const next = readHomePreferences(value, PREFERENCE_IDS);
+                setDiscoveryPrefs(next);
+                try { localStorage.setItem(HOME_PREFERENCES_KEY, JSON.stringify(next)); } catch { /* still works in-session */ }
+                setPrefsOpen(false);
+                showToast(next.length ? 'Preferências atualizadas' : 'Preferências removidas');
+              }} />}
           </section>
         )}
 
@@ -413,7 +492,7 @@ export default function ConsumerAppPage() {
                     ))}
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 13 }}>
-                    <span>Taxa de serviço KÔMA</span><strong>R$ 0,00</strong>
+                    <span>Taxa de serviço KÔMI</span><strong>R$ 0,00</strong>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 22 }}>
                     <strong>Total da simulação</strong><strong>{formatMoney(cart.totalCents)}</strong>
@@ -464,7 +543,7 @@ export default function ConsumerAppPage() {
             </div>
             <div id="koma-clube" tabIndex={-1} className="koma-card">
               <KomaIcon name="club" size={34} color="var(--koma-accent-text)" />
-              <h3>KÔMA Clube</h3>
+              <h3>Clube KÔMI</h3>
               <p>{formatMoney(KOMA_CLUBE_PLANS.monthlyCents)}/mês ou {formatMoney(KOMA_CLUBE_PLANS.annualCents)}/ano</p>
               <p className="local-demo">Ofertas são dos restaurantes parceiros. Não há ofertas ativas nesta demonstração.</p>
             </div>

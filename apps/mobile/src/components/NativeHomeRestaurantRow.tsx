@@ -1,5 +1,5 @@
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import { KOMA_TOKENS } from '@koma-b2c/design-tokens';
+import { KOMI_TOKENS as KOMA_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
 import type { PrototypeRestaurant } from '@koma-b2c/domain';
 import { getHomeRestaurantRow } from '@koma-b2c/domain/prototype-home-restaurant-row';
 import type { LocalTheme } from './KomaNativeEditorialArt';
@@ -13,7 +13,7 @@ export function NativeHomeRestaurantRow({ theme, restaurant, saved, onOpen, onSa
   const p = KOMA_TOKENS[theme];
   const { status, hasRating, delivery, estimate, feeCents, thumbnailUrl } = getHomeRestaurantRow(restaurant);
   const label = status === 'guia' ? 'Ver detalhes' : 'Ver cardápio';
-  const availability = status === 'guia' ? 'Só no guia' : status === 'pedidos' ? 'Aberto' : 'Fechado';
+  const availability = status === 'guia' ? 'No guia · Não aceita pedidos pelo app' : status === 'pedidos' ? 'Aberto' : 'Fechado';
   const rating = hasRating && restaurant.verifiedRating !== null
     ? restaurant.verifiedRating.toLocaleString('pt-BR', { minimumFractionDigits: 1 }) : null;
   const deliveryLabel = !delivery ? null : feeCents === null ? 'Entrega' : feeCents === 0 ? 'Entrega grátis' : `Entrega ${formatLocalMoney(feeCents)}`;
@@ -26,7 +26,7 @@ export function NativeHomeRestaurantRow({ theme, restaurant, saved, onOpen, onSa
         onPress={onOpen} style={({ pressed }) => [styles.open, pressed && { opacity: .78 }]}>
         <View style={[styles.thumb, { backgroundColor: restaurant.category === 'Marmitaria' ? p.raised : p.accentSoft }]}>
           {thumbnailUrl?.startsWith('https://') ? <Image source={{ uri: thumbnailUrl }} style={styles.image} accessible={false} />
-            : <KomaVitrine25d name="restaurant" size={34} />}
+            : <KomaVitrine25d name="restaurant" size={34} palette="komi" />}
         </View>
         <View style={styles.copy}>
           <Text style={[styles.name, { color: p.textPrimary }]}>{restaurant.name}</Text>
@@ -36,7 +36,7 @@ export function NativeHomeRestaurantRow({ theme, restaurant, saved, onOpen, onSa
             <Text style={[styles.meta, styles.category, { color: p.textMuted }]}>{restaurant.category} · {restaurant.neighborhood}</Text>
           </View>
           <View style={styles.metaRow}>
-            <Text style={[styles.meta, { color: status === 'pedidos' ? p.accentText : p.textMuted }]}>{availability}</Text>
+            <Text style={[styles.meta, { color: status === 'pedidos' ? p.available : p.textMuted }]}>{availability}</Text>
             {availabilityExtras.map((value) => (
               <Text key={value} style={[styles.meta, styles.tabular, { color: p.textMuted }]}>· {value}</Text>
             ))}

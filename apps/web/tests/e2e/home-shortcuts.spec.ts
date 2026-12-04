@@ -1,3 +1,4 @@
+import { selectKomiCity } from './support/komi-city';
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
@@ -32,7 +33,7 @@ test('at 360×800 the avatar drawer closes outside, on Escape, Back and after ch
     await expect(saved.getByRole('article')).toHaveCount(1);
     await saved.getByRole('button', { name: 'Limpar filtros' }).click();
     await avatar.click();
-    await drawer.getByRole('button', { name: 'KÔMA Clube' }).click();
+    await drawer.getByRole('button', { name: 'Clube KÔMI' }).click();
     await expect(page.locator('#koma-clube')).toBeFocused();
     await page.getByRole('tab', { name: 'Início' }).click();
     await avatar.click();
@@ -44,8 +45,8 @@ test('at 360×800 the avatar drawer closes outside, on Escape, Back and after ch
 test('filtros combinam estado e modalidades e Limpar aparece só com seleção', async ({ page }) => {
   await page.goto('/app');
   const chips = page.getByRole('group', { name: 'Filtros de restaurantes' });
-  const list = page.getByRole('region', { name: 'Restaurantes próximos' });
-  await page.getByRole('combobox', { name: 'Cidade' }).selectOption('Russas');
+  const list = page.getByRole('region', { name: 'Restaurantes da cidade' });
+  await selectKomiCity(page, 'Russas');
   await chips.getByRole('button', { name: 'Retirada' }).click();
   await expect(list.getByRole('article')).toHaveCount(1);
   await expect(list).toContainText('Cozinha da Praça');
@@ -59,6 +60,7 @@ test('filtros combinam estado e modalidades e Limpar aparece só com seleção',
   await chips.getByRole('button', { name: 'Limpar filtros' }).click();
   await expect(chips.getByRole('button', { name: 'Limpar filtros' })).toHaveCount(0);
   await expect(chips.getByRole('button', { name: 'Todos', exact: true })).toHaveCount(0);
-  await expect(list.getByRole('article')).toHaveCount(2);
+  await expect(list.getByRole('article')).toHaveCount(1);
+  await expect(page.getByRole('region', { name: 'Seu próximo favorito' })).toContainText('Cantina do Sertão');
   await expect(page.getByRole('searchbox')).toHaveAccessibleName('Buscar restaurante');
 });

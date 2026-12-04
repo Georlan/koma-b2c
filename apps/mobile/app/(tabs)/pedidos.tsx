@@ -1,5 +1,5 @@
 import { Pressable, ScrollView, Text, View, useColorScheme } from 'react-native';
-import { KOMA_TOKENS } from '@koma-b2c/design-tokens';
+import { KOMI_TOKENS as KOMA_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
 import { KomaIcon } from '../../src/components/KomaIcon';
 import { fulfillmentOptions, usePrototype } from '../../src/PrototypeContext';
 

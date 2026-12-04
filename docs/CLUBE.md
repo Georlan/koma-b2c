@@ -41,3 +41,7 @@
 
 ## 4. Critério Objetivo de Liberação do Clube no Lançamento
 Não liberar clube vazio. Exige simultaneamente: (a) >= 15–20 parceiros ativos com ofertas reais publicadas na cidade piloto; (b) cobertura em >= 3 categorias principais (ex.: lanches/burgers, pizza/massas, marmitas/refeições); (c) ofertas válidas em >= 4 dias da semana; (d) homologação de cobrança recorrente e regras Apple/Google no C11.
+
+## 5. Prévia visual no consumidor KÔMI
+
+A [Etapa 07](design/HOME_CLUBE_KOMI.md) implementa somente a apresentação demonstrativa. A marca visual é Clube KÔMI, sem alterar o contrato ou o identificador. Sem cobrança, resgate ou economia efetiva nesta etapa. Os critérios acima permanecem pendentes de homologação.

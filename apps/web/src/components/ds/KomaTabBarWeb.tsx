@@ -1,5 +1,7 @@
 'use client';
 
+import { useLayoutEffect, useRef, type CSSProperties } from 'react';
+import { DOCK, dockContour, dockGlyphFrame, dockSpring } from '@koma-b2c/domain/prototype-dock-motion';
 import { KomaIcon, type KomaIconName } from './KomaIcon';
 
 export interface KomaTabItem {
@@ -9,144 +11,108 @@ export interface KomaTabItem {
   icon: KomaIconName;
 }
 
-interface KomaTabBarWebProps {
-  items: KomaTabItem[];
-  activeId: string;
-  onSelect: (id: string) => void;
-}
-
-export function KomaTabBarWeb({ items, activeId, onSelect }: KomaTabBarWebProps) {
+export function KomaTabBarWeb({ items, activeId, onSelect }: {
+  items: KomaTabItem[]; activeId: string; onSelect: (id: string) => void;
+}) {
   const activeIndex = Math.max(0, items.findIndex((item) => item.id === activeId));
   const count = items.length || 5;
-  const pct = 100 / count;
+  const nav = useRef<HTMLElement>(null);
+  const position = useRef(activeIndex);
+  const journey = useRef({ source: activeIndex, target: activeIndex });
+  const draw = useRef<(value: number) => void>(() => {});
 
-  return (
-    <nav
-      aria-label="Navegação principal do aplicativo"
-      style={{
-        position: 'fixed',
-        bottom: 0,
-        left: 0,
-        right: 0,
-        zIndex: 30,
-        background: 'var(--koma-surface-panel)',
-        borderTop: '1px solid var(--koma-border-default)',
-        paddingBottom: 'env(safe-area-inset-bottom)',
-      }}
-    >
-      <div style={{ maxWidth: 680, margin: '0 auto', position: 'relative', height: 68 }}>
-        {/* Sliding SVG curved notch + elevated active circle */}
-        <div
-          aria-hidden="true"
-          style={{
-            position: 'absolute',
-            top: -22,
-            left: 0,
-            width: `${pct}%`,
-            transform: `translateX(${activeIndex * 100}%)`,
-            transition: 'transform var(--koma-motion-tab) var(--koma-ease-standard)',
-            display: 'flex',
-            justifyContent: 'center',
-            pointerEvents: 'none',
-            zIndex: 1,
-          }}
-        >
-          <svg
-            width="92"
-            height="28"
-            preserveAspectRatio="none"
-            viewBox="0 0 92 28"
-            style={{ position: 'absolute', top: 21, zIndex: 1, width: 'min(100%, 92px)' }}
-          >
-            <path
-              d="M0,0 C18,0 24,26 46,26 C68,26 74,0 92,0 Z"
-              fill="var(--koma-surface-page)"
-            />
-          </svg>
-          <div
-            style={{
-              position: 'relative',
-              zIndex: 2,
-              width: 46,
-              height: 46,
-              borderRadius: '50%',
-              background: 'var(--koma-action-bg)',
-              border: '3px solid var(--koma-surface-page)',
-              boxShadow: '0 6px 14px rgba(0, 0, 0, 0.22)',
-            }}
-          />
-        </div>
+  useLayoutEffect(() => {
+    const root = nav.current;
+    if (!root) return;
+    const circle = root.querySelector<SVGCircleElement>('[data-dock-indicator]')!;
+    const fill = root.querySelector<SVGPathElement>('[data-dock-fill]')!;
+    const cut = root.querySelector<SVGPathElement>('[data-dock-cut]')!;
+    const bar = root.querySelector<HTMLElement>('.komi-dock-grid')!;
+    const icons = Array.from(root.querySelectorAll<HTMLElement>('.komi-dock-icon'));
+    let width = 0, trackWidth = 0;
+    draw.current = (value) => {
+      position.current = value;
+      if (!width) return;
+      root.dataset.dockMeasured = 'true';
+      const x = (width - trackWidth) / 2 + (value + .5) * trackWidth / count;
+      const top = dockContour(width, x);
+      circle.setAttribute('cx', String(x));
+      cut.setAttribute('d', top);
+      fill.setAttribute('d', `${top}V${DOCK.row}H0Z`);
+      for (const [index, icon] of icons.entries()) {
+        const { source, target } = journey.current;
+        const { lift, opacity } = dockGlyphFrame(index, value, source, target, trackWidth / count);
+        icon.style.opacity = String(opacity);
+        icon.style.transform = `translate3d(0,${-DOCK.rise * lift}px,0)`;
+        icon.toggleAttribute('data-on-disc', lift > .88);
+      }
+    };
+    const measure = () => {
+      width = root.clientWidth;
+      trackWidth = bar.clientWidth;
+      draw.current(position.current);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(root);
+    return () => observer.disconnect();
+  }, [count]);
 
-        <div role="tablist" aria-label="Seções do aplicativo" style={{ display: 'grid', gridTemplateColumns: `repeat(${count}, 1fr)`, height: '100%' }}>
-          {items.map((item) => {
-            const isFocused = item.id === activeId;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                role="tab"
-                id={`local-tab-${item.id}`}
-                aria-controls={isFocused ? `local-panel-${item.id}` : undefined}
-                tabIndex={isFocused ? 0 : -1}
-                onKeyDown={(event) => {
-                  const target = event.key === 'ArrowRight' ? (activeIndex + 1) % count
-                    : event.key === 'ArrowLeft' ? (activeIndex + count - 1) % count
-                    : event.key === 'Home' ? 0
-                    : event.key === 'End' ? count - 1
-                    : undefined;
-                  if (target === undefined) return;
-                  event.preventDefault();
-                  const next = items[target].id;
-                  onSelect(next);
-                  document.getElementById(`local-tab-${next}`)?.focus();
-                }}
-                aria-selected={isFocused}
-                aria-label={item.badgeCount ? `${item.label} (${item.badgeCount})` : item.label}
-                onClick={() => onSelect(item.id)}
-                style={{
-                  position: 'relative',
-                  zIndex: 2,
-                  background: 'transparent',
-                  border: 'none',
-                  minHeight: 48,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  cursor: 'pointer',
-                  padding: '2px 2px 6px',
-                  color: isFocused ? 'var(--koma-accent-text)' : 'var(--koma-text-muted)',
-                }}
-              >
-                <span
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    transform: isFocused ? 'translateY(-19px)' : 'translateY(0)',
-                    transition: 'transform var(--koma-motion-tab) var(--koma-ease-standard)',
-                    color: isFocused ? 'var(--koma-action-text)' : 'var(--koma-text-muted)',
-                  }}
-                >
-                  <KomaIcon name={item.icon} size={23} detailColor={isFocused ? 'var(--koma-action-bg)' : 'var(--koma-surface-panel)'} />
-                </span>
-                <span
-                  className="koma-num"
-                  style={{
-                    fontSize: 11,
-                    fontWeight: isFocused ? 700 : 500,
-                    marginTop: isFocused ? 0 : 4,
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  {item.label}
-                  {item.badgeCount ? ` (${item.badgeCount})` : ''}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-    </nav>
-  );
+  useLayoutEffect(() => {
+    journey.current = { source: journey.current.target, target: activeIndex };
+    const media = matchMedia('(prefers-reduced-motion: reduce)');
+    let frame = 0;
+    function snap() { cancelAnimationFrame(frame); draw.current(activeIndex); }
+    const change = () => { if (media.matches) snap(); };
+    media.addEventListener('change', change);
+    const from = position.current;
+    if (media.matches || Math.abs(from - activeIndex) < .001) snap();
+    else {
+      const start = performance.now();
+      const tick = (now: number) => {
+        const t = Math.min(1, (now - start) / DOCK.duration);
+        draw.current(from + (activeIndex - from) * dockSpring(t));
+        if (t < 1) frame = requestAnimationFrame(tick);
+      };
+      frame = requestAnimationFrame(tick);
+    }
+    return () => { cancelAnimationFrame(frame); media.removeEventListener('change', change); };
+  }, [activeIndex]);
+
+  return <nav ref={nav} className="komi-dock" aria-label="Navegação principal do aplicativo">
+    <div className="komi-dock-panel" aria-hidden="true">
+      <svg width="100%" height={DOCK.row + DOCK.rise} className="komi-dock-contour" focusable="false">
+        <g transform={`translate(0 ${DOCK.rise})`}>
+          <path data-dock-fill fill="var(--koma-surface-panel)" />
+          <path data-dock-cut fill="none" stroke="var(--koma-border-default)" />
+        </g>
+        <circle className="komi-dock-disc" data-dock-indicator r={DOCK.size / 2} cy={DOCK.rise} />
+      </svg>
+    </div>
+    <div className="komi-dock-grid" role="tablist" aria-label="Seções do aplicativo"
+      style={{ '--komi-dock-count': count } as CSSProperties}>
+      {items.map((item) => {
+        const selected = item.id === activeId;
+        return <button key={item.id} type="button" role="tab" className="komi-dock-tab" id={`local-tab-${item.id}`}
+          aria-controls={selected ? `local-panel-${item.id}` : undefined} tabIndex={selected ? 0 : -1}
+          aria-selected={selected} aria-label={item.badgeCount ? `${item.label} (${item.badgeCount})` : item.label}
+          onClick={() => onSelect(item.id)}
+          onKeyDown={(event) => {
+            const target = event.key === 'ArrowRight' ? (activeIndex + 1) % count
+              : event.key === 'ArrowLeft' ? (activeIndex + count - 1) % count
+              : event.key === 'Home' ? 0 : event.key === 'End' ? count - 1 : undefined;
+            if (target === undefined) return;
+            event.preventDefault();
+            onSelect(items[target].id);
+            document.getElementById(`local-tab-${items[target].id}`)?.focus();
+          }}>
+          <span className="komi-dock-icon"><KomaIcon name={item.icon} size={22} treatment="outline" /></span>
+          <span className="komi-dock-label koma-num">
+            {item.label}{item.badgeCount ? ` (${item.badgeCount})` : ''}
+          </span>
+        </button>;
+      })}
+    </div>
+    <div className="komi-dock-safe" aria-hidden="true" />
+  </nav>;
 }

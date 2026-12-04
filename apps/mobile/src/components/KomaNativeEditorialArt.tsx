@@ -1,6 +1,6 @@
 import { Image, type ImageSourcePropType } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { KOMA_TOKENS } from '@koma-b2c/design-tokens';
+import { KOMI_TOKENS as KOMA_TOKENS, KOMI_ILLUSTRATION_OVERRIDES } from '@koma-b2c/design-tokens/komi-consumer';
 import { komaCategoryIcon } from '@koma-b2c/design-tokens/icons';
 import {
   KOMA_EDITORIAL_VIEWBOX,
@@ -11,6 +11,7 @@ import {
 } from '@koma-b2c/design-tokens/icons/editorial';
 
 export type LocalTheme = 'light' | 'dark';
+const artColors = { ...KOMA_ART_PALETTE, ...KOMI_ILLUSTRATION_OVERRIDES };
 
 const DEMO_PHOTOS: Readonly<Record<string, ImageSourcePropType>> = {
   '/images/burger-hero.jpg': require('../../../web/public/images/burger-hero.jpg'),
@@ -33,8 +34,8 @@ export function KomaNativeEditorialArt({ theme, variant }: {
           d={d}
           opacity={opacity}
           transform={transform}
-          fill={stroke ? 'none' : KOMA_ART_PALETTE[tone]}
-          stroke={stroke ? KOMA_ART_PALETTE[tone] : undefined}
+          fill={stroke ? 'none' : artColors[tone]}
+          stroke={stroke ? artColors[tone] : undefined}
           strokeWidth={stroke}
           strokeLinecap="round"
           strokeLinejoin="round"

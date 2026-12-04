@@ -98,7 +98,7 @@ export function DishDetailSheet({ item, restaurantName, onClose, onAdd }: DishDe
             <p style={{ margin: '6px 0 0', fontSize: 14, color: 'var(--koma-text-secondary)', lineHeight: 1.5 }}>{item.description}</p>
             <div className="koma-num" style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 8, fontSize: 12, color: 'var(--koma-text-muted)' }}>
               <Clock size={13} /> Preparo médio {item.prepMinutes} min
-              {item.clubPriceCents ? ` · KÔMA Clube: R$ ${(item.clubPriceCents / 100).toFixed(2)}` : ''}
+              {item.clubPriceCents ? ` · Clube KÔMI: R$ ${(item.clubPriceCents / 100).toFixed(2)}` : ''}
             </div>
           </div>
 

@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useReducedMotion } from 'react-native-reanimated';
-import { KOMA_TOKENS } from '@koma-b2c/design-tokens';
+import { KOMI_TOKENS as KOMA_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
 import {
   checkPrototypeConfiguration,
   getPrototypeQuantityLimit,

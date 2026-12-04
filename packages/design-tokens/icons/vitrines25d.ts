@@ -13,3 +13,34 @@ const KOMA_VITRINES_25D: Readonly<Partial<Record<string, string>>> = {
 export function vitrine25dArtwork(symbol: string): string | undefined {
   return Object.hasOwn(KOMA_VITRINES_25D, symbol) ? KOMA_VITRINES_25D[symbol] : undefined;
 }
+
+// KÔMI's category treatment retains the original authored shapes and lighting.
+const KOMI_INKS: Readonly<Record<string, string>> = {
+  '#38725B': '#7B4935', '#174438': '#45261C', '#0E2D25': '#301A14',
+  '#DEEBBF': '#FFDFC0', '#9AC7A2': '#E7AB80', '#648F70': '#A56847',
+  '#69AC8A': '#D9794D', '#427D63': '#A6492B', '#285744': '#6D2D1D',
+  '#FFD487': '#FFBD76', '#E39B44': '#EE812D', '#A85C29': '#A74B1B',
+  '#EA9278': '#F48962', '#B75242': '#B7472E', '#7C3228': '#762E22',
+  '#FFF5E0': '#FFF1DE', '#EED7AD': '#EBC7A1', '#AE8C59': '#AB7953',
+  '#FFF4D6': '#FFF4E5', '#193329': '#3C2316',
+};
+const KOMI_FRESH_INGREDIENT: Readonly<Record<string, string>> = {
+  '#69AC8A': '#A1AA69', '#427D63': '#697749', '#285744': '#465434',
+};
+
+const KOMI_STOREFRONT: Readonly<Record<string, string>> = {
+  '#38725B': '#FFE4BD', '#174438': '#F3AC6D', '#0E2D25': '#C56D3E',
+  '#DEEBBF': '#C2DBDF', '#9AC7A2': '#8DB7BE', '#648F70': '#6E919A',
+  '#FFD487': '#FFAD50', '#E39B44': '#ED671D', '#A85C29': '#CF531A',
+  '#FFF5E0': '#FFF8EB', '#EED7AD': '#F3D5AE', '#AE8C59': '#C2875F',
+};
+
+export function komiCategory25dArtwork(symbol: string): string | undefined {
+  const art = vitrine25dArtwork(symbol);
+  const keepIngredient = symbol === 'burger' || symbol === 'pizza';
+  return art?.replace(/#[a-f0-9]{6}/gi, (ink) => {
+    const key = ink.toUpperCase();
+    return (symbol === 'restaurant' ? KOMI_STOREFRONT[key] : undefined)
+      ?? (keepIngredient ? KOMI_FRESH_INGREDIENT[key] : undefined) ?? KOMI_INKS[key] ?? ink;
+  });
+}

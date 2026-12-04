@@ -11,7 +11,7 @@ interface KomaIconProps {
   size?: number;
   color?: string;
   detailColor?: string;
-  treatment?: 'interface' | 'editorial';
+  treatment?: 'interface' | 'editorial' | 'outline';
   className?: string;
   style?: CSSProperties;
   title?: string;
@@ -21,7 +21,7 @@ export function KomaIcon({
   name, size = 24, color = 'currentColor', detailColor, treatment = 'interface', className, style, title,
 }: KomaIconProps) {
   const glyph = komaGlyph(name);
-  const drawing = vitrineDrawing(name);
+  const drawing = treatment === 'outline' ? undefined : vitrineDrawing(name);
 
   return (
     <svg

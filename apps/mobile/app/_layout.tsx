@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentType } from 'react';
-import { Linking, StyleSheet, View } from 'react-native';
+import { Linking, StyleSheet, View, useColorScheme } from 'react-native';
+import { KOMI_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
 import { Stack, useGlobalSearchParams, usePathname } from 'expo-router';
 import { PrototypeProvider } from '../src/PrototypeContext';
 import { getLocalOpeningVariant, isRepeatMobileOpeningLink, type LocalOpeningVariant } from '../src/localOpeningPreviewRoute';
 
 function NavigationWithOpening() {
+  const palette = KOMI_TOKENS[useColorScheme() === 'light' ? 'light' : 'dark'];
   const query = useGlobalSearchParams();
   const path = usePathname();
   const requested = getLocalOpeningVariant(path, query);
@@ -41,10 +43,10 @@ function NavigationWithOpening() {
   const Vector = activeV2
     ? require('../src/components/LocalOpeningSignature').default as ComponentType<{ onDone: () => void; quick: boolean }> : null;
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, { backgroundColor: palette.page }]}>
       <View style={styles.root} accessibilityElementsHidden={activeV2}
         importantForAccessibility={activeV2 ? 'no-hide-descendants' : 'auto'}>
-        <Stack screenOptions={{ headerShown: false }} />
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: palette.page } }} />
       </View>
       {Pixel && <Pixel onDone={done} />}
       {Vector && <Vector onDone={done} quick={active?.quick ?? false} />}

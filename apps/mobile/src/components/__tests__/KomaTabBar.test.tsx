@@ -16,7 +16,8 @@ jest.mock('react-native-reanimated', () => {
   const { View } = require('react-native');
   return {
     __esModule: true,
-    default: { View },
+    default: { View, createAnimatedComponent: (component: unknown) => component },
+    useAnimatedProps: (get: () => object) => get(),
     useSharedValue: (init: number) => ({ value: init }),
     useAnimatedStyle: () => ({}),
     useReducedMotion: () => false,
@@ -99,7 +100,8 @@ describe('KomaTabBar', () => {
     const tabs = screen.getAllByRole('tab');
     expect(tabs).toHaveLength(5);
     expect(tabs[0].props.accessibilityState).toEqual({ selected: true });
-    expect(tabs[1].props.accessibilityState).toEqual({});
+    expect(tabs[1].props.accessibilityState).toEqual({ selected: false });
+    expect(screen.getAllByTestId('komi-dock-indicator', { includeHiddenElements: true })).toHaveLength(1);
 
     await fireEvent.press(screen.getByLabelText('Explorar'));
     expect(props.navigation.navigate).toHaveBeenCalledWith('explorar');

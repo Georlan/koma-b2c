@@ -24,6 +24,8 @@ export function komaCategoryArt(category: string): KomaEditorialVariant {
 export function KomaEditorialArt({ variant, className, style, title }: KomaEditorialArtProps) {
   const background = variant === 'cover' ? 'none' : 'var(--koma-surface-raised)';
   const shapes = komaEditorialShapes(variant);
+  const paint = (tone: keyof typeof KOMA_ART_PALETTE) =>
+    `var(--koma-illustration-${tone}, ${KOMA_ART_PALETTE[tone]})`;
 
   return (
     <svg
@@ -46,8 +48,8 @@ export function KomaEditorialArt({ variant, className, style, title }: KomaEdito
           d={d}
           opacity={opacity}
           transform={transform}
-          fill={stroke ? 'none' : KOMA_ART_PALETTE[tone]}
-          stroke={stroke ? KOMA_ART_PALETTE[tone] : undefined}
+          fill={stroke ? 'none' : paint(tone)}
+          stroke={stroke ? paint(tone) : undefined}
           strokeWidth={stroke}
           strokeLinecap="round"
           strokeLinejoin="round"

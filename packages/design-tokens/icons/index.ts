@@ -6,6 +6,7 @@ type Glyph = {
 
 // Desenhos vetoriais de 24 px, definidos por símbolo. Contornos arredondados e sem grade pixel.
 export const KOMA_ICONS = {
+  'club-pass': { outline: 'M3.4 6.4h15.7a1.5 1.5 0 0 1 1.5 1.5v2.2a1.9 1.9 0 0 0 0 3.8v2.2a1.5 1.5 0 0 1-1.5 1.5H3.4v-3.7a1.9 1.9 0 0 0 0-3.8V6.4Zm11.1.3v1.4m0 2.2v1.4m0 2.2v1.4m0 1.7v.5M6.7 12.5h5m-4.2 0a1.7 1.7 0 1 1 3.4 0m-1.7-2v-.7' },
   home: { outline: 'M3.5 10.5 10.7 4.7a2.1 2.1 0 0 1 2.6 0l7.2 5.8M5.5 10.8v7.4a1.8 1.8 0 0 0 1.8 1.8h9.4a1.8 1.8 0 0 0 1.8-1.8v-7.4M10 20v-4a2 2 0 0 1 4 0v4' },
   explore: { outline: 'M3.5 7a1.3 1.3 0 0 1 .9-1.2l4.3-1.5 6.5 2.3 3.9-1.4a1 1 0 0 1 1.4 1v11.2a1.4 1.4 0 0 1-.9 1.3l-4.4 1.6-6.5-2.3-3.9 1.4a1 1 0 0 1-1.3-1V7Zm5.2-2.7V18m6.5-11.4v4.2m0 5.5v4M11 14.2c1.4-1.8 3.1-2.8 5.8-2.5' },
   journal: { outline: 'M7 3.8h8.4a2.1 2.1 0 0 1 2.1 2.1v12.6A1.8 1.8 0 0 1 15.7 20H7a2 2 0 0 1-2-2V5.8a2 2 0 0 1 2-2Zm-2 12h12.5M8 7.8h6m-6 3.6h3' },

@@ -3,10 +3,11 @@
 import { useLayoutEffect, useRef } from 'react';
 import { KomaIcon, type KomaIconName } from './KomaIcon';
 
-export type HomeShortcut = 'club' | 'saved' | 'settings';
+export type HomeShortcut = 'club' | 'saved' | 'settings' | 'preferences';
 const options = [
-  { key: 'club', label: 'KÔMA Clube', icon: 'club' },
+  { key: 'club', label: 'Clube KÔMI', icon: 'club' },
   { key: 'saved', label: 'Quero Provar', detail: 'Restaurantes salvos', icon: 'bookmark' },
+  { key: 'preferences', label: 'Preferências gastronômicas', icon: 'search' },
   { key: 'settings', label: 'Configurações', detail: 'Aparência', icon: 'profile' },
 ] as const satisfies ReadonlyArray<{ key: HomeShortcut; label: string; detail?: string; icon: KomaIconName }>;
 

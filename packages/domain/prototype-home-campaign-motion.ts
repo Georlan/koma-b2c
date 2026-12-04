@@ -37,6 +37,38 @@ export const BURGER_EXIT_TRACKS = {
 
 export type BurgerLayer = keyof typeof BURGER_TRACKS;
 
+export const GUIDE_REVEAL_MS = 820;
+export const CLUB_REVEAL_MS = 875;
+type EditorialLayer = Exclude<BurgerLayer, 'progress'>;
+
+// Both campaigns start readable. The right-hand plate stays painted on slide changes.
+export const GUIDE_TRACKS = {
+  backdrop: { anchor: '100% 50%', beats: [[0, [7, 0, 1.025, 0, .95], 'out'], [310, REST]] },
+  arc: { anchor: '82% 65%', beats: [[0, [0, 0, .58, 0, .74], 'out'], [620, REST]] },
+  rule: { anchor: '82% 65%', beats: [[0, [0, 0, .58, 0, 0]], [135, [0, 0, .66, 0, .35], 'out'], [655, REST]] },
+  accent: { anchor: '95% 50%', beats: [[0, [4, 0, 1, 0, 0]], [320, [4, 0, 1, 0, 0], 'out'], [730, [0, 0, 1, 0, .68]]] },
+  food: { anchor: '54% 73%', beats: [[0, [11, 4, .9, -4, .88], 'out'], [475, [0, 0, 1.018, 0, 1], 'soft'], [740, REST]] },
+  title: { anchor: '0% 100%', beats: [[0, [0, 5, 1, 0, .91], 'out'], [390, REST]] },
+  benefit: { anchor: '0% 50%', beats: [[0, [0, 2, 1, 0, .92], 'out'], [320, REST]] },
+  cta: { anchor: '0% 50%', beats: [[0, [0, 4, 1, 0, .9]], [230, [0, 4, 1, 0, .9], 'out'], [650, REST]] },
+} as const satisfies Record<EditorialLayer, MotionTrack>;
+
+export const CLUB_TRACKS = {
+  backdrop: { anchor: '100% 50%', beats: [[0, [12, 0, 1, 0, .95], 'out'], [380, REST]] },
+  arc: { anchor: '100% 100%', beats: [[0, [19, 8, 1, 0, .85], 'out'], [595, REST]] },
+  rule: { anchor: '100% 50%', beats: [[0, [10, 0, 1, 0, .18]], [190, [10, 0, 1, 0, .3], 'out'], [710, REST]] },
+  accent: { anchor: '92% 35%', beats: [[0, [0, 5, .75, 0, 0]], [410, [0, 5, .75, 0, 0], 'out'], [820, [0, 0, 1, 0, .82]]] },
+  food: { anchor: '55% 66%', beats: [[0, [9, 14, .88, -8, .94], 'out'], [450, [0, -2, 1.025, 1.1, 1], 'soft'], [775, REST]] },
+  title: { anchor: '0% 50%', beats: [[0, [-5, 0, 1, 0, .93], 'out'], [440, REST]] },
+  benefit: { anchor: '0% 50%', beats: [[0, [0, 2, 1, 0, .91]], [170, [0, 2, 1, 0, .91], 'out'], [485, REST]] },
+  cta: { anchor: '0% 100%', beats: [[0, [0, 4, .989, 0, .9]], [340, [0, 4, .989, 0, .9], 'out'], [830, REST]] },
+} as const satisfies Record<EditorialLayer, MotionTrack>;
+
+export const EDITORIAL_MOTION = {
+  territorio: { duration: GUIDE_REVEAL_MS, tracks: GUIDE_TRACKS },
+  clube: { duration: CLUB_REVEAL_MS, tracks: CLUB_TRACKS },
+} as const;
+
 export function campaignPose(track: MotionTrack, time: number): MotionPose {
   'worklet';
   const beats = track.beats;

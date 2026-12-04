@@ -8,10 +8,11 @@ import { PrototypeProvider } from '../PrototypeContext';
 // JS renderer unit tests don't have an OS accessibility tree.
 jest.mock('react-native/Libraries/ReactNative/RendererProxy', () => ({ findNodeHandle: () => null }));
 const mockNavigate = jest.fn();
-jest.mock('expo-router', () => ({ Tabs: { Screen: () => null }, useRouter: () => ({ navigate: mockNavigate }), useFocusEffect: () => undefined }));
+jest.mock('expo-router', () => ({ Tabs: { Screen: () => null }, useRouter: () => ({ navigate: mockNavigate }), useLocalSearchParams: () => ({}), useFocusEffect: () => undefined }));
 jest.mock('expo-font', () => ({ useFonts: () => [true] }));
 jest.mock('react-native-safe-area-context', () => ({
   SafeAreaView: require('react-native').View,
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 jest.mock('react-native-reanimated', () => {
   const { View } = require('react-native');
@@ -72,7 +73,7 @@ describe('Home editorial no Expo', () => {
     await fireEvent.press(screen.getByRole('radio', { name: 'Tabuleiro do Norte' }));
     expect(screen.queryByTestId('home-editorial-banner')).toBeNull();
     expect(screen.queryByText('Hamburguerias')).toBeNull();
-    expect(screen.getByText(/Nenhum restaurante encontrado/)).toBeTruthy();
+    expect(screen.getByText('Ainda não chegamos a Tabuleiro do Norte')).toBeTruthy();
   });
 
   it('mantém a cidade entre abas e abre restaurantes reais da vitrine de demonstração', async () => {
@@ -92,7 +93,7 @@ describe('Home editorial no Expo', () => {
     await render(<PrototypeProvider><InicioScreen /></PrototypeProvider>);
     await fireEvent.press(screen.getByRole('button', { name: 'Cidade, Limoeiro do Norte' }));
     await fireEvent.press(screen.getByRole('radio', { name: 'Russas' }));
-    expect(screen.getByRole('button', { name: /Cantina do Sertão\. Só no guia/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Cantina do Sertão\. No guia/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: /Cozinha da Praça\. Fechado/ })).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Abertos' }));
     expect(screen.queryByText('Cantina do Sertão')).toBeNull();
@@ -126,19 +127,19 @@ describe('Home editorial no Expo', () => {
     expect(screen.getByText('Marmitaria Raiz')).toBeTruthy();
   });
 
-  it('seleciona três campanhas e mantém destinos reais sem aplicar promoções', async () => {
+  it('separa a prévia do Clube das campanhas e mantém destinos válidos', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     try {
       await render(<PrototypeProvider><InicioScreen /></PrototypeProvider>);
       const banner = within(screen.getByTestId('home-editorial-banner'));
       expect(banner.getByRole('header', { name: 'Restaurantes em destaque' })).toBeTruthy();
-      await fireEvent.press(banner.getByRole('button', { name: '2 de 3: Hambúrguer da semana' }));
+      await fireEvent.press(banner.getByRole('button', { name: '2 de 2: Hambúrguer da semana' }));
       expect(banner.getByText('Promoção local · Exemplo')).toBeTruthy();
       await fireEvent.press(banner.getByRole('button', { name: 'Ver restaurantes' }));
       expect(mockNavigate).toHaveBeenCalledWith('/explorar');
-      await fireEvent.press(banner.getByRole('button', { name: '3 de 3: KÔMA Clube' }));
-      await fireEvent.press(banner.getByRole('button', { name: 'Conhecer o Clube' }));
-      expect(alert).toHaveBeenCalledWith('KÔMA Clube', expect.stringContaining('Não há ofertas ativas'), expect.any(Array), expect.any(Object));
+      expect(banner.queryByRole('button', { name: /Clube KÔMI/ })).toBeNull();
+      await fireEvent.press(screen.getByRole('button', { name: 'Ver Clube KÔMI, prévia' }));
+      expect(alert).toHaveBeenCalledWith('Clube KÔMI', expect.stringContaining('Sem contratação'), expect.any(Array), expect.any(Object));
     } finally {
       alert.mockRestore();
     }

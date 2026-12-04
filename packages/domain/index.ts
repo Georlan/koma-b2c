@@ -1,4 +1,5 @@
 import catalog from './prototype-catalog.json';
+import commercial from '../../contracts/b2c-commercial-contract.json';
 
 export interface DishOption {
   id: string;
@@ -148,7 +149,7 @@ export function getPrototypeMenuPriceFrom(item: PrototypeMenuItem) {
 }
 
 export const KOMA_CLUBE_PLANS = {
-  monthlyCents: 1990,
-  annualCents: 18990,
+  monthlyCents: Math.round(commercial.consumer_club.monthly_price_brl * 100),
+  annualCents: Math.round(commercial.consumer_club.annual_price_brl * 100),
   discountNote: 'Benefícios financiados pelos restaurantes parceiros',
 } as const;

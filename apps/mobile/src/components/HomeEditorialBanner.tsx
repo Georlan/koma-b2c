@@ -1,32 +1,33 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
-import { Alert, AppState, Image, Pressable, StyleSheet, Text, View, useColorScheme, type GestureResponderEvent, type ImageSourcePropType } from 'react-native';
+import { AppState, Image, Pressable, StyleSheet, Text, View, useColorScheme, type GestureResponderEvent, type ImageSourcePropType } from 'react-native';
 import Svg, { Defs, Ellipse, Path, RadialGradient, Stop } from 'react-native-svg';
-import Animated, { cancelAnimation, Easing, FadeInRight, FadeInUp, ReduceMotion, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
-import { KOMA_TOKENS } from '@koma-b2c/design-tokens';
-import { KOMA_CAMPAIGN_INKS } from '@koma-b2c/design-tokens/editorial';
+import Animated, { cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import { KOMI_TOKENS as KOMA_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
+import { KOMI_CAMPAIGN_INKS as KOMA_CAMPAIGN_INKS } from '@koma-b2c/design-tokens/komi-consumer';
 import { HAS_TIMED_HOME_EDITORIAL, HOME_EDITORIAL_HIGHLIGHTS, listHomeEditorial, localEditorialMinute, type EditorialArtwork } from '@koma-b2c/domain/prototype-home-editorial';
-import { HOME_EDITORIAL_GEOMETRY, HOME_EDITORIAL_VIEWBOX } from '@koma-b2c/domain/prototype-home-editorial-geometry';
+import { KOMI_CAMPAIGN_GEOMETRY, HOME_EDITORIAL_VIEWBOX } from '@koma-b2c/domain/prototype-home-editorial-geometry';
 import { campaignIndex, campaignSwipeDirection, HOME_CAMPAIGN_HOLD_MS } from '@koma-b2c/domain/prototype-home-carousel';
-import { BURGER_MOTION_MS, BURGER_REVEAL_MS } from '@koma-b2c/domain/prototype-home-campaign-motion';
+import { BURGER_MOTION_MS, BURGER_REVEAL_MS, EDITORIAL_MOTION } from '@koma-b2c/domain/prototype-home-campaign-motion';
 import { CampaignMotionLayer } from './CampaignMotionLayer';
+import { openNativeClubPreview } from './NativeClubStrip';
 import { KomaIcon } from './KomaIcon';
 
 const artwork: Record<EditorialArtwork, ImageSourcePropType> = {
   cuscuz: require('../../../web/public/images/sabores-da-terra-recorte.webp'),
   burger: require('../../../web/public/images/koma-campanha-burger.webp'),
-  cafe: require('../../../web/public/images/koma-campanha-cafe.webp'),
+  cafe: require('../../../web/public/images/komi-clube-cartao.webp'),
 };
 
-export function HomeEditorialBanner({ city, categories, onExplore, blocked = false, onVisibilityLayout }: {
-  city: string; categories: readonly string[]; onExplore: () => void; blocked?: boolean; onVisibilityLayout?: (y: number, height: number) => void;
+export function HomeEditorialBanner({ city, categories, onExplore, blocked = false, hideClub = false, onVisibilityLayout }: {
+  city: string; categories: readonly string[]; onExplore: () => void; blocked?: boolean; hideClub?: boolean; onVisibilityLayout?: (y: number, height: number) => void;
 }) {
   const reduced = useReducedMotion();
   const mode = useColorScheme() === 'light' ? 'light' : 'dark';
   const theme = KOMA_TOKENS[mode];
   const [width, setWidth] = useState(328);
   const [minute, setMinute] = useState<number | null>(null);
-  const [selected, setSelected] = useState<{ id: string; direction: number; fromPilot?: boolean } | null>(null);
+  const [selected, setSelected] = useState<{ id: string; direction: number } | null>(null);
   const [focused, setFocused] = useState(false);
   const [foreground, setForeground] = useState(AppState.currentState === 'active');
   const [paused, setPaused] = useState(false);
@@ -56,23 +57,26 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
     const subscription = AppState.addEventListener('change', (state) => { if (state === 'active') update(); });
     return () => { clearInterval(timer); subscription.remove(); };
   }, []);
-  const slides = listHomeEditorial(HOME_EDITORIAL_HIGHLIGHTS, { city, categories, localMinute: minute });
+  const slides = listHomeEditorial(hideClub ? HOME_EDITORIAL_HIGHLIGHTS.filter(entry => entry.cta.to !== 'club') : HOME_EDITORIAL_HIGHLIGHTS, { city, categories, localMinute: minute });
   const index = Math.max(0, slides.findIndex(({ id }) => id === selected?.id));
   const slide = slides[index];
   const nextId = slides[campaignIndex(index, 1, slides.length)]?.id;
-  const isPilot = slide?.tone === 'brasa';
+  const tone = slide?.tone;
+  const isPilot = tone === 'brasa';
+  const editorial = tone && tone !== 'brasa' ? EDITORIAL_MOTION[tone] : null;
+  const revealDuration = editorial?.duration ?? BURGER_REVEAL_MS;
   const autoplay = focused && foreground && !paused && !reduced && !touching && !blocked && !showingInfo && slides.length > 1;
   const allowReveal = focused && foreground && !paused && !reduced && !touching && !blocked && !showingInfo;
   useEffect(() => {
-    if (!isPilot || reduced) return;
+    if (!tone || reduced) return;
     return () => { cancelAnimation(reveal); reveal.value = 0; };
-  }, [isPilot, reduced, reveal]);
+  }, [tone, reduced, reveal]);
   useEffect(() => {
-    if (!isPilot || !allowReveal) return;
-    const left = BURGER_REVEAL_MS - reveal.value;
-    if (left > 0) reveal.value = withTiming(BURGER_REVEAL_MS, { duration: left, easing: Easing.linear });
+    if (!tone || !allowReveal) return;
+    const left = revealDuration - reveal.value;
+    if (left > 0) reveal.value = withTiming(revealDuration, { duration: left, easing: Easing.linear });
     return () => cancelAnimation(reveal);
-  }, [isPilot, allowReveal, reveal]);
+  }, [tone, revealDuration, allowReveal, reveal]);
   useEffect(() => {
     if (!autoplay || !nextId) return;
     const duration = isPilot ? BURGER_MOTION_MS : HOME_CAMPAIGN_HOLD_MS;
@@ -80,7 +84,7 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
       dwell.value = 0;
       dwell.value = withTiming(duration, { duration, easing: Easing.linear });
     }
-    const timer = setTimeout(() => setSelected({ id: nextId, direction: 1, fromPilot: isPilot }), duration);
+    const timer = setTimeout(() => setSelected({ id: nextId, direction: 1 }), duration);
     return () => {
       clearTimeout(timer);
       if (isPilot) { cancelAnimation(dwell); dwell.value = 0; }
@@ -101,39 +105,32 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
     const point = event.nativeEvent.changedTouches[0] ?? event.nativeEvent;
     const direction = campaignSwipeDirection(point.pageX - start.x, point.pageY - start.y);
     const next = slides[campaignIndex(index, direction, slides.length)];
-    if (direction && next) setSelected({ id: next.id, direction, fromPilot: isPilot && next.id !== slide?.id });
+    if (direction && next) setSelected({ id: next.id, direction });
   }
   const inks = KOMA_CAMPAIGN_INKS.tiles[slide.tone];
-  const geometry = HOME_EDITORIAL_GEOMETRY;
+  const geometry = KOMI_CAMPAIGN_GEOMETRY[slide.tone];
   const fontSize = Math.min(38, Math.max(22, width * .0765));
-  const shift = selected?.direction === -1 ? -7 : 7;
-  const entering = !reduced && Boolean(selected) && !isPilot && !selected?.fromPilot;
-  const headingIn = entering ? FadeInRight.duration(260).withInitialValues({ opacity: 0, transform: [{ translateX: shift }] }).reduceMotion(ReduceMotion.System) : undefined;
-  const plateIn = entering ? FadeInRight.duration(300).withInitialValues({ opacity: 0, transform: [{ translateX: 0 }] }).reduceMotion(ReduceMotion.System) : undefined;
-  const foodIn = entering ? FadeInRight.duration(320).delay(35).withInitialValues({ opacity: 0, transform: [{ translateX: 5 }] }).reduceMotion(ReduceMotion.System) : undefined;
-  const ctaIn = entering ? FadeInUp.duration(220).delay(65).withInitialValues({ opacity: 0, transform: [{ translateY: 3 }] }).reduceMotion(ReduceMotion.System) : undefined;
   const takeAction = slide.cta.to === 'guide' ? onExplore : () => {
     setShowingInfo(true);
     const done = () => setShowingInfo(false);
-    Alert.alert('KÔMA Clube', 'Prévia dos benefícios de restaurantes parceiros. Não há ofertas ativas nesta demonstração.',
-      [{ text: 'Entendi', onPress: done }], { cancelable: true, onDismiss: done });
+    openNativeClubPreview(done);
   };
   const badge = slide.promotion?.status === 'demo' ? 'Promoção local · Exemplo' : slide.badge;
   const motionProps = { reveal, dwell, enabled: !reduced };
-  const label = badge && <Text style={[styles.badge, { color: KOMA_CAMPAIGN_INKS.mint }]}>{badge}</Text>;
+  const label = badge && <Text style={[styles.badge, { color: inks.mint }]}>{badge}</Text>;
   const title = <Text accessibilityRole="header" accessibilityLabel={slide.title}
-    style={[styles.title, { fontSize, lineHeight: Math.ceil(fontSize * 1.06), color: KOMA_CAMPAIGN_INKS.paper }]}>{slide.title}</Text>;
+    style={[styles.title, { fontSize, lineHeight: Math.ceil(fontSize * 1.06), color: inks.paper }]}>{slide.title}</Text>;
   const photo = <Image accessible={false} source={artwork[slide.artwork]} resizeMode="contain" style={styles.image} />;
-  const photoStyle = [styles.photo, slide.artwork === 'burger' && styles.burger, slide.artwork === 'cafe' && styles.cafe];
+  const photoStyle = [styles.photo, slide.artwork === 'burger' && styles.burger, slide.artwork === 'cafe' && styles.clubCard];
   const press = (
     <Animated.View style={pressMotion}>
       <Pressable accessibilityRole="button" accessibilityLabel={slide.cta.label} onPress={takeAction}
         onPressIn={() => { setTouching(true); if (!reduced) scale.value = withTiming(.97, { duration: KOMA_TOKENS.motion.fastMs }); }}
         onPressOut={() => { setTouching(false); if (!reduced) scale.value = withTiming(1, { duration: KOMA_TOKENS.motion.fastMs }); }}
         style={styles.cta}>
-        <View style={[styles.ctaSurface, { backgroundColor: KOMA_CAMPAIGN_INKS.paper }]} pointerEvents="none" />
-        <Text style={[styles.ctaText, { color: KOMA_CAMPAIGN_INKS.brand }]}>{slide.cta.label}</Text>
-        <KomaIcon name="arrow" size={12} color={KOMA_CAMPAIGN_INKS.brand} />
+        <View style={[styles.ctaSurface, { backgroundColor: inks.button }]} pointerEvents="none" />
+        <Text style={[styles.ctaText, { color: inks.buttonText }]}>{slide.cta.label}</Text>
+        <KomaIcon name="arrow" size={12} color={inks.buttonText} />
       </Pressable>
     </Animated.View>
   );
@@ -143,21 +140,16 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
       setWidth(nativeEvent.layout.width);
       onVisibilityLayout?.(nativeEvent.layout.y, nativeEvent.layout.height);
     }}>
-      <View key={slide.id} style={[styles.stage, { minHeight: Math.min(172, Math.max(146, width * .44)) }]}>
-        <View style={styles.copy}>
-          {isPilot ? <>
-            <CampaignMotionLayer name="benefit" {...motionProps}>{label}</CampaignMotionLayer>
-            <CampaignMotionLayer name="title" {...motionProps}>{title}</CampaignMotionLayer>
-            <CampaignMotionLayer name="cta" {...motionProps}>{press}</CampaignMotionLayer>
-          </> : <>
-            <Animated.View entering={headingIn}>
-              {label}{title}
-              {slide.subtitle && <Text style={[styles.subtitle, { color: KOMA_CAMPAIGN_INKS.paper }]}>{slide.subtitle}</Text>}
-            </Animated.View>
-            <Animated.View entering={ctaIn}>{press}</Animated.View>
-          </>}
+      <View key={slide.id} style={[styles.stage, { minHeight: Math.min(172, Math.max(146, width * .44)), backgroundColor: inks.brand }]}>
+        <View style={[styles.copy, slide.tone === 'territorio' ? styles.guideCopy : styles.promoCopy]}>
+          <CampaignMotionLayer name="benefit" editorialTrack={editorial?.tracks.benefit} {...motionProps}>{label}</CampaignMotionLayer>
+          <CampaignMotionLayer name="title" editorialTrack={editorial?.tracks.title} {...motionProps}>
+            {title}
+            {slide.subtitle && <Text style={[styles.subtitle, { color: inks.paper }]}>{slide.subtitle}</Text>}
+          </CampaignMotionLayer>
+          <CampaignMotionLayer name="cta" editorialTrack={editorial?.tracks.cta} {...motionProps}>{press}</CampaignMotionLayer>
         </View>
-        <View style={[styles.art, width <= 310 && styles.artNarrow]}
+        <View style={[styles.art, width <= 310 && styles.artNarrow, slide.tone === 'brasa' && styles.promoArt]}
           accessibilityElementsHidden importantForAccessibility="no-hide-descendants" pointerEvents="box-only"
           onTouchStart={swipeStart} onTouchEnd={swipeEnd} onTouchCancel={() => swipeEnd()}>
           {isPilot ? <>
@@ -183,26 +175,37 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
             </CampaignMotionLayer>
             <CampaignMotionLayer name="accent" {...motionProps} style={StyleSheet.absoluteFill}>
               <Svg width="100%" height="100%" viewBox={HOME_EDITORIAL_VIEWBOX} preserveAspectRatio="none">
-                <Path d="M21 38l6 5m1-17 3 9m9-11-3 10" stroke={inks.edge} strokeWidth={2.5} strokeLinecap="round" fill="none" />
+                <Path d={geometry.accent} stroke={inks.edge} strokeWidth={2.5} strokeLinecap="round" fill="none" />
               </Svg>
             </CampaignMotionLayer>
             <CampaignMotionLayer name="food" {...motionProps} style={photoStyle}>{photo}</CampaignMotionLayer>
           </> : <>
-          <Animated.View style={StyleSheet.absoluteFill} entering={plateIn}>
-            <Svg width="100%" height="100%" viewBox={HOME_EDITORIAL_VIEWBOX} preserveAspectRatio="none">
-              <Defs>
-                <RadialGradient id="campaign-contact-shadow">
-                  <Stop offset="0" stopColor={KOMA_CAMPAIGN_INKS.shadow} stopOpacity={.24} />
-                  <Stop offset="1" stopColor={KOMA_CAMPAIGN_INKS.shadow} stopOpacity={0} />
-                </RadialGradient>
-              </Defs>
-              <Path d={geometry.block} fill={inks.panel} />
-              <Path d={geometry.arc} fill={inks.arc} />
-              <Path d={geometry.edge} fill="none" stroke={inks.edge} strokeOpacity={.7} strokeWidth={1.2} />
-              <Ellipse cx={103} cy={140} rx={63} ry={12} fill="url(#campaign-contact-shadow)" />
-            </Svg>
-          </Animated.View>
-          <Animated.View style={photoStyle} entering={foodIn}>{photo}</Animated.View>
+            <CampaignMotionLayer name="backdrop" editorialTrack={editorial?.tracks.backdrop} {...motionProps} style={StyleSheet.absoluteFill}>
+              <Svg width="100%" height="100%" viewBox={HOME_EDITORIAL_VIEWBOX} preserveAspectRatio="none">
+                <Path d={geometry.block} fill={inks.panel} />
+              </Svg>
+            </CampaignMotionLayer>
+            <CampaignMotionLayer name="arc" editorialTrack={editorial?.tracks.arc} {...motionProps} style={StyleSheet.absoluteFill}>
+              <Svg width="100%" height="100%" viewBox={HOME_EDITORIAL_VIEWBOX} preserveAspectRatio="none">
+                <Path d={geometry.arc} fill={inks.arc} />
+              </Svg>
+            </CampaignMotionLayer>
+            <CampaignMotionLayer name="rule" editorialTrack={editorial?.tracks.rule} {...motionProps} style={StyleSheet.absoluteFill}>
+              <Svg width="100%" height="100%" viewBox={HOME_EDITORIAL_VIEWBOX} preserveAspectRatio="none">
+                <Path d={geometry.edge} stroke={inks.edge} fill="none" strokeOpacity={.68} strokeWidth={1.2} />
+              </Svg>
+            </CampaignMotionLayer>
+            <CampaignMotionLayer name="accent" editorialTrack={editorial?.tracks.accent} {...motionProps}
+              style={slide.tone === 'clube' ? styles.clubSeal : StyleSheet.absoluteFill}>
+              {slide.tone === 'clube' ? (
+                <Image accessible={false} source={require('../../../web/public/brand/komi/komi-icon-dark.png')} style={styles.image} />
+              ) : (
+              <Svg width="100%" height="100%" viewBox={HOME_EDITORIAL_VIEWBOX} preserveAspectRatio="none">
+                <Path d={geometry.accent} stroke={inks.edge} strokeWidth={2} fill="none" />
+              </Svg>
+              )}
+            </CampaignMotionLayer>
+            <CampaignMotionLayer name="food" editorialTrack={editorial?.tracks.food} {...motionProps} style={photoStyle}>{photo}</CampaignMotionLayer>
           </>}
         </View>
       </View>
@@ -210,7 +213,7 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
         {slides.map((entry, i) => (
           <Pressable key={entry.id} accessibilityRole="button" accessibilityLabel={`${i + 1} de ${slides.length}: ${entry.title}`}
             accessibilityState={{ selected: i === index }} onPressIn={() => setTouching(true)} onPressOut={() => setTouching(false)}
-            onPress={() => setSelected({ id: entry.id, direction: i >= index ? 1 : -1, fromPilot: isPilot && i !== index })} style={styles.dotButton}>
+            onPress={() => setSelected({ id: entry.id, direction: i >= index ? 1 : -1 })} style={styles.dotButton}>
             {i === index && isPilot && !reduced ? (
               <View style={[styles.dot, { width: 18, backgroundColor: theme.border }]}>
                 <CampaignMotionLayer name="progress" {...motionProps} style={[StyleSheet.absoluteFill, { backgroundColor: theme.accentText }]} />
@@ -221,10 +224,10 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
           </Pressable>
         ))}
         {!reduced && <Pressable accessibilityRole="button" accessibilityLabel={paused ? 'Retomar rotação' : 'Pausar rotação'}
-          onPressIn={() => setTouching(true)} onPressOut={() => setTouching(false)} onPress={() => setPaused(!paused)} style={styles.dotButton}>
-          <Svg width={14} height={14} viewBox="0 0 16 16">
+          onPressIn={() => setTouching(true)} onPressOut={() => setTouching(false)} onPress={() => setPaused(!paused)} style={({ pressed }) => [styles.dotButton, { opacity: pressed ? .65 : 1 }]}>
+          <View style={[styles.pauseMark, { backgroundColor: theme.raised }]}><Svg width={14} height={14} viewBox="0 0 16 16">
             <Path fill={theme.textSecondary} d={paused ? 'M6 3.5 13 8l-7 4.5z' : 'M5 4h2v8H5zm4 0h2v8H9z'} />
-          </Svg>
+          </Svg></View>
         </Pressable>}
       </View>}
     </View>
@@ -232,10 +235,14 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
 }
 
 const styles = StyleSheet.create({
-  stage: { position: 'relative', flexDirection: 'row', alignItems: 'center', paddingVertical: 4, borderRadius: 13, overflow: 'hidden', backgroundColor: KOMA_CAMPAIGN_INKS.brand },
+  stage: { position: 'relative', flexDirection: 'row', alignItems: 'center', paddingVertical: 4, borderRadius: 13, overflow: 'hidden' },
   copy: { width: '56%', minWidth: 0, paddingLeft: 14, paddingRight: 4, zIndex: 1, alignItems: 'flex-start' },
   title: { fontWeight: '700', letterSpacing: -.5, includeFontPadding: false },
-  badge: { fontSize: 10, fontWeight: '700', marginBottom: 6 },
+  badge: { fontSize: 10, fontWeight: '700', marginBottom: 5 },
+  guideCopy: { width: '58%' },
+  promoCopy: { width: '54%' },
+  promoArt: { width: '53%' },
+  clubSeal: { position: 'absolute', zIndex: 2, right: '9%', top: '10%', width: 34, height: 34, overflow: 'hidden', borderRadius: 8 },
   subtitle: { fontSize: 11, lineHeight: 15, marginTop: 5 },
   cta: { minHeight: 44, minWidth: 44, alignSelf: 'flex-start', alignItems: 'center', flexDirection: 'row', gap: 5, paddingHorizontal: 9, marginTop: 4 },
   ctaSurface: { ...StyleSheet.absoluteFillObject, top: 8, bottom: 8, borderRadius: 999 },
@@ -244,9 +251,10 @@ const styles = StyleSheet.create({
   artNarrow: { width: '47%' },
   photo: { position: 'absolute', width: '91%', height: '84%', top: '8%', right: '4%' },
   burger: { width: '92%', height: '88%', top: '5%', right: '4%' },
-  cafe: { width: '90%', height: '83%', top: '8%', right: '5%' },
+  clubCard: { width: '96%', height: '90%', right: '1%', top: '5%' },
   image: { width: '100%', height: '100%' },
-  pages: { position: 'relative', zIndex: 2, flexDirection: 'row', alignSelf: 'center', marginTop: -13 },
+  pages: { position: 'relative', zIndex: 2, flexDirection: 'row', alignSelf: 'center', marginTop: -6 },
   dotButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  pauseMark: { width: 27, height: 27, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   dot: { height: 3, borderRadius: 999, overflow: 'hidden' },
 });

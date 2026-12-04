@@ -1,0 +1,197 @@
+/* Consumer only. The PDV, manager and public B2B pages keep KÔMA's own tokens. */
+html:has(.komi-shell),
+html:root:not([data-koma-theme]):has(.komi-shell) {
+  --koma-brand-reference: #fa6e19;
+  --koma-surface-page: #151617;
+  --koma-surface-canvas: #101112;
+  --koma-surface-panel: #1c1e20;
+  --koma-surface-card: #1e2022;
+  --koma-surface-raised: #252729;
+  --koma-surface-input: #252729;
+  --koma-text-primary: #f7f6f3;
+  --koma-text-secondary: #dddfe0;
+  --koma-text-muted: #b9bdc0;
+  --koma-text-subtle: #a0a5a9;
+  --koma-border-subtle: #2c2e31;
+  --koma-border-default: #393d41;
+  --koma-border-strong: #565b61;
+  --koma-action-bg: #ff9456;
+  --koma-action-hover: #ffab7c;
+  --koma-action-text: #1b1b1c;
+  --koma-accent-text: #ffae7e;
+  --koma-accent-soft: #302a27;
+  --koma-warm-accent: #ffc886;
+  --koma-warm-soft: #38302a;
+  --koma-focus-ring: #ffc09c;
+  --koma-editorial-ink: #232527;
+  --koma-editorial-paper: #fff1de;
+  --koma-editorial-mint: #ffc298;
+  --koma-editorial-orange: #fa6e19;
+  --koma-editorial-line: #61544e;
+  --koma-available-text: #a9c9e7;
+  --koma-illustration-ink: #303235;
+  --koma-illustration-leaf: #c36132;
+  --koma-illustration-mint: #e8baa0;
+}
+html[data-koma-theme="light"]:has(.komi-shell) {
+  --koma-surface-page: #faf9f6;
+  --koma-surface-canvas: #efeee9;
+  --koma-surface-panel: #fffefc;
+  --koma-surface-card: #fffefc;
+  --koma-surface-raised: #f0efeb;
+  --koma-surface-input: #fffefc;
+  --koma-text-primary: #232426;
+  --koma-text-secondary: #414446;
+  --koma-text-muted: #565b5c;
+  --koma-text-subtle: #6a6d6e;
+  --koma-border-subtle: #e9e7e0;
+  --koma-border-default: #dedbd3;
+  --koma-border-strong: #bbb9b1;
+  --koma-action-bg: #ae400c;
+  --koma-action-hover: #923300;
+  --koma-action-text: #fffefc;
+  --koma-accent-text: #9e3709;
+  --koma-accent-soft: #fff1e5;
+  --koma-warm-accent: #9a4807;
+  --koma-warm-soft: #f8e7cc;
+  --koma-focus-ring: #ae400c;
+  --koma-available-text: #315575;
+}
+/* Without hydration, the system theme must still use the KÔMI palette. */
+@media (prefers-color-scheme: light) {
+  html:root:not([data-koma-theme]):has(.komi-shell) {
+    --koma-surface-page: #faf9f6;
+    --koma-surface-canvas: #efeee9;
+    --koma-surface-panel: #fffefc;
+    --koma-surface-card: #fffefc;
+    --koma-surface-raised: #f0efeb;
+    --koma-surface-input: #fffefc;
+    --koma-text-primary: #232426;
+    --koma-text-secondary: #414446;
+    --koma-text-muted: #565b5c;
+    --koma-text-subtle: #6a6d6e;
+    --koma-border-subtle: #e9e7e0;
+    --koma-border-default: #dedbd3;
+    --koma-border-strong: #bbb9b1;
+    --koma-action-bg: #ae400c;
+    --koma-action-hover: #923300;
+    --koma-action-text: #fffefc;
+    --koma-accent-text: #9e3709;
+    --koma-accent-soft: #fff1e5;
+    --koma-warm-accent: #9a4807;
+    --koma-warm-soft: #f8e7cc;
+    --koma-focus-ring: #ae400c;
+  --koma-available-text: #315575;
+  }
+}
+
+.komi-consumer .local-brand img,
+.komi-consumer.local-inicio .local-brand img {
+  display: block;
+  width: clamp(70px, 23vw, 94px);
+  height: auto;
+  aspect-ratio: 320 / 146;
+}
+.komi-consumer .home-list-availability .local-open { color: var(--koma-available-text); }
+
+.komi-consumer {
+  --koma-category-tile: #292c2e;
+  --koma-category-tile-selected: #2f2c2b;
+}
+html[data-koma-theme="light"] .komi-consumer {
+  --koma-category-tile: #f0efeb;
+  --koma-category-tile-selected: #fff1e5;
+}
+.komi-consumer .local-category > span { background: var(--koma-category-tile); }
+.komi-consumer .local-category[aria-pressed="true"] > span {
+  background: var(--koma-category-tile-selected);
+}
+
+/* Clube: a peça é um cartão de marca, não uma foto de cafeteria. */
+.komi-consumer .local-campaign-stage[data-campaign="clube"] .local-campaign-art > img {
+  right: 1%;
+  top: 5%;
+  width: 96%;
+  height: 90%;
+}
+
+/* Home finish: angled campaign marks, calm list chrome, no extra UI. */
+.komi-market-home .local-header { margin-bottom: 10px; }
+.komi-market-home .local-home { gap: 8px; }
+.komi-market-home .local-categories { gap: 10px; padding-inline: 2px; }
+.komi-market-home .local-categories .local-category { min-height: 59px; }
+.komi-market-home .local-categories .local-category > span {
+  border-radius: 10px 10px 14px 10px;
+}
+.komi-market-home .local-categories + .local-section { margin-top: -2px; }
+.komi-market-home .local-campaign-pages { margin-top: -6px; }
+.komi-market-home .local-campaign-play { position:relative; margin-inline-start:0; isolation:isolate; }
+.komi-market-home .local-campaign-play::before {
+  position:absolute; content:""; width:27px; height:27px; border-radius:50%; z-index:-1;
+  background:var(--koma-surface-raised);
+}
+.komi-market-home .local-section-head h1 { font-size: clamp(19px, 5.1vw, 24px); letter-spacing: -.035em; }
+.komi-market-home .local-campaign-stage {
+  border-radius: 11px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--koma-campaign-paper) 12%, transparent);
+}
+.komi-market-home .local-campaign-cta { color: var(--koma-campaign-button-ink); }
+.komi-market-home .local-campaign-cta::before { background: var(--koma-campaign-button); }
+.komi-market-home .local-campaign-cta:hover::before { background: var(--koma-campaign-button-hover); }
+.komi-market-home .local-campaign-cta:focus-visible { outline-color: var(--koma-campaign-paper); }
+.komi-market-home [data-campaign="territorio"] .local-campaign-copy { width: 58%; }
+.komi-market-home [data-campaign="territorio"] h2 { font-weight: 740; letter-spacing: -.046em; }
+.komi-market-home [data-campaign="territorio"] .local-campaign-badge { padding-inline-start: 7px; border-inline-start: 2px solid var(--koma-campaign-mint); }
+.komi-market-home [data-campaign="territorio"] .local-campaign-art { width: 46%; }
+.komi-market-home [data-campaign="brasa"] .local-campaign-copy { width: 54%; }
+.komi-market-home [data-campaign="brasa"] h2 { font-weight: 780; letter-spacing: -.047em; }
+.komi-market-home [data-campaign="brasa"] .local-campaign-art { width: 53%; }
+.komi-market-home [data-campaign="brasa"] .local-campaign-art > img { width: 96%; height: 92%; right: 1%; top: 4%; }
+.komi-market-home [data-campaign="clube"] .local-campaign-copy { width: 54%; }
+.komi-market-home [data-campaign="clube"] .local-campaign-art { width: 50%; }
+.komi-market-home [data-campaign="clube"] .local-campaign-art > img { width: 98%; height: 87%; top: 10%; }
+.komi-clube-seal {
+  position: absolute;
+  z-index: 2;
+  right: 9%;
+  top: 10%;
+  width: clamp(27px, 9cqi, 39px);
+  aspect-ratio: 1;
+  border-radius: 23%;
+  overflow: hidden;
+}
+.komi-clube-seal img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.komi-dock { position:fixed; inset:auto 0 0; z-index:30; isolation:isolate; }
+.komi-dock:not([data-dock-measured]) .komi-dock-panel { background:var(--koma-surface-panel); }
+.komi-dock:not([data-dock-measured]) .komi-dock-disc { visibility:hidden; }
+.komi-dock-panel { position:absolute; inset:0 0 auto; height:66px; pointer-events:none; }
+.komi-dock-contour { display:block; position:absolute; top:-23px; inset-inline:0; }
+.komi-dock-disc { fill:var(--koma-brand-reference); filter:drop-shadow(0 2px 3px rgba(0,0,0,.16)); }
+.komi-dock-grid { display:grid; position:relative; grid-template-columns:repeat(var(--komi-dock-count),minmax(0,1fr)); height:66px; max-width:680px; margin-inline:auto; }
+.komi-dock-safe { background:var(--koma-surface-panel); height:env(safe-area-inset-bottom); }
+.komi-dock-tab {
+  position:relative; display:block; padding:0; border:0; background:none; min-height:48px; cursor:pointer;
+  color:var(--koma-text-muted); -webkit-tap-highlight-color:transparent; touch-action:manipulation;
+}
+.komi-dock-tab[aria-selected="true"] { color:var(--koma-accent-text); }
+.komi-dock-tab[aria-selected="true"]::before {
+  content:""; position:absolute; width:46px; height:23px; left:50%; top:-23px; transform:translateX(-50%);
+}
+.komi-dock-tab:focus-visible { outline:2px solid var(--koma-focus-ring); outline-offset:-4px; border-radius:10px; }
+.komi-dock-icon {
+  position:absolute; top:12px; left:0; right:0; width:22px; height:22px; margin-inline:auto;
+  color:var(--koma-text-muted); display:grid; place-items:center; pointer-events:none; will-change:transform;
+}
+.komi-dock-icon[data-on-disc] { color:var(--koma-editorial-ink); }
+.komi-dock-label {
+  position:absolute; inset:42px 0 auto; font-size:11px; line-height:14px; font-weight:650;
+  white-space:nowrap; pointer-events:none;
+}
+.komi-dock-tab:active .komi-dock-label { opacity:.7; }
+
+/* The browser's blue tap flash is replaced with local press feedback, not the keyboard ring. */
+.komi-market-home button { -webkit-tap-highlight-color:transparent; }
+.komi-market-home button:active:not(:disabled):not([role="tab"]) { opacity:.8; }
+/* Position is sampled once per frame. Do not interpolate individual SVG attributes,
+   even when the global reduced-motion reset supplies a tiny transition duration. */
+.komi-dock-contour :is(circle,path), .komi-dock-icon { transition-property:none; animation-name:none; }

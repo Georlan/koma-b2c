@@ -2,11 +2,11 @@
 
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 
-export function LocalDialog({ label, onClose, children, sheet = false }: {
+export function LocalDialog({ label, onClose, children, sheet = false, className, id, dismissOnBackdrop = false }: {
   label: string;
   onClose: () => void;
   children: ReactNode;
-  sheet?: boolean;
+  sheet?: boolean; className?: string; id?: string; dismissOnBackdrop?: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
 
@@ -25,7 +25,13 @@ export function LocalDialog({ label, onClose, children, sheet = false }: {
     <dialog
       ref={dialog}
       aria-label={label}
-      className={`local-dialog koma-sheet-in${sheet ? ' local-dialog-sheet' : ''}`}
+      id={id}
+      onClick={dismissOnBackdrop ? (event) => {
+        if (event.target !== event.currentTarget) return;
+        const r = event.currentTarget.getBoundingClientRect();
+        if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) onClose();
+      } : undefined}
+      className={`local-dialog koma-sheet-in${sheet ? ' local-dialog-sheet' : ''}${className ? ' ' + className : ''}`}
       onCancel={(event) => {
         event.preventDefault();
         onClose();

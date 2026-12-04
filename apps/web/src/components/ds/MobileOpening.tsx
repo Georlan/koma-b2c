@@ -2,7 +2,6 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { SIGNATURE_MS, SIGNATURE_QUICK_MS, signatureClock, signatureFrame } from '@koma-b2c/domain/prototype-local-opening-signature';
 import { PIXEL_SIGNATURE_FRAMES, PIXEL_SIGNATURE_SEEN } from '@koma-b2c/domain/prototype-local-opening-pixel-signature';
-import { KOMA_SIGNATURE } from '@koma-b2c/design-tokens/local-opening-signature';
 import { MobileOpeningScene } from './MobileOpeningScene';
 import './mobile-opening.css';
 
@@ -62,13 +61,12 @@ export function MobileOpening({ theme, onDone }: { theme:'light'|'dark'; onDone:
       reduced.removeEventListener('change',changed);
     };
   },[onDone]);
-  const p=KOMA_SIGNATURE[theme];
   const canSkip = !frame || signatureFrame(frame.ms, frame.size.width, frame.size.height).skip === 1;
   return (
-    <div className="mobile-opening" role="dialog" aria-modal="true" aria-label="Abertura do KÔMA Local"
+    <div className="mobile-opening" role="dialog" aria-modal="true" aria-label="Abertura do KÔMI"
       data-testid="mobile-opening" data-opening-mode={frame?.quick ? 'quick' : 'full'}
       onPointerDown={frame?.quick ? onDone : undefined}
-      style={{'--koma-opening-button':p.skip,'--koma-opening-button-text':p.skipInk} as CSSProperties}>
+      style={{'--koma-opening-button':'var(--koma-action-bg)','--koma-opening-button-text':'var(--koma-action-text)'} as CSSProperties}>
       {frame && <MobileOpeningScene ms={frame.ms} {...frame.size} theme={theme} />}
       {canSkip && <button type="button" className="mobile-opening__skip" onClick={onDone}>Pular abertura</button>}
     </div>

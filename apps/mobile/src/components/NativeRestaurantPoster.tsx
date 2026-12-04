@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { KOMA_TOKENS } from '@koma-b2c/design-tokens';
+import { KOMI_TOKENS as KOMA_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
 import type { PrototypeRestaurant } from '@koma-b2c/domain';
 import { getStoreStatus } from '@koma-b2c/domain/prototype-explore';
 import { KomaCatalogArt, KomaNativeEditorialArt, type LocalTheme } from './KomaNativeEditorialArt';

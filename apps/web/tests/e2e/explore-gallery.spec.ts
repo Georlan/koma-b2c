@@ -1,3 +1,4 @@
+import { selectKomiCity } from './support/komi-city';
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
@@ -24,7 +25,7 @@ test('a busca e a cidade recortam o guia sem sugerir pratos', async ({ page }) =
   await expect(guide.getByRole('article')).toHaveCount(1);
   await expect(guide).toContainText('Marmitaria Raiz');
   await expect(guide).not.toContainText('Frango Grelhado');
-  await page.getByLabel('Cidade', { exact: true }).selectOption('Russas');
+  await selectKomiCity(page, 'Russas');
   await expect(guide.getByRole('article')).toHaveCount(0);
   await expect(guide).toContainText('Nenhum restaurante encontrado.');
 });

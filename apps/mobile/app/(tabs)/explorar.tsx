@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, useColorScheme, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { KOMA_EDITORIAL_TOKENS, KOMA_TOKENS } from '@koma-b2c/design-tokens';
+import { KOMI_EDITORIAL_TOKENS, KOMI_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
 import { SYNTHETIC_RESTAURANTS } from '@koma-b2c/domain';
 import { getStoreCollections, filterStoreCollection, normalizeExplore, restaurantMatches, type StoreCollection } from '@koma-b2c/domain/prototype-explore';
 import { usePrototype } from '../../src/PrototypeContext';
@@ -11,7 +11,7 @@ import { NativeLocalMenu, type LocalSelection } from '../../src/components/Nativ
 
 export default function ExplorarScreen() {
   const theme = useColorScheme() === 'light' ? 'light' : 'dark';
-  const p = KOMA_TOKENS[theme];
+  const p = KOMI_TOKENS[theme];
   const { width } = useWindowDimensions();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<StoreCollection>('todas');
@@ -33,7 +33,7 @@ export default function ExplorarScreen() {
             <Text accessibilityRole="header" style={styles.heading}>Guia da cidade</Text>
             <Text style={styles.city}>{city}</Text>
           </View>
-          <KomaIcon name="explore" size={38} color={KOMA_EDITORIAL_TOKENS.mint} />
+          <KomaIcon name="explore" size={38} color={KOMI_EDITORIAL_TOKENS.mint} />
         </View>
         <View style={[styles.search, { backgroundColor: p.raised, borderColor: p.border }]}>
           <KomaIcon name="search" size={18} color={p.textMuted} />
@@ -66,11 +66,11 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { width: '100%', maxWidth: 700, alignSelf: 'center', padding: 16, gap: 12 },
   hero: { minHeight: 100, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 15, gap: 10,
-    borderRadius: 14, borderBottomRightRadius: 26, backgroundColor: KOMA_EDITORIAL_TOKENS.ink },
+    borderRadius: 14, borderBottomRightRadius: 26, backgroundColor: KOMI_EDITORIAL_TOKENS.ink },
   heroCopy: { flex: 1, gap: 3 },
-  kicker: { color: KOMA_EDITORIAL_TOKENS.mint, fontSize: 10, fontWeight: '800', letterSpacing: 1.4 },
-  heading: { color: KOMA_EDITORIAL_TOKENS.paper, fontSize: 27, fontWeight: '800', letterSpacing: -.7 },
-  city: { color: KOMA_EDITORIAL_TOKENS.paper, fontSize: 12 },
+  kicker: { color: KOMI_EDITORIAL_TOKENS.mint, fontSize: 10, fontWeight: '800', letterSpacing: 1.4 },
+  heading: { color: KOMI_EDITORIAL_TOKENS.paper, fontSize: 27, fontWeight: '800', letterSpacing: -.7 },
+  city: { color: KOMI_EDITORIAL_TOKENS.paper, fontSize: 12 },
   search: { minHeight: 44, flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, gap: 8 },
   input: { flex: 1, minHeight: 44 },
   filters: { gap: 6, flexDirection: 'row', flexWrap: 'wrap' },

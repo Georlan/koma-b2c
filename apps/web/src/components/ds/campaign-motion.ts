@@ -22,6 +22,8 @@ export function playCampaignTracks(
     }));
     const last = frames[frames.length - 1];
     if (last && last.offset < 1) frames.push({ ...last, offset: 1 });
-    return [node.animate(frames, { duration, delay, fill: 'forwards' })];
+    const animation = node.animate(frames, { duration, delay, fill: 'forwards' });
+    animation.id = 'komi-campaign:' + name;
+    return [animation];
   });
 }

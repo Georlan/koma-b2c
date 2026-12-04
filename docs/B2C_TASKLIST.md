@@ -34,16 +34,16 @@
 |---|---|---|---|---|---|---|
 | **C12.00** | Guia Mestre v1.0 canônico + contratos locais | P0 | CTO/Equipe | — | `docs/GUIA_MESTRE_B2C.md` + `tests/validate_contracts.py` verdes | **IMPLEMENTADO** |
 | **C12.01** | Repositório `koma-b2c` (Turborepo) e template Expo/Next | P0 | Mobile/Web | C12.00 | Monorepo inicializado com lint/typecheck/CI | **IMPLEMENTADO** *(local)* |
-| **C12.02** | Design system `--koma-*` (claro/escuro, sem emojis) | P0 | Mobile | C12.01 | Tokens compartilhados Web + Mobile (`KOMA_TOKENS` + `tokens.css`) + Guia Visual v2 | **IMPLEMENTADO** *(local)* |
-| **C12.03** | Protótipo navegável 5 abas (dados sintéticos) | P1 | Mobile | C12.02 | Fluxos 5 abas + `KomaTabBar` + `HeroBanner` + `DishDetailSheet` (Web validado; build nativo Android/iOS **PENDENTE** por ambiente local sem Android SDK/Xcode) | **IMPLEMENTADO** *(web/tsc; nativo PENDENTE)* |
+| **C12.02** | Design system `--koma-*` (claro/escuro, sem emojis) | P0 | Mobile | C12.01 | Tokens KÔMI preto/creme/laranja, escopados ao consumidor; compatibilidade com `--koma-*` e PDV | **IMPLEMENTADO** *(local)* |
+| **C12.03** | Protótipo navegável 5 abas (dados sintéticos) | P1 | Mobile/Web | C12.02 | Dock única (círculo e recorte em SVG), sequência completa e interrupção; Home compacta com coleções 4:3, temas e faixa do Clube em prévia. Ver [notas de descoberta e dock](design/HOME_DESCOBERTA_KOMI.md). | **TESTADO** *(local; Chromium 360/390 dp, claro/escuro e movimento reduzido; Jest Expo; aceite visual e aparelho físico pendentes)* |
 | **C12.04** | Validação do protótipo (C9) | P1 | Fundador | C12.03 | Feedback real documentado | **PENDENTE** |
 | **C12.05** | Banco Supabase #2, PostGIS, Supabase Auth e LGPD | P0 | Backend | C12.01 | Migrations + testes RLS/export/delete | **PENDENTE** |
 | **C12.06** | Catálogo amplo e Gestor de Pedidos Web/PWA (Fluxo B) | P0 | Web/Ops | C12.05 | Aceite/recusa, alerta sonoro, status, impressão manual | **PENDENTE** |
-| **C12.07** | Busca (`PostGIS` + `pg_trgm` + `unaccent`), mapa MapLibre e descoberta | P0 | Backend/Mob | C12.05 | P95 < 50ms em 10k itens + mapa Protomaps R2 | **PENDENTE** |
+| **C12.07** | Busca (`PostGIS` + `pg_trgm` + `unaccent`), mapa MapLibre e descoberta | P0 | Backend/Mob | C12.05 | Descoberta visual local preparada; P95 < 50ms em 10k itens + mapa Protomaps R2 continuam pendentes | **PENDENTE** |
 | **C12.08** | Carrinho e motor de pedidos (validação autoritativa pré-Pix) | P0 | Backend | C12.05 | Rejeita `409` em preço/horário/estoque divergente | **PENDENTE** |
 | **C12.09** | Pagamentos, comissões e ledger double-entry | P0 | Backend | C11.17 | `SUM(DEBIT)=SUM(CREDIT)` + estorno + presencial | **PENDENTE** |
 | **C12.10** | Integração B2B2C (`B2CBridgeAdapter` + Outbox/CB/DLQ) | P0 | Backend | C12.08 | Zero impacto no `DB_POOL_SIZE=4` do PDV | **PENDENTE** |
-| **C12.11** | KÔMA Clube e assinaturas (mensal R$ 19,90 / anual R$ 189,90) | P0 | Backend/Mob | C12.09 | 17 regras de `docs/CLUBE.md` testadas | **PENDENTE** |
+| **C12.11** | KÔMA Clube e assinaturas (mensal R$ 19,90 / anual R$ 189,90) | P0 | Backend/Mob | C12.09 | Faixa e 7 estados da [prévia visual](design/HOME_CLUBE_KOMI.md) preparados; 17 regras de `docs/CLUBE.md`, backend e homologação continuam pendentes | **PENDENTE** |
 | **C12.12** | Reservas simples e agendamentos (vouchers em tarefa separada) | P1 | Backend | C12.08 | Lock transacional anti-double-booking | **PENDENTE** |
 | **C12.13** | Perfil público (gastos privados), 4 favoritos, diário e Quero Provar | P0 | Mobile/Web | C12.05 | Privacidade LGPD garantida por testes | **PENDENTE** |
 | **C12.14** | Verificação de consumo (QR dinâmico HMAC + replay protection) | P0 | Backend/Mob | C12.11 | Bloqueia replay, expirado, adulterado e cross-tenant | **PENDENTE** |
@@ -82,3 +82,4 @@
 | **C8.02** | C8 | Motion Design System + fatia vertical 10 etapas (Home → Cardápio → `DishDetail` → `FloatingCart` → `PaymentConfirmation`) | P0 | Web/Mobile | C8.01 | `docs/design/MOTION_SYSTEM.md`, componentes autorais, vídeo contínuo da jornada e suíte Playwright + `axe-core` verde | **TESTADO** *(web/api/jest; nativo PENDENTE)* |
 | **C8.03** | C8/C12.02 | Reconstruir a abertura animada do KÔMA Local com a pixel art original | P1 | Design/Motion + Web/Mobile | C8.02 / C12.02 | Três conceitos, revisão visual iterativa e validação técnica; prévia sem ativação padrão; [evidências](design/ABERTURA_REVISAO.md) | **EM REVISÃO VISUAL** |
 | **C8.04** | C8/C12.02 | Refinar a assinatura animada com o Komandinha pixelado original | P1 | Design/Motion + Web/Mobile | C8.03 / C12.02 | R11 usa os sprites oficiais e a revelação integral da Home sem sobrepor Pular; [evidências](design/ABERTURA_PIXEL_R11.md) | **EM REVISÃO VISUAL** |
+| **C8.05** | C8/C12.02/C12.03/C12.07/C12.11 | Refinar a Home do KÔMI e preparar a apresentação do Clube | P1 | Design + Web/Mobile | C8.04 / C12.03 | Faixa única com prévia direta, miniaturas com símbolo de fallback, dock sem colisão no trânsito e cidade vazia com captação. [Revisão final da Home](design/HOME_REVISAO_FINAL_KOMI.md). | **TESTADO** *(local, sem homologação do Clube)* |

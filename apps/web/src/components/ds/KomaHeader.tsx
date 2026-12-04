@@ -1,11 +1,14 @@
 'use client';
 
 import { KomaIcon } from './KomaIcon';
+import { KomiCitySelector } from './KomiCitySelector';
 
 interface KomaHeaderProps {
   compact?: boolean;
   resolvedTheme: 'light' | 'dark';
   cityFilter: string;
+  cityPickerOpen: boolean;
+  onCityPickerOpen: (value: boolean) => void;
   onCityChange: (city: string) => void;
   searchQuery: string;
   searchPlaceholder?: string;
@@ -17,30 +20,20 @@ interface KomaHeaderProps {
 }
 
 export function KomaHeader({
-  compact = false, resolvedTheme, cityFilter, onCityChange, searchQuery, searchPlaceholder, searchLabel, homeShortcuts, onSearchChange, onNotifyClick, onProfileClick,
+  compact = false, resolvedTheme, cityFilter, cityPickerOpen, onCityPickerOpen, onCityChange, searchQuery, searchPlaceholder, searchLabel, homeShortcuts, onSearchChange, onNotifyClick, onProfileClick,
 }: KomaHeaderProps) {
   return (
     <header className={homeShortcuts ? "local-header local-header--with-shortcuts" : "local-header"}>
       <div className="local-brand">
         <img
-          src={resolvedTheme === 'dark' ? '/brand/koma-wordmark-on-dark.svg' : '/brand/koma-wordmark-on-light.svg'}
-          alt="KÔMA"
-          width={84}
-          height={24}
+          src={resolvedTheme === 'dark' ? '/brand/komi/komi-wordmark-dark.png' : '/brand/komi/komi-wordmark-light.png'}
+          alt="KÔMI"
+          width={94}
+          height={43}
         />
-        <span>Local</span>
       </div>
 
-      <label className="local-city">
-        <KomaIcon name="pin" size={17} />
-        <select aria-label="Cidade" value={cityFilter} onChange={(event) => onCityChange(event.target.value)}>
-          <option value="Limoeiro do Norte">Limoeiro do Norte</option>
-          <option value="Russas">Russas</option>
-          <option value="Tabuleiro do Norte">Tabuleiro do Norte</option>
-          <option value="Todas">Todas as cidades</option>
-        </select>
-        <KomaIcon name="chevron" size={14} />
-      </label>
+      <KomiCitySelector value={cityFilter} open={cityPickerOpen} onOpenChange={onCityPickerOpen} onSelect={onCityChange} />
 
       <label className="local-search">
         <KomaIcon name="search" size={20} />

@@ -32,7 +32,7 @@ test.describe('abertura mobile V2', () => {
       const scene = page.getByTestId('mobile-opening');
       await expect(scene).toHaveAttribute('data-opening-mode','full');
       await expect(scene.locator('image[data-character="komandinha-pixel-original"]')).toHaveAttribute('href', /^\/brand\/abertura\/(idle|look1|wave)-[0-9]+\.png$/);
-      await expect(scene.locator('svg image[data-wordmark]')).toHaveAttribute('href', `/brand/koma-wordmark-on-${theme}.svg`);
+      await expect(scene.locator('svg image[data-wordmark]')).toHaveAttribute('href', `/brand/komi/komi-wordmark-${theme}.png`);
       await expect(scene.getByRole('button',{name:'Pular abertura'})).toBeVisible();
       const search = page.locator('.local-search input');
       const node = await search.elementHandle();

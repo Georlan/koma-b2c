@@ -1,0 +1,36 @@
+button.komi-city-trigger {
+  display:inline-flex; align-items:center; justify-content:flex-start; justify-self:end;
+  min-height:44px; min-width:0; max-width:100%; width:fit-content; gap:5px; border:0;
+  border-radius:14px; padding:0 9px; background:var(--koma-surface-raised);
+  color:var(--koma-text-primary); font-size:12px; font-weight:700; cursor:pointer;
+}
+button.komi-city-trigger > span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+button.komi-city-trigger > svg:first-child { color:var(--koma-accent-text); }
+button.komi-city-trigger > svg:last-child { color:var(--koma-text-muted); }
+button.komi-city-trigger[aria-expanded="true"] { background:var(--koma-accent-soft); }
+.komi-city-sheet {
+  box-sizing:border-box; max-height:min(80dvh,510px); padding:0 16px max(16px, env(safe-area-inset-bottom));
+}
+.komi-city-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; margin:2px 0 10px; }
+.komi-city-heading h2 { font:750 24px/1.1 var(--koma-font-display); letter-spacing:-.04em; margin:0 0 4px; }
+.komi-city-heading p { color:var(--koma-text-muted); font-size:13px; line-height:1.4; margin:0; }
+.komi-city-list { display:grid; gap:4px; }
+.komi-city-list > button {
+  display:grid; grid-template-columns:32px minmax(0,1fr) 22px; gap:10px; align-items:center;
+  width:100%; min-height:52px; border:1px solid transparent; border-radius:11px; padding:4px 9px;
+  background:transparent; color:var(--koma-text-primary); text-align:left; cursor:pointer; font-size:14px;
+}
+.komi-city-list > button:hover { background:var(--koma-surface-raised); }
+.komi-city-list > button[aria-pressed="true"] {
+  background:var(--koma-accent-soft); border-color:var(--koma-action-bg); color:var(--koma-accent-text);
+}
+.komi-city-list > button[data-all="true"] { margin-top:7px; }
+.komi-city-marker { display:grid; place-items:center; width:32px; height:32px; border-radius:9px; background:var(--koma-surface-raised); }
+.komi-city-check { display:grid; place-items:center; }
+@media (prefers-reduced-motion:no-preference) {
+  button.komi-city-trigger, .komi-city-list > button {
+    transition:background-color 120ms ease-out, border-color 120ms ease-out;
+  }
+}
+button.komi-city-trigger, .komi-city-list > button { -webkit-tap-highlight-color: transparent; }
+button.komi-city-trigger:active, .komi-city-list > button:active { background: var(--koma-accent-soft); }

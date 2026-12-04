@@ -9,7 +9,7 @@ import Animated, {
   useDerivedValue, useReducedMotion, useSharedValue, withTiming,
 } from 'react-native-reanimated';
 import Svg, { ClipPath, Defs, G, Image, Path, Rect, Text as SvgText } from 'react-native-svg';
-import { KOMA_TOKENS } from '@koma-b2c/design-tokens';
+import { KOMI_TOKENS as KOMA_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
 import { KOMA_SIGNATURE } from '@koma-b2c/design-tokens/local-opening-signature';
 import {
   SIGNATURE_ART as art, SIGNATURE_MS, SIGNATURE_QUICK_MS, signatureClock, signatureFrame,
@@ -19,8 +19,8 @@ import { pixelSignatureFrame } from '@koma-b2c/domain/prototype-local-opening-pi
 const MovingGroup = Animated.createAnimatedComponent(G<{ matrix?: number[] }>);
 const MovingSprite = Animated.createAnimatedComponent(Image);
 const MovingRect = Animated.createAnimatedComponent(Rect);
-const lightLogo = require('../../assets/brand/koma-wordmark-light.png');
-const darkLogo = require('../../assets/brand/koma-wordmark-dark.png');
+const lightLogo = require('../../assets/brand/komi-wordmark-light.png');
+const darkLogo = require('../../assets/brand/komi-wordmark-dark.png');
 // Same order as PIXEL_SIGNATURE_FRAMES. Metro @4x assets preserve the original pixels.
 const mascotSprites = [
   require('../../../web/public/brand/abertura/idle-00.png'),
@@ -33,8 +33,8 @@ const mascotSprites = [
   require('../../../web/public/brand/abertura/wave-02.png'),
   require('../../../web/public/brand/abertura/wave-03.png'),
 ] as const;
-const logoWidth = 74;
-const logoHeight = 23;
+const logoWidth = 80;
+const logoHeight = 36.5;
 
 /** The live navigator remains mounted. This temporary sibling never owns navigation. */
 export default function LocalOpeningSignature({ onDone, quick }: { onDone: () => void; quick: boolean }) {
@@ -136,7 +136,7 @@ export default function LocalOpeningSignature({ onDone, quick }: { onDone: () =>
             )}
             <MovingGroup animatedProps={ticket}>
               <Path d={art.ticket} fill={p.stock} />
-              <Path d={art.ticketFold} fill={p.mint} />
+              <Path d={art.ticketFold} fill={home.actionBg} />
               <Path d={art.ticketLine} fill="none" stroke={p.edge} strokeWidth={1} strokeDasharray="2 4" />
             </MovingGroup>
           </MovingGroup>
@@ -149,10 +149,6 @@ export default function LocalOpeningSignature({ onDone, quick }: { onDone: () =>
               <Image x="0" y="0" width={logoWidth} height={logoHeight} preserveAspectRatio="xMidYMid meet"
                 href={theme === 'dark' ? darkLogo : lightLogo} />
             </G>
-          </MovingGroup>
-          <MovingGroup animatedProps={label}>
-            <SvgText x="0" y="0" textAnchor="middle" letterSpacing={3.7} fontSize={11} fontWeight="750"
-              fill={theme === 'dark' ? p.mint : p.ink}>LOCAL</SvgText>
           </MovingGroup>
         </Svg>
       </View>

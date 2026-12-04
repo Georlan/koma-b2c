@@ -6,6 +6,7 @@ export interface LeadPayload {
   current_system?: string;
   source_qr_code?: string;
   consent_marketing: boolean;
+  is_demo?: boolean;
 }
 
 export async function submitCampaignLead(baseUrl: string, payload: LeadPayload) {
@@ -19,6 +20,21 @@ export async function submitCampaignLead(baseUrl: string, payload: LeadPayload) 
     throw new Error(err.detail || 'Falha ao enviar cadastro');
   }
   return res.json();
+}
+
+export async function registerCityInterest(baseUrl: string, city: string, name: string, contact: string, consent: boolean, demonstration: boolean) {
+  const values = [city.trim(), name.trim(), contact.trim()];
+  if (!consent || !values.every((value, i) => value.length >= [2, 2, 5][i]! && value.length <= [80, 160, 120][i]!)) {
+    throw new Error('Invalid city interest');
+  }
+  const result: unknown = await submitCampaignLead(baseUrl, {
+    lead_type: 'consumer', city: values[0]!, name_or_business: values[1]!, contact: values[2]!,
+    consent_marketing: true, is_demo: demonstration,
+  });
+  if (!result || typeof result !== 'object' || !('id' in result) || !('deduplicated' in result) || typeof result.deduplicated !== 'boolean') {
+    throw new Error('Unconfirmed city interest');
+  }
+  return result.deduplicated;
 }
 
 export interface PrototypeOrderPayload {

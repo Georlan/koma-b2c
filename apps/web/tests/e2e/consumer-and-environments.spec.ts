@@ -1,3 +1,4 @@
+import { selectKomiCity } from './support/komi-city';
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
@@ -223,7 +224,7 @@ test.describe('KÔMA Local — Consumer App, Environments, A11y & Responsive', (
     await expect(soldOut).toContainText(/esgotad|indisponível/i);
     await expect(soldOut.getByRole('button', { name: 'Adicionar Porção do dia', disabled: false })).toHaveCount(0);
     await page.getByRole('button', { name: 'Voltar', exact: true }).click();
-    await page.getByRole('combobox', { name: 'Cidade' }).selectOption('Russas');
+    await selectKomiCity(page, 'Russas');
     const closed = page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'Cozinha da Praça' }) });
     await expect(closed).toContainText(/fechad/i);
     await closed.getByRole('button', { name: /Ver (cardápio|detalhes)/ }).click();

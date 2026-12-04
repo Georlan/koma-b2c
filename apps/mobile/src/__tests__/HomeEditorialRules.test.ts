@@ -24,4 +24,6 @@ test('campanha de exemplo não representa desconto do KÔMA nem uma oferta ativa
   const [demo] = HOME_EDITORIAL_HIGHLIGHTS.filter((entry) => entry.promotion);
   expect(demo?.promotion).toEqual({ status: 'demo', fundedBy: 'restaurant' });
   expect(demo?.cta.to).toBe('guide');
+  expect(listHomeEditorial(HOME_EDITORIAL_HIGHLIGHTS, { city: 'Russas', categories: ['Regional', 'Marmitaria'] })).not.toContain(demo);
+  expect(listHomeEditorial(HOME_EDITORIAL_HIGHLIGHTS, { city: 'Limoeiro do Norte', categories: ['Hamburgueria', 'Marmitaria'] })).toContain(demo);
 });

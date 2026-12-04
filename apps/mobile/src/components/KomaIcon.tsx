@@ -1,4 +1,4 @@
-import { KOMA_TOKENS } from '@koma-b2c/design-tokens';
+import { KOMI_TOKENS as KOMA_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
 import { komaGlyph, type KomaIconName } from '@koma-b2c/design-tokens/icons';
 import Svg, { Path } from 'react-native-svg';
 
@@ -11,12 +11,12 @@ interface KomaIconProps {
   size?: number;
   color?: string;
   detailColor?: string;
-  treatment?: 'interface' | 'editorial';
+  treatment?: 'interface' | 'editorial' | 'outline';
 }
 
 export function KomaIcon({ name, size = 24, color = KOMA_TOKENS.brand, detailColor, treatment = 'interface' }: KomaIconProps) {
   const glyph = komaGlyph(name);
-  const drawing = vitrineDrawing(name);
+  const drawing = treatment === 'outline' ? undefined : vitrineDrawing(name);
 
   return (
     <Svg width={size} height={size} viewBox={drawing ? '0 0 64 64' : '0 0 24 24'} fill="none" accessible={false}>

@@ -4,26 +4,27 @@ import { useId } from 'react';
 import type { PrototypeRestaurant } from '@koma-b2c/domain';
 import { getHomeRestaurantRow } from '@koma-b2c/domain/prototype-home-restaurant-row';
 import { KomaIcon } from './KomaIcon';
+import { RestaurantAvatar } from './RestaurantAvatar';
 import { formatMoney } from './formatMoney';
 
 interface RestaurantCardProps {
   restaurant: PrototypeRestaurant;
   saved: boolean;
+  previewPhotoUrl?: string;
   onToggleSave: () => void;
   onOpen: () => void;
 }
 
-export function HomeRestaurantCard({ restaurant, saved, onToggleSave, onOpen }: RestaurantCardProps) {
+export function HomeRestaurantCard({ restaurant, saved, previewPhotoUrl, onToggleSave, onOpen }: RestaurantCardProps) {
   const { status, hasRating, delivery, estimate, feeCents, thumbnailUrl } = getHomeRestaurantRow(restaurant);
+  const photoUrl = previewPhotoUrl ?? thumbnailUrl;
   const detailsId = useId();
-  const availability = status === 'guia' ? 'Só no guia' : status === 'pedidos' ? 'Aberto' : 'Fechado';
+  const availability = status === 'guia' ? 'No guia · Não aceita pedidos pelo app' : status === 'pedidos' ? 'Aberto' : 'Fechado';
   const deliveryLabel = feeCents === null ? 'Entrega' : feeCents === 0 ? 'Entrega grátis' : `Entrega ${formatMoney(feeCents)}`;
 
   return (
     <article className="local-restaurant home-list-row">
-      <div aria-hidden="true" className={`local-restaurant-art home-list-art ${restaurant.category === 'Marmitaria' ? 'local-facade-warm' : 'local-facade-mint'}`}>
-        {thumbnailUrl ? <img src={thumbnailUrl} alt="" loading="lazy" /> : <KomaIcon name="restaurant" treatment="editorial" size={34} />}
-      </div>
+      <RestaurantAvatar photoUrl={photoUrl} warm={restaurant.category === 'Marmitaria'} />
       <div className="home-list-copy">
         <h3>{restaurant.name}</h3>
         <div id={detailsId}>

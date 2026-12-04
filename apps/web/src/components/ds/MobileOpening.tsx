@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState, type CSSProperties } from 'react';
-import { OPENING_V2_MS, OPENING_V2_QUICK_MS, OPENING_V2_SEEN, openingV2Clock } from '@koma-b2c/domain/prototype-local-opening-v2';
+import { OPENING_V2_MS, MOBILE_PIXELS, OPENING_V2_QUICK_MS, OPENING_V2_SEEN, openingV2Clock } from '@koma-b2c/domain/prototype-local-opening-v2';
 import { KOMA_OPENING_V2 } from '@koma-b2c/design-tokens/local-opening-v2';
 import { MobileOpeningScene } from './MobileOpeningScene';
 import './mobile-opening.css';
@@ -22,6 +22,7 @@ export function MobileOpening({ theme, onDone }: { theme:'light'|'dark'; onDone:
     if(reduced.matches || document.hidden) { onDone(); return; }
     let quick=false;
     try { quick=localStorage.getItem(OPENING_V2_SEEN)==='1'; localStorage.setItem(OPENING_V2_SEEN,'1'); } catch { /* Private browsing still supports the preview. */ }
+    if (!quick) for (const name of MOBILE_PIXELS) { const img = new window.Image(); img.src = `/brand/abertura/${name}.png`; }
     const duration = quick ? OPENING_V2_QUICK_MS : OPENING_V2_MS;
     let size=viewport();
     let raf=0, dead=false;

@@ -1,6 +1,6 @@
 # KÔMA Local · abertura mobile V2 (C8.04 / C12.02)
 
-**Estado: em revisão visual.** A prévia vetorial é opt-in. A B-4 de pixel art (C8.03) permanece intacta. Nada foi ativado por padrão nem publicado.
+**Histórico: R5 vetorial rejeitada na revisão do fundador.** O runtime da prévia passou a usar os sprites originais na [R6 pixel](ABERTURA_PIXEL_R6.md). A B-4 (C8.03) permanece intacta. Nenhuma versão foi ativada por padrão ou publicada.
 
 ## Direção artística
 

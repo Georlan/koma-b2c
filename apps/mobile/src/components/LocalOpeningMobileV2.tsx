@@ -1,26 +1,38 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AccessibilityInfo, AppState, BackHandler, Pressable, StyleSheet, Text, View,
   useColorScheme, useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, {
-  cancelAnimation, Easing, runOnJS, useAnimatedProps, useDerivedValue,
+  cancelAnimation, Easing, runOnJS, useAnimatedProps, useAnimatedReaction, useDerivedValue,
   useReducedMotion, useSharedValue, withTiming,
 } from 'react-native-reanimated';
-import Svg, { ClipPath, Defs, Ellipse, G, Image, Path, Rect, Text as SvgText } from 'react-native-svg';
+import Svg, { ClipPath, Defs, G, Image, Path, Rect, Text as SvgText } from 'react-native-svg';
 import { KOMA_TOKENS } from '@koma-b2c/design-tokens';
 import { KOMA_OPENING_V2 } from '@koma-b2c/design-tokens/local-opening-v2';
 import {
-  coverV2, getOpeningV2, MOBILE_MASCOT, OPENING_V2_MS, OPENING_V2_QUICK_MS, openingV2Clock,
+  coverV2, getOpeningV2, OPENING_V2_MS, OPENING_V2_QUICK_MS, openingV2Clock,
 } from '@koma-b2c/domain/prototype-local-opening-v2';
 
 const MovingGroup = Animated.createAnimatedComponent(G<{ matrix?: number[] }>);
 const MovingPath = Animated.createAnimatedComponent(Path);
-const MovingEllipse = Animated.createAnimatedComponent(Ellipse);
+const MovingSprite = Animated.createAnimatedComponent(Image);
 const MovingRect = Animated.createAnimatedComponent(Rect);
 const lightLogo = require('../../assets/brand/koma-wordmark-light.png');
 const darkLogo = require('../../assets/brand/koma-wordmark-dark.png');
+// Exact order of MOBILE_PIXELS. Metro @4x variants are nearest-neighbor expansions.
+const sprites = [
+  require('../../../web/public/brand/abertura/look1-00.png'),
+  require('../../../web/public/brand/abertura/look1-01.png'),
+  require('../../../web/public/brand/abertura/look1-02.png'),
+  require('../../../web/public/brand/abertura/idle-02.png'),
+  require('../../../web/public/brand/abertura/idle-00.png'),
+  require('../../../web/public/brand/abertura/wave-00.png'),
+  require('../../../web/public/brand/abertura/wave-01.png'),
+  require('../../../web/public/brand/abertura/wave-02.png'),
+  require('../../../web/public/brand/abertura/wave-03.png'),
+] as const;
 const logoUnit = 74;
 
 /** Temporary sibling of the live navigator; the Home stays mounted and paints behind the receipt. */
@@ -70,36 +82,19 @@ export default function LocalOpeningMobileV2({ onDone, quick }: { onDone: () => 
     const { coverY, coverCurl } = scene.value;
     return { d: coverV2(width, height, coverY, coverCurl) };
   });
+  const [sprite, setSprite] = useState(0);
+  useAnimatedReaction(() => scene.value.frame, (next, previous) => {
+    if (next !== previous && !quick) runOnJS(setSprite)(next);
+  }, [quick]);
   const mascot = useAnimatedProps(() => {
-    const { x, y, s, tilt, bodySquash } = scene.value;
-    const angle = tilt * Math.PI / 180;
-    const sy = s * bodySquash;
-    return { matrix: [Math.cos(angle) * s, Math.sin(angle) * s, -Math.sin(angle) * sy, Math.cos(angle) * sy, x, y] };
+    const { x, y, s } = scene.value;
+    return { x: Math.round(x-54*s), y: Math.round(y-56*s), width: 108*s, height: 112*s };
   });
-  const arm = useAnimatedProps(() => {
-    const angle = scene.value.wave * Math.PI / 180;
-    const c = Math.cos(angle);
-    const s = Math.sin(angle);
-    return { matrix: [c, s, -s, c, 48 - 48 * c + 19 * s, 19 - 48 * s - 19 * c] };
-  });
-  const leftEye = useAnimatedProps(() => ({ ry: Math.max(.65, 5.15 * scene.value.blink) }));
-  const rightEye = useAnimatedProps(() => ({ ry: Math.max(.65, 6 * scene.value.blink) }));
   const fold = useAnimatedProps(() => {
-    const { fold: f, foldOpacity } = scene.value;
-    const phase = 1 - f;
-    const k = Math.min(width / 360, height / 680, 1.18);
-    const angle = -24 * phase * Math.PI / 180;
-    const fw = (126 + 111 * f) * k;
-    const sx = fw / 237;
-    const sy = k * (1 - phase * .71);
-    const c = Math.cos(angle);
-    const s = Math.sin(angle);
-    const pivot = fw * .8;
-    return { opacity: foldOpacity, matrix: [
-      c * sx, s * sx, -s * sy, c * sy,
-      width / 2 - fw / 2 + phase * 40 * k + pivot * (1 - c),
-      height * .478 + (66 - phase * 45) * k - pivot * s,
-    ] };
+    const { fold: f, foldOpacity, ticketX, ticketY } = scene.value;
+    const phase = 1-f;
+    const k = Math.min(Math.min(width,482)/360,height/650,1.20);
+    return { opacity: foldOpacity, matrix: [k,0,0,k*(1-phase*.46),ticketX,ticketY-19*phase*k] };
   });
   const mark = useAnimatedProps(() => {
     const { markX, markY, markW, markOpacity } = scene.value;
@@ -110,10 +105,10 @@ export default function LocalOpeningMobileV2({ onDone, quick }: { onDone: () => 
   const label = useAnimatedProps(() => {
     const { markX, markY, markW, markOpacity } = scene.value;
     const ms = openingV2Clock(clock.value, quick);
-    const scale = Math.min(width / 360, height / 680, 1.18);
+    const scale = Math.min(Math.min(width,482)/360,height/650,1.20);
     return {
-      opacity: markOpacity * Math.max(0, 1 - (ms - Math.min(ms, 2030)) / 460),
-      matrix: [scale, 0, 0, scale, markX, markY + markW * .235],
+      opacity: markOpacity * Math.max(0, 1 - (ms - Math.min(ms, 1970)) / 345),
+      matrix: [scale, 0, 0, scale, markX, markY + markW * .23],
     };
   });
 
@@ -130,26 +125,12 @@ export default function LocalOpeningMobileV2({ onDone, quick }: { onDone: () => 
           <G clipPath="url(#local-v2-opening-curtain)">
             <Rect width={width} height={height} fill={palette.page} />
             <MovingGroup animatedProps={fold}>
-              <Path d="M0 8Q0 0 9 0H203L237 25V75Q237 82 229 82H9Q0 82 0 74Z" fill={p.fold} />
-              <Path d="M203 0L237 25H209Q203 25 203 19Z" fill={p.mint} />
+              <Path d="M0 0H149L174 22V81L167 84L160 81L153 84L146 81L139 84L132 81L125 84L118 81L111 84L104 81L97 84L90 81L83 84L76 81L69 84L62 81L55 84L48 81L41 84L34 81L27 84L20 81L13 84L6 81L0 84Z" fill={p.fold} />
+              <Path d="M149 0L174 22H149Z" fill={p.mint} />
+              <Path d="M12 11H41" stroke={p.mint} strokeWidth={2} />
+              <Path d="M12 75H162" stroke={p.mint} strokeWidth={1} strokeDasharray="2 4" />
             </MovingGroup>
-            {!quick && (
-              <MovingGroup animatedProps={mascot} stroke={p.ink} strokeWidth={4.75} strokeLinecap="round" strokeLinejoin="round">
-                <Path d={MOBILE_MASCOT.leftArm} fill="none" strokeWidth={5} />
-                <Path d={MOBILE_MASCOT.body} fill={p.paper} />
-                <Path d={MOBILE_MASCOT.fold} fill={p.mint} stroke="none" />
-                <Path d={MOBILE_MASCOT.foldSeam} fill="none" strokeWidth={4.1} />
-                <Path d={MOBILE_MASCOT.leftHand} fill={p.paper} strokeWidth={4.4} />
-                <MovingGroup animatedProps={arm}>
-                  <Path d={MOBILE_MASCOT.rightArm} fill="none" strokeWidth={5} />
-                  <Path d={MOBILE_MASCOT.rightHand} fill={p.paper} strokeWidth={4.4} />
-                </MovingGroup>
-                <MovingEllipse cx={-18} cy={-7} rx={4.3} animatedProps={leftEye} fill={p.ink} stroke="none" />
-                <MovingEllipse cx={22} cy={-7} rx={4.3} animatedProps={rightEye} fill={p.ink} stroke="none" />
-                <Path d={MOBILE_MASCOT.mouth} fill="none" strokeWidth={3.55} />
-                <Path d={MOBILE_MASCOT.lines} fill="none" stroke={p.mint} strokeWidth={4} />
-              </MovingGroup>
-            )}
+            {!quick && <MovingSprite animatedProps={mascot} href={sprites[sprite]} />}
           </G>
           {/* Match the existing header surface under the travelling mark to avoid a double logo. */}
           <Rect x={anchorX - logoUnit / 2} y={anchorY - 11.5} width={logoUnit} height={23} fill={palette.page} />
@@ -160,7 +141,7 @@ export default function LocalOpeningMobileV2({ onDone, quick }: { onDone: () => 
             </G>
           </MovingGroup>
           <MovingGroup animatedProps={label}>
-            <SvgText x="0" y="0" textAnchor="middle" letterSpacing={3.3} fontSize={11}
+            <SvgText x="0" y="0" textAnchor="middle" letterSpacing={3.3} fontSize={10}
               fontWeight="700" fill={theme === 'dark' ? p.mint : p.ink}>LOCAL</SvgText>
           </MovingGroup>
         </Svg>

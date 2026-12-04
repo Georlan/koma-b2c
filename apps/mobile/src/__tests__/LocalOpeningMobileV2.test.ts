@@ -1,5 +1,5 @@
 import {
-  coverV2, getOpeningV2, OPENING_V2_MS, OPENING_V2_QUICK_MS, openingV2Clock,
+  coverV2, getOpeningV2, MOBILE_PIXELS, OPENING_V2_MS, OPENING_V2_QUICK_MS, openingV2Clock,
 } from '@koma-b2c/domain/prototype-local-opening-v2';
 import { getLocalOpeningVariant, isRepeatMobileOpeningLink } from '../localOpeningPreviewRoute';
 
@@ -23,7 +23,8 @@ test.each([[320, 667], [360, 800], [390, 844], [430, 932]])(
     const final = getOpeningV2(OPENING_V2_MS, width, height, 53, anchorY, 74);
     expect(initial.s).toBeGreaterThan(identity.s * 2);
     expect(initial.markOpacity).toBe(0);
-    expect(getOpeningV2(280, width, height).blink).toBeLessThan(initial.blink);
+    expect(MOBILE_PIXELS[getOpeningV2(280, width, height).frame]).toBe('idle-02');
+    expect(MOBILE_PIXELS[getOpeningV2(1330, width, height).frame]).toBe('wave-02');
     expect(identity.markReveal).toBe(1);
     expect(coverV2(width, height, initial.coverY, initial.coverCurl)).toBe(`M0 0H${width}V${height + 3}H0Z`);
     expect(coverV2(width, height, final.coverY, final.coverCurl)).toBe('M0 0');

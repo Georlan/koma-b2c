@@ -35,6 +35,7 @@ jest.mock('react-native-reanimated', () => ({
   cancelAnimation: jest.fn(),
   Easing: { linear: jest.fn() },
   runOnJS: (fn: () => void) => fn,
+  useAnimatedReaction: jest.fn(),
   useAnimatedProps: (fn: () => unknown) => fn(),
   useDerivedValue: (fn: () => unknown) => ({ value: fn() }),
   useSharedValue: (initial: number) => require('react').useRef({ value: initial }).current,

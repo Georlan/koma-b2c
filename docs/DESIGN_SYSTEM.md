@@ -22,7 +22,7 @@
 
 ## Marketplace: primeiro a loja, depois o prato
 
-A Home mostra cidade, busca, categorias com restaurantes na praça e lojas. Não montar banner, promoção, preço de prato, recomendações de itens ou resultados de pratos fora do cardápio. Buscar “smash” pode levar à loja que vende smash, mas nunca adicionar o item pelo marketplace. Estado de aceitação, bairro, tipo de cozinha, avaliações verificadas quando disponíveis e atalho “Explorar” resolvem a escolha. Só no guia não significa fechado.
+A Home aprovada usa cidade, busca, banner editorial “Sabores da terra”, categorias com lojas na praça e cartões de restaurantes em duas colunas. O banner leva ao Guia, sem apresentar prato comprável, e some em busca ou filtro. No card da Home, “Prato da casa” pode ser informação editorial, sem link para o item: toda compra passa pelo cardápio da loja. Não recolocar ofertas, recomendações de itens ou resultados de pratos soltos. Buscar “smash” pode levar à loja que vende smash, sem adicionar o item pelo marketplace. Só no guia não significa fechado.
 
 Em Explorar, use a lógica visual de coleções do Pinterest sobre **restaurantes**, nunca pratos. A galeria tem capa da loja, título, informações curtas e ação de guardar em Quero Provar. Sem capa, use ilustração de vitrine, sem atribuir foto de comida a parceiro errado. Coleções derivam do recorte real: Todas, Aceita pedidos agora, Só no guia e Quero Provar quando úteis. Não duplicar galeria em uma subaba de lojas.
 

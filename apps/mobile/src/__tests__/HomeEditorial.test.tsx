@@ -42,7 +42,7 @@ describe('Home editorial no Expo', () => {
 
   it('abre Explorar e separa toque na loja do botão Quero Provar', async () => {
     await render(<PrototypeProvider><InicioScreen /></PrototypeProvider>);
-    await fireEvent.press(screen.getByRole('button', { name: 'Explorar restaurantes' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Ver todos os restaurantes' }));
     expect(mockNavigate).toHaveBeenCalledWith('/explorar');
     await fireEvent.press(screen.getByRole('button', { name: /Remover Brasa do Vale Burger em Quero Provar/ }));
     expect(screen.getByRole('button', { name: /Salvar Brasa do Vale Burger em Quero Provar/ })).toBeTruthy();

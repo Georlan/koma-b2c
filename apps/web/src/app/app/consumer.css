@@ -697,9 +697,6 @@ html:has(.local-dialog[open]) { overflow: hidden; }
 .explore-guide p { margin: 0 0 5px; font-size: 10px; letter-spacing: .15em; font-weight: 800; color: var(--koma-editorial-mint); }
 .explore-guide h1 { margin: 0; font-size: clamp(25px, 7vw, 37px); line-height: 1; letter-spacing: -.055em; color: inherit; }
 .explore-guide-icon { display: grid; place-items: center; color: var(--koma-editorial-mint); padding: 4px 10px; }
-@media (max-width: 679px) {
-  .local-home .local-restaurant-grid { grid-template-columns: minmax(0,1fr); }
-}
 @media (min-width: 750px) {
   .explore-gallery .local-restaurant-grid { grid-template-columns: repeat(3, minmax(0,1fr)); }
 }

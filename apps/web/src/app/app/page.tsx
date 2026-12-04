@@ -19,7 +19,9 @@ import { KomaTabBarWeb, type KomaTabItem } from '@/components/ds/KomaTabBarWeb';
 import { LocalDialog } from '@/components/ds/LocalDialog';
 import { PaymentConfirmation } from '@/components/ds/PaymentConfirmation';
 import { QuantityStepper } from '@/components/ds/QuantityStepper';
-import { RestaurantArt, RestaurantCard } from '@/components/ds/RestaurantCard';
+import { RestaurantArt } from '@/components/ds/RestaurantCard';
+import { HomeRestaurantCard } from '@/components/ds/HomeRestaurantCard';
+import { HomeEditorialBanner } from '@/components/ds/HomeEditorialBanner';
 import { applyThemePreference, resolveTheme, type ThemePreference } from '@/components/ThemeSync';
 import { deliveryModes, useConsumerCart } from './useConsumerCart';
 import './consumer.css';
@@ -114,6 +116,7 @@ export default function ConsumerAppPage() {
     (!orderableOnly || ordersAvailable(entry)) &&
     restaurantMatches(entry, query)
   ));
+  const showHomeBanner = tab === 'inicio' && !restaurant && !query && category === 'Todas' && !orderableOnly && cityRestaurants.length > 0;
   const menuCategories = restaurant ? Array.from(new Set(restaurant.menu.map((item) => item.category))) : [];
   const cartOrderCode = cart.order?.order_id.slice(0, 8).toUpperCase();
 
@@ -131,7 +134,7 @@ export default function ConsumerAppPage() {
           if (tab !== 'explorar') setTab('inicio');
         }}
         searchQuery={searchQuery}
-        searchPlaceholder={tab === 'explorar' || tab === 'inicio' ? 'Buscar restaurante' : undefined}
+        searchPlaceholder={tab === 'explorar' ? 'Buscar restaurante' : undefined}
         onSearchChange={(value) => {
           setSearchQuery(value);
           setRestaurant(null);
@@ -226,6 +229,7 @@ export default function ConsumerAppPage() {
 
         {tab === 'inicio' && !restaurant && (
           <section className="local-home">
+            {showHomeBanner && <HomeEditorialBanner onExplore={() => openTab('explorar')} />}
             {showCategories && (
             <div className="local-categories" role="group" aria-label="Categorias gastronômicas">
               {relevantCategories.map((entry) => (
@@ -238,8 +242,8 @@ export default function ConsumerAppPage() {
               <div className="local-section-head">
                 <h1 id="local-restaurants">{query ? 'Restaurantes encontrados' : 'Restaurantes próximos'}</h1>
                 {!query && (
-                  <button className="local-text-button" type="button" onClick={() => openTab('explorar')}>
-                    Explorar <KomaIcon name="arrow" size={16} />
+                  <button className="local-text-button" type="button" onClick={() => { setExploreCollection('todas'); openTab('explorar'); }}>
+                    Ver todos <KomaIcon name="arrow" size={16} />
                   </button>
                 )}
               </div>
@@ -250,7 +254,7 @@ export default function ConsumerAppPage() {
               {restaurants.length > 0 ? (
                 <div className="local-restaurant-grid">
                   {restaurants.map((entry) => (
-                    <RestaurantCard key={entry.id} restaurant={entry} saved={savedIds.includes(entry.id)}
+                    <HomeRestaurantCard key={entry.id} restaurant={entry} showSignature={!query} saved={savedIds.includes(entry.id)}
                       onToggleSave={() => toggleSaved(entry.id)} onOpen={() => openRestaurant(entry)} />
                   ))}
                 </div>

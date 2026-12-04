@@ -62,7 +62,9 @@ test('marketplace shows restaurant metadata and never renders item shortcuts', a
   await page.goto('/app');
   const list = page.getByRole('region', { name: 'Restaurantes próximos' });
   await expect(list.getByText(/42 avaliações verificadas/)).toHaveCount(1);
-  await expect(page.getByText(/Prato da casa|Oferta de demonstração|Smash Duplo da Casa/)).toHaveCount(0);
+  await expect(list.getByText('Prato da casa', { exact: true })).toHaveCount(2);
+  await expect(list.getByText('Smash Duplo da Casa', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Pedir|Adicionar|Ver prato|Oferta de demonstração/ })).toHaveCount(0);
   await page.getByLabel('Cidade', { exact: true }).selectOption('Russas');
   await expect(list.getByText('Só no guia')).toBeVisible();
 });

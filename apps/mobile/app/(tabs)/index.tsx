@@ -11,6 +11,7 @@ import { LOCAL_CITIES, usePrototype, type LocalCity } from '../../src/PrototypeC
 import { KomaVitrine25d } from '../../src/components/KomaVitrine25d';
 import { KomaIcon, komaCategoryIcon } from '../../src/components/KomaIcon';
 import { type LocalTheme } from '../../src/components/KomaNativeEditorialArt';
+import { HomeEditorialBanner } from '../../src/components/HomeEditorialBanner';
 import { NativeRestaurantPoster } from '../../src/components/NativeRestaurantPoster';
 import { NativeLocalMenu, canOrderLocally, formatLocalMoney, type LocalSelection } from '../../src/components/NativeLocalMenu';
 
@@ -76,7 +77,8 @@ export default function InicioScreen() {
     (!orderableOnly || canOrderLocally(restaurant)) &&
     restaurantMatches(restaurant, query),
   );
-  const cardWidth = Math.min(width - 32, 668);
+  const showHomeBanner = !query && category === 'Todas' && !orderableOnly && cityRestaurants.length > 0;
+  const cardWidth = Math.min((width - 42) / 2, 320);
 
   function openExplore() {
     Keyboard.dismiss();
@@ -129,10 +131,11 @@ export default function InicioScreen() {
         )}
         <View style={[styles.search, { backgroundColor: palette.raised, borderColor: palette.border }]}>
           <KomaIcon name="search" size={18} color={palette.textMuted} />
-          <TextInput accessibilityLabel="Buscar pratos ou restaurantes" placeholder="Buscar restaurante"
+          <TextInput accessibilityLabel="Buscar pratos ou restaurantes" placeholder="O que você quer comer hoje?"
             placeholderTextColor={palette.textMuted} value={search} onChangeText={setSearch}
             returnKeyType="search" style={[styles.searchInput, { color: palette.textPrimary }]} />
         </View>
+        {showHomeBanner && <HomeEditorialBanner onExplore={openExplore} />}
         {relevantCategories.length > 1 && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
           {relevantCategories.map((entry) => {
@@ -159,8 +162,8 @@ export default function InicioScreen() {
             <Text accessibilityRole="header" style={[styles.sectionHeading, { color: palette.textPrimary }]}>
               {query ? 'Restaurantes encontrados' : 'Restaurantes próximos'}
             </Text>
-            {!query && <Pressable accessibilityRole="button" accessibilityLabel="Explorar restaurantes" onPress={openExplore} style={styles.sectionLink}>
-              <Text style={[styles.meta, styles.semibold, { color: palette.accentText }]}>Explorar</Text>
+            {!query && <Pressable accessibilityRole="button" accessibilityLabel="Ver todos os restaurantes" onPress={openExplore} style={styles.sectionLink}>
+              <Text style={[styles.meta, styles.semibold, { color: palette.accentText }]}>Ver todos</Text>
               <KomaIcon name="arrow" size={16} color={palette.accentText} />
             </Pressable>}
           </View>
@@ -177,7 +180,8 @@ export default function InicioScreen() {
                   theme={theme}
                   restaurant={restaurant}
                   width={cardWidth}
-                  variant="market"
+                  variant="home"
+                  showSignature={!query}
                   saved={savedIds.includes(restaurant.id)}
                   onOpen={() => setSelection({ restaurant })}
                   onSave={() => toggleSaved(restaurant.id)}

@@ -44,7 +44,9 @@ test('shows only local categories and opens stores by tapping the photo without 
   await expect(icon).toHaveAttribute('src', /^data:image\/svg/);
   await expect.poll(() => icon.evaluate((image) => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
   const restaurant = page.getByRole('article').filter({ hasText: 'Brasa do Vale Burger' }).first();
-  await restaurant.getByRole('button', { name: /Salvar Brasa/ }).click();
+  const remove = restaurant.getByRole('button', { name: 'Remover Brasa do Vale Burger de Quero Provar', pressed: true });
+  await remove.click();
+  await expect(restaurant.getByRole('button', { name: 'Salvar Brasa do Vale Burger em Quero Provar', pressed: false })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Restaurantes da cidade' })).toBeVisible();
   const cover = restaurant.locator('.local-restaurant-art');
   await cover.scrollIntoViewIfNeeded();

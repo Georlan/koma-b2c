@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { SIGNATURE_MS, SIGNATURE_QUICK_MS, signatureClock, signatureFrame } from '@koma-b2c/domain/prototype-local-opening-signature';
 import { PIXEL_SIGNATURE_FRAMES, PIXEL_SIGNATURE_SEEN } from '@koma-b2c/domain/prototype-local-opening-pixel-signature';
 import { MobileOpeningScene } from './MobileOpeningScene';
@@ -17,11 +17,19 @@ function viewport() {
 
 export function MobileOpening({ theme, onDone }: { theme:'light'|'dark'; onDone:()=>void }) {
   const [frame,setFrame] = useState<{ms:number; size:ReturnType<typeof viewport>; quick:boolean} | null>(null);
+  // Effect replay must keep the opening selected for this visit after storage is updated.
+  const openingMode = useRef<boolean | null>(null);
   useEffect(() => {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
     if(reduced.matches || document.hidden) { onDone(); return; }
-    let quick=false;
-    try { quick=localStorage.getItem(PIXEL_SIGNATURE_SEEN)==='1'; localStorage.setItem(PIXEL_SIGNATURE_SEEN,'1'); } catch { /* Private browsing still supports the preview. */ }
+    if (openingMode.current === null) {
+      openingMode.current = false;
+      try {
+        openingMode.current = localStorage.getItem(PIXEL_SIGNATURE_SEEN) === '1';
+        localStorage.setItem(PIXEL_SIGNATURE_SEEN, '1');
+      } catch { /* Private browsing still supports the preview. */ }
+    }
+    const quick = openingMode.current;
     if(!quick) for(const name of PIXEL_SIGNATURE_FRAMES) { const frame = new window.Image(); frame.src = `/brand/abertura/${name}.png`; }
     const duration = quick ? SIGNATURE_QUICK_MS : SIGNATURE_MS;
     let size=viewport();

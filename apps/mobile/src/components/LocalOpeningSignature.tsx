@@ -8,28 +8,33 @@ import Animated, {
   cancelAnimation, Easing, runOnJS, useAnimatedProps, useAnimatedReaction, useAnimatedStyle,
   useDerivedValue, useReducedMotion, useSharedValue, withTiming,
 } from 'react-native-reanimated';
-import Svg, { ClipPath, Defs, Ellipse, G, Image, Path, Rect, Text as SvgText } from 'react-native-svg';
+import Svg, { ClipPath, Defs, G, Image, Path, Rect, Text as SvgText } from 'react-native-svg';
 import { KOMA_TOKENS } from '@koma-b2c/design-tokens';
 import { KOMA_SIGNATURE } from '@koma-b2c/design-tokens/local-opening-signature';
 import {
-  SIGNATURE_ART as art, SIGNATURE_MS, SIGNATURE_QUICK_MS, signatureClock, signatureFrame, signatureMouth,
+  SIGNATURE_ART as art, SIGNATURE_MS, SIGNATURE_QUICK_MS, signatureClock, signatureFrame,
 } from '@koma-b2c/domain/prototype-local-opening-signature';
+import { pixelSignatureFrame } from '@koma-b2c/domain/prototype-local-opening-pixel-signature';
 
 const MovingGroup = Animated.createAnimatedComponent(G<{ matrix?: number[] }>);
-const MovingPath = Animated.createAnimatedComponent(Path);
+const MovingSprite = Animated.createAnimatedComponent(Image);
 const MovingRect = Animated.createAnimatedComponent(Rect);
 const lightLogo = require('../../assets/brand/koma-wordmark-light.png');
 const darkLogo = require('../../assets/brand/koma-wordmark-dark.png');
+// Same order as PIXEL_SIGNATURE_FRAMES. Metro @4x assets preserve the original pixels.
+const mascotSprites = [
+  require('../../../web/public/brand/abertura/idle-00.png'),
+  require('../../../web/public/brand/abertura/idle-02.png'),
+  require('../../../web/public/brand/abertura/look1-00.png'),
+  require('../../../web/public/brand/abertura/look1-01.png'),
+  require('../../../web/public/brand/abertura/look1-02.png'),
+  require('../../../web/public/brand/abertura/wave-00.png'),
+  require('../../../web/public/brand/abertura/wave-01.png'),
+  require('../../../web/public/brand/abertura/wave-02.png'),
+  require('../../../web/public/brand/abertura/wave-03.png'),
+] as const;
 const logoWidth = 74;
 const logoHeight = 23;
-
-function around(angle: number, x: number, y: number) {
-  'worklet';
-  const radians = angle * Math.PI / 180;
-  const s = Math.sin(radians);
-  const c = Math.cos(radians);
-  return [c, s, -s, c, x - c * x + s * y, y - s * x - c * y];
-}
 
 /** The live navigator remains mounted. This temporary sibling never owns navigation. */
 export default function LocalOpeningSignature({ onDone, quick }: { onDone: () => void; quick: boolean }) {
@@ -73,28 +78,22 @@ export default function LocalOpeningSignature({ onDone, quick }: { onDone: () =>
 
   const anchorX = insets.left + Math.max(0, (width - insets.left - insets.right - 700) / 2) + 16 + logoWidth / 2;
   const anchorY = insets.top + 22;
-  const frame = useDerivedValue(() => signatureFrame(signatureClock(clock.value, quick), width, height, anchorX, anchorY, logoWidth));
+  const frame = useDerivedValue(() => pixelSignatureFrame(signatureClock(clock.value, quick), width, height, anchorX, anchorY, logoWidth));
   const skip = useAnimatedStyle(() => ({ opacity: frame.value.skip }));
   useAnimatedReaction(() => Boolean(frame.value.skip), (value, before) => {
     if (before !== value) runOnJS(setSkipVisible)(value);
   });
 
   const cover = useAnimatedProps(() => ({ opacity: frame.value.cover }));
+  const [sprite,setSprite] = useState(0);
+  useAnimatedReaction(() => frame.value.frame, (value,previous) => {
+    if (value !== previous && !quick) runOnJS(setSprite)(value);
+  }, [quick]);
   const mascot = useAnimatedProps(() => {
-    const { x, y, s, tilt, mascot: opacity } = frame.value;
-    const angle = tilt * Math.PI / 180;
-    const c = Math.cos(angle) * s;
-    const z = Math.sin(angle) * s;
-    return { opacity, matrix: [c, z, -z, c, x, y] };
+    const { x, y, s, mascot: opacity } = frame.value;
+    return { opacity, x: Math.round(x-54*s), y: Math.round(y-56*s), width: 108*s, height:112*s };
   });
   const mascotClip = useAnimatedProps(() => ({ height: frame.value.mascotClip }));
-  const rightArm = useAnimatedProps(() => ({ matrix: around(frame.value.arm, 49, 18) }));
-  const leftArm = useAnimatedProps(() => ({ matrix: around(frame.value.lift, -45, 21) }));
-  const gaze = useAnimatedProps(() => {
-    const scale = Math.max(.1, frame.value.blink);
-    return { matrix: [1, 0, 0, scale, frame.value.eyeX, -8 * (1 - scale)] };
-  });
-  const mouth = useAnimatedProps(() => ({ d: signatureMouth(frame.value.smile) }));
 
   const ticket = useAnimatedProps(() => {
     const { paperX, paperY, paperScale, paper } = frame.value;
@@ -132,30 +131,7 @@ export default function LocalOpeningSignature({ onDone, quick }: { onDone: () =>
             <Rect width={width} height={height} fill={p.bg} />
             {!quick && (
               <G clipPath="url(#local-signature-mascot)">
-                <MovingGroup animatedProps={mascot} fill="none" stroke={p.ink}
-                  strokeWidth={4.85} strokeLinecap="round" strokeLinejoin="round">
-                  <MovingGroup animatedProps={leftArm}>
-                    <Path d={art.leftArm} />
-                    <Path d={art.leftHand} fill={p.paper} />
-                  </MovingGroup>
-                  <Path d={art.body} fill={p.paper} />
-                  <Path d={art.fold} fill={p.mint} stroke="none" />
-                  <Path d={art.seam} />
-                  <G fill={p.coral} stroke="none" opacity={.92}>
-                    <Ellipse cx={-27} cy={12} rx={6.8} ry={3.6} />
-                    <Ellipse cx={32} cy={11} rx={6.3} ry={3.5} />
-                  </G>
-                  <MovingGroup animatedProps={gaze}>
-                    <Path d={art.wink} strokeWidth={5.4} />
-                    <Path d="M20 -14V-4" strokeWidth={6.2} />
-                  </MovingGroup>
-                  <MovingPath animatedProps={mouth} strokeWidth={5.6} />
-                  <Path d={art.lines} stroke={p.mint} strokeWidth={4.9} />
-                  <MovingGroup animatedProps={rightArm}>
-                    <Path d={art.rightArm} />
-                    <Path d={art.rightHand} fill={p.paper} />
-                  </MovingGroup>
-                </MovingGroup>
+                <MovingSprite animatedProps={mascot} href={mascotSprites[sprite]} />
               </G>
             )}
             <MovingGroup animatedProps={ticket}>

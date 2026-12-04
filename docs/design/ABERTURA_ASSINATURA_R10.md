@@ -1,6 +1,6 @@
 # Assinatura animada KÔMA Local · R10 (C8.04 / C12.02)
 
-**Prévia em revisão, desligada por padrão.** Home, banners e sprites originais preservados. Sem merge, deploy ou alterações na produção. A prévia explícita continua `/app?abertura=mobile-v2` (Web) ou `komalocal:///?abertura=mobile-v2` (Expo). A B-4 original fica em `?abertura=preview`.
+**Histórico:** estudo vetorial encerrado pela decisão do fundador de usar o [Komandinha pixelado na abertura R11](ABERTURA_PIXEL_R11.md). O encaixe da Home foi reaproveitado. Nenhuma versão habilitada por padrão. Home, banners e sprites originais preservados. Sem merge, deploy ou alterações na produção. A prévia explícita continua `/app?abertura=mobile-v2` (Web) ou `komalocal:///?abertura=mobile-v2` (Expo). A B-4 original fica em `?abertura=preview`.
 
 ## Referência e desenho
 

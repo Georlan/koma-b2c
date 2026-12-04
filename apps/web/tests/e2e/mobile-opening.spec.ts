@@ -14,6 +14,12 @@ test.describe('abertura mobile V2', () => {
               const ready = document.querySelector('.local-search input') && document.getElementById('local-panel-inicio') &&
                 document.querySelector('.local-campaign') && photo?.complete && photo.naturalWidth > 0;
               document.documentElement.setAttribute('data-qa-opening-first-reveal', ready ? 'ready' : 'incomplete');
+              const live = document.querySelector('.local-brand img')?.getBoundingClientRect();
+              const animated = cover?.querySelector('image[data-wordmark]')?.getBoundingClientRect();
+              if (live && animated && Math.abs(live.x-animated.x)<1 && Math.abs(live.width-animated.width)<1 &&
+                Math.abs(live.y+live.height/2-animated.y-animated.height/2)<1) {
+                document.documentElement.setAttribute('data-qa-opening-logo-docked','yes');
+              }
             }
             if (cover?.querySelector('button')) document.documentElement.setAttribute('data-qa-opening-skip-overlap','yes');
           }
@@ -25,7 +31,7 @@ test.describe('abertura mobile V2', () => {
       await page.goto('/app?abertura=mobile-v2');
       const scene = page.getByTestId('mobile-opening');
       await expect(scene).toHaveAttribute('data-opening-mode','full');
-      await expect(scene.locator('[data-character="komandinha-mobile-signature"]')).toBeAttached();
+      await expect(scene.locator('image[data-character="komandinha-pixel-original"]')).toHaveAttribute('href', /^\/brand\/abertura\/(idle|look1|wave)-[0-9]+\.png$/);
       await expect(scene.locator('svg image[data-wordmark]')).toHaveAttribute('href', `/brand/koma-wordmark-on-${theme}.svg`);
       await expect(scene.getByRole('button',{name:'Pular abertura'})).toBeVisible();
       const search = page.locator('.local-search input');
@@ -33,6 +39,7 @@ test.describe('abertura mobile V2', () => {
       expect(await search.evaluate(el=>el.closest('header')?.inert)).toBe(true);
       await expect(scene).toHaveCount(0);
       await expect(page.locator('html')).toHaveAttribute('data-qa-opening-first-reveal','ready');
+      await expect(page.locator('html')).toHaveAttribute('data-qa-opening-logo-docked','yes');
       await expect(page.locator('html')).not.toHaveAttribute('data-qa-opening-skip-overlap','yes');
       expect(await search.evaluate((current,initial)=>current===initial,node)).toBe(true);
       await expect(page.getByRole('heading',{name:'Restaurantes próximos'})).toBeVisible();

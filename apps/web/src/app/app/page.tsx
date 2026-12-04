@@ -34,6 +34,7 @@ import './opening-preflight.css';
 const OPENING_PREFLIGHT = `(() => {
   const p = new URLSearchParams(location.search);
   if (p.size !== 1 || !['preview','mobile-v2'].includes(p.get('abertura')) || location.hash || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (p.get('abertura') === 'mobile-v2') { const sprite = new Image(); sprite.src = '/brand/abertura/idle-00.png'; }
   document.documentElement.setAttribute('data-koma-opening-pending', '');
   setTimeout(() => document.documentElement.removeAttribute('data-koma-opening-pending'), 650);
 })()`;

@@ -6,6 +6,7 @@ export type HomeEditorialHighlight = {
   title: string;
   subtitle?: string;
   badge?: string;
+  promotion?: { status: 'demo'; fundedBy: 'restaurant' };
   cta: { label: string; to: EditorialDestination };
   tone: EditorialTone;
   artwork: EditorialArtwork;
@@ -15,9 +16,9 @@ export type HomeEditorialHighlight = {
 };
 
 export const HOME_EDITORIAL_HIGHLIGHTS: readonly HomeEditorialHighlight[] = [
-  { id: 'sabores-da-terra', title: 'Sabores da terra.', subtitle: 'O melhor daqui.', cta: { label: 'Explorar lojas', to: 'guide' }, artwork: 'cuscuz', tone: 'territorio' },
-  { id: 'burger-da-semana', title: 'Burger em oferta.', badge: 'Campanha-modelo', cta: { label: 'Ver restaurantes', to: 'guide' }, artwork: 'burger', tone: 'brasa' },
-  { id: 'koma-clube', title: 'Clube KÔMA.', badge: 'Prévia do Clube', subtitle: 'Benefícios à mesa.', cta: { label: 'Conhecer o Clube', to: 'club' }, artwork: 'cafe', tone: 'clube' },
+  { id: 'sabores-da-terra', title: 'Sabores da terra', subtitle: 'A cozinha daqui.', cta: { label: 'Explorar restaurantes', to: 'guide' }, artwork: 'cuscuz', tone: 'territorio' },
+  { id: 'burger-da-semana', title: 'Hambúrguer da semana', promotion: { status: 'demo', fundedBy: 'restaurant' }, cta: { label: 'Ver restaurantes', to: 'guide' }, artwork: 'burger', tone: 'brasa' },
+  { id: 'koma-clube', title: 'KÔMA Clube', badge: 'Prévia', subtitle: 'Benefícios dos parceiros.', cta: { label: 'Conhecer o Clube', to: 'club' }, artwork: 'cafe', tone: 'clube' },
 ];
 
 export const HAS_TIMED_HOME_EDITORIAL = HOME_EDITORIAL_HIGHLIGHTS.some(({ window }) => Boolean(window));

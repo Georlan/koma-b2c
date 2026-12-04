@@ -19,3 +19,9 @@ test('permite janela que passa da meia-noite sem exibir fora do recorte', () => 
   expect(listHomeEditorial(entries, { city: 'Russas', categories: ['Regional'], localMinute: 60 })[0]?.id).toBe('regional');
   expect(listHomeEditorial(entries, { city: 'Russas', categories: ['Regional'], localMinute: 120 })[0]?.id).toBe(fallback.id);
 });
+
+test('campanha de exemplo não representa desconto do KÔMA nem uma oferta ativa', () => {
+  const [demo] = HOME_EDITORIAL_HIGHLIGHTS.filter((entry) => entry.promotion);
+  expect(demo?.promotion).toEqual({ status: 'demo', fundedBy: 'restaurant' });
+  expect(demo?.cta.to).toBe('guide');
+});

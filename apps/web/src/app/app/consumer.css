@@ -754,69 +754,87 @@ html:has(.local-dialog[open]) { overflow: hidden; }
 }
 @keyframes local-open-drawer { from { transform: translateX(-100%); } to { transform: translateX(0); } }
 
-/* Fita da mesa. Paper and type sit on the Home, not inside a card. */
+/* Prato aberto: a louça emoldura a foto sem desenhar por cima dela. */
 .local-campaign { position: relative; container-type: inline-size; min-width: 0; isolation: isolate; }
 .local-campaign-stage {
   display: flex; position: relative; align-items: center;
-  min-height: clamp(135px, 40cqi, 166px); padding-block: 3px;
+  min-height: max(9.125rem, clamp(146px, 44cqi, 172px)); padding-block: 3px;
+  touch-action: pan-y; user-select: none;
+  --koma-campaign-enter: 7px;
 }
+.local-campaign-stage[data-direction="back"] { --koma-campaign-enter: -7px; }
 .local-campaign-copy { position: relative; z-index: 1; width: 54%; padding-inline-start: 4px; }
 .local-campaign h2 {
-  margin: 0; font: 700 clamp(23px, 7.6cqi, 41px)/1.02 "KÔMA Fachada", var(--koma-font-display);
-  letter-spacing: -.045em; color: var(--koma-text-primary); text-wrap: balance;
+  margin: 0; font-family: var(--koma-font-display); font-size: clamp(1.5rem, 8.15cqi, 2.55rem);
+  font-weight: 700; line-height: 1.1; letter-spacing: -.025em; color: var(--koma-text-primary); text-wrap: balance;
 }
-.local-campaign-subtitle { margin: 5px 0 0; font-size: 11px; line-height: 1.25; color: var(--koma-text-secondary); }
+.local-campaign-subtitle { margin: 5px 0 0; font-size: .75rem; line-height: 1.35; color: var(--koma-text-muted); }
 .local-campaign-badge {
-  display: table; margin: 0 0 6px; padding: 3px 6px;
-  border: 1px solid currentColor; border-radius: 3px;
-  color: var(--koma-accent-text); font-size: 9px; font-weight: 750; line-height: 1.1;
+  margin: 0 0 5px; color: var(--koma-accent-text);
+  font-size: .6875rem; font-weight: 650; line-height: 1.35;
 }
 .local-campaign-cta {
   position: relative; isolation: isolate; min-height: 44px; min-width: 44px; max-width: 100%;
-  display: inline-flex; align-items: center; gap: 6px; margin-top: 3px; padding: 0 10px;
-  background: transparent; border: none; border-radius: 9px; cursor: pointer; text-align: start;
-  color: var(--koma-action-text); font-size: 11px; font-weight: 750; line-height: 1.12;
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; padding: 0 11px;
+  background: transparent; border: none; border-radius: 999px; cursor: pointer; text-align: start;
+  color: var(--koma-accent-text); font-size: .6875rem; font-weight: 700; line-height: 1.2;
 }
 .local-campaign-cta::before {
-  position: absolute; content: ''; inset: 5px 0; z-index: -1; border-radius: 7px;
-  background: var(--koma-action-bg);
+  position: absolute; content: ''; inset: 6px 0; z-index: -1; border-radius: inherit;
+  background: var(--koma-accent-soft); border: 1px solid color-mix(in srgb, var(--koma-accent-text) 25%, transparent);
 }
-.local-campaign-cta:hover::before { background: var(--koma-action-hover); }
+.local-campaign-cta > svg { flex: 0 0 14px; }
+.local-campaign-cta:hover::before { border-color: var(--koma-accent-text); }
 .local-campaign :is(.local-campaign-cta, .local-campaign-pages button):focus-visible {
   outline: 2px solid var(--koma-focus-ring); outline-offset: -2px;
 }
-.local-campaign-art { position: absolute; inset: 0 0 0 auto; width: min(60%, 420px); pointer-events: none; }
-.local-campaign-art > svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.local-campaign-art { position: absolute; inset: 0 0 0 auto; width: min(58%, 392px); pointer-events: none; }
+.local-campaign-plate { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.local-campaign-ink--dark { display: none; }
+[data-koma-theme="dark"] .local-campaign-ink--light { display: none; }
+[data-koma-theme="dark"] .local-campaign-ink--dark { display: initial; }
 .local-campaign-art > img {
-  position: absolute; top: 2%; right: 2%; width: 91%; height: 87%;
-  object-fit: contain; object-position: 86% 48%;
+  position: absolute; top: 7%; right: 0; width: 88%; height: 82%;
+  object-fit: contain; object-position: 74% 50%; filter: saturate(.93);
 }
-.local-campaign-art--burger > img { width: 83%; height: 92%; top: -1%; right: 3%; }
-.local-campaign-art--cafe > img { width: 88%; height: 88%; top: 2%; right: 0; }
-.local-campaign-pages { position: relative; z-index: 2; display: flex; width: fit-content; padding-inline-start: 4px; margin-top: -10px; }
+.local-campaign-art--burger > img { width: 87%; height: 84%; top: 4%; right: 4%; object-position: 65% 50%; }
+.local-campaign-art--cafe > img { width: 88%; height: 78%; top: 9%; right: 4%; object-position: 70% 50%; }
+.local-campaign-pages {
+  position: relative; z-index: 2; display: flex; width: fit-content; margin: -13px auto 0;
+  border-radius: 999px; isolation: isolate;
+}
+.local-campaign-pages::before {
+  position: absolute; z-index: -1; content: ''; inset: 12px 8px; border-radius: inherit;
+  background: var(--koma-surface-raised);
+}
 .local-campaign-pages button {
-  display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0;
-  background: transparent; border: 0; border-radius: 9px; cursor: pointer;
+  display: grid; place-items: center; width: 44px; min-height: 44px; padding: 0;
+  background: transparent; border: 0; border-radius: 999px; color: var(--koma-text-secondary); cursor: pointer; touch-action: manipulation;
 }
-.local-campaign-pages span { width: 7px; height: 6px; border-radius: 6px; background: var(--koma-text-subtle); }
-.local-campaign-pages [aria-current="true"] span { width: 22px; background: var(--koma-accent-text); }
+.local-campaign-pages span { width: 6px; height: 5px; border-radius: 999px; background: var(--koma-text-muted); }
+.local-campaign-pages [aria-current="true"] span { width: 16px; background: var(--koma-accent-text); }
+.local-campaign-play { margin-inline-start: -2px; }
 @container (max-width: 310px) {
-  .local-campaign-copy { width: 53%; }
-  .local-campaign-art { width: 56%; }
+  .local-campaign-copy { width: 55%; }
+  .local-campaign-art { width: 55%; }
 }
 @container (min-width: 560px) {
-  .local-campaign-art { right: clamp(0px, 6cqi, 68px); }
+  .local-campaign-art { right: clamp(0px, 11cqi, 120px); }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .local-campaign-stage { animation: koma-stage-in 220ms var(--koma-ease-standard) both; }
-  .local-campaign-ribbon { animation: koma-ribbon-in 520ms var(--koma-ease-standard) both; }
-  .local-campaign-art > img { animation: koma-plate-in 540ms var(--koma-ease-standard) both; }
-  .local-campaign-cta { transition: transform var(--koma-motion-fast) var(--koma-ease-standard); }
-  .local-campaign-cta:active { transform: scale(.97); }
+  [data-enter="true"] .local-campaign-heading { animation: koma-copy-in 260ms var(--koma-ease-standard) both; }
+  [data-enter="true"] .local-campaign-plate { animation: koma-ceramic-in 420ms var(--koma-ease-standard) both; }
+  [data-enter="true"] .local-campaign-art > img { animation: koma-food-in 360ms var(--koma-ease-standard) 35ms both; }
+  .local-campaign-cta {
+    transition: scale var(--koma-motion-fast) var(--koma-ease-standard);
+  }
+  [data-enter="true"] .local-campaign-cta { animation: koma-cta-in 220ms var(--koma-ease-standard) 65ms both; }
+  .local-campaign-cta:active { scale: .97; }
 }
-@keyframes koma-stage-in { from { opacity: 0; transform: translateX(6px); } }
-@keyframes koma-ribbon-in { from { transform: translate(3px, 2px) rotate(-1.5deg); } }
-@keyframes koma-plate-in { from { transform: translate(2px, 5px); } 65% { transform: translateY(-1px); } }
+@keyframes koma-copy-in { from { opacity: 0; transform: translateX(var(--koma-campaign-enter)); } }
+@keyframes koma-ceramic-in { from { opacity: .15; transform: translateX(var(--koma-campaign-enter)) scale(.97); } }
+@keyframes koma-food-in { from { opacity: 0; transform: translateY(5px); } }
+@keyframes koma-cta-in { from { opacity: 0; transform: translateY(3px); } }
 
 .local-home-pills .local-home-clear-pills {
   padding-inline: 6px; font-size: 11px; color: var(--koma-accent-text); text-decoration: underline; text-underline-offset: 3px;

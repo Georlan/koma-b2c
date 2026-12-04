@@ -8,7 +8,7 @@ import { PrototypeProvider } from '../PrototypeContext';
 // JS renderer unit tests don't have an OS accessibility tree.
 jest.mock('react-native/Libraries/ReactNative/RendererProxy', () => ({ findNodeHandle: () => null }));
 const mockNavigate = jest.fn();
-jest.mock('expo-router', () => ({ Tabs: { Screen: () => null }, useRouter: () => ({ navigate: mockNavigate }) }));
+jest.mock('expo-router', () => ({ Tabs: { Screen: () => null }, useRouter: () => ({ navigate: mockNavigate }), useFocusEffect: () => undefined }));
 jest.mock('expo-font', () => ({ useFonts: () => [true] }));
 jest.mock('react-native-safe-area-context', () => ({
   SafeAreaView: require('react-native').View,
@@ -131,14 +131,14 @@ describe('Home editorial no Expo', () => {
     try {
       await render(<PrototypeProvider><InicioScreen /></PrototypeProvider>);
       const banner = within(screen.getByTestId('home-editorial-banner'));
-      expect(banner.getByRole('header', { name: 'Sabores da terra.' })).toBeTruthy();
-      await fireEvent.press(banner.getByRole('button', { name: '2 de 3: Burger em oferta.' }));
-      expect(banner.getByText('Campanha-modelo')).toBeTruthy();
+      expect(banner.getByRole('header', { name: 'Sabores da terra' })).toBeTruthy();
+      await fireEvent.press(banner.getByRole('button', { name: '2 de 3: Hambúrguer da semana' }));
+      expect(banner.getByText('Campanha de exemplo')).toBeTruthy();
       await fireEvent.press(banner.getByRole('button', { name: 'Ver restaurantes' }));
       expect(mockNavigate).toHaveBeenCalledWith('/explorar');
-      await fireEvent.press(banner.getByRole('button', { name: '3 de 3: Clube KÔMA.' }));
+      await fireEvent.press(banner.getByRole('button', { name: '3 de 3: KÔMA Clube' }));
       await fireEvent.press(banner.getByRole('button', { name: 'Conhecer o Clube' }));
-      expect(alert).toHaveBeenCalledWith('Clube KÔMA', expect.stringContaining('Não há ofertas ativas'));
+      expect(alert).toHaveBeenCalledWith('KÔMA Clube', expect.stringContaining('Não há ofertas ativas'), expect.any(Array), expect.any(Object));
     } finally {
       alert.mockRestore();
     }

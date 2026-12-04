@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'react';
-import { useFonts } from 'expo-font';
-import { Alert, AppState, Image, Pressable, StyleSheet, Text, View, useColorScheme, type ImageSourcePropType } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { Alert, AppState, Image, Pressable, StyleSheet, Text, View, useColorScheme, type GestureResponderEvent, type ImageSourcePropType } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import Animated, { FadeInRight, FadeInUp, ReduceMotion, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { KOMA_TOKENS } from '@koma-b2c/design-tokens';
 import { KOMA_CAMPAIGN_INKS } from '@koma-b2c/design-tokens/editorial';
 import { HAS_TIMED_HOME_EDITORIAL, HOME_EDITORIAL_HIGHLIGHTS, listHomeEditorial, localEditorialMinute, type EditorialArtwork } from '@koma-b2c/domain/prototype-home-editorial';
-import { HOME_EDITORIAL_GEOMETRY as geometry } from '@koma-b2c/domain/prototype-home-editorial-geometry';
+import { HOME_EDITORIAL_GEOMETRY, HOME_EDITORIAL_VIEWBOX } from '@koma-b2c/domain/prototype-home-editorial-geometry';
+import { campaignIndex, campaignSwipeDirection, HOME_CAMPAIGN_HOLD_MS } from '@koma-b2c/domain/prototype-home-carousel';
 import { KomaIcon } from './KomaIcon';
 
 const artwork: Record<EditorialArtwork, ImageSourcePropType> = {
@@ -15,17 +16,34 @@ const artwork: Record<EditorialArtwork, ImageSourcePropType> = {
   cafe: require('../../../web/public/images/koma-campanha-cafe.webp'),
 };
 
-export function HomeEditorialBanner({ city, categories, onExplore }: {
-  city: string; categories: readonly string[]; onExplore: () => void;
+export function HomeEditorialBanner({ city, categories, onExplore, blocked = false }: {
+  city: string; categories: readonly string[]; onExplore: () => void; blocked?: boolean;
 }) {
-  const [fontLoaded] = useFonts({ KomaFachada: require('../../assets/brand/koma-fachada.ttf') });
   const reduced = useReducedMotion();
-  const theme = KOMA_TOKENS[useColorScheme() === 'light' ? 'light' : 'dark'];
+  const mode = useColorScheme() === 'light' ? 'light' : 'dark';
+  const theme = KOMA_TOKENS[mode];
   const [width, setWidth] = useState(328);
   const [minute, setMinute] = useState<number | null>(null);
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useState<{ id: string; direction: number } | null>(null);
+  const [focused, setFocused] = useState(false);
+  const [foreground, setForeground] = useState(AppState.currentState === 'active');
+  const [paused, setPaused] = useState(false);
+  const [touching, setTouching] = useState(false);
+  const [showingInfo, setShowingInfo] = useState(false);
+  const finger = useRef<{ x: number; y: number } | null>(null);
   const scale = useSharedValue(1);
   const pressMotion = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+  useFocusEffect(useCallback(() => {
+    setFocused(true);
+    return () => { setFocused(false); setTouching(false); finger.current = null; };
+  }, []));
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      setForeground(state === 'active');
+      if (state !== 'active') { setTouching(false); finger.current = null; }
+    });
+    return () => subscription.remove();
+  }, []);
   useEffect(() => {
     if (!HAS_TIMED_HOME_EDITORIAL) return;
     const update = () => setMinute(localEditorialMinute(new Date()));
@@ -35,63 +53,100 @@ export function HomeEditorialBanner({ city, categories, onExplore }: {
     return () => { clearInterval(timer); subscription.remove(); };
   }, []);
   const slides = listHomeEditorial(HOME_EDITORIAL_HIGHLIGHTS, { city, categories, localMinute: minute });
-  const index = Math.max(0, slides.findIndex(({ id }) => id === selected));
+  const index = Math.max(0, slides.findIndex(({ id }) => id === selected?.id));
   const slide = slides[index];
+  const nextId = slides[campaignIndex(index, 1, slides.length)]?.id;
+  const autoplay = focused && foreground && !paused && !reduced && !touching && !blocked && !showingInfo && slides.length > 1;
+  useEffect(() => {
+    if (!autoplay || !nextId) return;
+    const timer = setTimeout(() => setSelected({ id: nextId, direction: 1 }), HOME_CAMPAIGN_HOLD_MS);
+    return () => clearTimeout(timer);
+  }, [autoplay, nextId, selected]);
   if (!slide) return null;
-  const inks = KOMA_CAMPAIGN_INKS[slide.tone];
-  const fontSize = Math.min(41, Math.max(23, width * .076));
-  const animate = !reduced;
-  const stageIn = animate ? FadeInRight.duration(220).withInitialValues({ opacity: 0, transform: [{ translateX: 6 }] }).reduceMotion(ReduceMotion.System) : undefined;
-  const ribbonIn = animate ? FadeInRight.duration(520).withInitialValues({ opacity: 1, transform: [{ translateX: 3 }] }).reduceMotion(ReduceMotion.System) : undefined;
-  const plateIn = animate ? FadeInUp.duration(540).withInitialValues({ opacity: 1, transform: [{ translateY: 5 }] }).reduceMotion(ReduceMotion.System) : undefined;
-  const takeAction = slide.cta.to === 'guide' ? onExplore : () => Alert.alert(
-    'Clube KÔMA', 'Prévia dos benefícios de restaurantes parceiros. Não há ofertas ativas nesta demonstração.',
-  );
+
+  function swipeStart(event: GestureResponderEvent) {
+    const { pageX: x, pageY: y, touches } = event.nativeEvent;
+    finger.current = touches.length === 1 ? { x, y } : null;
+    setTouching(true);
+  }
+  function swipeEnd(event?: GestureResponderEvent) {
+    const start = finger.current;
+    finger.current = null;
+    setTouching(false);
+    if (!start || !event) return;
+    const point = event.nativeEvent.changedTouches[0] ?? event.nativeEvent;
+    const direction = campaignSwipeDirection(point.pageX - start.x, point.pageY - start.y);
+    const next = slides[campaignIndex(index, direction, slides.length)];
+    if (direction && next) setSelected({ id: next.id, direction });
+  }
+  const inks = KOMA_CAMPAIGN_INKS[slide.tone][mode];
+  const geometry = HOME_EDITORIAL_GEOMETRY[slide.tone];
+  const fontSize = Math.min(41, Math.max(24, width * .0815));
+  const shift = selected?.direction === -1 ? -7 : 7;
+  const entering = !reduced && Boolean(selected);
+  const headingIn = entering ? FadeInRight.duration(260).withInitialValues({ opacity: 0, transform: [{ translateX: shift }] }).reduceMotion(ReduceMotion.System) : undefined;
+  const plateIn = entering ? FadeInRight.duration(420).withInitialValues({ opacity: .15, transform: [{ translateX: shift }, { scale: .97 }] }).reduceMotion(ReduceMotion.System) : undefined;
+  const foodIn = entering ? FadeInUp.duration(360).delay(35).withInitialValues({ opacity: 0, transform: [{ translateY: 5 }] }).reduceMotion(ReduceMotion.System) : undefined;
+  const ctaIn = entering ? FadeInUp.duration(220).delay(65).withInitialValues({ opacity: 0, transform: [{ translateY: 3 }] }).reduceMotion(ReduceMotion.System) : undefined;
+  const takeAction = slide.cta.to === 'guide' ? onExplore : () => {
+    setShowingInfo(true);
+    const done = () => setShowingInfo(false);
+    Alert.alert('KÔMA Clube', 'Prévia dos benefícios de restaurantes parceiros. Não há ofertas ativas nesta demonstração.',
+      [{ text: 'Entendi', onPress: done }], { cancelable: true, onDismiss: done });
+  };
+  const badge = slide.promotion?.status === 'demo' ? 'Campanha de exemplo' : slide.badge;
 
   return (
     <View testID="home-editorial-banner" onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}>
-      <Animated.View key={slide.id} entering={stageIn} style={[styles.stage, { minHeight: Math.min(166, Math.max(135, width * .4)) }]}>
+      <View key={slide.id} style={[styles.stage, { minHeight: Math.min(172, Math.max(146, width * .44)) }]}>
         <View style={styles.copy}>
-          {slide.badge && <Text style={[styles.badge, { color: theme.accentText, borderColor: theme.accentText }]}>{slide.badge}</Text>}
-          <Text accessibilityRole="header" accessibilityLabel={slide.title}
-            style={[styles.title, { fontSize, lineHeight: Math.ceil(fontSize * 1.04), color: theme.textPrimary }, fontLoaded ? styles.fachada : styles.fallback]}>
-            {slide.title.toLocaleUpperCase('pt-BR')}
-          </Text>
-          {slide.subtitle && <Text style={[styles.subtitle, { color: theme.textSecondary }]}>{slide.subtitle}</Text>}
-          <Animated.View style={pressMotion}>
+          <Animated.View entering={headingIn}>
+            {badge && <Text style={[styles.badge, { color: theme.accentText }]}>{badge}</Text>}
+            <Text accessibilityRole="header" accessibilityLabel={slide.title}
+              style={[styles.title, { fontSize, lineHeight: Math.ceil(fontSize * 1.1), color: theme.textPrimary }]}>{slide.title}</Text>
+            {slide.subtitle && <Text style={[styles.subtitle, { color: theme.textMuted }]}>{slide.subtitle}</Text>}
+          </Animated.View>
+          <Animated.View entering={ctaIn} style={pressMotion}>
             <Pressable accessibilityRole="button" accessibilityLabel={slide.cta.label} onPress={takeAction}
-              onPressIn={() => { if (animate) scale.value = withTiming(.97, { duration: KOMA_TOKENS.motion.fastMs }); }}
-              onPressOut={() => { if (animate) scale.value = withTiming(1, { duration: KOMA_TOKENS.motion.fastMs }); }}
+              onPressIn={() => { setTouching(true); if (!reduced) scale.value = withTiming(.97, { duration: KOMA_TOKENS.motion.fastMs }); }}
+              onPressOut={() => { setTouching(false); if (!reduced) scale.value = withTiming(1, { duration: KOMA_TOKENS.motion.fastMs }); }}
               style={styles.cta}>
-              <View style={[styles.ctaSurface, { backgroundColor: theme.actionBg }]} pointerEvents="none" />
-              <Text style={[styles.ctaText, { color: theme.actionText }]}>{slide.cta.label}</Text>
-              <KomaIcon name="arrow" size={14} color={theme.actionText} />
+              <View style={[styles.ctaSurface, { backgroundColor: theme.accentSoft, borderColor: theme.border }]} pointerEvents="none" />
+              <Text style={[styles.ctaText, { color: theme.accentText }]}>{slide.cta.label}</Text>
+              <KomaIcon name="arrow" size={14} color={theme.accentText} />
             </Pressable>
           </Animated.View>
         </View>
-        <View style={[styles.art, width <= 310 && styles.artNarrow, width >= 560 && { right: Math.min(width * .06, 68) }]}
-          accessibilityElementsHidden importantForAccessibility="no-hide-descendants" pointerEvents="none">
-          <Animated.View style={StyleSheet.absoluteFill} entering={ribbonIn}>
-            <Svg width="100%" height="100%" viewBox={geometry.viewBox} preserveAspectRatio="none">
-              <Path d={geometry.ribbon} fill={inks.ribbon} />
-              <Path d={geometry.fold} fill={inks.fold} />
+        <View style={[styles.art, width <= 310 && styles.artNarrow, width >= 560 && { right: Math.min(width * .11, 120) }]}
+          accessibilityElementsHidden importantForAccessibility="no-hide-descendants" pointerEvents="box-only"
+          onTouchStart={swipeStart} onTouchEnd={swipeEnd} onTouchCancel={() => swipeEnd()}>
+          <Animated.View style={StyleSheet.absoluteFill} entering={plateIn}>
+            <Svg width="100%" height="100%" viewBox={HOME_EDITORIAL_VIEWBOX}>
+              <Path d={geometry.surface} fill={inks.surface} />
+              <Path d={geometry.rim} fill="none" stroke={inks.rim} strokeWidth={2.4} strokeLinecap="round" />
+              <Path d={geometry.inner} fill="none" stroke={inks.inner} strokeWidth={1.1} strokeLinecap="round" />
             </Svg>
           </Animated.View>
-          <Animated.View style={[styles.plate, slide.artwork === 'burger' && styles.burger, slide.artwork === 'cafe' && styles.cafe]} entering={plateIn}>
+          <Animated.View style={[styles.photo, slide.artwork === 'burger' && styles.burger, slide.artwork === 'cafe' && styles.cafe]} entering={foodIn}>
             <Image accessible={false} source={artwork[slide.artwork]} resizeMode="contain" style={styles.image} />
           </Animated.View>
-          <View style={StyleSheet.absoluteFill}>
-            <Svg width="100%" height="100%" viewBox={geometry.viewBox} preserveAspectRatio="none"><Path d={geometry.hem} fill={inks.hem} /></Svg>
-          </View>
         </View>
-      </Animated.View>
+      </View>
       {slides.length > 1 && <View style={styles.pages}>
+        <View pointerEvents="none" style={[styles.pageSurface, { backgroundColor: theme.raised }]} />
         {slides.map((entry, i) => (
           <Pressable key={entry.id} accessibilityRole="button" accessibilityLabel={`${i + 1} de ${slides.length}: ${entry.title}`}
-            accessibilityState={{ selected: i === index }} onPress={() => setSelected(entry.id)} style={styles.dotButton}>
-            <View style={[styles.dot, { width: i === index ? 22 : 7, backgroundColor: i === index ? theme.accentText : theme.textMuted }]} />
+            accessibilityState={{ selected: i === index }} onPressIn={() => setTouching(true)} onPressOut={() => setTouching(false)}
+            onPress={() => setSelected({ id: entry.id, direction: i >= index ? 1 : -1 })} style={styles.dotButton}>
+            <View style={[styles.dot, { width: i === index ? 16 : 6, backgroundColor: i === index ? theme.accentText : theme.textMuted }]} />
           </Pressable>
         ))}
+        {!reduced && <Pressable accessibilityRole="button" accessibilityLabel={paused ? 'Retomar rotação' : 'Pausar rotação'}
+          onPressIn={() => setTouching(true)} onPressOut={() => setTouching(false)} onPress={() => setPaused(!paused)} style={styles.dotButton}>
+          <Svg width={14} height={14} viewBox="0 0 16 16">
+            <Path fill={theme.textSecondary} d={paused ? 'M6 3.5 13 8l-7 4.5z' : 'M5 4h2v8H5zm4 0h2v8H9z'} />
+          </Svg>
+        </Pressable>}
       </View>}
     </View>
   );
@@ -100,21 +155,20 @@ export function HomeEditorialBanner({ city, categories, onExplore }: {
 const styles = StyleSheet.create({
   stage: { position: 'relative', flexDirection: 'row', alignItems: 'center', paddingVertical: 3 },
   copy: { width: '54%', minWidth: 0, paddingLeft: 4, zIndex: 1, alignItems: 'flex-start' },
-  title: { letterSpacing: -.8, includeFontPadding: false },
-  fachada: { fontFamily: 'KomaFachada' },
-  fallback: { fontWeight: '800' },
-  badge: { fontSize: 9, fontWeight: '700', borderWidth: 1, borderRadius: 3, paddingVertical: 3, paddingHorizontal: 6, marginBottom: 6 },
-  subtitle: { fontSize: 11, lineHeight: 14, marginTop: 5 },
-  cta: { minHeight: 44, minWidth: 44, alignSelf: 'flex-start', alignItems: 'center', flexDirection: 'row', gap: 6, paddingHorizontal: 10, marginTop: 3 },
-  ctaSurface: { ...StyleSheet.absoluteFillObject, top: 5, bottom: 5, borderRadius: 7 },
-  ctaText: { fontSize: 11, fontWeight: '700' },
-  art: { position: 'absolute', right: 0, top: 0, bottom: 0, width: '60%', maxWidth: 420 },
-  artNarrow: { width: '56%' },
-  plate: { position: 'absolute', width: '91%', height: '87%', top: '2%', right: '2%' },
-  burger: { width: '83%', height: '92%', top: '-1%', right: '3%' },
-  cafe: { width: '88%', height: '88%', top: '2%', right: 0 },
+  title: { fontWeight: '700', letterSpacing: -.5, includeFontPadding: false },
+  badge: { fontSize: 11, fontWeight: '600', marginBottom: 5 },
+  subtitle: { fontSize: 12, lineHeight: 16, marginTop: 5 },
+  cta: { minHeight: 44, minWidth: 44, alignSelf: 'flex-start', alignItems: 'center', flexDirection: 'row', gap: 6, paddingHorizontal: 11, marginTop: 4 },
+  ctaSurface: { ...StyleSheet.absoluteFillObject, top: 6, bottom: 6, borderRadius: 999, borderWidth: 1 },
+  ctaText: { fontSize: 11, fontWeight: '700', flexShrink: 1 },
+  art: { position: 'absolute', right: 0, top: 0, bottom: 0, width: '58%', maxWidth: 392 },
+  artNarrow: { width: '55%' },
+  photo: { position: 'absolute', width: '88%', height: '82%', top: '7%', right: 0 },
+  burger: { width: '87%', height: '84%', top: '4%', right: '4%' },
+  cafe: { width: '88%', height: '78%', top: '9%', right: '4%' },
   image: { width: '100%', height: '100%' },
-  pages: { position: 'relative', zIndex: 2, flexDirection: 'row', alignSelf: 'flex-start', paddingLeft: 4, marginTop: -10 },
+  pages: { position: 'relative', zIndex: 2, flexDirection: 'row', alignSelf: 'center', marginTop: -13 },
+  pageSurface: { ...StyleSheet.absoluteFillObject, top: 12, bottom: 12, left: 8, right: 8, borderRadius: 999 },
   dotButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  dot: { height: 6, borderRadius: 6 },
+  dot: { height: 5, borderRadius: 999 },
 });

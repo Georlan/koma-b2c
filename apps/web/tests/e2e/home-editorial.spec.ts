@@ -60,12 +60,12 @@ test('vitrine editorial gira sob comando, tem três CTAs válidos e não cria of
   const stage = editorial.locator('.local-campaign-stage');
   await expect(dots).toHaveCount(3);
   await expect(dots.first()).toHaveAttribute('aria-current', 'true');
-  await expect(stage).toHaveCSS('animation-name', 'none');
-  await expect(stage.getByRole('heading', { name: 'Sabores da terra.' })).toBeVisible();
+  await expect(stage.locator('.local-campaign-heading')).toHaveCSS('animation-name', 'none');
+  await expect(stage.getByRole('heading', { name: 'Sabores da terra' })).toBeVisible();
   await expect(stage.locator('img')).toHaveAttribute('src', '/images/sabores-da-terra-recorte.webp');
-  await expect(stage.locator('svg path[d^="M5 127"], svg path[d^="M42 147"]')).toHaveCount(3);
+  await expect(stage.locator('.local-campaign-plate path:visible')).toHaveCount(3);
   const visited = [];
-  for (const [index, title, image] of [[0, 'Sabores da terra.', 'sabores-da-terra-recorte'], [1, 'Burger em oferta.', 'koma-campanha-burger'], [2, 'Clube KÔMA.', 'koma-campanha-cafe']] as const) {
+  for (const [index, title, image] of [[0, 'Sabores da terra', 'sabores-da-terra-recorte'], [1, 'Hambúrguer da semana', 'koma-campanha-burger'], [2, 'KÔMA Clube', 'koma-campanha-cafe']] as const) {
     await dots.nth(index).click();
     await expect(stage.getByRole('heading', { name: title })).toBeVisible();
     await expect(dots.nth(index)).toHaveAttribute('aria-current', 'true');
@@ -77,18 +77,59 @@ test('vitrine editorial gira sob comando, tem três CTAs válidos e não cria of
     visited.push((await editorial.boundingBox())!.height);
   }
   expect(Math.max(...visited) - Math.min(...visited)).toBeLessThanOrEqual(3);
-  await expect(stage).toContainText('Prévia do Clube');
+  await expect(stage).toContainText('Prévia');
   await stage.getByRole('button', { name: 'Conhecer o Clube' }).click();
   await expect(page.locator('#koma-clube')).toBeFocused();
   await page.getByRole('tab', { name: 'Início' }).click();
   await dots.first().focus();
   await dots.first().press('ArrowRight');
   await expect(dots.nth(1)).toBeFocused();
-  await expect(stage).toContainText('Campanha-modelo');
+  await expect(stage).toContainText('Campanha de exemplo');
   await expect(stage).not.toContainText(/R\$|%|grátis/i);
   await stage.getByRole('button', { name: 'Ver restaurantes' }).click();
   await expect(page.getByRole('heading', { name: 'Guia da cidade' })).toBeVisible();
   await page.getByRole('tab', { name: 'Início' }).click();
-  await stage.getByRole('button', { name: 'Explorar lojas' }).click();
+  await stage.getByRole('button', { name: 'Explorar restaurantes' }).click();
   await expect(page.getByRole('heading', { name: 'Guia da cidade' })).toBeVisible();
+});
+
+test('rotação espera 5,5 s e pausa em toque, perda de foco e no controle', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'mobile-360', 'fluxo de gesto tátil em viewport de referência');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.clock.install({ time: new Date('2026-12-04T16:00:00Z') });
+  await page.goto('/app');
+  await page.bringToFront();
+  const banner = page.getByRole('complementary', { name: 'Destaque editorial da cidade' });
+  const title = banner.getByRole('heading');
+  await expect(banner.getByRole('button', { name: 'Pausar rotação' })).toBeVisible();
+  await page.clock.runFor(5200);
+  await expect(title).toHaveText('Sabores da terra');
+  await page.clock.runFor(500);
+  await expect(title).toHaveText('Hambúrguer da semana');
+
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  await page.clock.runFor(6200);
+  await expect(title).toHaveText('Hambúrguer da semana');
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  const cdp = await page.context().newCDPSession(page);
+  const r = (await banner.locator('.local-campaign-art').boundingBox())!;
+  const x = Math.round(r.x + r.width * .74);
+  const y = Math.round(r.y + r.height * .45);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+  await page.clock.runFor(6200);
+  await expect(title).toHaveText('Hambúrguer da semana');
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x - 67, y: y + 4 }] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect(title).toHaveText('KÔMA Clube');
+
+  await banner.getByRole('button', { name: 'Pausar rotação' }).click();
+  await page.mouse.move(8, 8);
+  await expect(banner.getByRole('button', { name: 'Retomar rotação' })).toBeVisible();
+  await page.clock.runFor(6500);
+  await expect(title).toHaveText('KÔMA Clube');
+  await banner.getByRole('button', { name: 'Retomar rotação' }).click();
+  await page.mouse.move(8, 8);
+  await expect(banner.getByRole('button', { name: 'Pausar rotação' })).toBeVisible();
+  await page.clock.runFor(5800);
+  await expect(title).toHaveText('Sabores da terra');
 });

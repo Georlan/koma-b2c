@@ -1,6 +1,15 @@
-/** Decorative inks used behind the photo, never to encode eligibility or pricing. */
+/** Esmalte, borda e linha gravada nas três variações do Prato aberto. Só decoração. */
 export const KOMA_CAMPAIGN_INKS = {
-  territorio: { ribbon: '#05c49d', fold: '#00745f', hem: '#81dfcb' },
-  brasa: { ribbon: '#e9814e', fold: '#9f432d', hem: '#ffc28f' },
-  clube: { ribbon: '#4a8e80', fold: '#175244', hem: '#d5ad62' },
+  territorio: {
+    light: { surface: '#dcece1', rim: '#237260', inner: '#69a48f' },
+    dark: { surface: '#173b32', rim: '#74ba9f', inner: '#518f7c' },
+  },
+  brasa: {
+    light: { surface: '#f2e2cb', rim: '#a65e3e', inner: '#c59168' },
+    dark: { surface: '#422e25', rim: '#e0a473', inner: '#9c6d4d' },
+  },
+  clube: {
+    light: { surface: '#e8e9d5', rim: '#52766a', inner: '#9e8650' },
+    dark: { surface: '#293b2c', rim: '#91b5a1', inner: '#b69b63' },
+  },
 } as const;

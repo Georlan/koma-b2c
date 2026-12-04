@@ -64,10 +64,16 @@ export default function InicioScreen() {
   const { width } = useWindowDimensions();
   const [momentClock, setMomentClock] = useState(() => new Date());
   useEffect(() => {
-    const update = () => setMomentClock(new Date());
-    const timer = setInterval(update, 60_000);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const update = () => {
+      if (timer !== undefined) clearTimeout(timer);
+      const current = new Date();
+      setMomentClock(current);
+      timer = setTimeout(update, 60_000 - current.getTime() % 60_000);
+    };
+    update();
     const subscription = AppState.addEventListener('change', (state) => { if (state === 'active') update(); });
-    return () => { clearInterval(timer); subscription.remove(); };
+    return () => { if (timer !== undefined) clearTimeout(timer); subscription.remove(); };
   }, []);
   const [orderableOnly, setOrderableOnly] = useState(false);
   const [search, setSearch] = useState('');

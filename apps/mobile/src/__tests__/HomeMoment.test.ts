@@ -18,3 +18,10 @@ test('não duplica oferta e não recomenda prato sem estoque ou de loja fechada'
   const zeroStock = stores.map((store) => ({ ...store, menu: store.menu.map((dish) => ({ ...dish, stock: 0 })) }));
   expect(findPrototypeHomeMoment(zeroStock, new Date('2026-12-03T18:00:00Z'))).toBeNull();
 });
+
+test('retira o prato ao encerrar o almoço, antes de virar a faixa da tarde', () => {
+  expect(suggest('17:29:59')).toMatchObject({ item: { id: 'item-03' } });
+  expect(suggest('17:30:00')).toBeNull();
+  expect(suggest('17:45:00')).toBeNull();
+  expect(findPrototypeHomeMoment(stores.map((store) => ({ ...store, homeSuggestionEndMinute: undefined })), new Date('2026-12-03T15:00:00Z'))).toBeNull();
+});

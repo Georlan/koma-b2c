@@ -13,6 +13,7 @@
     "demoPartnerPlanId": "pdv_pocket_local",
     "isOpen": true,
     "hoursLabel": "Aberto até 23h00",
+    "homeSuggestionEndMinute": 1380,
     "modalities": [
       "Delivery",
       "Retirada",
@@ -140,6 +141,7 @@
     "usesKomaPdv": false,
     "isOpen": true,
     "hoursLabel": "Almoço até 14h30",
+    "homeSuggestionEndMinute": 870,
     "modalities": [
       "Delivery",
       "Retirada"

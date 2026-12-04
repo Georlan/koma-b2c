@@ -36,6 +36,8 @@ export interface PrototypeRestaurant {
   usesKomaPdv: boolean;
   isOpen: boolean;
   hoursLabel: string;
+  // Optional fixture cutoff for the contextual card, in minutes since local midnight.
+  homeSuggestionEndMinute?: number;
   modalities: ('Delivery' | 'Retirada' | 'Salão')[];
   verifiedRating: number | null;
   verifiedCount: number;

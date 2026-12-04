@@ -83,11 +83,16 @@ export default function ConsumerAppPage() {
   }, []);
 
   useEffect(() => {
-    const update = () => setMomentClock(new Date());
+    let timer: number | undefined;
+    const update = () => {
+      if (timer !== undefined) window.clearTimeout(timer);
+      const current = new Date();
+      setMomentClock(current);
+      timer = window.setTimeout(update, 60_000 - current.getTime() % 60_000);
+    };
     update();
-    const interval = window.setInterval(update, 60_000);
     window.addEventListener('focus', update);
-    return () => { window.clearInterval(interval); window.removeEventListener('focus', update); };
+    return () => { if (timer !== undefined) window.clearTimeout(timer); window.removeEventListener('focus', update); };
   }, []);
 
   function showToast(message: string) {

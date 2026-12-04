@@ -24,3 +24,13 @@ test('oculta a vitrine contextual sem prato naquela cidade ou quando a busca est
   await page.getByRole('combobox', { name: 'Cidade' }).selectOption('Russas');
   await expect(shelf).toHaveCount(0);
 });
+
+test('não anuncia almoço depois das 14h30 do Ceará', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-03T17:29:25Z') });
+  await page.goto('/app');
+  const shelf = page.getByRole('region', { name: 'Hora do almoço' });
+  await expect(shelf).toContainText('Marmita M Frango Grelhado');
+  await page.clock.fastForward(35_000);
+  await expect(shelf).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Restaurantes próximos' })).toBeVisible();
+});

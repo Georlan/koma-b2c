@@ -8,3 +8,5 @@ A Home do consumidor Web e Expo mantém a vitrine de restaurantes perto do topo.
 - **Compatibilidade.** A Web mantém as chaves de cidade, salvos e Diário e acrescenta um registro local para a Home. O Expo lê a nova seção do arquivo de preferências existente com valores padrão para versões antigas. A Home continua disponível sem conta.
 
 [Revisão anterior da jornada](JORNADA_CONSUMIDOR_KOMI.md) · [Referências da Home](APP_BENCHMARK.md) · [Condições comerciais do Clube](../CLUBE.md)
+
+[Comparativo antes e depois](evidencias/nova-home/antes-depois.png) · [Gravação Web da jornada](evidencias/nova-home/jornada.mp4)

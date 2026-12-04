@@ -183,6 +183,8 @@ test('retorna do cardápio com o navegador e preserva a posição ao alternar ab
   await expect.poll(() => page.evaluate(target => Math.abs(window.scrollY - target), scroll)).toBeLessThanOrEqual(16);
   await page.goForward();
   await expect(page.getByRole('heading', { name: 'Brasa do Vale Burger', level: 1 })).toBeVisible();
+  // The in-app button also restores the origin if the router rewrites the history entry.
+  await page.evaluate(() => history.replaceState({ ...history.state, komiRestaurant: null }, ''));
   await page.getByRole('button', { name: 'Voltar' }).click();
   await expect(restaurant).toBeFocused();
   const homeScroll = await page.evaluate(() => window.scrollY);

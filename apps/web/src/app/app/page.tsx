@@ -179,8 +179,18 @@ export default function ConsumerAppPage() {
     };
   }, []);
 
+  const restoreRestaurant = useCallback(() => {
+    const origin = restaurantReturn.current;
+    if (!origin) return;
+    restaurantReturn.current = null;
+    scrollTarget.current = origin.scroll;
+    restoreFocus.current = origin.trigger;
+    setRestaurant(null);
+    setTab(origin.tab);
+  }, []);
+
   useEffect(() => {
-    if (window.history.state?.komiRestaurant) {
+    if (!restaurantReturn.current && window.history.state?.komiRestaurant) {
       window.history.replaceState({ ...window.history.state, komiRestaurant: null }, '');
     }
     function update(event: PopStateEvent) {
@@ -193,13 +203,8 @@ export default function ConsumerAppPage() {
         setMenuCategory('Todas');
         setTab('inicio');
         setRestaurant(store);
-      } else if (restaurantReturn.current) {
-        const origin = restaurantReturn.current;
-        restaurantReturn.current = null;
-        scrollTarget.current = origin.scroll;
-        restoreFocus.current = origin.trigger;
-        setRestaurant(null);
-        setTab(origin.tab);
+      } else {
+        restoreRestaurant();
       }
     }
     const previousScrollRestoration = window.history.scrollRestoration;
@@ -209,7 +214,7 @@ export default function ConsumerAppPage() {
       window.removeEventListener('popstate', update);
       window.history.scrollRestoration = previousScrollRestoration;
     };
-  }, []);
+  }, [restoreRestaurant]);
 
   useLayoutEffect(() => {
     if (scrollTarget.current !== null) {
@@ -305,6 +310,7 @@ export default function ConsumerAppPage() {
 
   function closeRestaurant() {
     if (window.history.state?.komiRestaurant) window.history.back();
+    else restoreRestaurant();
   }
 
   function toggleSaved(id: string) {

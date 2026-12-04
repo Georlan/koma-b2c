@@ -45,7 +45,7 @@
 | **C12.08** | Carrinho e motor de pedidos (validação autoritativa pré-Pix) | P0 | Backend | C12.05 | Rejeita `409` em preço/horário/estoque divergente | **PENDENTE** |
 | **C12.09** | Pagamentos, comissões e ledger double-entry | P0 | Backend | C11.17 | `SUM(DEBIT)=SUM(CREDIT)` + estorno + presencial | **PENDENTE** |
 | **C12.10** | Integração B2B2C (`B2CBridgeAdapter` + Outbox/CB/DLQ) | P0 | Backend | C12.08 | Zero impacto no `DB_POOL_SIZE=4` do PDV | **PENDENTE** |
-| **C12.11** | KÔMA Clube e assinaturas (mensal R$ 19,90 / anual R$ 189,90) | P0 | Backend/Mob | C12.09 | Faixa e 7 estados da [prévia visual](design/HOME_CLUBE_KOMI.md) preparados; 17 regras de `docs/CLUBE.md`, backend e homologação continuam pendentes | **PENDENTE** |
+| **C12.11** | Clube KÔMI e assinaturas (mensal R$ 19,90 / anual R$ 189,90) | P0 | Backend/Mob | C12.09 | Faixa e painel com 7 estados demonstrativos verificados em Chromium. Contraste da faixa mantido durante a transição. Ver [prévia visual](design/HOME_CLUBE_KOMI.md); as 17 regras de `docs/CLUBE.md`, backend e homologação continuam pendentes | **PENDENTE** |
 | **C12.12** | Reservas simples e agendamentos (vouchers em tarefa separada) | P1 | Backend | C12.08 | Lock transacional anti-double-booking | **PENDENTE** |
 | **C12.13** | Perfil público (gastos privados), 4 favoritos, diário e Quero Provar | P0 | Mobile/Web | C12.05 | Quero Provar compartilhado e persistido no navegador. Perfil público, identidade sincronizada e privacidade LGPD pendentes. | **PENDENTE** |
 | **C12.14** | Verificação de consumo (QR dinâmico HMAC + replay protection) | P0 | Backend/Mob | C12.11 | Bloqueia replay, expirado, adulterado e cross-tenant | **PENDENTE** |

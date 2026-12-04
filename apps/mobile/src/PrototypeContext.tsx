@@ -29,7 +29,12 @@ interface Bag {
   lines: CartLine[];
 }
 
+export const LOCAL_CITIES = ['Limoeiro do Norte', 'Russas', 'Tabuleiro do Norte', 'Todas as cidades'] as const;
+export type LocalCity = (typeof LOCAL_CITIES)[number];
+
 interface PrototypeState {
+  city: LocalCity;
+  setCity: (city: LocalCity) => void;
   savedIds: string[];
   toggleSaved: (id: string) => void;
   bag: Bag | null;
@@ -53,6 +58,7 @@ function newRequestKey() {
 }
 
 export function PrototypeProvider({ children }: { children: ReactNode }) {
+  const [city, setCity] = useState<LocalCity>(LOCAL_CITIES[0]);
   const [savedIds, setSavedIds] = useState(['rest-01']);
   const [bag, setBag] = useState<Bag | null>(null);
   const [modality, setModality] = useState<PrototypeFulfillmentModality>('delivery');
@@ -188,7 +194,7 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <PrototypeContext.Provider value={{
+    <PrototypeContext.Provider value={{ city, setCity,
       savedIds, toggleSaved, bag, addToCart, removeLine, modality, setModality,
       checkout, busy, error, order, diaryLogs, addDiaryLog,
     }}>

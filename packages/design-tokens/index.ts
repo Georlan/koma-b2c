@@ -68,3 +68,11 @@ export const KOMA_TOKENS = {
     warmSoft: '#fef3c7',
   },
 } as const;
+
+/** Cores editoriais compartilhadas conceitualmente com --koma-editorial-* do web. */
+export const KOMA_EDITORIAL_TOKENS = {
+  ink: '#10352d',
+  paper: '#fff3d8',
+  mint: '#81dfcb',
+  line: '#337768',
+} as const;

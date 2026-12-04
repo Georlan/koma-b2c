@@ -8,13 +8,13 @@ import {
 import { findPrototypePromotion } from '@koma-b2c/domain/prototype-promotion';
 import { KomaVitrine25d } from '@/components/ds/KomaVitrine25d';
 import { CategoryItem } from '@/components/ds/CategoryItem';
-import { ClubStrip } from '@/components/ds/ClubStrip';
 import { DishCard } from '@/components/ds/DishCard';
 import { DishDetail } from '@/components/ds/DishDetail';
 import { EditorialDishCard } from '@/components/ds/EditorialDishCard';
 import { FloatingCart } from '@/components/ds/FloatingCart';
 import { formatMoney } from '@/components/ds/formatMoney';
 import { KomaHeader } from '@/components/ds/KomaHeader';
+import { HomeEditorialBanner } from '@/components/ds/HomeEditorialBanner';
 import { KomaIcon } from '@/components/ds/KomaIcon';
 import { KomandinhaLocal } from '@/components/ds/KomandinhaLocal';
 import { KomaTabBarWeb, type KomaTabItem } from '@/components/ds/KomaTabBarWeb';
@@ -121,6 +121,7 @@ export default function ConsumerAppPage() {
     (tab !== 'explorar' || priceFilter === 'Todos' || entry.priceTier === priceFilter) &&
     (!query || normalize(`${entry.name} ${entry.category} ${entry.neighborhood} ${entry.menu.map((item) => item.name).join(' ')}`).includes(query))
   ));
+  const showHomeBanner = tab === 'inicio' && !restaurant && !query && category === 'Todas' && !orderableOnly && cityRestaurants.length > 0;
   const promotion = !query && category === 'Todas' ? findPrototypePromotion(restaurants) : null;
   const featured = restaurants.flatMap((entry) => ordersAvailable(entry)
     ? entry.menu.filter((item) => item.available !== false && (
@@ -135,6 +136,7 @@ export default function ConsumerAppPage() {
   return (
     <main className={tab === 'inicio' && !restaurant ? 'local-app local-inicio' : 'local-app'}>
       <KomaHeader
+        compact={tab === 'inicio' && !restaurant}
         resolvedTheme={resolvedTheme}
         cityFilter={city}
         onCityChange={(value) => {
@@ -233,6 +235,9 @@ export default function ConsumerAppPage() {
 
         {(tab === 'explorar' || (tab === 'inicio' && !restaurant)) && (
           <section className="local-home">
+            {showHomeBanner && (
+              <HomeEditorialBanner onExplore={() => openTab('explorar')} />
+            )}
             {showCategories && (
             <div className="local-categories" role="group" aria-label="Categorias gastronômicas">
               {relevantCategories.map((entry) => (
@@ -308,9 +313,7 @@ export default function ConsumerAppPage() {
               </section>
             )}
 
-            {tab === 'inicio' ? (
-              <ClubStrip monthlyPriceLabel={formatMoney(KOMA_CLUBE_PLANS.monthlyCents)} onLearnMore={() => openTab('perfil')} />
-            ) : (
+            {tab === 'explorar' && (
               <>
                 <section className="koma-card">
                   <h2 style={{ fontSize: 20 }}>Ranking Oficial</h2>

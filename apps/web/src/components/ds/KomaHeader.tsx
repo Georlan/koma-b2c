@@ -3,6 +3,7 @@
 import { KomaIcon } from './KomaIcon';
 
 interface KomaHeaderProps {
+  compact?: boolean;
   resolvedTheme: 'light' | 'dark';
   cityFilter: string;
   onCityChange: (city: string) => void;
@@ -13,7 +14,7 @@ interface KomaHeaderProps {
 }
 
 export function KomaHeader({
-  resolvedTheme, cityFilter, onCityChange, searchQuery, onSearchChange, onNotifyClick, onProfileClick,
+  compact = false, resolvedTheme, cityFilter, onCityChange, searchQuery, onSearchChange, onNotifyClick, onProfileClick,
 }: KomaHeaderProps) {
   return (
     <header className="local-header">
@@ -43,20 +44,20 @@ export function KomaHeader({
         <input
           type="search"
           aria-label="Buscar pratos ou restaurantes"
-          placeholder="Buscar prato ou restaurante"
+          placeholder={compact ? "O que você quer comer hoje?" : "Buscar prato ou restaurante"}
           value={searchQuery}
           onChange={(event) => onSearchChange(event.target.value)}
         />
       </label>
 
-      <div className="local-header-actions">
+      {!compact && <div className="local-header-actions">
         <button type="button" className="local-icon-button" aria-label="Notificações" onClick={onNotifyClick}>
           <KomaIcon name="notifications" size={22} />
         </button>
         <button type="button" className="local-icon-button" aria-label="Abrir perfil" onClick={onProfileClick}>
           <KomaIcon name="profile" size={21} />
         </button>
-      </div>
+      </div>}
     </header>
   );
 }

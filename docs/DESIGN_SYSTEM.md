@@ -31,7 +31,9 @@ Na primeira tela do celular, dê caminho para encontrar, decidir ou agir. Tire t
 
 ### Ordem da descoberta na home mobile
 
-Cidade e busca visíveis, seguidas de atalhos de categorias que têm restaurantes no recorte e da lista de restaurantes; a oferta opcional fica depois. Um único botão liga ou desliga “Aceita pedidos agora”. O cartão abre o restaurante, com favorito separado. “Só no guia” não se confunde com “Fechado”. Preço, ranking e lista Quero Provar continuam em Explorar; não replicar tudo na primeira dobra. Evitar pop-ups promocionais, atalhos de verticais fora da gastronomia e notificações que cubram os resultados.
+Cidade e busca visíveis, seguidas do banner editorial compacto “Sabores da terra”, das categorias com lojas na praça e da lista de restaurantes. Lojas devem aparecer na primeira dobra web; em tela nativa, validar com aparelho e fontes ampliadas. O banner tem uma ação para Explorar e sai durante buscas, filtros ou quando a praça não tem lojas. Não é anúncio nem oferta; a promoção opcional de um prato continua depois das lojas. Um único botão liga ou desliga “Aceita pedidos agora”. O cartão abre o restaurante, com favorito separado. “Só no guia” não se confunde com “Fechado”. Preço, ranking e lista Quero Provar continuam em Explorar; não replicar tudo na primeira dobra. Evitar pop-ups promocionais, atalhos de verticais fora da gastronomia e notificações que cubram os resultados.
+
+No Expo e na web, claro e escuro usam a mesma estrutura e a mesma imagem editorial (ilustrativa, não é foto de parceiro). O banner usa KÔMA Fachada, carregada no Expo em TTF com texto de reserva enquanto a fonte carrega. A barra permanece fora da rolagem. A cidade selecionada é compartilhada entre Início e Explorar durante a sessão. O Clube não ganha espaço na Home até existir benefício local aplicável.
 
 ### Categorias são tipos de estabelecimento
 

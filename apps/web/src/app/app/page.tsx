@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   getPrototypeDiscoveryCategories, KOMA_CLUBE_PLANS, SYNTHETIC_RESTAURANTS,
   type PrototypeMenuItem, type PrototypeRestaurant,
@@ -24,6 +24,7 @@ import { QuantityStepper } from '@/components/ds/QuantityStepper';
 import { RestaurantArt } from '@/components/ds/RestaurantCard';
 import { HomeRestaurantCard } from '@/components/ds/HomeRestaurantCard';
 import { HomeEditorialBanner } from '@/components/ds/HomeEditorialBanner';
+import { LocalOpening } from '@/components/ds/LocalOpening';
 import { applyThemePreference, resolveTheme, type ThemePreference } from '@/components/ThemeSync';
 import { deliveryModes, useConsumerCart } from './useConsumerCart';
 import './consumer.css';
@@ -44,6 +45,12 @@ function ordersAvailable(restaurant: PrototypeRestaurant) {
 
 export default function ConsumerAppPage() {
   const [tab, setTab] = useState<ConsumerTab>('inicio');
+  const [openingPreview, setOpeningPreview] = useState(false);
+  const closeOpening = useCallback(() => setOpeningPreview(false), []);
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('abertura') === 'preview' &&
+        !window.matchMedia('(prefers-reduced-motion: reduce)').matches) setOpeningPreview(true);
+  }, []);
   const [restaurant, setRestaurant] = useState<PrototypeRestaurant | null>(null);
   const [menuCategory, setMenuCategory] = useState('Todas');
   const [menuDensity, setMenuDensity] = useState<'grid' | 'list'>('grid');
@@ -175,6 +182,7 @@ export default function ConsumerAppPage() {
 
   return (
     <main className={tab === 'inicio' && !restaurant ? 'local-app local-inicio' : tab === 'explorar' ? 'local-app local-inicio local-explore' : 'local-app'}>
+      {openingPreview && <LocalOpening theme={resolvedTheme} onDone={closeOpening} />}
       <KomaHeader
         compact={(tab === 'inicio' || tab === 'explorar') && !restaurant}
         resolvedTheme={resolvedTheme}
@@ -285,7 +293,7 @@ export default function ConsumerAppPage() {
 
         {tab === 'inicio' && !restaurant && (
           <section className="local-home local-home--compact-filters">
-            {showHomeBanner && <HomeEditorialBanner city={city} categories={relevantCategories.map(({ id }) => id)} onExplore={() => openTab('explorar')} onClub={() => takeShortcut('club')} blocked={drawerOpen} />}
+            {showHomeBanner && <HomeEditorialBanner city={city} categories={relevantCategories.map(({ id }) => id)} onExplore={() => openTab('explorar')} onClub={() => takeShortcut('club')} blocked={drawerOpen || openingPreview} />}
             {showCategories && (
             <div className="local-categories" role="group" aria-label="Categorias gastronômicas">
               {relevantCategories.map((entry) => (

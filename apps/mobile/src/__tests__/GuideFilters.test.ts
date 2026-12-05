@@ -1,6 +1,6 @@
 import { SYNTHETIC_RESTAURANTS, type PrototypeRestaurant } from '@koma-b2c/domain';
 import {
-  EMPTY_GUIDE_FILTERS, countGuideFilters, getExploreResults, getGuideFilterOptions, getGuideQuickCollection,
+  EMPTY_GUIDE_FILTERS, countGuideFilters, getAppliedGuideFilters, removeAppliedGuideFilter, getExploreResults, getGuideFilterOptions, getGuideQuickCollection,
   guideFiltersFromCollection, isCatalogStoreOpen, withGuideQuickCollection, type GuideFilters,
 } from '@koma-b2c/domain/prototype-explore';
 import { matchesHomeFilters } from '@koma-b2c/domain/prototype-home-filters';
@@ -87,4 +87,21 @@ it('Home mantém todas as modalidades selecionadas e distingue loja aberta de pe
   expect(isCatalogStoreOpen(guide)).toBe(false);
   expect(isCatalogStoreOpen({ ...delivery, menu: [] })).toBe(false);
   expect(isCatalogStoreOpen(closed)).toBe(false);
+});
+
+
+it('expõe somente seleções efetivas e retira só a escolhida', () => {
+  const filters: GuideFilters = { sort: 'rating', availability: 'open', personal: 'saved',
+    categories: ['Regional', 'Regional', 'Cafeteria'], modalities: ['Delivery', 'Retirada'] };
+  expect(getAppliedGuideFilters(EMPTY_GUIDE_FILTERS)).toEqual([]);
+  const active = getAppliedGuideFilters(filters);
+  expect(active).toHaveLength(countGuideFilters(filters));
+  expect(active.map(({ label }) => label)).toEqual(['Avaliação verificada', 'Cozinha regional', 'Cafeterias',
+    'Aberto no momento', 'Entrega', 'Retirada', 'Quero Provar']);
+  expect(removeAppliedGuideFilter(filters, 'categories:Regional')).toEqual({ ...filters, categories: ['Cafeteria'] });
+  expect(removeAppliedGuideFilter(filters, 'modalities:Delivery')).toEqual({ ...filters, modalities: ['Retirada'] });
+  expect(removeAppliedGuideFilter(filters, 'availability')).toEqual({ ...filters, availability: 'all' });
+  expect(removeAppliedGuideFilter(filters, 'personal')).toEqual({ ...filters, personal: 'all' });
+  expect(removeAppliedGuideFilter(filters, 'sort')).toEqual({ ...filters, sort: 'relevance' });
+  expect(removeAppliedGuideFilter(filters, 'desconhecido')).toBe(filters);
 });

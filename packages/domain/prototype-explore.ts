@@ -55,6 +55,43 @@ export function countGuideFilters(filters: GuideFilters) {
     + new Set(filters.modalities).size + Number(filters.personal !== 'all');
 }
 
+export type AppliedGuideFilter = { key: string; label: string; group: keyof GuideFilters };
+
+const SORT_FILTER_LABELS = { rating: 'Avaliação verificada', name: 'Nome (A–Z)' } as const;
+const AVAILABILITY_FILTER_LABELS = { open: 'Aberto no momento', orderable: 'Aceita pedidos agora', guide: 'Só no guia' } as const;
+const MODALITY_FILTER_LABELS = { Delivery: 'Entrega', Retirada: 'Retirada' } as const;
+const PERSONAL_FILTER_LABELS = { saved: 'Quero Provar', visited: 'Já provei' } as const;
+
+export function getAppliedGuideFilters(filters: GuideFilters): AppliedGuideFilter[] {
+  const applied: AppliedGuideFilter[] = [];
+  if (filters.sort !== 'relevance') applied.push({ key: 'sort', group: 'sort', label: SORT_FILTER_LABELS[filters.sort] });
+  for (const value of new Set(filters.categories)) {
+    applied.push({ key: `categories:${value}`, group: 'categories', label: MARKET_CATEGORY_LABELS[value] ?? value });
+  }
+  if (filters.availability !== 'all') {
+    applied.push({ key: 'availability', group: 'availability', label: AVAILABILITY_FILTER_LABELS[filters.availability] });
+  }
+  for (const value of new Set(filters.modalities)) {
+    applied.push({ key: `modalities:${value}`, group: 'modalities', label: MODALITY_FILTER_LABELS[value] });
+  }
+  if (filters.personal !== 'all') {
+    applied.push({ key: 'personal', group: 'personal', label: PERSONAL_FILTER_LABELS[filters.personal] });
+  }
+  return applied;
+}
+
+export function removeAppliedGuideFilter(filters: GuideFilters, key: string): GuideFilters {
+  const selected = getAppliedGuideFilters(filters).find(entry => entry.key === key);
+  switch (selected?.group) {
+    case 'sort': return { ...filters, sort: 'relevance' };
+    case 'categories': return { ...filters, categories: filters.categories.filter(value => `categories:${value}` !== key) };
+    case 'availability': return { ...filters, availability: 'all' };
+    case 'modalities': return { ...filters, modalities: filters.modalities.filter(value => `modalities:${value}` !== key) };
+    case 'personal': return { ...filters, personal: 'all' };
+    default: return filters;
+  }
+}
+
 export const CATALOG_RESULT_MODES = [
   { id: 'restaurants', label: 'Restaurantes' },
   { id: 'dishes', label: 'Pratos' },

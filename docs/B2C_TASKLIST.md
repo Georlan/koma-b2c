@@ -106,3 +106,5 @@
 **C8 / C12.03 / C12.06 / C12.07 / C12.21 · aiqfome 04.1 e 05.** [Acabamento de busca e filtros](design/FILTROS_AIQFOME_ETAPA_05.md): linhas compactas de busca, filtros principais reversíveis e painel avançado do Guia. Estado aplicado e rascunho separados, com contagem derivada. Não altera estados de homologação física, catálogo remoto ou Rappi.
 
 **C8 / C12.02 / C12.03 / C12.07 · aiqfome 05.1.** [Acabamento incremental](design/FILTROS_AIQFOME_ETAPA_05.md#etapa-051--correções-verificáveis): remoção individual no rascunho, realce de toque da marca e resultado único em largura integral. Sem homologação física, catálogo comercial ou mudança de produto.
+
+**C8 / C12.02 / C12.03 / C12.21 · aiqfome 06.** [Campanhas e Motion Lab](design/CAMPANHAS_AIQFOME_ETAPA_06.md): duas geometrias na bancada, três composições compartilhadas entre Web e Expo, altura e controle preservados. Protótipo verificado em Web e testes Expo; física, desempenho de Android/iOS e publicação permanecem pendentes.

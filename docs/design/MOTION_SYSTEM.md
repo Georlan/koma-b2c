@@ -85,3 +85,7 @@ A faixa do Clube mudou para depois da primeira lista; preserva o movimento do s�
 ### Busca do Guia · aiqfome, Etapa 04
 
 [Busca e acabamento das transições](BUSCA_AIQFOME_ETAPA_04.md): mudança de modo imediata, sem desmontar a entrada nem mover todo o conjunto de resultados. O seletor Web usa a duração curta de toque e desliga a transição em movimento reduzido. Nada de animar linhas ou mostrar espera artificial na busca local.
+
+### aiqfome, Etapa 06 · direção de campanhas
+
+[Decupagem, duas geometrias e evidências](CAMPANHAS_AIQFOME_ETAPA_06.md). O Lab mantém os dois estudos; a Home usa largura integral. A moldura Brasa, o álbum do Guia e o cartão do Clube compartilham slots e controles, não a mesma grade ou trajetória. As poses são editáveis e as imagens não têm filtro na camada animada. Não criar outra engine ou componente de carrossel para cada campanha.

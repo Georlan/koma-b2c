@@ -143,3 +143,6 @@ O benchmark observou duas lojas fechadas na sessão; não é amostra de todos os
 
 ### aiqfome · Etapas 04.1 e 05
 [Acabamento de busca e filtros do Guia](FILTROS_AIQFOME_ETAPA_05.md). Linhas de largura integral só na busca, preço e estado no resultado de prato, seleção de categoria reversível na Home e painel do Guia com rascunho e contagem. Observação de referência separada de hipóteses e de validação do KÔMI. Nenhuma mudança em compra ou em dados reais.
+
+### aiqfome · Referência 09 / Etapa 06
+[Composição, recortes e movimento](CAMPANHAS_AIQFOME_ETAPA_06.md). A prévia de 20 px aumentou a indicação de continuidade na bancada, mas reduziu espaço de leitura em 320 px. Mantemos largura integral e indicadores no produto. O benchmark informa o mecanismo, não a arte nem a duração de todas as peças.

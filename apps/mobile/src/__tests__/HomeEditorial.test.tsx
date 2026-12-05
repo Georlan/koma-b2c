@@ -477,7 +477,7 @@ describe('Home editorial no Expo', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: '2 de 3: Hambúrguer da semana' }));
     expect(screen.getByTestId('campaign-layout-brasa')).toHaveStyle({ minHeight, backgroundColor: KOMI_CAMPAIGN_INKS.tiles.brasa.brand });
-    expect(art()).toHaveStyle({ right: 0, width: '46%' });
+    expect(art()).toHaveStyle({ right: 0, width: '49%', overflow: 'visible' });
     expect(copy()).toHaveStyle({ width: '54%' });
     expect(screen.getByTestId('campaign-brasa-matte', { includeHiddenElements: true })).toBeOnTheScreen();
     expect(screen.getByText('Promoção local · Exemplo')).toBeOnTheScreen();

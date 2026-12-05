@@ -164,7 +164,7 @@ test('carrossel público espera quatro segundos, congela durante interação e r
   });
   expect(partial).toBeCloseTo(.5);
 
-  await expect(rotationControls).toHaveCount(1);
+  await expect(rotationControls).toHaveCount(0);
   // Static markers render before hydration. Wait until visibility and focus have started the real campaign.
   await expect.poll(() => banner.locator('.local-campaign-stage').evaluate((stage) =>
     stage.getAnimations({ subtree: true }).some(animation =>

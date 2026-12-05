@@ -175,9 +175,11 @@ button.komi-journey-row svg { color: var(--koma-accent-text); flex-shrink: 0; }
   white-space: nowrap; font-size: 13px;
 }
 .komi-search-dish-price svg { position: absolute; inset-inline-end: 0; inset-block-start: 50%; translate: 0 -50%; }
-.komi-guide-empty { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 10px; padding-block: 12px; }
-.komi-guide-empty-mark { border-radius: 8px; margin-top: 2px; }
-.komi-guide-empty small { display: block; margin-top: 3px; font-size: 13px; }
+.komi-guide-empty { display: grid; grid-template-columns: 44px minmax(0,1fr); gap: 12px; padding: 12px 0 0; }
+.komi-guide-empty-mark { color: var(--koma-accent-text); }
+.komi-guide-empty-cut { color: var(--koma-accent-soft); }
+.komi-guide-empty strong { color: var(--koma-text-primary); font: 700 16px/1.25 var(--koma-font-display); }
+.komi-guide-empty small { display: block; margin-top: 4px; font-size: 13px; }
 .komi-guide-empty-actions { display: flex; flex-wrap: wrap; gap: 0 14px; }
 
 .komi-guide-filter-trigger {
@@ -202,8 +204,8 @@ button.komi-journey-row svg { color: var(--koma-accent-text); flex-shrink: 0; }
 .komi-guide-filter-body fieldset + fieldset { border-top: 1px solid var(--koma-border-default); }
 .komi-guide-filter-body legend { float: left; width: 100%; padding: 10px 0 6px; font-weight: 720; font-size: 14px; }
 .komi-guide-filter-options { display: flex; flex-wrap: wrap; gap: 5px; clear: both; margin-bottom: 10px; }
-.komi-guide-filter-choice { position: relative; }
-.komi-guide-filter-choice input { position: absolute; opacity: 0; inset: 0; margin: 0; width: 100%; height: 100%; cursor: pointer; }
+.komi-guide-filter-choice { position: relative; -webkit-tap-highlight-color: transparent; }
+.komi-guide-filter-choice input { position: absolute; opacity: 0; inset: 0; margin: 0; width: 100%; height: 100%; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .komi-guide-filter-choice span {
   display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; padding: 4px 10px; border-radius: 11px;
   border: 1px solid var(--koma-border-default); background: var(--koma-surface-raised); color: var(--koma-text-primary);
@@ -212,10 +214,13 @@ button.komi-journey-row svg { color: var(--koma-accent-text); flex-shrink: 0; }
 .komi-guide-filter-choice input:checked + span {
   border-color: var(--koma-action-bg); background: var(--koma-accent-soft); color: var(--koma-accent-text);
 }
+.komi-guide-filter-choice input:active + span {
+  border-color: var(--koma-action-bg); background: var(--koma-accent-soft); color: var(--koma-accent-text);
+}
 .komi-guide-filter-choice input:focus-visible + span { outline: 2px solid var(--koma-focus-ring); outline-offset: 1px; }
 .komi-guide-filter-footer {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px;
-  border-top: 1px solid var(--koma-border-default); padding: 8px 16px max(8px, env(safe-area-inset-bottom));
+  padding: 8px 16px max(8px, env(safe-area-inset-bottom));
 }
 .komi-guide-filter-footer > p { flex: 1; margin: 0; color: var(--koma-text-secondary); font-size: 12px; }
 .komi-guide-filter-footer > button { flex-shrink: 0; }
@@ -225,3 +230,14 @@ button.komi-journey-row svg { color: var(--koma-accent-text); flex-shrink: 0; }
 }
 @keyframes komi-guide-count-in { from { opacity: .55; scale: .85; } }
 .komi-guide-result-count { margin: 0 0 4px; color: var(--koma-text-secondary); font-size: 12px; }
+.komi-guide-filter-bottom { min-width: 0; border-top: 1px solid var(--koma-border-default); }
+.komi-guide-filter-summary h3 { margin: 6px 16px 1px; font-size: 12px; color: var(--koma-text-secondary); }
+.komi-guide-filter-summary-rail {
+  display: flex; gap: 5px; overflow-x: auto; padding: 3px 16px;
+  scrollbar-width: thin; overscroll-behavior-inline: contain;
+}
+.komi-guide-remove-filter {
+  display: inline-flex; flex: 0 0 auto; align-items: center; gap: 5px; border-color: var(--koma-border-strong);
+  color: var(--koma-accent-text); background: var(--koma-accent-soft); -webkit-tap-highlight-color: transparent;
+}
+.komi-guide-remove-filter:active { background: var(--koma-surface-panel); }

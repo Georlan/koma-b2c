@@ -101,7 +101,6 @@ html[data-koma-theme="light"]:has(.komi-shell) {
   height: auto;
   aspect-ratio: 320 / 146;
 }
-.komi-consumer .home-list-availability .local-open { color: var(--koma-available-text); }
 
 /* Clube: a peça é um cartão de marca, não uma foto de cafeteria. */
 .komi-consumer .local-campaign-stage[data-campaign="clube"] .local-campaign-art > img {

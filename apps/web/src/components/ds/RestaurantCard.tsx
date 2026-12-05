@@ -1,7 +1,8 @@
 'use client';
 
 import type { PrototypeRestaurant } from '@koma-b2c/domain';
-import { getStoreStatus } from '@koma-b2c/domain/prototype-explore';
+import { getHomeRestaurantRow } from '@koma-b2c/domain/prototype-home-restaurant-row';
+import { RestaurantAvailability } from './RestaurantAvailability';
 import { KomaEditorialArt, KomaIcon } from './KomaIcon';
 
 interface RestaurantCardProps {
@@ -20,8 +21,7 @@ export function RestaurantArt({ restaurant, eager }: { restaurant: PrototypeRest
 }
 
 export function RestaurantCard({ restaurant, saved, variant = 'market', onToggleSave, onOpen }: RestaurantCardProps) {
-  const status = getStoreStatus(restaurant);
-  const canRate = restaurant.verifiedRating !== null && restaurant.verifiedCount > 0;
+  const { status, availability, stateLabel, hasRating } = getHomeRestaurantRow(restaurant);
 
   return (
     <article className={`local-restaurant local-restaurant--${variant}`}>
@@ -36,10 +36,9 @@ export function RestaurantCard({ restaurant, saved, variant = 'market', onToggle
         <h3>{restaurant.name}</h3>
         <p>{restaurant.category} · {restaurant.neighborhood}</p>
         <div className="local-restaurant-meta koma-num">
-          <span className={status === 'pedidos' ? 'local-open' : undefined}>
-            {status === 'guia' ? 'Só no guia' : status === 'pedidos' ? 'Aberto' : 'Fechado'}
-          </span>
-          {canRate && restaurant.verifiedRating !== null && (
+          <RestaurantAvailability state={availability}
+            label={availability === 'guia' && !restaurant.isPartner ? 'Só no guia' : stateLabel} />
+          {hasRating && restaurant.verifiedRating !== null && (
             <span title={`${restaurant.verifiedCount} avaliações verificadas`}>
               <KomaIcon name="verified" size={15} />
               {restaurant.verifiedRating.toLocaleString('pt-BR')} <small aria-hidden="true">({restaurant.verifiedCount})</small>

@@ -185,8 +185,6 @@
 .local-restaurant-meta { display: flex; gap: 6px 10px; flex-wrap: wrap; margin-top: 7px; font-size: 11px; }
 .local-restaurant-meta span { display: inline-flex; align-items: center; gap: 3px; }
 .local-restaurant-meta span:last-child svg { color: var(--koma-warm-accent); }
-.local-open { color: var(--koma-accent-text); font-weight: 700; }
-.local-open::before { content: ''; width: 6px; height: 6px; background: currentColor; border-radius: 50%; }
 
 .local-dish-grid { display: grid; gap: 8px 24px; }
 .local-dish {

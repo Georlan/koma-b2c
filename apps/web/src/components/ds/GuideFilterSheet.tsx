@@ -1,16 +1,16 @@
 'use client';
 
-import { useState } from 'react';
-import { EMPTY_GUIDE_FILTERS, MARKET_CATEGORY_LABELS, type GuideFilters, type getGuideFilterOptions } from '@koma-b2c/domain/prototype-explore';
+import { useRef, useState } from 'react';
+import { EMPTY_GUIDE_FILTERS, MARKET_CATEGORY_LABELS, getAppliedGuideFilters, removeAppliedGuideFilter, type GuideFilters, type getGuideFilterOptions } from '@koma-b2c/domain/prototype-explore';
 import { KomaIcon } from './KomaIcon';
 import { LocalDialog } from './LocalDialog';
 import { LocalSheetHandle } from './LocalSheetHandle';
 
 const SORT_LABELS = { relevance: 'Relevância', rating: 'Avaliação verificada', name: 'Nome (A–Z)' };
 const DISH_SORT_LABELS = { ...SORT_LABELS, rating: 'Avaliação do restaurante' };
-const AVAILABILITY_LABELS = { all: 'Qualquer estado', open: 'Aberto no momento', orderable: 'Aceita pedidos agora', guide: 'Só no guia' };
+const AVAILABILITY_LABELS = { all: 'Todas as situações', open: 'Aberto no momento', orderable: 'Aceita pedidos agora', guide: 'Só no guia' };
 const MODALITY_LABELS = { Delivery: 'Entrega', Retirada: 'Retirada' };
-const PERSONAL_LABELS = { all: 'Todas as coleções', saved: 'Quero Provar', visited: 'Já provei' };
+const PERSONAL_LABELS = { all: 'Sem filtro pessoal', saved: 'Quero Provar', visited: 'Já provei' };
 
 type GuideFilterOptions = ReturnType<typeof getGuideFilterOptions>;
 
@@ -62,6 +62,9 @@ export function GuideFilterSheet({ applied, options, resultCount, unit, onApply,
 }) {
   const [draft, setDraft] = useState(applied);
   const count = resultCount(draft);
+  const selected = getAppliedGuideFilters(draft);
+  const summaryRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
   const sorts: GuideFilters['sort'][] = ['relevance', ...(options.canSortByRating ? ['rating'] as const : []), 'name'];
 
   function update<K extends keyof GuideFilters>(key: K, value: GuideFilters[K]) {
@@ -74,7 +77,7 @@ export function GuideFilterSheet({ applied, options, resultCount, unit, onApply,
         <LocalSheetHandle onDismiss={onClose} />
         <div className="komi-guide-filter-title">
           <h2>Filtros do Guia</h2>
-          <button type="button" className="local-icon-button" aria-label="Cancelar filtros" onClick={onClose}><KomaIcon name="close" size={21} /></button>
+          <button type="button" className="local-icon-button" ref={closeRef} aria-label="Cancelar filtros" onClick={onClose}><KomaIcon name="close" size={21} /></button>
         </div>
       </div>
       <div className="komi-guide-filter-body">
@@ -93,10 +96,32 @@ export function GuideFilterSheet({ applied, options, resultCount, unit, onApply,
           <SingleChoice name="guide-personal" label="Coleções pessoais" values={options.personal} current={draft.personal}
             labels={PERSONAL_LABELS} onSelect={value => update('personal', value)} />}
       </div>
-      <div className="komi-guide-filter-footer">
-        <p role="status">{count} {unit}{count === 1 ? '' : 's'}</p>
-        <button type="button" className="local-text-button" onClick={() => setDraft(EMPTY_GUIDE_FILTERS)}>Limpar</button>
-        <button type="button" className="koma-btn" onClick={() => onApply(draft)}>Aplicar filtros</button>
+      <div className="komi-guide-filter-bottom">
+        {selected.length > 0 && <div className="komi-guide-filter-summary" ref={summaryRef} role="group" aria-label="Filtros selecionados">
+          <h3>Na sua seleção</h3>
+          <div className="komi-guide-filter-summary-rail">
+            {selected.map(({ key, label }, index) => {
+              const text = unit === 'prato' && key === 'sort' && draft.sort === 'rating' ? DISH_SORT_LABELS.rating : label;
+              return <button type="button" className="explore-pill komi-guide-remove-filter" key={key}
+                aria-label={`Remover filtro: ${text}`} onClick={(event) => {
+                  const keyboard = event.currentTarget.matches(':focus-visible');
+                  setDraft(current => removeAppliedGuideFilter(current, key));
+                  if (keyboard) requestAnimationFrame(() => {
+                    const buttons = summaryRef.current?.querySelectorAll('button');
+                    (buttons?.[Math.min(index, buttons.length - 1)] ?? closeRef.current)?.focus();
+                  });
+                }}>
+                {text}<KomaIcon name="close" size={16} />
+              </button>;
+            })}
+          </div>
+        </div>}
+
+        <div className="komi-guide-filter-footer">
+          <p role="status">{count} {unit}{count === 1 ? '' : 's'}</p>
+          <button type="button" className="local-text-button" onClick={() => setDraft(EMPTY_GUIDE_FILTERS)}>Limpar</button>
+          <button type="button" className="koma-btn" onClick={() => onApply(draft)}>Aplicar filtros</button>
+        </div>
       </div>
     </LocalDialog>
   );

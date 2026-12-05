@@ -35,6 +35,14 @@ interface ExploreGalleryProps {
   onOpen: (store: PrototypeRestaurant, dish?: PrototypeMenuItem, source?: HTMLElement) => void;
 }
 
+function GuideEmptyMark() {
+  return <svg className="komi-guide-empty-mark" viewBox="0 0 44 44" width={44} height={44} aria-hidden="true" focusable="false">
+    <path className="komi-guide-empty-cut" d="M13 2H42L33 42H2Z" fill="currentColor" />
+    <path d="M10 29h24m-21-4a9 9 0 0 1 18 0M11 25h22M22 16v-2m-4-5 2-3m5 4 3-3"
+      fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="1.65" />
+  </svg>;
+}
+
 function GuideDishPhoto({ url }: { url: string }) {
   const [failed, setFailed] = useState(false);
   if (failed) return null;
@@ -54,6 +62,7 @@ export function ExploreGallery({
   });
   const { matches, dishes, occasions, selectedOccasion } = resultFor(filters);
   const filtered = Boolean(selectedOccasion) || activeCount > 0;
+  const compactStores = hasTerm || (filtered && matches.length === 1);
   const isEmpty = restaurants.length === 0;
   const options = restaurants.length ? getStoreCollections(restaurants, saved, visited) : [];
   const quickOptions = options.filter(({ id }) => id !== 'todas' && id !== 'salvas');
@@ -133,17 +142,21 @@ export function ExploreGallery({
               {adjustable && <small>A partir de</small>}<strong>{formatMoney(priceCents)}</strong>
             </>}<KomaIcon name="arrow" size={15} /></span>
           </button>;
-        }) : !showDishes && matches.length > 0 ? <div className={hasTerm ? 'home-restaurant-list' : 'local-restaurant-grid'}>
+        }) : !showDishes && matches.length > 0 ? <div className={compactStores ? 'home-restaurant-list' : 'local-restaurant-grid'}>
           {matches.map(store => {
             const props = { restaurant: store, saved: saved.includes(store.id),
               onOpen: (source: HTMLElement) => onOpen(store, undefined, source), onToggleSave: () => onSave(store.id) };
-            return hasTerm ? <HomeRestaurantCard key={store.id} {...props} showCity={showCity} showCatalogModalities />
+            return compactStores ? <HomeRestaurantCard key={store.id} {...props} showCity={showCity} showCatalogModalities />
               : <RestaurantCard key={store.id} {...props} variant="guide" />;
           })}
         </div> : <div className="explore-empty komi-guide-empty">
-          <img className="komi-guide-empty-mark" src="/brand/komi/komi-icon-dark.png" width={32} height={32} alt="" />
+          <GuideEmptyMark />
           <div>
-            <p role="status"><strong>{emptyMessage}</strong>{!isEmpty && hasTerm && <small>Confira a grafia ou tente outra busca.</small>}</p>
+            <p role="status"><strong>{emptyMessage}</strong><small>{isEmpty
+              ? 'Escolha outra cidade para explorar o catálogo.'
+              : hasTerm && filtered ? 'Tente outro termo ou ajuste os filtros.'
+              : hasTerm ? 'Confira a grafia ou tente outro termo.'
+              : 'Ajuste os filtros para ver mais opções.'}</small></p>
             <div className="komi-guide-empty-actions">
               {isEmpty ? <>
                 <button type="button" className="local-text-button" onClick={onChooseCity}>Escolher outra cidade</button>

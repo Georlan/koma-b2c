@@ -7,6 +7,7 @@ import { MotionGlyph } from './KomiMotion';
 import { KomaIcon } from './KomaIcon';
 import { RestaurantAvatar } from './RestaurantAvatar';
 import { formatMoney } from './formatMoney';
+import { RestaurantAvailability } from './RestaurantAvailability';
 
 interface RestaurantCardProps {
   restaurant: PrototypeRestaurant;
@@ -42,7 +43,7 @@ export function HomeRestaurantCard({ restaurant, saved, showCity = false, showCa
             <span>{restaurant.category} · {showCity ? restaurant.city : restaurant.neighborhood}</span>
           </p>
           <p className="home-list-meta home-list-availability">
-            <span className="komi-availability" data-state={availability}><i aria-hidden="true" />{stateLabel}</span>
+            <RestaurantAvailability state={availability} label={showCatalogModalities && availability === 'guia' && !restaurant.isPartner ? 'Só no guia' : stateLabel} />
             {stateDetail && <span>{stateDetail}</span>}
             {estimate && <span className="koma-num">{estimate}</span>}
             {showModalities && delivery && <span className="koma-num">{deliveryLabel}</span>}

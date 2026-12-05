@@ -1,0 +1,16 @@
+// Edit the poses, not a flattened video. Scale/offset tracks are compositor-only.
+export type Pose = readonly [time: number, x: number, y: number, sx: number, sy: number, angle: number, opacity?: number];
+const rest = [0, 0, 0, 1, 1, 0, 1] as const;
+const end = [1, 0, 0, 1, 1, 0, 1] as const;
+export const KOMI_FOLD = 'M4 9h17l7 7v11H4z M20 9v8h8 M8 22h10';
+export const KOMI_STEAM = 'M10 6c-3-2 3-3 0-5 M16 5c-2-1 2-2 0-4';
+export const KOMI_MOTIONS = {
+  fold: { label: 'Clube · Dobra', duration: 470, body: [rest,[.22,0,2,1.12,.86,-5],[.52,0,-5,.98,1.04,7],[.77,0,1,1.04,.96,-2],end], detail: [[0,0,1,1,1,0,.35],[.4,0,1,1,1,0,.35],[.68,0,-3,1.04,1.08,0,1],end] },
+  stamp: { label: 'Clube · Carimbo', duration: 530, body: [rest,[.25,0,-4,.96,1.02,-8],[.58,0,2,1.13,.86,3],end], detail: [[0,0,0,1,1,0,.35],[.65,0,-5,1,1,0,.8],end] },
+  save: { label: 'Quero Provar · Salvar', duration: 230, body: [rest,[.22,0,1,.83,.84,-8],[.58,0,-1,1.13,1.09,4],end] },
+  remove: { label: 'Quero Provar · Remover', duration: 175, body: [rest,[.42,1,1,.84,.89,7,.62],end] },
+  menu: { label: 'Cardápio · Abertura', duration: 210, body: [[0,0,7,1,1,0,.92],end] },
+  notice: { label: 'Avisos · Novo evento', duration: 340, body: [rest,[.22,0,0,1,1,-8],[.49,0,0,1,1,6],[.73,0,0,1,1,-3],end] },
+  tap: { label: 'Controles · Toque', duration: 120, body: [rest,[.4,0,1,.96,.96,0],end] },
+} as const satisfies Record<string, { label: string; duration: number; body: readonly Pose[]; detail?: readonly Pose[] }>;
+export type KomiCue = keyof typeof KOMI_MOTIONS;

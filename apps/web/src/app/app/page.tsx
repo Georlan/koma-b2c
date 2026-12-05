@@ -398,7 +398,7 @@ export default function ConsumerAppPage() {
     window.scrollTo(0, 0);
     setCityPickerOpen(false);
   }
-  const browse = useBrowseLocation({ active: tab === 'inicio' && !restaurant, city,
+  const browse = useBrowseLocation({ active: (tab === 'inicio' || tab === 'explorar') && !restaurant, city,
     enabled: personal.browseByLocation === true,
     onUse: ({ city: detected }) => {
       updatePersonal(previous => ({ ...previous, browseByLocation: true }));
@@ -427,7 +427,7 @@ export default function ConsumerAppPage() {
   const clubHome = showHomeEditorial ? buildPrototypeClubHome(city, cityRestaurants, clubDemo) : null;
   const locationPoint = browse.position?.city === city ? browse.position.point : undefined;
   const nearby = orderNearby(restaurants, locationPoint);
-  const storefront = nearby.ordered ? nearby.stores : showSuggestions ? homeMarketPreview(restaurants) : restaurants;
+  const storefront = showSuggestions ? homeMarketPreview(nearby.stores) : nearby.stores;
   const suggestions = showSuggestions ? homeDiscover(cityRestaurants, {
     city, minute: discoveryMinute, preferences: discoveryPrefs, exclude: storefront.map(({ id }) => id),
   }) : [];
@@ -495,11 +495,16 @@ export default function ConsumerAppPage() {
         cityPickerOpen={cityPickerOpen}
         onCityPickerOpen={open => { setCityPickerOpen(open); if (!open) { setOffersAfterCity(false); browse.cancel(); } }}
         onCityChange={chooseBrowseCity}
+        browseLocation={{ enabled: personal.browseByLocation === true, pending: browse.pending, message: browse.message,
+          locate: browse.locate, onManual: switchToManualLocation, onAddress: (address) => {
+            switchToManualLocation();
+            browse.useAddress(address);
+            chooseBrowseCity(address.city);
+          } }}
         searchQuery={tab === 'explorar' ? exploreQuery : searchQuery}
         homeShortcuts={tab === 'inicio' && !restaurant ? { open: drawerOpen, onOpen: openHomeDrawer } : undefined}
         homeActions={tab === 'inicio' && !restaurant ? { unread: notices.filter(notice => notice.unread).length,
           receiptCue: notices.find(notice => notice.unread && !notice.offer)?.id,
-          location: { enabled: personal.browseByLocation === true, pending: browse.pending, message: browse.message, locate: browse.locate, onManual: switchToManualLocation },
           onDishSearch: () => enterGuide({ query: searchQuery }) } : undefined}
         searchLabel={tab === 'inicio' && !restaurant ? 'Buscar restaurante' : undefined}
         searchPlaceholder={tab === 'explorar' ? 'Buscar prato ou restaurante' : tab === 'inicio' && !restaurant ? 'Buscar restaurante' : undefined}

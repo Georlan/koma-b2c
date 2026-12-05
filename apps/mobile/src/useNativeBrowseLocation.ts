@@ -36,7 +36,7 @@ export function useNativeBrowseLocation({ active, enabled, city, onUse }: {
         return;
       }
       const sample = await Promise.race([
-        Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
+        Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }),
         new Promise<null>(resolve => { timeout = setTimeout(() => resolve(null), 9000); }),
       ]);
       if (id !== sequence.current || !current.current.active || AppState.currentState !== 'active') return;
@@ -86,8 +86,12 @@ export function useNativeBrowseLocation({ active, enabled, city, onUse }: {
     setPosition(suggestion); setSuggestion(undefined);
     current.current.onUse(suggestion);
   }
-  return { position, suggestion, message, pending, cancel: () => { if (pending) { sequence.current++; setPending(false); } }, locate: () => void lookup(true), accept, clear };
+  function useAddress(address: BrowsePosition) {
+    sequence.current++;
+    setPosition(address); setSuggestion(undefined); setMessage(''); setPending(false);
+  }
+  return { position, suggestion, message, pending, useAddress, cancel: () => { if (pending) { sequence.current++; setPending(false); } }, locate: () => void lookup(true), accept, clear };
 }
 export type NativeLocationControls = {
-  enabled: boolean; pending: boolean; message: string; locate: () => void; onManual: () => void;
+  enabled: boolean; pending: boolean; message: string; locate: () => void; onManual: () => void; onAddress: (address: BrowsePosition) => void;
 };

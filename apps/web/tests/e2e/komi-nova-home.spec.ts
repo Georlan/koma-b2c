@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { selectKomiCity } from './support/komi-city';
+import { selectKomiCity, setKomiBrowseAddress } from './support/komi-city';
 
 test('mantém os filtros de categoria alinhados e acessíveis na Home', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -209,7 +209,7 @@ test('liga oferta, endereço local e aviso do recibo sem alterar o preço nem re
   const offers = page.getByRole('region', { name: 'Ofertas da cidade' });
   await expect(offers.getByRole('article')).toHaveCount(0);
   await offers.getByRole('button', { name: 'Escolher cidade' }).click();
-  await page.getByRole('dialog', { name: 'Escolher cidade' }).getByRole('button', { name: 'Russas', exact: true }).click();
+  await setKomiBrowseAddress(page.getByRole('dialog', { name: 'Localização para explorar' }), 'Russas');
   await expect(offers).toContainText('Sem benefícios demonstrativos');
   await expect(offers.getByRole('heading')).toBeFocused();
 

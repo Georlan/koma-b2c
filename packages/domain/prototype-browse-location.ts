@@ -7,6 +7,8 @@ export type BrowsePosition = { city: DeliveryCity; point: GeoPoint };
 export type PositionResult = { state: 'found'; location: BrowsePosition } | { state: 'imprecise' | 'outside' };
 export type LocationFailure = 'denied' | 'unavailable' | 'timeout';
 const rad = Math.PI / 180;
+export const MAX_BROWSE_ACCURACY_METERS = 100;
+
 
 function valid(point: GeoPoint) {
   return Number.isFinite(point.latitude) && Math.abs(point.latitude) <= 90 &&
@@ -28,7 +30,7 @@ function cityAt(point: GeoPoint) {
 /** Match the three municipality areas locally; refuse ambiguous/coarse fixes. */
 export function resolveBrowsePosition(sample: PositionSample): PositionResult {
   const { latitude, longitude, accuracy } = sample;
-  if (!valid(sample) || accuracy === null || !Number.isFinite(accuracy) || accuracy < 0 || accuracy > 2500) return { state: 'imprecise' };
+  if (!valid(sample) || accuracy === null || !Number.isFinite(accuracy) || accuracy < 0 || accuracy > MAX_BROWSE_ACCURACY_METERS) return { state: 'imprecise' };
   const point = { latitude, longitude };
   const city = cityAt(point);
   if (!city) return { state: 'outside' };
@@ -57,12 +59,35 @@ export function orderNearby<T extends { marketplace?: { location?: GeoPoint } }>
 }
 
 export const LOCATION_MESSAGES: Record<LocationFailure | 'outside' | 'imprecise', string> = {
-  denied: 'A localização não foi permitida. Escolha sua cidade abaixo.',
-  unavailable: 'Não foi possível localizar você. Escolha sua cidade abaixo.',
-  timeout: 'A localização demorou a responder. Tente de novo ou escolha uma cidade.',
-  outside: 'Você está fora das cidades do protótipo. Escolha uma cidade para explorar.',
-  imprecise: 'A localização está imprecisa. Tente de novo ou escolha uma cidade.',
+  denied: 'A localização não foi permitida. Confira a permissão ou informe um endereço.',
+  unavailable: 'Não foi possível localizar você. Tente de novo ou informe um endereço.',
+  timeout: 'A localização demorou a responder. Tente novamente.',
+  outside: 'Não há cobertura do catálogo de demonstração nesse ponto.',
+  imprecise: 'O GPS não encontrou um ponto preciso. Ative a localização precisa ou tente em um local aberto.',
 };
+
+type DemoBrowseAddress = { label: string; query: string; location: BrowsePosition };
+const DEMO_BROWSE_ADDRESSES = [
+  { label: 'Rua Exemplo, 120 · Limoeiro do Norte', query: 'Rua Exemplo, 120, Limoeiro do Norte',
+    location: { city: 'Limoeiro do Norte', point: { latitude: -5.1512, longitude: -38.1054 } } },
+  { label: 'Rua Exemplo, 240 · Russas', query: 'Rua Exemplo, 240, Russas',
+    location: { city: 'Russas', point: { latitude: -4.943, longitude: -37.976 } } },
+  { label: 'Rua Exemplo, 360 · Tabuleiro do Norte', query: 'Rua Exemplo, 360, Tabuleiro do Norte',
+    location: { city: 'Tabuleiro do Norte', point: { latitude: -5.246, longitude: -38.13 } } },
+] as const satisfies readonly DemoBrowseAddress[];
+
+export const BROWSE_ADDRESS_EXAMPLE = DEMO_BROWSE_ADDRESSES[0].query;
+
+function addressKey(value: string) {
+  return value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('pt-BR')
+    .replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+/** No live geocoder in the demo. Never approximate an unknown address by matching its city. */
+export function findDemoBrowseAddress(query: string): DemoBrowseAddress | undefined {
+  const key = addressKey(query);
+  return DEMO_BROWSE_ADDRESSES.find(address => addressKey(address.query) === key);
+}
 
 export function cityFromCompletedOrder(modality: string, storeCity: string, deliveryCity?: DeliveryCity) {
   const city = modality === 'delivery' ? deliveryCity : storeCity;

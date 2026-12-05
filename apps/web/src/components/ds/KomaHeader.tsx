@@ -17,14 +17,15 @@ interface KomaHeaderProps {
   searchPlaceholder?: string;
   searchLabel?: string;
   homeShortcuts?: { open: boolean; onOpen: () => void };
-  homeActions?: { unread: number; receiptCue?: string; onDishSearch: () => void; location: BrowseLocationControls };
+  browseLocation: BrowseLocationControls;
+  homeActions?: { unread: number; receiptCue?: string; onDishSearch: () => void };
   onSearchChange: (query: string) => void;
   onNotifyClick: () => void;
   onProfileClick: () => void;
 }
 
 export function KomaHeader({
-  compact = false, quiet = false, cityFilter, cityPickerOpen, onCityPickerOpen, onCityChange, searchQuery, searchPlaceholder, searchLabel, homeShortcuts, homeActions, onSearchChange, onNotifyClick, onProfileClick,
+  compact = false, quiet = false, cityFilter, cityPickerOpen, onCityPickerOpen, onCityChange, searchQuery, searchPlaceholder, searchLabel, homeShortcuts, homeActions, browseLocation, onSearchChange, onNotifyClick, onProfileClick,
 }: KomaHeaderProps) {
   const receiptCue = homeActions?.receiptCue;
   const bell = useRef<HTMLSpanElement>(null);
@@ -41,7 +42,7 @@ export function KomaHeader({
         <span className="komi-wordmark" role="img" aria-label="KÔMI" />
       </div>
 
-      {!quiet && <KomiCitySelector value={cityFilter} open={cityPickerOpen} onOpenChange={onCityPickerOpen} onSelect={onCityChange} location={homeActions?.location} />}
+      {!quiet && <KomiCitySelector value={cityFilter} open={cityPickerOpen} onOpenChange={onCityPickerOpen} onSelect={onCityChange} location={browseLocation} />}
 
       {homeActions && <button type="button" className="local-icon-button komi-home-bell" aria-label={homeActions.unread ? `Avisos, ${homeActions.unread} não lidos` : 'Avisos'} aria-haspopup="dialog" onClick={onNotifyClick}>
         <span ref={bell} aria-hidden="true" style={{ display: 'inline-flex' }}><KomaIcon name="notifications" size={20} /></span>

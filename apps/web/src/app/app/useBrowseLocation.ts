@@ -66,7 +66,7 @@ export function useBrowseLocation({ active, enabled, city, onUse }: {
       if (request.current !== id) return;
       setPending(false); setPosition(undefined); setSuggestion(undefined);
       if (manual) setMessage(LOCATION_MESSAGES[reason.code === 1 ? 'denied' : reason.code === 3 ? 'timeout' : 'unavailable']);
-    }, { enableHighAccuracy: false, timeout: 9000, maximumAge: 0 });
+    }, { enableHighAccuracy: true, timeout: 9000, maximumAge: 0 });
   }, [clear]);
 
   useEffect(() => {
@@ -90,9 +90,13 @@ export function useBrowseLocation({ active, enabled, city, onUse }: {
     current.current.onUse(suggestion);
   };
 
-  return { position, suggestion, message, pending, cancel: () => { if (pending) { request.current++; setPending(false); } }, locate: () => void locate(true), clear, accept };
+  function useAddress(address: BrowsePosition) {
+    request.current++;
+    setPosition(address); setSuggestion(undefined); setMessage(''); setPending(false);
+  }
+  return { position, suggestion, message, pending, useAddress, cancel: () => { if (pending) { request.current++; setPending(false); } }, locate: () => void locate(true), clear, accept };
 }
 
 export type BrowseLocationControls = {
-  enabled: boolean; pending: boolean; message: string; locate: () => void; onManual: () => void;
+  enabled: boolean; pending: boolean; message: string; locate: () => void; onManual: () => void; onAddress: (address: BrowsePosition) => void;
 };

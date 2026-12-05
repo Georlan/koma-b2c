@@ -164,7 +164,7 @@ export default function InicioScreen() {
   const clubHome = showHomeEditorial ? buildPrototypeClubHome(city, cityRestaurants,
     readClubDemo(typeof clube === 'string' ? clube : null, __DEV__)) : null;
   const nearby = orderNearby(restaurants, browse.position?.city === city ? browse.position.point : undefined);
-  const storefront = nearby.ordered ? nearby.stores : showSuggestions ? homeMarketPreview(restaurants) : restaurants;
+  const storefront = showSuggestions ? homeMarketPreview(nearby.stores) : nearby.stores;
   const suggestions = showSuggestions ? homeDiscover(cityRestaurants, {
     city, minute, preferences: discoveryPrefs, exclude: storefront.map(({ id }) => id),
   }) : [];
@@ -430,8 +430,12 @@ export default function InicioScreen() {
         </View>}
       </ScrollView>
       {interestOpen && noCityRestaurants && <NativeCityInterest city={city} theme={theme} onClose={() => setInterestOpen(false)} />}
-      {choosingCity && <NativeCityPicker city={city} theme={theme} onClose={() => { offersRequested.current = false; browse.cancel(); closeCityPicker(); }} onSelect={chooseCity}
-        location={{ enabled: homePersonal.browseByLocation === true, pending: browse.pending, message: browse.message, locate: browse.locate, onManual: switchToManualLocation }} />}
+      {choosingCity && <NativeCityPicker theme={theme} onClose={() => { offersRequested.current = false; browse.cancel(); closeCityPicker(); }} onSelect={chooseCity}
+        location={{ enabled: homePersonal.browseByLocation === true, pending: browse.pending, message: browse.message, locate: browse.locate, onManual: switchToManualLocation, onAddress: (address) => {
+          switchToManualLocation();
+          browse.useAddress(address);
+          chooseCity(address.city);
+        } }} />}
       {prefsOpen && <NativeHomePreferenceSheet theme={theme} preferences={discoveryPrefs}
         options={homePreferenceOptions(SYNTHETIC_RESTAURANTS)} onClose={() => setPrefsOpen(false)}
         onApply={next => { setDiscoveryPrefs(next); setPrefsOpen(false); }} />}

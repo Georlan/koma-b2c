@@ -13,7 +13,7 @@ test('location is opt-in, orders nearby stores and suggests a different city wit
   await expect(page.getByRole('button', { name: 'Endereço de entrega' })).toHaveCount(0);
   const trigger = page.getByRole('button', { name: 'Cidade, Limoeiro do Norte' });
   await trigger.click();
-  const picker = page.getByRole('dialog', { name: 'Escolher cidade' });
+  const picker = page.getByRole('dialog', { name: 'Localização para explorar' });
   await picker.getByRole('button', { name: 'Usar minha localização' }).click();
   const list = page.getByRole('region', { name: 'Restaurantes mais próximos' });
   await expect(list.getByRole('article').first()).toContainText('Marmitaria Raiz');
@@ -45,10 +45,22 @@ test('denial preserves city choice and never adds an address to the Home', async
   });
   await page.goto('/app');
   await page.getByRole('button', { name: 'Cidade, Limoeiro do Norte' }).click();
-  const picker = page.getByRole('dialog', { name: 'Escolher cidade' });
+  const picker = page.getByRole('dialog', { name: 'Localização para explorar' });
   await picker.getByRole('button', { name: 'Usar minha localização' }).click();
   await expect(picker.getByRole('status')).toContainText('A localização não foi permitida.');
-  await picker.getByRole('button', { name: 'Russas', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Cidade, Russas' })).toBeVisible();
+  await picker.getByRole('button', { name: 'Fechar seletor de localização' }).click();
+  await expect(page.getByRole('button', { name: 'Cidade, Limoeiro do Norte' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Restaurantes da cidade' })).toBeVisible();
+});
+
+test('rejects an approximate GPS fix rather than claiming nearby stores', async ({ page, context }) => {
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation({ ...russas, accuracy: 450 });
+  await page.goto('/app');
+  const trigger = page.getByRole('button', { name: 'Cidade, Limoeiro do Norte' });
+  await trigger.click();
+  const picker = page.getByRole('dialog', { name: 'Localização para explorar' });
+  await picker.getByRole('button', { name: 'Usar minha localização' }).click();
+  await expect(picker.getByRole('status')).toContainText('O GPS não encontrou um ponto preciso');
+  await expect(page.getByRole('heading', { name: 'Restaurantes mais próximos' })).toHaveCount(0);
 });

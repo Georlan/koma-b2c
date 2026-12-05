@@ -50,6 +50,13 @@ jest.mock('../components/NativeLocalMenu', () => ({
   },
 }));
 
+async function selectDemoAddress(city: 'Russas' | 'Tabuleiro do Norte') {
+  const number = city === 'Russas' ? 240 : 360;
+  await fireEvent.changeText(screen.getByLabelText('Buscar por endereço'), `Rua Exemplo, ${number}, ${city}`);
+  await fireEvent.press(screen.getByRole('button', { name: 'Buscar', exact: true }));
+  await fireEvent.press(screen.getByRole('button', { name: new RegExp(`Rua Exemplo, ${number} · ${city}`) }));
+}
+
 describe('Home editorial no Expo', () => {
   beforeEach(() => mockNavigate.mockClear());
 
@@ -78,7 +85,7 @@ describe('Home editorial no Expo', () => {
     expect(screen.queryByText('Smash Duplo da Casa')).toBeNull();
     await fireEvent.changeText(search, '');
     await fireEvent.press(screen.getByRole('button', { name: 'Cidade, Limoeiro do Norte' }));
-    await fireEvent.press(screen.getByRole('radio', { name: 'Tabuleiro do Norte' }));
+    await selectDemoAddress('Tabuleiro do Norte');
     expect(screen.queryByTestId('home-editorial-banner')).toBeNull();
     expect(screen.queryByText('Hamburguerias')).toBeNull();
     expect(screen.getByText('Ainda não chegamos a Tabuleiro do Norte')).toBeTruthy();
@@ -87,7 +94,7 @@ describe('Home editorial no Expo', () => {
   it('mantém a cidade entre abas e abre restaurantes reais da vitrine de demonstração', async () => {
     await render(<PrototypeProvider><InicioScreen /><ExplorarScreen /></PrototypeProvider>);
     await fireEvent.press(screen.getByRole('button', { name: 'Cidade, Limoeiro do Norte' }));
-    await fireEvent.press(screen.getByRole('radio', { name: 'Russas' }));
+    await selectDemoAddress('Russas');
     expect(within(screen.getByTestId('explore-local')).getByText('Russas')).toBeTruthy();
     expect(screen.queryByText('Brasa do Vale Burger')).toBeNull();
     const explore = within(screen.getByTestId('explore-local'));
@@ -100,7 +107,7 @@ describe('Home editorial no Expo', () => {
   it('distingue Só no guia de Fechado e não oferece pedido para nenhum deles', async () => {
     await render(<PrototypeProvider><InicioScreen /></PrototypeProvider>);
     await fireEvent.press(screen.getByRole('button', { name: 'Cidade, Limoeiro do Norte' }));
-    await fireEvent.press(screen.getByRole('radio', { name: 'Russas' }));
+    await selectDemoAddress('Russas');
     expect(screen.getByRole('button', { name: /Cantina do Sertão\. No guia/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: /Cozinha da Praça\. Fechado/ })).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Abertos' }));

@@ -46,7 +46,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     expect(await page.evaluate(() => scrollY)).toBeCloseTo(y, 0);
 
     for (const [name, panelName, closeName] of [
-      [/^Cidade,/, 'Escolher cidade', /Fechar/],
+      [/^Cidade,/, 'Localização para explorar', /Fechar/],
       [/^Avisos/, 'Avisos', 'Fechar'],
     ] as const) {
       const button = page.getByRole('button', { name }).first();

@@ -1,5 +1,5 @@
 import { SYNTHETIC_RESTAURANTS } from '@koma-b2c/domain';
-import { cityFromCompletedOrder, orderNearby, resolveBrowsePosition } from '@koma-b2c/domain/prototype-browse-location';
+import { cityFromCompletedOrder, findDemoBrowseAddress, orderNearby, resolveBrowsePosition } from '@koma-b2c/domain/prototype-browse-location';
 
 it('detects loaded municipalities offline and rejects coordinates outside or inaccurate', () => {
   expect(resolveBrowsePosition({ latitude: -5.1512, longitude: -38.1054, accuracy: 25 })).toMatchObject({ state: 'found', location: { city: 'Limoeiro do Norte' } });
@@ -17,4 +17,11 @@ it('orders by actual fixture coordinates, stable when absent, and only remembers
   expect(cityFromCompletedOrder('delivery', 'Limoeiro do Norte')).toBeUndefined();
   expect(cityFromCompletedOrder('delivery', 'Limoeiro do Norte', 'Russas')).toBe('Russas');
   expect(cityFromCompletedOrder('retirada', 'Limoeiro do Norte', 'Russas')).toBe('Limoeiro do Norte');
+});
+
+it('only accepts exact known addresses, without resolving a city or wrong number', () => {
+  expect(findDemoBrowseAddress('Rua exemplo 240 Russas')?.location.city).toBe('Russas');
+  expect(findDemoBrowseAddress('Russas')).toBeUndefined();
+  expect(findDemoBrowseAddress('Rua Exemplo, 999, Russas')).toBeUndefined();
+  expect(resolveBrowsePosition({ latitude: -4.943, longitude: -37.976, accuracy: 450 })).toEqual({ state: 'imprecise' });
 });

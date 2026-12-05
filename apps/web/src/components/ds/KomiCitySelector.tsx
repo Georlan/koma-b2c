@@ -1,6 +1,7 @@
 'use client';
 
-import { useRef, type KeyboardEvent } from 'react';
+import { useState, type FormEvent } from 'react';
+import { BROWSE_ADDRESS_EXAMPLE, findDemoBrowseAddress } from '@koma-b2c/domain/prototype-browse-location';
 import { KomaIcon } from './KomaIcon';
 import { LocalDialog } from './LocalDialog';
 import type { BrowseLocationControls } from '@/app/app/useBrowseLocation';
@@ -13,52 +14,60 @@ export const KOMI_CITIES = [
   { value: 'Todas', label: 'Todas as cidades' },
 ] as const;
 
+function AddressLookup({ onAddress }: { onAddress: BrowseLocationControls['onAddress'] }) {
+  const [query, setQuery] = useState('');
+  const [searched, setSearched] = useState('');
+  const result = findDemoBrowseAddress(searched);
+  function find(event: FormEvent) {
+    event.preventDefault();
+    setSearched(query.trim());
+  }
+  return <form className="komi-address-lookup" onSubmit={find}>
+    <label htmlFor="komi-browse-address">Buscar por endereço</label>
+    <div>
+      <input id="komi-browse-address" value={query} maxLength={180} placeholder="Rua, número e cidade" autoComplete="off"
+        aria-describedby="komi-address-scope" onChange={event => { setQuery(event.target.value); setSearched(''); }} />
+      <button className="koma-btn" type="submit" disabled={!query.trim()}>Buscar</button>
+    </div>
+    <small id="komi-address-scope">A busca aceita endereços de demonstração. Para um ponto real, use o GPS.</small>
+    <button className="local-text-button" type="button"
+      onClick={() => { setQuery(BROWSE_ADDRESS_EXAMPLE); setSearched(''); }}>Preencher um exemplo</button>
+    {searched && !result && <p role="status">Endereço não encontrado na demonstração. Não usamos o centro da cidade como aproximação.</p>}
+    {result && <button type="button" className="komi-address-match" onClick={() => onAddress(result.location)}>
+      <KomaIcon name="pin" size={18} /><span><strong>{result.label}</strong><small>Endereço fictício · Usar este ponto</small></span>
+    </button>}
+  </form>;
+}
+
 export function KomiCitySelector({ value, open, onOpenChange, onSelect, location }: {
-  location?: BrowseLocationControls;
+  location: BrowseLocationControls;
   value: string; open: boolean; onOpenChange: (open: boolean) => void; onSelect: (value: string) => void;
 }) {
   const current = KOMI_CITIES.find(city => city.value === value);
-  const list = useRef<HTMLDivElement>(null);
   const close = () => onOpenChange(false);
-  function moveFocus(event: KeyboardEvent<HTMLDivElement>) {
-    const options = Array.from(list.current?.querySelectorAll<HTMLButtonElement>('button') ?? []);
-    const active = options.indexOf(document.activeElement as HTMLButtonElement);
-    if (!options.length || active < 0) return;
-    const next = event.key === 'ArrowDown' ? (active + 1) % options.length
-      : event.key === 'ArrowUp' ? (active + options.length - 1) % options.length
-      : event.key === 'Home' ? 0 : event.key === 'End' ? options.length - 1 : -1;
-    if (next < 0) return;
-    event.preventDefault(); options[next]?.focus();
-  }
   return <>
     <button className="local-city komi-city-trigger" type="button"
       aria-label={`Cidade, ${current?.label ?? value}`} aria-haspopup="dialog"
       aria-expanded={open} aria-controls={open ? 'komi-cities' : undefined} onClick={() => onOpenChange(true)}>
       <KomaIcon name="pin" size={15} /><span>{current?.label ?? value}</span><KomaIcon name="chevron" size={13} />
     </button>
-    {open && <LocalDialog label="Escolher cidade" id="komi-cities" onClose={close} sheet dismissOnBackdrop className="komi-city-sheet">
+    {open && <LocalDialog label="Localização para explorar" id="komi-cities" onClose={close} sheet dismissOnBackdrop className="komi-city-sheet">
       <LocalSheetHandle onDismiss={close} />
       <div className="komi-city-heading">
-        <div><h2>Escolha sua cidade</h2><p>{location ? "Use sua localização ou escolha uma cidade para explorar." : "Veja os restaurantes de cada região."}</p></div>
-        <button type="button" aria-label="Fechar seletor de cidade" className="local-icon-button" onClick={close}><KomaIcon name="close" size={20} /></button>
+        <div><h2>Onde você está?</h2><p>Encontre restaurantes perto de um ponto. O endereço de entrega fica na sacola.</p></div>
+        <button type="button" aria-label="Fechar seletor de localização" className="local-icon-button" onClick={close}><KomaIcon name="close" size={20} /></button>
       </div>
-      {location && <div className="komi-location-options">
+      <div className="komi-location-options">
         <button type="button" className="koma-btn" disabled={location.pending} onClick={location.locate}>
-          <KomaIcon name="pin" size={18} />{location.pending ? 'Localizando…' : 'Usar minha localização'}
+          <KomaIcon name="pin" size={18} />{location.pending ? 'Buscando posição precisa…' : 'Usar minha localização'}
         </button>
-        {location.enabled && <button type="button" className="local-text-button" onClick={location.onManual}>Não usar localização</button>}
+        {location.enabled && <button type="button" className="local-text-button" onClick={location.onManual}>Desativar GPS</button>}
         {location.message && <p role="status">{location.message}</p>}
-      </div>}
-      <div className="komi-city-list" role="group" aria-label="Cidades disponíveis" ref={list} onKeyDown={moveFocus}>
-        {KOMI_CITIES.map(({ value: candidate, label }) => <button type="button" key={candidate}
-          aria-pressed={candidate === value} data-all={candidate === 'Todas' || undefined}
-          {...(candidate === value ? { autoFocus: true } : {})}
-          onClick={() => { location?.onManual(); close(); if (candidate !== value) onSelect(candidate); }}>
-          <span className="komi-city-marker"><KomaIcon name={candidate === 'Todas' ? 'explore' : 'pin'} size={18} /></span>
-          <strong>{label}</strong>
-          {candidate === value && <span className="komi-city-check"><KomaIcon name="checked" size={17} /></span>}
-        </button>)}
       </div>
+      <AddressLookup onAddress={location.onAddress} />
+      <button type="button" className="local-text-button komi-location-catalog" onClick={() => { location.onManual(); onSelect('Todas'); }}>
+        Explorar todo o catálogo
+      </button>
     </LocalDialog>}
   </>;
 }

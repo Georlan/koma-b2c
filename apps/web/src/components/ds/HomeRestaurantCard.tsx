@@ -12,15 +12,17 @@ interface RestaurantCardProps {
   restaurant: PrototypeRestaurant;
   saved: boolean;
   showCity?: boolean;
+  showCatalogModalities?: boolean;
   previewPhotoUrl?: string;
   onToggleSave: () => void;
   onOpen: (source: HTMLButtonElement) => void;
 }
 
-export function HomeRestaurantCard({ restaurant, saved, showCity = false, previewPhotoUrl, onToggleSave, onOpen }: RestaurantCardProps) {
+export function HomeRestaurantCard({ restaurant, saved, showCity = false, showCatalogModalities = false, previewPhotoUrl, onToggleSave, onOpen }: RestaurantCardProps) {
   const { status, availability, stateLabel, stateDetail, hasRating, delivery, pickup, dineIn, estimate, feeCents, thumbnailUrl } = getHomeRestaurantRow(restaurant);
   const photoUrl = previewPhotoUrl ?? thumbnailUrl;
   const detailsId = useId();
+  const showModalities = status === 'pedidos' || showCatalogModalities;
   const deliveryLabel = feeCents === null ? 'Entrega' : feeCents === 0 ? 'Entrega grátis' : `Entrega ${formatMoney(feeCents)}`;
 
   return (
@@ -43,9 +45,9 @@ export function HomeRestaurantCard({ restaurant, saved, showCity = false, previe
             <span className="komi-availability" data-state={availability}><i aria-hidden="true" />{stateLabel}</span>
             {stateDetail && <span>{stateDetail}</span>}
             {estimate && <span className="koma-num">{estimate}</span>}
-            {status === 'pedidos' && delivery && <span className="koma-num">{deliveryLabel}</span>}
-            {status === 'pedidos' && pickup && <span>Retirada</span>}
-            {status === 'pedidos' && dineIn && <span>Salão</span>}
+            {showModalities && delivery && <span className="koma-num">{deliveryLabel}</span>}
+            {showModalities && pickup && <span>Retirada</span>}
+            {showModalities && dineIn && <span>Salão</span>}
           </p>
         </div>
       </div>

@@ -16,7 +16,7 @@ import { activeDeliveryAddress, deliveryAddressLine, homeNotices, homeSections, 
 import { CategoryItem } from '@/components/ds/CategoryItem';
 import { DishDetail } from '@/components/ds/DishDetail';
 import { EditorialDishCard } from '@/components/ds/EditorialDishCard';
-import { getStoreStatus, restaurantMatchesMarket, MARKET_CATEGORY_LABELS, normalizeExplore, type CatalogResultMode, type ExploreOccasion, type StoreCollection } from '@koma-b2c/domain/prototype-explore';
+import { EMPTY_GUIDE_FILTERS, getStoreStatus, guideFiltersFromCollection, restaurantMatchesMarket, MARKET_CATEGORY_LABELS, normalizeExplore, type CatalogResultMode, type ExploreOccasion, type GuideFilters } from '@koma-b2c/domain/prototype-explore';
 import { HOME_FILTERS, matchesHomeFilters, toggleHomeFilter, type HomeFilter } from '@koma-b2c/domain/prototype-home-filters';
 import { HomeShortcuts, type HomeShortcut } from '@/components/ds/HomeShortcuts';
 import { ExploreGallery } from '@/components/ds/ExploreGallery';
@@ -141,7 +141,8 @@ export default function ConsumerAppPage() {
   const [exploreQuery, setExploreQuery] = useState('');
   const [exploreMode, setExploreMode] = useState<CatalogResultMode>('restaurants');
   const [exploreOccasion, setExploreOccasion] = useState<ExploreOccasion | null>(null);
-  const [exploreCollection, setExploreCollection] = useState<StoreCollection>('todas');
+  const [guideFilters, setGuideFilters] = useState<GuideFilters>(EMPTY_GUIDE_FILTERS);
+  const [guideFiltersOpen, setGuideFiltersOpen] = useState(false);
   const [category, setCategory] = useState('Todas');
   const [homeFilters, setHomeFilters] = useState<HomeFilter[]>([]);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -234,9 +235,13 @@ export default function ConsumerAppPage() {
     if (!restaurantReturn.current && window.history.state?.komiRestaurant) {
       window.history.replaceState({ ...window.history.state, komiRestaurant: null, komiRestaurantLayer: null }, '');
     }
+    if (window.history.state?.komiGuideFilters) {
+      window.history.replaceState({ ...window.history.state, komiGuideFilters: null }, '');
+    }
     function update(event: PopStateEvent) {
       pendingBack.current = false;
       setDrawerOpen(event.state?.komaHomeDrawer === true);
+      setGuideFiltersOpen(event.state?.komiGuideFilters === true);
       const destination = event.state?.komiRestaurant as RestaurantReturn | undefined;
       const store = destination && SYNTHETIC_RESTAURANTS.find(entry => entry.id === destination.id);
       if (!destination || !store) { restoreRestaurant(); return; }
@@ -327,6 +332,18 @@ export default function ConsumerAppPage() {
   function closeHomeDrawer() {
     setDrawerOpen(false);
     if (window.history.state?.komaHomeDrawer === true) window.history.back();
+  }
+
+  function openGuideFilters() {
+    if (window.history.state?.komiGuideFilters !== true) {
+      window.history.pushState({ ...window.history.state, komiGuideFilters: true }, '');
+    }
+    setGuideFiltersOpen(true);
+  }
+
+  function closeGuideFilters() {
+    setGuideFiltersOpen(false);
+    if (window.history.state?.komiGuideFilters === true) backOnce();
   }
 
   function clearHomeFilters() {
@@ -460,7 +477,7 @@ export default function ConsumerAppPage() {
     if (value === city) { setCityPickerOpen(false); return; }
     setCity(value);
     try { localStorage.setItem(CITY_KEY, value); } catch { /* City still applies in-session. */ }
-    setExploreCollection('todas');
+    setGuideFilters(EMPTY_GUIDE_FILTERS);
     setExploreOccasion(null);
     setExploreQuery('');
     setExploreMode('restaurants');
@@ -521,7 +538,7 @@ export default function ConsumerAppPage() {
   const lastOrderStore = SYNTHETIC_RESTAURANTS.find(entry => entry.id === cart.order?.restaurant_id);
 
   function enterGuide(intent: GuideIntent) {
-    setExploreCollection(intent.collection ?? 'todas');
+    setGuideFilters(guideFiltersFromCollection(intent.collection ?? 'todas'));
     setExploreOccasion(intent.occasion ?? null);
     setExploreQuery(intent.query ?? '');
     setExploreMode(intent.mode ?? 'restaurants');
@@ -719,7 +736,8 @@ export default function ConsumerAppPage() {
 
         {tab === 'explorar' && (
           <ExploreGallery key={city} restaurants={cityRestaurants} query={exploreQuery} showCity={city === 'Todas'} mode={exploreMode} onModeChange={setExploreMode} saved={savedIds}
-            visited={visited} filter={exploreCollection} onFilterChange={setExploreCollection}
+            visited={visited} filters={guideFilters} onFilterChange={setGuideFilters} filtersOpen={guideFiltersOpen}
+            onOpenFilters={openGuideFilters} onCloseFilters={closeGuideFilters}
             occasion={exploreOccasion} onOccasionChange={setExploreOccasion} onClearSearch={() => { setExploreQuery(''); document.querySelector<HTMLInputElement>('input[type=search]')?.focus(); }}
             onChooseCity={() => setCityPickerOpen(true)}
             onOpen={(store, item, source) => openRestaurant(store, item, source, Boolean(item))} onSave={toggleSaved} onSaved={() => openSaved('explorar')} />

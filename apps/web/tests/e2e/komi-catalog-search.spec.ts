@@ -61,7 +61,7 @@ test('separa vazios, itens indisponíveis e restaurantes sem pedido', async ({ p
   await page.keyboard.press('Escape');
   await term.fill('zz999');
   await expect(page.locator('.explore-empty')).toContainText('Nenhum prato encontrado.');
-  await expect(page.getByRole('button', { name: 'Restaurantes em Quero Provar' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Quero Provar · lojas' })).toBeVisible();
   await page.getByRole('button', { name: 'Voltar à descoberta' }).click();
   await expect(term).toBeFocused();
   await expect(term).toHaveValue('');

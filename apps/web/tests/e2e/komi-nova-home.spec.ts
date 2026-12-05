@@ -104,7 +104,11 @@ test('liga atalhos, ocasiões, busca de pratos e histórico da cidade', async ({
     const { width, height } = button.getBoundingClientRect();
     return { width, height };
   }));
-  expect(compactActions).toHaveLength(4);
+  expect(compactActions).toHaveLength(3);
+  await expect(actions.getByRole('button', { name: 'Registrar visita' })).toHaveCount(0);
+  await page.getByRole('tab', { name: 'Registrar' }).click();
+  await expect(page.getByRole('heading', { name: 'Registrar visita' })).toBeVisible();
+  await page.getByRole('tab', { name: 'Início' }).click();
   for (const { width, height } of compactActions) {
     expect(width).toBeGreaterThanOrEqual(44);
     expect(height).toBeGreaterThanOrEqual(44);

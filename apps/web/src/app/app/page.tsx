@@ -575,7 +575,7 @@ export default function ConsumerAppPage() {
             {showHomeBanner && <HomeQuickActions onGuide={enterGuide} onOccasions={() => {
               if (showSuggestions && sections.occasions.length) focusHomeSection('home-occasion-title');
               else openGuide();
-            }} onSaved={() => takeShortcut('saved')} onDiary={openDiary} />}
+            }} onSaved={() => takeShortcut('saved')} />}
             {showCategories && (
             <div className="local-categories" role="group" aria-label="Categorias gastronômicas">
               {relevantCategories.map((entry) => (

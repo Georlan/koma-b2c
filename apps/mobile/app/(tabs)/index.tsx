@@ -293,7 +293,7 @@ export default function InicioScreen() {
         {showHomeBanner && <NativeHomeQuickActions p={palette} onGuide={enterGuide} onOccasions={() => {
           if (showSuggestions && sections.occasions.length) scroll.current?.scrollTo({ y: occasionY.current, animated: false });
           else openExplore();
-        }} onSaved={showSaved} onDiary={openDiary} />}
+        }} onSaved={showSaved} />}
         {relevantCategories.length > 1 && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categories}>
           {relevantCategories.map((entry) => {

@@ -6,18 +6,17 @@ import type { homeSections, GuideIntent } from '@koma-b2c/domain/prototype-home-
 import { KomaIcon } from './KomaIcon';
 import { formatMoney } from './formatMoney';
 
-export function HomeQuickActions({ onGuide, onOccasions, onSaved, onDiary }: {
-  onGuide: (intent: GuideIntent) => void; onOccasions: () => void; onSaved: () => void; onDiary: () => void;
+export function HomeQuickActions({ onGuide, onOccasions, onSaved }: {
+  onGuide: (intent: GuideIntent) => void; onOccasions: () => void; onSaved: () => void;
 }) {
   const options = [
     { icon: 'bag', label: 'Pedir agora', run: () => onGuide({ collection: 'pedidos' }) },
     { icon: 'explore', label: 'Por ocasião', run: onOccasions },
     { icon: 'bookmark', label: 'Quero Provar', run: onSaved },
-    { icon: 'journal', label: 'Registrar visita', run: onDiary },
   ] as const;
   return <nav aria-label="Atalhos da experiência" className="komi-quick-actions">
     {options.map(({ icon, label, run }) => <button key={label} type="button" aria-label={label} onClick={run}>
-      <KomaIcon name={icon} size={17} /><span>{label === 'Registrar visita' ? 'Registrar' : label}</span>
+      <KomaIcon name={icon} size={17} /><span>{label}</span>
     </button>)}
   </nav>;
 }

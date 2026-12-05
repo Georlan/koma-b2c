@@ -8,7 +8,7 @@ import { KOMI_TOKENS as KOMA_TOKENS } from '@koma-b2c/design-tokens/komi-consume
 import { KOMI_CAMPAIGN_INKS as KOMA_CAMPAIGN_INKS } from '@koma-b2c/design-tokens/komi-consumer';
 import { HAS_TIMED_HOME_EDITORIAL, HOME_EDITORIAL_HIGHLIGHTS, listHomeEditorial, localEditorialMinute, type EditorialArtwork } from '@koma-b2c/domain/prototype-home-editorial';
 import type { GuideIntent } from '@koma-b2c/domain/prototype-home-personal';
-import { KOMI_CAMPAIGN_GEOMETRY, HOME_EDITORIAL_VIEWBOX } from '@koma-b2c/domain/prototype-home-editorial-geometry';
+import { KOMI_CAMPAIGN_COMPOSITION, KOMI_CAMPAIGN_GEOMETRY, HOME_EDITORIAL_VIEWBOX } from '@koma-b2c/domain/prototype-home-editorial-geometry';
 import { campaignIndex, campaignProgressRatio, nativeCampaignSwipeDirection, HOME_CAMPAIGN_HOLD_MS, HOME_PUBLIC_CAMPAIGN_HOLD_MS } from '@koma-b2c/domain/prototype-home-carousel';
 import { BURGER_MOTION_MS, BURGER_REVEAL_MS, EDITORIAL_MOTION } from '@koma-b2c/domain/prototype-home-campaign-motion';
 import { CampaignMotionLayer } from './CampaignMotionLayer';
@@ -160,7 +160,10 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
 
   const inks = KOMA_CAMPAIGN_INKS.tiles[slide.tone];
   const geometry = KOMI_CAMPAIGN_GEOMETRY[slide.tone];
-  const fontSize = Math.min(38, Math.max(22, width * .068));
+  const composition = KOMI_CAMPAIGN_COMPOSITION[slide.tone];
+  const guide = composition === 'open-album';
+  const club = composition === 'member-card';
+  const fontSize = Math.min(guide ? 34 : 38, Math.max(22, width * (guide ? .064 : .068)));
   const takeAction = slide.cta.to === 'guide' ? () => onExplore({ occasion: slide.cta.occasion }) : () => {
     setShowingInfo(true);
     const done = () => setShowingInfo(false);
@@ -175,11 +178,11 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
     <Ellipse cx={103} cy={140} rx={60} ry={11} fill="url(#komi-campaign-shadow)" />
   </Svg>;
   const motionProps = { reveal, dwell, qaExit: QA_CAMPAIGNS && isPilot, enabled: !reduced, direction: selected?.direction ?? 1 };
-  const label = badge && <Text style={[styles.badge, { color: inks.mint }]}>{badge}</Text>;
+  const label = badge && <Text style={[styles.badge, club && styles.centeredText, { color: inks.mint }]}>{badge}</Text>;
   const title = <Text accessibilityRole="header" accessibilityLabel={slide.title}
-    style={[styles.title, { fontSize, lineHeight: Math.ceil(fontSize * 1.06), color: inks.paper }]}>{slide.title}</Text>;
+    style={[styles.title, club && styles.centeredText, { fontSize, lineHeight: Math.ceil(fontSize * 1.06), color: inks.paper }]}>{slide.title}</Text>;
   const photo = <Image accessible={false} source={artwork[slide.artwork]} resizeMode="contain" style={styles.image} />;
-  const photoStyle = [styles.photo, slide.artwork === 'burger' && styles.burger, slide.artwork === 'cafe' && styles.clubCard];
+  const photoStyle = [styles.photo, guide ? styles.guideDish : club ? styles.clubCard : styles.burger];
   const press = (
     <Animated.View style={pressMotion}>
       <Pressable accessibilityRole="button" accessibilityLabel={slide.cta.label} onPress={takeAction}
@@ -201,71 +204,51 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
     }}>
       <GestureDetector gesture={swipe}>
         <View testID="home-editorial-stage" collapsable={false}>
-          <View key={slide.id}
+          <View key={slide.id} testID={`campaign-layout-${slide.tone}`}
             style={[styles.stage, { minHeight: Math.min(172, Math.max(146, width * .44)), backgroundColor: inks.brand }]}>
-        <View style={[styles.copy, slide.tone === 'territorio' ? styles.guideCopy : styles.promoCopy]}>
-          <CampaignMotionLayer name="benefit" editorialTrack={editorial?.tracks.benefit} {...motionProps}>{label}</CampaignMotionLayer>
-          <CampaignMotionLayer name="title" editorialTrack={editorial?.tracks.title} {...motionProps}>
-            {title}
-            {slide.subtitle && <Text style={[styles.subtitle, { color: inks.paper }]}>{slide.subtitle}</Text>}
-          </CampaignMotionLayer>
-          <CampaignMotionLayer name="cta" editorialTrack={editorial?.tracks.cta} {...motionProps}>{press}</CampaignMotionLayer>
-        </View>
-        <View style={[styles.art, width <= 310 && styles.artNarrow, slide.tone === 'brasa' && styles.promoArt]}
-          accessibilityElementsHidden importantForAccessibility="no-hide-descendants" pointerEvents="none">
-          {isPilot ? <>
-            <CampaignMotionLayer name="backdrop" {...motionProps} style={StyleSheet.absoluteFill}>
-              <Svg width="100%" height="100%" viewBox={HOME_EDITORIAL_VIEWBOX} preserveAspectRatio="none">
-                <Path d={geometry.block} fill={inks.panel} />
-              </Svg>
-            </CampaignMotionLayer>
-            <CampaignMotionLayer name="arc" {...motionProps} style={StyleSheet.absoluteFill}>
-              <Svg width="100%" height="100%" viewBox={HOME_EDITORIAL_VIEWBOX} preserveAspectRatio="none">
-                <Path d={geometry.arc} fill={inks.arc} />
-              </Svg>
-            </CampaignMotionLayer>
-            <CampaignMotionLayer name="rule" {...motionProps} style={StyleSheet.absoluteFill}>
-              <Svg width="100%" height="100%" viewBox={HOME_EDITORIAL_VIEWBOX} preserveAspectRatio="none">
-                <Path d={geometry.edge} stroke={inks.edge} fill="none" strokeOpacity={.7} strokeWidth={1.2} />
-              </Svg>
-            </CampaignMotionLayer>
-            <CampaignMotionLayer name="accent" {...motionProps} style={StyleSheet.absoluteFill}>
-              <Svg width="100%" height="100%" viewBox={HOME_EDITORIAL_VIEWBOX} preserveAspectRatio="none">
-                <Path d={geometry.accent} stroke={inks.edge} strokeWidth={2.5} strokeLinecap="round" fill="none" />
-              </Svg>
-            </CampaignMotionLayer>
-            {contactShadow}
-            <CampaignMotionLayer name="food" {...motionProps} style={photoStyle}>{photo}</CampaignMotionLayer>
-          </> : <>
-            <CampaignMotionLayer name="backdrop" editorialTrack={editorial?.tracks.backdrop} {...motionProps} style={StyleSheet.absoluteFill}>
-              <Svg width="100%" height="100%" viewBox={HOME_EDITORIAL_VIEWBOX} preserveAspectRatio="none">
-                <Path d={geometry.block} fill={inks.panel} />
-              </Svg>
-            </CampaignMotionLayer>
-            <CampaignMotionLayer name="arc" editorialTrack={editorial?.tracks.arc} {...motionProps} style={StyleSheet.absoluteFill}>
-              <Svg width="100%" height="100%" viewBox={HOME_EDITORIAL_VIEWBOX} preserveAspectRatio="none">
-                <Path d={geometry.arc} fill={inks.arc} />
-              </Svg>
-            </CampaignMotionLayer>
-            <CampaignMotionLayer name="rule" editorialTrack={editorial?.tracks.rule} {...motionProps} style={StyleSheet.absoluteFill}>
-              <Svg width="100%" height="100%" viewBox={HOME_EDITORIAL_VIEWBOX} preserveAspectRatio="none">
-                <Path d={geometry.edge} stroke={inks.edge} fill="none" strokeOpacity={.68} strokeWidth={1.2} />
-              </Svg>
-            </CampaignMotionLayer>
-            <CampaignMotionLayer name="accent" editorialTrack={editorial?.tracks.accent} {...motionProps}
-              style={slide.tone === 'clube' ? styles.clubSeal : StyleSheet.absoluteFill}>
-              {slide.tone === 'clube' ? (
-                <Image accessible={false} source={require('../../../web/public/brand/komi/komi-icon-dark.png')} style={styles.image} />
-              ) : (
-              <Svg width="100%" height="100%" viewBox={HOME_EDITORIAL_VIEWBOX} preserveAspectRatio="none">
-                <Path d={geometry.accent} stroke={inks.edge} strokeWidth={2} fill="none" />
-              </Svg>
-              )}
-            </CampaignMotionLayer>
-            {contactShadow}
-            <CampaignMotionLayer name="food" editorialTrack={editorial?.tracks.food} {...motionProps} style={photoStyle}>{photo}</CampaignMotionLayer>
-          </>}
-        </View>
+            <View testID="campaign-copy" style={[styles.copy, guide ? styles.guideCopy : club ? styles.clubCopy : styles.promoCopy]}>
+              <CampaignMotionLayer name="benefit" editorialTrack={editorial?.tracks.benefit} {...motionProps}>{label}</CampaignMotionLayer>
+              <CampaignMotionLayer name="title" editorialTrack={editorial?.tracks.title} {...motionProps}>
+                {title}
+                {slide.subtitle && <Text style={[styles.subtitle, club && styles.centeredText, { color: inks.paper }]}>{slide.subtitle}</Text>}
+              </CampaignMotionLayer>
+              <CampaignMotionLayer name="cta" editorialTrack={editorial?.tracks.cta} {...motionProps}>{press}</CampaignMotionLayer>
+            </View>
+            <View testID="campaign-product" style={[styles.art, guide ? styles.guideArt : club ? styles.clubArt : styles.promoArt]}
+              accessibilityElementsHidden importantForAccessibility="no-hide-descendants" pointerEvents="none">
+              <CampaignMotionLayer name="backdrop" editorialTrack={editorial?.tracks.backdrop} {...motionProps} style={StyleSheet.absoluteFill}>
+                <Svg width="100%" height="100%" viewBox={HOME_EDITORIAL_VIEWBOX} preserveAspectRatio="none">
+                  <Path d={geometry.block} fill={inks.panel} />
+                </Svg>
+              </CampaignMotionLayer>
+              <CampaignMotionLayer name="arc" editorialTrack={editorial?.tracks.arc} {...motionProps} style={StyleSheet.absoluteFill}>
+                <Svg width="100%" height="100%" viewBox={HOME_EDITORIAL_VIEWBOX} preserveAspectRatio="none">
+                  <Path d={geometry.arc} fill={inks.arc} />
+                </Svg>
+              </CampaignMotionLayer>
+              {isPilot && <CampaignMotionLayer name="matte" {...motionProps} style={StyleSheet.absoluteFill}>
+                <Svg testID="campaign-brasa-matte" width="100%" height="100%" viewBox={HOME_EDITORIAL_VIEWBOX} preserveAspectRatio="none">
+                  <Path d={KOMI_CAMPAIGN_GEOMETRY.brasa.matte} fill={inks.edge} fillOpacity={.38} />
+                </Svg>
+              </CampaignMotionLayer>}
+              <CampaignMotionLayer name="rule" editorialTrack={editorial?.tracks.rule} {...motionProps} style={StyleSheet.absoluteFill}>
+                <Svg width="100%" height="100%" viewBox={HOME_EDITORIAL_VIEWBOX} preserveAspectRatio="none">
+                  <Path d={geometry.edge} stroke={inks.edge} fill="none" strokeOpacity={isPilot ? .7 : .68} strokeWidth={1.2} />
+                </Svg>
+              </CampaignMotionLayer>
+              {contactShadow}
+              <CampaignMotionLayer name="food" editorialTrack={editorial?.tracks.food} {...motionProps} style={photoStyle}>{photo}</CampaignMotionLayer>
+              <CampaignMotionLayer name="accent" editorialTrack={editorial?.tracks.accent} {...motionProps}
+                style={club ? styles.clubSeal : [StyleSheet.absoluteFill, styles.artAccent]}>
+                {club ? (
+                  <Image testID="campaign-clube-seal" accessible={false} source={require('../../../web/public/brand/komi/komi-icon-dark.png')} style={styles.image} />
+                ) : (
+                  <Svg width="100%" height="100%" viewBox={HOME_EDITORIAL_VIEWBOX} preserveAspectRatio="none">
+                    <Path d={geometry.accent} stroke={inks.edge} strokeWidth={isPilot ? 2.5 : 2} strokeLinecap="round" fill="none" />
+                  </Svg>
+                )}
+              </CampaignMotionLayer>
+            </View>
           </View>
         </View>
       </GestureDetector>
@@ -300,19 +283,24 @@ const styles = StyleSheet.create({
   copy: { width: '56%', minWidth: 0, paddingLeft: 14, paddingRight: 4, zIndex: 1, alignItems: 'flex-start' },
   title: { fontWeight: '700', letterSpacing: -.5, includeFontPadding: false },
   badge: { fontSize: 10, fontWeight: '700', marginBottom: 5 },
-  guideCopy: { width: '58%' },
+  guideCopy: { width: '59%', marginLeft: '41%', paddingLeft: 8, paddingRight: 10 },
   promoCopy: { width: '54%' },
-  promoArt: { width: '45%' },
-  clubSeal: { position: 'absolute', zIndex: 2, right: '9%', top: '10%', width: 34, height: 34, overflow: 'hidden', borderRadius: 8 },
+  clubCopy: { width: '55%', alignItems: 'center', paddingLeft: 10, paddingRight: 8 },
+  centeredText: { textAlign: 'center' },
+  artAccent: { zIndex: 2 },
+  clubSeal: { position: 'absolute', zIndex: 2, right: '9%', top: '11%', width: 31, height: 31, overflow: 'hidden', borderRadius: 8 },
   subtitle: { fontSize: 11, lineHeight: 15, marginTop: 5 },
   cta: { minHeight: 44, minWidth: 44, alignSelf: 'flex-start', alignItems: 'center', flexDirection: 'row', gap: 5, paddingHorizontal: 9, marginTop: 4 },
   ctaSurface: { ...StyleSheet.absoluteFillObject, top: 8, bottom: 8, borderRadius: 999 },
   ctaText: { fontSize: 10, fontWeight: '700', flexShrink: 1 },
-  art: { position: 'absolute', right: 0, top: 0, bottom: 0, width: '41%' },
-  artNarrow: { width: '41%' },
-  photo: { position: 'absolute', width: '91%', height: '84%', top: '8%', right: '4%' },
-  burger: { width: '92%', height: '88%', top: '5%', right: '4%' },
-  clubCard: { width: '96%', height: '90%', right: '1%', top: '5%' },
+  art: { position: 'absolute', top: 0, bottom: 0, overflow: 'hidden' },
+  guideArt: { left: 0, width: '40%' },
+  promoArt: { right: 0, width: '46%' },
+  clubArt: { right: 0, width: '45%' },
+  photo: { position: 'absolute' },
+  guideDish: { width: '84%', height: '78%', top: '12%', left: '8%' },
+  burger: { width: '84%', height: '82%', top: '8%', right: '9%' },
+  clubCard: { width: '85%', height: '82%', right: '8%', top: '11%' },
   image: { width: '100%', height: '100%' },
   pages: { position: 'relative', zIndex: 2, flexDirection: 'row', alignSelf: 'center', marginTop: -6 },
   dotButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },

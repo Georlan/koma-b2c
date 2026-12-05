@@ -1,6 +1,6 @@
 import React from 'react';
 import { AccessibilityInfo, Alert, AppState, StyleSheet } from 'react-native';
-import { KOMI_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
+import { KOMI_CAMPAIGN_INKS, KOMI_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import InicioScreen from '../../app/(tabs)/index';
 import PerfilScreen from '../../app/(tabs)/perfil';
@@ -431,6 +431,46 @@ describe('Home editorial no Expo', () => {
       mockReduceMotion = true;
       jest.useRealTimers();
     }
+  });
+
+  it.each([320, 360, 390, 430])('mantém as três campanhas distintas na largura %i dp sem alterar a altura', async viewport => {
+    const width = viewport - 32;
+    const onExplore = jest.fn();
+    await render(<HomeEditorialBanner city="Limoeiro do Norte" categories={['Hamburgueria']} onExplore={onExplore} />);
+    const root = screen.getByTestId('home-editorial-banner');
+    await fireEvent(root, 'layout', { nativeEvent: { layout: { x: 16, y: 110, width, height: 146 } } });
+    const minHeight = Math.min(172, Math.max(146, width * .44));
+    const art = () => screen.getByTestId('campaign-product', { includeHiddenElements: true });
+    const copy = () => screen.getByTestId('campaign-copy');
+    expect(screen.getByTestId('campaign-layout-territorio')).toHaveStyle({ minHeight, backgroundColor: KOMI_CAMPAIGN_INKS.tiles.territorio.brand });
+    expect(art()).toHaveStyle({ left: 0, width: '40%' });
+    expect(copy()).toHaveStyle({ marginLeft: '41%', width: '59%' });
+    expect(screen.getByRole('button', { name: 'Explorar restaurantes' })).toHaveStyle({ minHeight: 44 });
+
+    await fireEvent.press(screen.getByRole('button', { name: '2 de 3: Hambúrguer da semana' }));
+    expect(screen.getByTestId('campaign-layout-brasa')).toHaveStyle({ minHeight, backgroundColor: KOMI_CAMPAIGN_INKS.tiles.brasa.brand });
+    expect(art()).toHaveStyle({ right: 0, width: '46%' });
+    expect(copy()).toHaveStyle({ width: '54%' });
+    expect(screen.getByTestId('campaign-brasa-matte', { includeHiddenElements: true })).toBeOnTheScreen();
+    expect(screen.getByText('Promoção local · Exemplo')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Ver hamburguerias' }));
+    expect(onExplore).toHaveBeenCalledWith({ occasion: 'lanche' });
+
+    await fireEvent.press(screen.getByRole('button', { name: '3 de 3: Clube KÔMI' }));
+    expect(screen.getByTestId('campaign-layout-clube')).toHaveStyle({ minHeight, backgroundColor: KOMI_CAMPAIGN_INKS.tiles.clube.brand });
+    expect(art()).toHaveStyle({ right: 0, width: '45%' });
+    expect(copy()).toHaveStyle({ alignItems: 'center', width: '55%' });
+    expect(screen.getByRole('header', { name: 'Clube KÔMI' })).toHaveStyle({ textAlign: 'center' });
+    expect(screen.getByTestId('campaign-clube-seal', { includeHiddenElements: true })).toBeOnTheScreen();
+    expect(screen.queryByTestId('campaign-time-fill')).toBeNull();
+  });
+
+  it('mantém campanha única sem gestos, indicadores, timer ou ação de pausa pública', async () => {
+    await render(<HomeEditorialBanner city="Russas" categories={['Marmitaria']} onExplore={jest.fn()} hideClub />);
+    expect(screen.getByRole('header', { name: 'Restaurantes em destaque' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /1 de 1|pausar|retomar/i })).toBeNull();
+    expect(screen.queryByTestId('campaign-time-fill')).toBeNull();
+    expect(mockPan.enabled).toBe(false);
   });
 
   it('separa a prévia do Clube das campanhas e mantém destinos válidos', async () => {

@@ -87,3 +87,5 @@
 | **C8.05** | C8/C12.02/C12.03/C12.07/C12.11 | Refinar a Home do KÔMI e preparar a apresentação do Clube | P1 | Design + Web/Mobile | C8.04 / C12.03 | Faixa única com prévia direta, miniaturas com símbolo de fallback, dock sem colisão no trânsito e cidade vazia com captação. [Revisão final da Home](design/HOME_REVISAO_FINAL_KOMI.md). | **TESTADO** *(local, sem homologação do Clube)* |
 
 **Evidência da Etapa 02 (C8 / C12.02 / C12.03 / C12.07 / C12.13).** [Home e Quero Provar](design/HOME_ETAPA_02.md): três atalhos, retorno ao contexto anterior e salvos globais no Perfil do protótipo. Sem promoção de status de identidade, catálogo real, pagamentos, app físico ou Clube.
+
+**Evidência da Etapa 03 (C8 / C12.02 / C12.03 / C12.21).** [Motion Lab e acabamento](design/MOTION_SYSTEM.md#4-kômi-motion-lab--etapas-021-e-03): comprovados localmente no recorte, 71 casos Web e 54 Expo, sem alteração comercial. Os 4 saltos do recorte Web pertencem ao mesmo teste de avatar exclusivo de 360 × 800, que foi executado no tamanho previsto. Falta perfil de desempenho em aparelhos físicos, incluindo Android modesto e iOS; gravação a 30 fps não altera o estado de homologação.

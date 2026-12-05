@@ -38,3 +38,6 @@ Retorno do cardápio e troca de aba preservam posição na Web. Painéis devolve
 - Usar faixa de até três atalhos antes da lista, destaque tonal sem competir com o primeiro restaurante. Área de toque mínima de 44; não sobrepor áreas dos indicadores. O rótulo pode quebrar sob ampliação de texto, sem truncar a ação acessível.
 - Acesso direto ao trecho Quero Provar do Perfil, cidade explícita junto do nome e controle separado de remoção. A lista e o botão de salvar representam a mesma intenção. Favoritos e Diário não mudam.
 - Preservar dock circular, avatares, cor semântica de disponibilidade e hierarquia da campanha; evitar caixas vazias e repetições de navegação.
+
+### Movimento na Home (Etapa 03)
+Usar a [fonte de poses e as regras de movimento](design/MOTION_SYSTEM.md#4-kômi-motion-lab--etapas-021-e-03). A confirmação textual/semântica precede a celebração. Dobra pertence ao Clube, não ao wordmark; manter estática quando não há benefício no estado exibido. Preservar os 44 pontos de interação, foco, contraste de disponibilidade, área inferior e navegação mesmo com animações desligadas.

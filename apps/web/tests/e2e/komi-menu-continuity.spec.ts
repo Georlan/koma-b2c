@@ -52,3 +52,34 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expect(page.getByRole('button', { name: /Cidade, Limoeiro do Norte/ })).toBeVisible();
   });
 }
+
+test('arrastar ficha ou prato fecha só a camada visível', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/app');
+  const row = page.getByRole('button', { name: 'Ver cardápio de Brasa do Vale Burger' });
+  await row.click();
+  for (const config of [
+    { action: 'Informações da loja', name: 'Informações da loja' },
+    { action: 'Ver detalhes de Smash Duplo da Casa', name: 'Smash Duplo da Casa' },
+  ]) {
+    const trigger = page.getByRole('button', { name: config.action });
+    await trigger.click();
+    const dialog = page.getByRole('dialog', { name: config.name });
+    const handle = dialog.locator('.komi-preferences-grab');
+    const box = (await handle.boundingBox())!;
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y + 27, { steps: 3 });
+    await page.mouse.up();
+    await expect(dialog).toBeVisible();
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y + 98, { steps: 7 });
+    await page.mouse.up();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Brasa do Vale Burger' })).toBeVisible();
+    await expect(trigger).toBeFocused();
+  }
+});

@@ -8,7 +8,7 @@
 }
 .komi-club-studies :is(h2, h3, p) { margin-block: 0 .5rem; }
 .komi-club-studies p { color: var(--koma-study-muted); }
-.komi-study-controls { display: flex; align-items: end; flex-wrap: wrap; gap: .6rem; margin-block: .8rem; }
+.komi-study-controls { display: flex; align-items: flex-end; flex-wrap: wrap; gap: .6rem; margin-block: .8rem; }
 .komi-study-controls label { display: grid; gap: .25rem; font-size: .875rem; }
 .komi-study-controls :is(select, button) {
   min-height: 44px;

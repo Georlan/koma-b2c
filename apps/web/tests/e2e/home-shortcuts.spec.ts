@@ -64,7 +64,10 @@ test('filtros combinam estado e modalidades e Limpar aparece só com seleção',
   await chips.getByRole('button', { name: 'Abertos' }).click();
   await expect(chips.getByRole('button', { name: 'Retirada' })).toHaveAttribute('aria-pressed', 'true');
   await expect(list.getByRole('article')).toHaveCount(0);
-  await chips.getByRole('button', { name: 'Limpar filtros' }).click();
+  const reset = page.getByRole('button', { name: 'Limpar filtros' });
+  await expect(reset).toHaveCount(1);
+  await expect(list.getByRole('status')).toHaveText('Nenhum restaurante com esses filtros.');
+  await reset.click();
   await expect(chips.getByRole('button', { name: 'Limpar filtros' })).toHaveCount(0);
   await expect(chips.getByRole('button', { name: 'Todos', exact: true })).toHaveCount(0);
   await expect(list.getByRole('article')).toHaveCount(1);

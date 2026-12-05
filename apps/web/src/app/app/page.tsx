@@ -655,13 +655,12 @@ export default function ConsumerAppPage() {
                 {personal.lastOrderCity && personal.lastOrderCity !== city && ` · Último pedido em ${personal.lastOrderCity}`}
               </p>}
               <div className="local-home-pills" role="group" aria-label="Filtros de restaurantes">
-                
                 {HOME_FILTERS.map(({ id, label }) => (
                   <button type="button" key={id} aria-pressed={homeFilters.includes(id)} onClick={() => setHomeFilters((value) => toggleHomeFilter(value, id))}>
                     <span>{label}</span>
                   </button>
                 ))}
-                {(hasFilters) && <button type="button" className="local-home-clear-pills" aria-label="Limpar filtros" onClick={clearHomeFilters}>Limpar</button>}
+                {hasFilters && storefront.length > 0 && <button type="button" className="local-home-clear-pills" aria-label="Limpar filtros" onClick={clearHomeFilters}>Limpar</button>}
               </div>
               {storePhotoPreview && <p className="local-demo">{storePhotoPreview === 'ia' ? 'Prévia · fachadas fictícias geradas com IA' : 'Prévia · fotos reais ilustrativas'}</p>}
               {storefront.length > 0 ? (
@@ -679,7 +678,7 @@ export default function ConsumerAppPage() {
                   {(query || hasFilters) && <button type="button" className="local-text-button" onClick={() => {
                     clearHomeFilters();
                     setSearchQuery('');
-                  }}>Mostrar todos os restaurantes</button>}
+                  }}>{query ? (hasFilters ? 'Limpar busca e filtros' : 'Limpar busca') : 'Limpar filtros'}</button>}
                 </div>
               )}
             </section>}

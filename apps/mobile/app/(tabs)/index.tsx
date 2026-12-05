@@ -371,7 +371,7 @@ export default function InicioScreen() {
                 </View>
               </Pressable>;
             })}
-            {(hasFilters) && <Pressable accessibilityRole="button" accessibilityLabel="Limpar filtros"
+            {hasFilters && storefront.length > 0 && <Pressable accessibilityRole="button" accessibilityLabel="Limpar filtros"
               onPress={clearFilters} style={[styles.pillTouch, styles.clearPills]}>
               <Text style={[styles.meta, styles.semibold, { color: palette.accentText, textDecorationLine: 'underline' }]}>Limpar</Text>
             </Pressable>}
@@ -399,7 +399,7 @@ export default function InicioScreen() {
               </View>
               {(query || hasFilters) && <Pressable accessibilityRole="button"
                 onPress={() => { clearFilters(); setSearch(''); }} style={styles.sectionLink}>
-                <Text style={[styles.meta, styles.semibold, { color: palette.accentText }]}>Mostrar todos os restaurantes</Text>
+                <Text style={[styles.meta, styles.semibold, { color: palette.accentText }]}>{query ? (hasFilters ? 'Limpar busca e filtros' : 'Limpar busca') : 'Limpar filtros'}</Text>
               </Pressable>}
             </View>
           )}

@@ -115,3 +115,16 @@ Ver [Guia Mestre](../GUIA_MESTRE_B2C.md), [Design System](../DESIGN_SYSTEM.md), 
 | [Airbnb: Host Passport](https://airbnb.tech/mobile/animations-bringing-the-host-passport-to-life-on-ios/) | Demonstração pública e relato técnico em iOS, não homologação em Android. | Manter o cabeçalho ancorado e salvar a origem do cardápio; não clonar a tela nem atrasar navegação. |
 | [Apple: Motion](https://developer.apple.com/design/human-interface-guidelines/motion) e [Reanimated: desempenho](https://docs.swmansion.com/react-native-reanimated/docs/guides/performance/) | Diretrizes oficiais. | Movimento opcional e cancelável. Medições do Chromium são locais e não comprovam FPS físico. |
 | [Rive](https://rive.app/features), [Lottie](https://github.com/airbnb/lottie-android) e [Remotion](https://www.remotion.dev/docs/troubleshooting/css-animations) | Documentação das ferramentas; nenhum pacote novo instalado. | SVG editável e WAAPI/Reanimated resolvem as camadas deste recorte. Remotion seria útil para exportação determinística, não para reprodução obrigatória no app. |
+
+### iFood no Android físico: campanhas, decisões e recuperação
+
+Observação em Samsung A17 conectado por USB, sem compra, resgate, perfil ou dados privados nos recortes. A evidência foi capturada durante a navegação no app instalado, não em protótipo nem em emulador. Não foi medido FPS.
+
+| Observado no iFood | Hipótese de produto | Aplicação no KÔMI |
+| --- | --- | --- |
+| A Home usa campanha de largura cheia e progresso discreto; em Restaurantes aparece parte do próximo cartão. As peças mudam sem mudar a altura. | O próximo item fica descobrível sem competir com a lista de lojas. | Manter altura e geometria do KÔMI, com gesto horizontal no cartão inteiro e indicadores discretos. Sem autoplay ou pausa na interface pública do protótipo; manter a bancada. |
+| “Abertos agora” responde imediatamente com contorno, antes de atualizar a lista. Se não houver resultados, o estado vazio indica como voltar. | Deixar o efeito do toque inequívoco e a recuperação a um toque. | Manter o visual laranja já aprovado. Na ausência de resultados, mostrar uma única ação no próprio estado vazio: limpar filtros, busca ou ambos, conforme o que foi aplicado. |
+| Ordenação abre em painel com alça, opção selecionada clara e retorno à lista ao puxar para baixo. | Escolhas secundárias funcionam melhor sem tirar a referência visual da loja. | Reaproveitar o seletor existente: localização e seleção manual juntas. Não criar menu de ordenação por avaliação, frete ou tempo sem dados válidos. |
+| Título da loja domina; avaliação/tempo aparecem abaixo, com ação de salvar à parte. | Entender a loja e decidir se vale abrir antes de ler pormenores. | Preservar restaurantes em primeiro plano e cardápio em um toque. Não importar ícone, paleta, selos nem inserir uma vitrine de pratos. |
+
+Não foram transferidos ativos do iFood. A lógica de uma campanha clara por vez não exige reproduzir barras de progresso nem gestos obrigatórios para ações comuns.

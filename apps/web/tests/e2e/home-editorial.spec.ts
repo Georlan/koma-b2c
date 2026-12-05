@@ -263,7 +263,7 @@ test('o piloto usa camadas independentes, pausa fora de foco e não anima em mov
   await expect(banner.getByRole('heading')).toHaveText('Hambúrguer da semana');
   const layers = banner.locator('[data-motion-layer]');
   expect(await layers.evaluateAll(nodes => nodes.map(n => n.getAttribute('data-motion-layer')).sort())).toEqual([
-    'accent','arc','backdrop','benefit','cta','food','rule','title',
+    'accent','arc','backdrop','benefit','cta','food','matte','rule','title',
   ]);
   const food = banner.locator('[data-motion-layer="food"]');
   await expect.poll(() => food.evaluate(n => n.getAnimations().length)).toBe(1);

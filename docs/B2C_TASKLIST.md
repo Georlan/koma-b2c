@@ -100,3 +100,5 @@
 **C8 / C12.02 / C12.03 / C12.06 / C12.07 / C12.08 · Etapas 01.1 e 02.** [Estados e subtela do restaurante](design/RESTAURANTE_AIQFOME_ETAPA_02.md): estado claro e independente de cor, cabeçalho compacto, informação comercial opcional, busca de cardápio e continuidade entre produto e cardápio. Protótipo sintético; disponibilidade de produção, catálogo real, pedidos comerciais e APK distribuível não foram homologados.
 
 **C8 / C12.03 / C12.06 / C12.07 / C12.21 · aiqfome 03.** [Transições e continuidade do restaurante](design/RESTAURANTE_AIQFOME_ETAPA_03.md): entrada lateral leve, retorno por nível conservando o contexto e laboratório de carregamento. Catálogo comercial e aparelho físico não homologados.
+
+**C8 / C12.03 / C12.06 / C12.07 / C12.21 · aiqfome: acabamento e busca.** [Etapas 03.1 e 04](design/BUSCA_AIQFOME_ETAPA_04.md). Busca determinística do protótipo com modos Restaurantes/Pratos, recorte de cidade e sinais de disponibilidade. PostGIS, catálogo real, homologação comercial, filtros avançados e benchmarking Rappi seguem separados.

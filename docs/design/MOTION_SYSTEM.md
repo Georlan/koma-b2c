@@ -81,3 +81,7 @@ A faixa do Clube mudou para depois da primeira lista; preserva o movimento do s�
 ### Jornada do restaurante · aiqfome, Etapa 03
 
 [Comparação de entrada lateral, continuidade do avatar, retorno e carregamento](RESTAURANTE_AIQFOME_ETAPA_03.md). A abertura segue o preset lateral sem atrasar os dados em memória; o avatar experimental permanece isolado no Lab. Subtelas preservam a origem e seu estado, sem depender da transição.
+
+### Busca do Guia · aiqfome, Etapa 04
+
+[Busca e acabamento das transições](BUSCA_AIQFOME_ETAPA_04.md): mudança de modo imediata, sem desmontar a entrada nem mover todo o conjunto de resultados. O seletor Web usa a duração curta de toque e desliga a transição em movimento reduzido. Nada de animar linhas ou mostrar espera artificial na busca local.

@@ -15,19 +15,51 @@ export const KOMI_CAMPAIGN_COMPOSITION = {
   clube: 'member-card',
 } as const;
 
-/** A soft backing keeps the Guide's album composition without outlining the photo in ink. */
-export const KOMI_GUIDE_CAMPAIGN_FRAME = { panelOpacity: .24, arcOpacity: .82, lineOpacity: .48, lineWidth: 1 } as const;
+/** Comparison recipes for the Guide. The recipe is presentational and does not change the manifest. */
+export const KOMI_GUIDE_CAMPAIGN_STUDIES = {
+  editorial: {
+    label: 'A · Fotografia editorial',
+    note: 'Recorte em primeiro plano e uma linha de apoio abaixo do prato.',
+    geometry: {
+      block: 'M0 136C56 123 102 123 158 145L150 160H0Z',
+      arc: 'M0 145Q73 129 144 152L139 160H0Z',
+      edge: 'M10 136h22',
+      accent: 'M0 0',
+    },
+    frame: { panelOpacity: .10, arcOpacity: .54, lineOpacity: .68, lineWidth: 1 },
+  },
+  angular: {
+    label: 'B · Recortes do lettering',
+    note: 'Diagonais abertas apoiam a fotografia, sem contornar o prato.',
+    geometry: {
+      block: 'M0 124L55 41H180L116 160H0Z',
+      arc: 'M0 129L43 59H159L109 147H0Z',
+      edge: 'M114 38H166L155 56M0 145H42',
+      accent: 'M14 44l8-12h22',
+    },
+    frame: { panelOpacity: .12, arcOpacity: .84, lineOpacity: .6, lineWidth: 1 },
+  },
+  typographic: {
+    label: 'C · Tipografia expressiva',
+    note: 'Título mais pesado e recorte no canto inferior, com geometria mínima.',
+    geometry: {
+      block: 'M0 117H70L46 160H0Z',
+      arc: 'M0 127H59L43 160H0Z',
+      edge: 'M14 118H47',
+      accent: 'M0 0',
+    },
+    frame: { panelOpacity: .09, arcOpacity: .60, lineOpacity: .55, lineWidth: 1 },
+  },
+} as const;
+
+export const KOMI_GUIDE_CAMPAIGN_DESIGN = 'angular' as const;
+export const KOMI_GUIDE_CAMPAIGN_FRAME = KOMI_GUIDE_CAMPAIGN_STUDIES[KOMI_GUIDE_CAMPAIGN_DESIGN].frame;
 
 /** Angular family derived from the cuts of the KÔMI wordmark.
  * Panel, foreground, and marks are independently animated.
  */
 export const KOMI_CAMPAIGN_GEOMETRY = {
-  territorio: {
-    block: 'M6 19H150L171 40V141H6Z',
-    arc: 'M13 28H146L160 42V132H13Z',
-    edge: 'M13 54V28H46M124 132H160V106M137 28H146L160 42V50',
-    accent: 'M24 121h18m-18-5h10M146 43v10m-5-5h10',
-  },
+  territorio: KOMI_GUIDE_CAMPAIGN_STUDIES[KOMI_GUIDE_CAMPAIGN_DESIGN].geometry,
   brasa: {
     block: 'M38 0H180V160H0L18 111H9Z',
     arc: 'M79 16H153L174 38V120L153 142H41L26 128L46 48Z',

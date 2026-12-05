@@ -108,6 +108,6 @@ test('Home real sem campanhas aproxima os restaurantes e ainda abre o cardápio'
   await expect(banner).toHaveCount(0);
   await expect(firstRestaurant).toBeInViewport();
   expect((await firstRestaurant.boundingBox())!.y).toBeLessThan(before - 100);
-  await firstRestaurant.click();
+  await page.getByRole('button', { name: 'Ver cardápio de Brasa do Vale Burger' }).click();
   await expect(page.getByText('Smash Duplo da Casa', { exact: true }).first()).toBeVisible();
 });

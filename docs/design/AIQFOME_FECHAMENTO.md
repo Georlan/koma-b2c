@@ -65,3 +65,20 @@ Arquivos `*.spec.ts` acima são referências de cobertura na árvore, não uma d
 **Ordem:** primeiro resolver/aprovar as bases anteriores (#6/#7), depois #8 → #9 → #10. A cada integração autorizada, conferir a nova base, preservar os commits e rodar checks sobre a ponta resultante. Um squash transforma a identidade do histórico e pode exigir atualizar o alvo dos PRs empilhados, sem presumir que o diff já esteja correto. Nenhum merge, force push ou push direto na main nesta rodada. A nova baseline é a ponta validada do #10 após revisão visual e após os controles de QA aplicáveis; não é pressuposto de autorização para iniciar outro ciclo.
 
 **Pendências:** homologação comercial do Clube, catálogo/preços/disponibilidade reais, publicação de campanhas e Campaign Studio (C12.19), Android físico e iOS físico. O resultado do emulador, quando disponível, não libera essas frentes nem substitui leitura de tela em aparelho.
+
+## Medições e QA de fechamento
+
+| Medida Web local (8 amostras por versão) | Pré-ciclo `fa12051` | Candidato do fechamento |
+| --- | ---: | ---: |
+| Primeira loja em 390×844, desde o topo | 556,8 px | 489,8 px |
+| Home utilizável (mediana após localizar e hidratar a primeira ação) | 373,5 ms | 381,4 ms |
+| Toque até título visível do cardápio (mediana) | 40,3 ms | 41,5 ms |
+| Cadência da rolagem programática (p95 mediano) | 16,8 ms | 16,8 ms |
+| Lacunas de callback acima de 25 ms / frames inferidos na amostra | 0 / 0 | 0 / 0 |
+| Heap JavaScript mediano, observado pelo Chromium | 6,60 MiB | 5,60 MiB |
+| Pico de animações simultâneas observado na rolagem | 12 | 10 |
+| JavaScript inicial de /app, valores arredondados do Next | 158 kB | 171 kB |
+
+Chromium local em build de produção, 320/360/390/430 e os dois temas, alternando versões. Home e cardápio medem pontos observáveis pelo navegador, não o toque físico até o pixel. Houve variação maior no ensaio de controle com a mesma versão nos dois lados; não atribuímos os deltas pequenos a ganho/perda do produto. Heap é somente V8, e lacunas/frequência de `requestAnimationFrame` não são FPS apresentado ou consumo nativo. O JS cresceu ~13 kB ao longo do ciclo; prioridade futura é perfil de Android modesto, não remover funções aprovadas.
+
+A auditoria tocou os 16 grupos/atalhos da Home em ambos os temas (32/32 combinando dev e rechecagens no build estável). A loja em pausa e a parceira sem produtos receberam fixtures restritas a um contexto do Chromium, com compra corretamente bloqueada, sem alterar o catálogo distribuído ou enviar pedido. Em local: 10 comparações visuais preservadas e 131 testes Expo (30 suítes), além de TypeScript e contrato comercial. Android: resultados e identificação do APK por SHA estão na entrega do PR; físico/USB, iOS e aceite comercial não são inferidos de resultados de navegador ou Jest. O Maestro configurado como sob demanda no CI não é executado pela verificação padrão; não conte como job aprovado.

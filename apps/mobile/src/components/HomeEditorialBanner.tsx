@@ -6,6 +6,7 @@ import Animated, { cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, 
 import { KOMI_TOKENS as KOMA_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
 import { KOMI_CAMPAIGN_INKS as KOMA_CAMPAIGN_INKS } from '@koma-b2c/design-tokens/komi-consumer';
 import { HAS_TIMED_HOME_EDITORIAL, HOME_EDITORIAL_HIGHLIGHTS, listHomeEditorial, localEditorialMinute, type EditorialArtwork } from '@koma-b2c/domain/prototype-home-editorial';
+import type { GuideIntent } from '@koma-b2c/domain/prototype-home-personal';
 import { KOMI_CAMPAIGN_GEOMETRY, HOME_EDITORIAL_VIEWBOX } from '@koma-b2c/domain/prototype-home-editorial-geometry';
 import { campaignIndex, campaignSwipeDirection, HOME_CAMPAIGN_HOLD_MS } from '@koma-b2c/domain/prototype-home-carousel';
 import { BURGER_MOTION_MS, BURGER_REVEAL_MS, EDITORIAL_MOTION } from '@koma-b2c/domain/prototype-home-campaign-motion';
@@ -22,7 +23,7 @@ const artwork: Record<EditorialArtwork, ImageSourcePropType> = {
 };
 
 export function HomeEditorialBanner({ city, categories, onExplore, blocked = false, hideClub = false, onVisibilityLayout }: {
-  city: string; categories: readonly string[]; onExplore: () => void; blocked?: boolean; hideClub?: boolean; onVisibilityLayout?: (y: number, height: number) => void;
+  city: string; categories: readonly string[]; onExplore: (intent: GuideIntent) => void; blocked?: boolean; hideClub?: boolean; onVisibilityLayout?: (y: number, height: number) => void;
 }) {
   const reduced = useReducedMotion();
   const mode = useColorScheme() === 'light' ? 'light' : 'dark';
@@ -128,13 +129,20 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
   const inks = KOMA_CAMPAIGN_INKS.tiles[slide.tone];
   const geometry = KOMI_CAMPAIGN_GEOMETRY[slide.tone];
   const fontSize = Math.min(38, Math.max(22, width * .068));
-  const takeAction = slide.cta.to === 'guide' ? onExplore : () => {
+  const takeAction = slide.cta.to === 'guide' ? () => onExplore({ occasion: slide.cta.occasion }) : () => {
     setShowingInfo(true);
     const done = () => setShowingInfo(false);
     openNativeClubPreview(done);
   };
   const badge = slide.promotion?.status === 'demo' ? 'Promoção local · Exemplo' : slide.badge;
-  const motionProps = { reveal, dwell, enabled: !reduced };
+  const contactShadow = <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" viewBox={HOME_EDITORIAL_VIEWBOX} preserveAspectRatio="none">
+    <Defs><RadialGradient id="komi-campaign-shadow">
+      <Stop offset="0" stopColor={KOMA_CAMPAIGN_INKS.shadow} stopOpacity={.22} />
+      <Stop offset="1" stopColor={KOMA_CAMPAIGN_INKS.shadow} stopOpacity={0} />
+    </RadialGradient></Defs>
+    <Ellipse cx={103} cy={140} rx={60} ry={11} fill="url(#komi-campaign-shadow)" />
+  </Svg>;
+  const motionProps = { reveal, dwell, enabled: !reduced, direction: selected?.direction ?? 1 };
   const label = badge && <Text style={[styles.badge, { color: inks.mint }]}>{badge}</Text>;
   const title = <Text accessibilityRole="header" accessibilityLabel={slide.title}
     style={[styles.title, { fontSize, lineHeight: Math.ceil(fontSize * 1.06), color: inks.paper }]}>{slide.title}</Text>;
@@ -184,12 +192,7 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
             </CampaignMotionLayer>
             <CampaignMotionLayer name="arc" {...motionProps} style={StyleSheet.absoluteFill}>
               <Svg width="100%" height="100%" viewBox={HOME_EDITORIAL_VIEWBOX} preserveAspectRatio="none">
-                <Defs><RadialGradient id="campaign-pilot-contact-shadow">
-                  <Stop offset="0" stopColor={KOMA_CAMPAIGN_INKS.shadow} stopOpacity={.24} />
-                  <Stop offset="1" stopColor={KOMA_CAMPAIGN_INKS.shadow} stopOpacity={0} />
-                </RadialGradient></Defs>
                 <Path d={geometry.arc} fill={inks.arc} />
-                <Ellipse cx={103} cy={140} rx={63} ry={12} fill="url(#campaign-pilot-contact-shadow)" />
               </Svg>
             </CampaignMotionLayer>
             <CampaignMotionLayer name="rule" {...motionProps} style={StyleSheet.absoluteFill}>
@@ -202,6 +205,7 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
                 <Path d={geometry.accent} stroke={inks.edge} strokeWidth={2.5} strokeLinecap="round" fill="none" />
               </Svg>
             </CampaignMotionLayer>
+            {contactShadow}
             <CampaignMotionLayer name="food" {...motionProps} style={photoStyle}>{photo}</CampaignMotionLayer>
           </> : <>
             <CampaignMotionLayer name="backdrop" editorialTrack={editorial?.tracks.backdrop} {...motionProps} style={StyleSheet.absoluteFill}>
@@ -229,6 +233,7 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
               </Svg>
               )}
             </CampaignMotionLayer>
+            {contactShadow}
             <CampaignMotionLayer name="food" editorialTrack={editorial?.tracks.food} {...motionProps} style={photoStyle}>{photo}</CampaignMotionLayer>
           </>}
         </View>
@@ -237,7 +242,7 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
         {slides.map((entry, i) => (
           <Pressable key={entry.id} accessibilityRole="button" accessibilityLabel={`${i + 1} de ${slides.length}: ${entry.title}`}
             accessibilityState={{ selected: i === index }} onPressIn={() => setTouching(true)} onPressOut={() => setTouching(false)}
-            onPress={() => setSelected({ id: entry.id, direction: i >= index ? 1 : -1 })} style={styles.dotButton}>
+            onPress={() => { if (i !== index) setSelected({ id: entry.id, direction: i > index ? 1 : -1 }); }} style={styles.dotButton}>
             {i === index && isPilot && QA_CAMPAIGNS && !reduced ? (
               <View style={[styles.dot, { width: 18, backgroundColor: theme.border }]}>
                 <CampaignMotionLayer name="progress" {...motionProps} style={[StyleSheet.absoluteFill, { backgroundColor: theme.accentText }]} />

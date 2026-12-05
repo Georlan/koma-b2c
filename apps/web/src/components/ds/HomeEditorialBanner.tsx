@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import { KOMI_CAMPAIGN_INKS as KOMA_CAMPAIGN_INKS } from '@koma-b2c/design-tokens/komi-consumer';
 import { HAS_TIMED_HOME_EDITORIAL, HOME_EDITORIAL_HIGHLIGHTS, listHomeEditorial, localEditorialMinute, type EditorialArtwork } from '@koma-b2c/domain/prototype-home-editorial';
+import type { GuideIntent } from '@koma-b2c/domain/prototype-home-personal';
 import { KOMI_CAMPAIGN_GEOMETRY, HOME_EDITORIAL_VIEWBOX } from '@koma-b2c/domain/prototype-home-editorial-geometry';
 import { campaignIndex, campaignSwipeDirection, HOME_CAMPAIGN_HOLD_MS } from '@koma-b2c/domain/prototype-home-carousel';
 import { BURGER_EXIT_TRACKS, BURGER_MOTION_MS, BURGER_OUT_MS, BURGER_REVEAL_MS, BURGER_TRACKS, EDITORIAL_MOTION } from '@koma-b2c/domain/prototype-home-campaign-motion';
@@ -16,7 +17,7 @@ const artwork: Record<EditorialArtwork, string> = {
 };
 
 export function HomeEditorialBanner({ city, categories, onExplore, onClub, blocked = false, hideClub = false }: {
-  city: string; categories: readonly string[]; onExplore: () => void; onClub: () => void; blocked?: boolean; hideClub?: boolean;
+  city: string; categories: readonly string[]; onExplore: (intent: GuideIntent) => void; onClub: () => void; blocked?: boolean; hideClub?: boolean;
 }) {
   const [minute, setMinute] = useState<number | null>(null);
   const [selection, setSelection] = useState<{ id: string; direction: number } | null>(null);
@@ -42,6 +43,7 @@ export function HomeEditorialBanner({ city, categories, onExplore, onClub, block
   const nextId = next?.id;
   const nextArtwork = next?.artwork;
   const tone = slide?.tone;
+  const direction = selection?.direction ?? 1;
   const isPilot = tone === 'brasa';
   const allowReveal = !blocked && focused && inView && !reduced && !paused && !touching;
 
@@ -95,7 +97,7 @@ export function HomeEditorialBanner({ city, categories, onExplore, onClub, block
     if (!tone || reduced || !root.current) return;
     const { progress: _progress, ...burgerReveal } = BURGER_TRACKS;
     const motion = tone === 'brasa' ? { tracks: burgerReveal, duration: BURGER_REVEAL_MS } : EDITORIAL_MOTION[tone];
-    const players = playCampaignTracks(root.current, motion.tracks, motion.duration);
+    const players = playCampaignTracks(root.current, motion.tracks, motion.duration, 0, direction);
     revealPlayers.current = players;
     // A manually paused campaign remains readable when selecting another slide.
     if (settleReveal.current) players.forEach((player) => player.finish());
@@ -104,7 +106,7 @@ export function HomeEditorialBanner({ city, categories, onExplore, onClub, block
       revealPlayers.current = [];
       players.forEach((player) => player.cancel());
     };
-  }, [tone, reduced]);
+  }, [tone, reduced, direction]);
   useEffect(() => {
     if (!focused || !inView || !nextArtwork) return;
     const img = new window.Image();
@@ -125,7 +127,7 @@ export function HomeEditorialBanner({ city, categories, onExplore, onClub, block
 
   function select(next: number, dir: number) {
     const entry = slides[next];
-    if (entry) setSelection({ id: entry.id, direction: dir });
+    if (entry && next !== index) setSelection({ id: entry.id, direction: dir });
   }
   function offsetBy(dir: number) {
     select(campaignIndex(index, dir, slides.length), dir);
@@ -203,7 +205,7 @@ export function HomeEditorialBanner({ city, categories, onExplore, onClub, block
             <h2 data-motion-layer="title">{slide.title}</h2>
             {slide.subtitle && <p className="local-campaign-subtitle" data-motion-layer="subtitle">{slide.subtitle}</p>}
           </div>
-          <button className="local-campaign-cta" data-motion-layer="cta" type="button" onClick={slide.cta.to === 'club' ? onClub : onExplore}>
+          <button className="local-campaign-cta" data-motion-layer="cta" type="button" onClick={slide.cta.to === 'club' ? onClub : () => onExplore({ occasion: slide.cta.occasion })}>
             {slide.cta.label} <KomaIcon name="arrow" size={14} />
           </button>
         </div>

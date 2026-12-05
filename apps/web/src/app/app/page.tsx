@@ -622,7 +622,7 @@ export default function ConsumerAppPage() {
               Você parece estar em {browse.suggestion.city}.
               <button type="button" className="local-text-button" onClick={browse.accept}>Ver restaurantes de {browse.suggestion.city}</button>
             </div>}
-            {showHomeBanner && <HomeEditorialBanner hideClub={!!clubHome} city={city} categories={relevantCategories.map(({ id }) => id)} onExplore={openGuide} onClub={() => takeShortcut('club')} blocked={drawerOpen || prefsOpen || cityPickerOpen || clubPreviewOpen || interestOpen || addressOpen || noticesOpen || offerOpen !== null || openingPreview !== null} />}
+            {showHomeBanner && <HomeEditorialBanner hideClub={!!clubHome} city={city} categories={relevantCategories.map(({ id }) => id)} onExplore={enterGuide} onClub={() => takeShortcut('club')} blocked={drawerOpen || prefsOpen || cityPickerOpen || clubPreviewOpen || interestOpen || addressOpen || noticesOpen || offerOpen !== null || openingPreview !== null} />}
             {showHomeBanner && <HomeQuickActions onGuide={enterGuide} onOccasions={() => {
               if (showSuggestions && sections.occasions.length) focusHomeSection('home-occasion-title');
               else openGuide();

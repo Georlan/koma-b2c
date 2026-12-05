@@ -195,7 +195,7 @@ describe('Home editorial no Expo', () => {
       expect(banner.getByRole('header', { name: 'Restaurantes em destaque' })).toBeTruthy();
       await fireEvent.press(banner.getByRole('button', { name: '2 de 2: Hambúrguer da semana' }));
       expect(banner.getByText('Promoção local · Exemplo')).toBeTruthy();
-      await fireEvent.press(banner.getByRole('button', { name: 'Ver restaurantes' }));
+      await fireEvent.press(banner.getByRole('button', { name: 'Ver hamburguerias' }));
       expect(mockNavigate).toHaveBeenCalledWith('/explorar');
       expect(banner.queryByRole('button', { name: /Clube KÔMI/ })).toBeNull();
       await fireEvent.press(screen.getByRole('button', { name: 'Ver Clube KÔMI, prévia' }));

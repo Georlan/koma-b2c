@@ -90,8 +90,12 @@ test('vitrine editorial gira sob comando, tem CTAs válidos sem duplicar o Clube
   await expect(dots.nth(1)).toBeFocused();
   await expect(stage).toContainText('Promoção local · Exemplo');
   await expect(stage).not.toContainText(/R\$|%|grátis/i);
-  await stage.getByRole('button', { name: 'Ver restaurantes' }).click();
+  await stage.getByRole('button', { name: 'Ver hamburguerias' }).click();
   await expect(page.getByRole('heading', { name: 'Guia da cidade' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Hora do lanche/ })).toHaveAttribute('aria-pressed', 'true');
+  const results = page.getByRole('region', { name: 'Restaurantes do guia' });
+  await expect(results.getByText('Brasa do Vale Burger')).toBeVisible();
+  await expect(results.getByText('Marmitaria Raiz')).toHaveCount(0);
   await page.getByRole('tab', { name: 'Início' }).click();
   await stage.getByRole('button', { name: 'Explorar restaurantes' }).click();
   await expect(page.getByRole('heading', { name: 'Guia da cidade' })).toBeVisible();
@@ -120,7 +124,7 @@ test('campanhas públicas não giram sozinhas e o gesto não navega pelo CTA', a
   await swipe(copy.x + copy.width * .6, copy.y + 14, 76, 3);
   await expect(title).toHaveText('Hambúrguer da semana');
   await page.clock.runFor(1000);
-  const cta = banner.getByRole('button', { name: 'Ver restaurantes' });
+  const cta = banner.getByRole('button', { name: 'Ver hamburguerias' });
   const button = (await cta.boundingBox())!;
   await swipe(button.x + button.width * .5, button.y + button.height * .5, 76, 3);
   await expect(title).toHaveText('Restaurantes em destaque');

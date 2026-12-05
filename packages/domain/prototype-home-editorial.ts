@@ -1,3 +1,5 @@
+import type { ExploreOccasion } from './prototype-explore';
+
 export type EditorialArtwork = 'cuscuz' | 'burger' | 'cafe';
 export type EditorialTone = 'territorio' | 'brasa' | 'clube';
 export type EditorialDestination = 'guide' | 'club';
@@ -7,7 +9,7 @@ export type HomeEditorialHighlight = {
   subtitle?: string;
   badge?: string;
   promotion?: { status: 'demo'; fundedBy: 'restaurant' };
-  cta: { label: string; to: EditorialDestination };
+  cta: { label: string; to: EditorialDestination; occasion?: ExploreOccasion };
   tone: EditorialTone;
   artwork: EditorialArtwork;
   cities?: readonly string[];
@@ -17,7 +19,7 @@ export type HomeEditorialHighlight = {
 
 export const HOME_EDITORIAL_HIGHLIGHTS: readonly HomeEditorialHighlight[] = [
   { id: 'sabores-da-terra', title: 'Restaurantes em destaque', badge: 'Guia local', cta: { label: 'Explorar restaurantes', to: 'guide' }, artwork: 'cuscuz', tone: 'territorio' },
-  { id: 'burger-da-semana', title: 'Hambúrguer da semana', promotion: { status: 'demo', fundedBy: 'restaurant' }, cta: { label: 'Ver restaurantes', to: 'guide' }, artwork: 'burger', tone: 'brasa', categories: ['Hamburgueria'] },
+  { id: 'burger-da-semana', title: 'Hambúrguer da semana', promotion: { status: 'demo', fundedBy: 'restaurant' }, cta: { label: 'Ver hamburguerias', to: 'guide', occasion: 'lanche' }, artwork: 'burger', tone: 'brasa', categories: ['Hamburgueria'] },
   { id: 'koma-clube', title: 'Clube KÔMI', badge: 'Prévia do Clube', subtitle: 'Vantagens dos parceiros.', cta: { label: 'Conhecer o Clube', to: 'club' }, artwork: 'cafe', tone: 'clube' },
 ];
 

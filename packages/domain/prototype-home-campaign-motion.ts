@@ -19,11 +19,11 @@ export const BURGER_TRACKS = {
     [785, [0, 0, 1, 0, .67], 'soft'], [1040, [3, -4, .99, 0, 0]],
   ] },
   food: { anchor: '54% 82%', beats: [
-    [0, [28, 13, .78, 11, .82], 'out'], [340, [-3, -3, 1.049, -2.6, 1], 'soft'],
+    [0, [33, 9, .75, 13, .87], 'out'], [340, [-3, -3, 1.049, -2.6, 1], 'soft'],
     [540, [1.2, 1, .987, .55, 1], 'soft'], [770, REST],
   ] },
   title: { anchor: '0% 100%', beats: [
-    [0, [0, 9, .98, 0, .83]], [65, [0, 9, .98, 0, .83], 'out'], [420, REST],
+    [0, [8, 5, .99, 0, .92]], [65, [8, 5, .99, 0, .92], 'out'], [420, REST],
   ] },
   benefit: { anchor: '0% 50%', beats: [[0, [-6, 0, 1, 0, .78]], [160, [-6, 0, 1, 0, .78], 'out'], [490, REST]] },
   cta: { anchor: '0% 50%', beats: [[0, [0, 5, .97, 0, .82]], [440, [0, 5, .97, 0, .82], 'out'], [825, REST]] },
@@ -41,37 +41,43 @@ export const GUIDE_REVEAL_MS = 1360;
 export const CLUB_REVEAL_MS = 1440;
 type EditorialLayer = Exclude<BurgerLayer, 'progress'>;
 
-// Both campaigns start readable. The right-hand plate stays painted on slide changes.
+// A different opening silhouette per campaign, followed by a still reading period.
 export const GUIDE_TRACKS = {
-  backdrop: { anchor: '100% 50%', beats: [[0, [7, 0, 1.025, 0, .95], 'out'], [310, REST]] },
-  arc: { anchor: '82% 65%', beats: [[0, [0, 0, .58, 0, .74], 'out'], [620, REST]] },
-  rule: { anchor: '82% 65%', beats: [[0, [0, 0, .58, 0, 0]], [135, [0, 0, .66, 0, .35], 'out'], [655, REST]] },
-  // The frame lands first. Its corner marks then briefly lock to the photo.
-  accent: { anchor: '95% 50%', beats: [
-    [0, [4, 0, 1, 0, 0]], [320, [4, 0, 1, 0, 0], 'out'], [730, [0, 0, 1, 0, .68]],
-    [990, [0, 0, 1, 0, .68], 'soft'], [1160, [-1.8, 0, 1.04, 0, .97], 'soft'],
-    [1360, [0, 0, 1, 0, .68]],
+  backdrop: { anchor: '100% 100%', beats: [[0, [18, 13, .71, 0, .86], 'out'], [295, [0, 0, 1.026, 0, 1], 'soft'], [520, REST]] },
+  arc: { anchor: '100% 96%', beats: [[0, [0, 14, .58, -12, .68], 'out'], [320, [0, -1, 1.035, .9, 1], 'soft'], [550, REST]] },
+  // Frame corners close around the plate, like placing a photo on the page.
+  rule: { anchor: '68% 57%', beats: [[0, [4, 0, 1.21, 0, .24]], [270, [4, 0, 1.21, 0, .24], 'out'], [610, [0, 0, .985, 0, 1], 'soft'], [800, REST]] },
+  accent: { anchor: '92% 51%', beats: [
+    [0, [13, 7, .73, 0, 0]], [440, [13, 7, .73, 0, 0], 'out'], [735, [0, 0, 1.03, 0, .9], 'soft'],
+    [930, [0, 0, 1, 0, .66]], [1060, [0, 0, 1, 0, .66], 'soft'],
+    [1180, [-3, 0, 1.045, 0, .95], 'soft'], [1360, [0, 0, 1, 0, 0]],
   ] },
-  food: { anchor: '54% 73%', beats: [[0, [11, 4, .9, -4, .88], 'out'], [475, [0, 0, 1.018, 0, 1], 'soft'], [740, REST]] },
-  title: { anchor: '0% 100%', beats: [[0, [0, 5, 1, 0, .91], 'out'], [390, REST]] },
-  benefit: { anchor: '0% 50%', beats: [[0, [0, 2, 1, 0, .92], 'out'], [320, REST]] },
-  cta: { anchor: '0% 50%', beats: [[0, [0, 4, 1, 0, .9]], [230, [0, 4, 1, 0, .9], 'out'], [650, REST]] },
+  food: { anchor: '77% 71%', beats: [
+    [0, [10, 22, .81, -8, .9], 'out'], [360, [-2, -4, 1.042, 1.7, 1], 'soft'],
+    [580, [0, 1, .995, -.25, 1], 'soft'], [805, REST],
+  ] },
+  title: { anchor: '0% 100%', beats: [[0, [7, 6, 1, 0, .94], 'out'], [370, REST]] },
+  benefit: { anchor: '0% 50%', beats: [[0, [0, 4, 1, 0, .87], 'out'], [300, REST]] },
+  cta: { anchor: '0% 50%', beats: [[0, [0, 3, .975, 0, .92]], [185, [0, 3, .975, 0, .92], 'out'], [560, REST]] },
 } as const satisfies Record<EditorialLayer, MotionTrack>;
 
 export const CLUB_TRACKS = {
-  backdrop: { anchor: '100% 50%', beats: [[0, [12, 0, 1, 0, .95], 'out'], [380, REST]] },
-  arc: { anchor: '100% 100%', beats: [[0, [19, 8, 1, 0, .85], 'out'], [595, REST]] },
-  rule: { anchor: '100% 50%', beats: [[0, [10, 0, 1, 0, .18]], [190, [10, 0, 1, 0, .3], 'out'], [710, REST]] },
-  // The Club seal arrives after the card, like a single, quiet imprint.
+  backdrop: { anchor: '100% 50%', beats: [[0, [27, 0, .88, 0, .84], 'out'], [390, REST]] },
+  arc: { anchor: '100% 100%', beats: [[0, [23, 13, .85, 4, .78], 'out'], [430, [0, 0, 1.03, 0, 1], 'soft'], [650, REST]] },
+  rule: { anchor: '100% 50%', beats: [[0, [16, 0, 1, 0, .2]], [270, [16, 0, 1, 0, .2], 'out'], [720, REST]] },
+  // The card slides into place; the stamp arrives once, then rests.
   accent: { anchor: '92% 35%', beats: [
-    [0, [0, 5, .84, -5, 0]], [705, [0, 5, .84, -5, 0], 'out'],
-    [930, [0, -3, 1.09, 3, 1], 'soft'], [1130, [0, 1, .98, -1, .94], 'soft'],
-    [1440, [0, 0, 1, 0, .82]],
+    [0, [3, -13, 1.3, -14, 0]], [665, [3, -13, 1.3, -14, 0], 'out'],
+    [875, [-1, 2, 1.14, 5, 1], 'soft'], [1025, [0, -1, .96, -1, .94], 'soft'],
+    [1270, [0, 0, 1, 0, .9]], [1440, REST],
   ] },
-  food: { anchor: '55% 66%', beats: [[0, [9, 14, .88, -8, .94], 'out'], [450, [0, -2, 1.025, 1.1, 1], 'soft'], [775, REST]] },
-  title: { anchor: '0% 50%', beats: [[0, [-5, 0, 1, 0, .93], 'out'], [440, REST]] },
-  benefit: { anchor: '0% 50%', beats: [[0, [0, 2, 1, 0, .91]], [170, [0, 2, 1, 0, .91], 'out'], [485, REST]] },
-  cta: { anchor: '0% 100%', beats: [[0, [0, 4, .989, 0, .9]], [340, [0, 4, .989, 0, .9], 'out'], [830, REST]] },
+  food: { anchor: '76% 73%', beats: [
+    [0, [25, 7, .84, -13, .92], 'out'], [375, [-4, -2, 1.045, 2, 1], 'soft'],
+    [620, [1, 0, .994, -.35, 1], 'soft'], [865, REST],
+  ] },
+  title: { anchor: '0% 50%', beats: [[0, [8, 0, 1, 0, .93], 'out'], [440, REST]] },
+  benefit: { anchor: '0% 50%', beats: [[0, [0, 3, 1, 0, .89]], [145, [0, 3, 1, 0, .89], 'out'], [445, REST]] },
+  cta: { anchor: '0% 100%', beats: [[0, [0, 4, .98, 0, .92]], [335, [0, 4, .98, 0, .92], 'out'], [760, REST]] },
 } as const satisfies Record<EditorialLayer, MotionTrack>;
 
 export const EDITORIAL_MOTION = {
@@ -101,4 +107,10 @@ export function campaignPose(track: MotionTrack, time: number): MotionPose {
     ];
   }
   return beats[beats.length - 1]![1];
+}
+
+/** Only copy acknowledges direction; the product remains anchored to its artwork. */
+export function campaignOffsetX(layer: string, x: number, direction: number): number {
+  'worklet';
+  return layer === 'title' && direction < 0 ? -x : x;
 }

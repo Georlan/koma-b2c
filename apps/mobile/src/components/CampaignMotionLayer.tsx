@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
-import { BURGER_EXIT_TRACKS, BURGER_MOTION_MS, BURGER_OUT_MS, BURGER_TRACKS, campaignPose, type BurgerLayer, type MotionTrack } from '@koma-b2c/domain/prototype-home-campaign-motion';
+import { BURGER_EXIT_TRACKS, BURGER_MOTION_MS, BURGER_OUT_MS, BURGER_TRACKS, campaignPose, campaignOffsetX, type BurgerLayer, type MotionTrack } from '@koma-b2c/domain/prototype-home-campaign-motion';
 
-export function CampaignMotionLayer({ name, reveal, dwell, enabled, style, children, editorialTrack }: {
+export function CampaignMotionLayer({ name, reveal, dwell, enabled, style, children, editorialTrack, direction = 1 }: {
   name: BurgerLayer; reveal: SharedValue<number>; dwell: SharedValue<number>; enabled: boolean;
-  style?: StyleProp<ViewStyle>; children?: ReactNode; editorialTrack?: MotionTrack;
+  style?: StyleProp<ViewStyle>; children?: ReactNode; editorialTrack?: MotionTrack; direction?: number;
 }) {
   const track = editorialTrack ?? BURGER_TRACKS[name];
   const exit = editorialTrack ? null : name === 'food' ? BURGER_EXIT_TRACKS.food : name === 'arc' ? BURGER_EXIT_TRACKS.arc : null;
@@ -19,8 +19,8 @@ export function CampaignMotionLayer({ name, reveal, dwell, enabled, style, child
     return {
       opacity, transformOrigin: track.anchor,
       transform: name === 'progress' ? [{ scaleX: scale }]
-        : [{ translateX: x }, { translateY: y }, { rotate: `${rotation}deg` }, { scale }],
+        : [{ translateX: campaignOffsetX(name, x, direction) }, { translateY: y }, { rotate: `${rotation}deg` }, { scale }],
     };
-  }, [enabled, name, track, exit, editorialTrack]);
+  }, [enabled, name, track, exit, editorialTrack, direction]);
   return <Animated.View style={[style, motion]}>{children}</Animated.View>;
 }

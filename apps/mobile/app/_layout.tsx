@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentType } from 'react';
-import { Linking, StyleSheet, View, useColorScheme } from 'react-native';
+import { Linking, StatusBar, StyleSheet, View, useColorScheme } from 'react-native';
 import { KOMI_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Stack, useGlobalSearchParams, usePathname } from 'expo-router';
@@ -7,7 +7,8 @@ import { PrototypeProvider } from '../src/PrototypeContext';
 import { getLocalOpeningVariant, isRepeatMobileOpeningLink, type LocalOpeningVariant } from '../src/localOpeningPreviewRoute';
 
 function NavigationWithOpening() {
-  const palette = KOMI_TOKENS[useColorScheme() === 'light' ? 'light' : 'dark'];
+  const light = useColorScheme() === 'light';
+  const palette = KOMI_TOKENS[light ? 'light' : 'dark'];
   const query = useGlobalSearchParams();
   const path = usePathname();
   const requested = getLocalOpeningVariant(path, query);
@@ -45,6 +46,7 @@ function NavigationWithOpening() {
     ? require('../src/components/LocalOpeningSignature').default as ComponentType<{ onDone: () => void; quick: boolean }> : null;
   return (
     <View style={[styles.root, { backgroundColor: palette.page }]}>
+      <StatusBar barStyle={light ? 'dark-content' : 'light-content'} backgroundColor={palette.page} />
       <View style={styles.root} accessibilityElementsHidden={activeV2}
         importantForAccessibility={activeV2 ? 'no-hide-descendants' : 'auto'}>
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: palette.page } }} />

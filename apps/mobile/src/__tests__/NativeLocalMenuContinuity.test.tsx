@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Keyboard, Platform } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { SYNTHETIC_RESTAURANTS } from '@koma-b2c/domain';
+import { getPrototypeQuantityLimit, SYNTHETIC_RESTAURANTS } from '@koma-b2c/domain';
 import { PrototypeProvider } from '../PrototypeContext';
 import { NativeLocalMenu, type LocalSelection } from '../components/NativeLocalMenu';
 
@@ -32,15 +33,17 @@ const dish = restaurant.menu[0];
 const modal = () => screen.getByTestId('native-local-menu');
 const list = () => screen.getByTestId('native-menu-list', { includeHiddenElements: true });
 
-function Journey({ onClose, onSelection, startOnDish = false }: {
+function Journey({ onClose, onSelection, startOnDish = false, returnToResults = false }: {
   onClose: () => void;
   onSelection: (value: LocalSelection) => void;
   startOnDish?: boolean;
+  returnToResults?: boolean;
 }) {
-  const [selection, setSelection] = useState<LocalSelection | null>({ restaurant, item: startOnDish ? dish : undefined });
-  return <PrototypeProvider><NativeLocalMenu theme="light" selection={selection}
+  const [selection, setSelection] = useState<LocalSelection | null>({ restaurant, item: startOnDish ? dish : undefined, returnToResults });
+  const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 24, bottom: 24, left: 0, right: 0 } };
+  return <SafeAreaProvider initialMetrics={metrics}><PrototypeProvider><NativeLocalMenu theme="light" selection={selection}
     onSelection={value => { onSelection(value); setSelection(value); }}
-    onClose={() => { onClose(); setSelection(null); }} onAdd={() => true} /></PrototypeProvider>;
+    onClose={() => { onClose(); setSelection(null); }} onAdd={() => true} /></PrototypeProvider></SafeAreaProvider>;
 }
 
 afterEach(() => {
@@ -70,9 +73,11 @@ it('mantém a mesma lista nativa, consulta e categoria ao voltar de prato e info
   expect(screen.getByRole('button', { name: dish.category, selected: true })).toBeVisible();
 
   await fireEvent.press(screen.getByRole('button', { name: 'Informações da loja' }));
-  expect(screen.getByText('Informações da loja')).toBeVisible();
+  expect(screen.getByTestId('native-restaurant-info-sheet')).toBeVisible();
+  expect(screen.getByRole('header', { name: 'Informações da loja' })).toBeVisible();
   expect(screen.queryByLabelText('Buscar no cardápio')).toBeNull();
-  await fireEvent.press(screen.getByRole('button', { name: 'Ver cardápio' }));
+  await fireEvent(modal(), 'onRequestClose');
+  expect(screen.queryByTestId('native-restaurant-info-sheet')).toBeNull();
   expect(list()).toBe(originalList);
   expect(screen.getByLabelText('Buscar no cardápio')).toHaveProp('value', dish.name);
 });
@@ -98,4 +103,37 @@ it('prioriza fechar o teclado no voltar e bloqueia dois fechamentos na mesma tra
   } finally {
     platform.restore();
   }
+});
+
+
+it('separa disponibilidade, permite consulta e mantém a lista longe da dock', async () => {
+  jest.spyOn(Keyboard, 'isVisible').mockReturnValue(false);
+  await render(<Journey onClose={jest.fn()} onSelection={jest.fn()} />);
+  const available = restaurant.menu.find(item => getPrototypeQuantityLimit(item) > 0 && !!item.description)!;
+  const unavailable = restaurant.menu.find(item => getPrototypeQuantityLimit(item) <= 0)!;
+  expect(screen.getByText(available.description!)).toHaveProp('numberOfLines', 2);
+  expect(screen.getByRole('button', { name: new RegExp(available.name) })).toHaveProp('accessibilityLabel', expect.stringContaining('Ver detalhes'));
+  expect(screen.getByTestId('native-menu-categories')).toHaveProp('horizontal', true);
+  const unavailableRow = screen.getByRole('button', { name: new RegExp(unavailable.name + '.*Indisponível para pedido') });
+  await fireEvent.press(unavailableRow);
+  expect(screen.getByTestId('native-dish-detail')).toBeOnTheScreen();
+  expect(screen.getByRole('header', { name: unavailable.name })).toBeVisible();
+  expect(screen.queryByRole('button', { name: /Adicionar à sacola/ })).toBeNull();
+  await fireEvent(modal(), 'onRequestClose');
+  expect(screen.getByRole('button', { name: new RegExp(unavailable.name) })).toBeOnTheScreen();
+});
+
+
+it('volta direto do prato de busca para os resultados somente quando autorizado pela origem', async () => {
+  const platform = jest.replaceProperty(Platform, 'OS', 'android');
+  jest.spyOn(Keyboard, 'isVisible').mockReturnValue(false);
+  const onClose = jest.fn();
+  const onSelection = jest.fn();
+  try {
+    await render(<Journey onClose={onClose} onSelection={onSelection} startOnDish returnToResults />);
+    expect(screen.getByRole('button', { name: 'Voltar aos resultados' })).toBeVisible();
+    await fireEvent(modal(), 'onRequestClose');
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onSelection).not.toHaveBeenCalled();
+  } finally { platform.restore(); }
 });

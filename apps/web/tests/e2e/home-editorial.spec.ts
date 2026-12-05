@@ -150,6 +150,11 @@ test('carrossel público espera seis segundos, congela durante interação e rei
   const rotationControls = banner.getByRole('button', { name: /pausar|retomar|reproduzir/i });
   await expect(first).toHaveAttribute('aria-current', 'true');
   await expect(rotationControls).toHaveCount(0);
+  // Static markers render before hydration. Wait until visibility and focus have started the real campaign.
+  await expect.poll(() => banner.locator('.local-campaign-stage').evaluate((stage) =>
+    stage.getAnimations({ subtree: true }).some(animation =>
+      animation.id.startsWith('komi-campaign:') && ['running', 'finished'].includes(animation.playState)),
+  )).toBe(true);
   await page.clock.runFor(5500);
   await expect(title).toHaveText('Restaurantes em destaque');
   await page.clock.runFor(750);

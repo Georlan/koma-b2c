@@ -101,3 +101,7 @@ A direção aprovada usa as seis poses reais do GIF. [Origem, temporização, re
 ### Abertura contínua V2 (QA)
 
 [V2: decomposição e continuidade com a Home real](KOMI_ENTRY_V2.md). A V1 permanece como comparação. Movimento contínuo da arte e encaixe no alvo medido substituem a sequência de poses.
+
+### Abertura V2.1 (QA)
+
+[Transição clara, destinos futuros e controles de edição](KOMI_ENTRY_V21.md). O relógio compartilhado mantém o fundo escuro até a marca se aproximar do cabeçalho; sem alvo válido só revela a tela.

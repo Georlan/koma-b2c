@@ -50,7 +50,7 @@ jobs:
       - name: Typecheck & build web
         run: npm run lint:web && npm run build:web
       - name: Verify opening timelines and explicit QA gates
-        run: node --experimental-strip-types --test tests/entry-v1.test.mjs tests/entry-v2.test.mjs
+        run: node --experimental-strip-types --test tests/entry-v1.test.mjs tests/entry-v2.test.mjs tests/entry-v21.test.mjs
 
   mobile-typecheck:
     runs-on: ubuntu-latest

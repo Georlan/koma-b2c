@@ -97,3 +97,5 @@
 **C8 / C12.02 · Abertura animada V1.** [Protocolo e fontes da abertura](design/KOMI_ENTRY_V1.md). Experimental, desligada por padrão. Não altera o destino de links/QR, a sessão ou as telas de boas-vindas, login e cadastro.
 
 **C8 / C12.02 · Abertura contínua V2.** [Movimento autoral e encaixe na Home](design/KOMI_ENTRY_V2.md). A V1 preservada em laboratório não é a candidata de integração. Nada habilitado no acesso comum.
+
+**C8 / C12.02 · Abertura V2.1.** [Ajuste de chegada e configuração de destino](design/KOMI_ENTRY_V21.md). Entrada comum, visitantes, QR e links diretos seguem inalterados. Telas de boas-vindas, login e cadastro permanecem fora do PR.

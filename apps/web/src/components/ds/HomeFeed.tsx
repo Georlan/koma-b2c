@@ -62,21 +62,8 @@ export function HomeOffers({ offers, allCities, onChooseCity, onOffer }: {
   </section>;
 }
 
-export function HomeYourKomi({ saved, visits, hasBag, hasOrder, onGuide, onSaved, onDiary, onOrder }: {
-  saved: number; visits: number; hasBag: boolean; hasOrder: boolean;
-  onGuide: (intent: GuideIntent) => void; onSaved: () => void; onDiary: () => void; onOrder: () => void;
-}) {
-  const links = [
-    { icon: 'bookmark', label: 'Quero Provar', detail: `${saved} ${saved === 1 ? 'salvo' : 'salvos'}`, run: onSaved },
-    { icon: 'checked', label: 'Já provei', detail: `${visits} ${visits === 1 ? 'lugar' : 'lugares'}`, run: () => onGuide({ collection: 'visitadas' }) },
-    { icon: 'journal', label: 'Ver diário', run: onDiary },
-    { icon: 'bag', label: hasBag ? 'Abrir sacola' : hasOrder ? 'Ver último pedido' : 'Ver Pedidos', run: onOrder },
-  ] as const;
-  return <section className="komi-feed-block" aria-labelledby="home-personal-title">
-    <h2 id="home-personal-title">Seu KÔMI</h2>
-    <div className="komi-personal-grid">{links.map(link => <button type="button" key={link.label} onClick={link.run}>
-      <KomaIcon name={link.icon} size={18} />
-      <span className="komi-feed-tile-copy"><strong>{link.label}</strong>{'detail' in link && <small>{link.detail}</small>}</span>
-    </button>)}</div>
+export function HomeLastOrder({ onOpen }: { onOpen: () => void }) {
+  return <section className="komi-feed-block" aria-label="Último pedido">
+    <button type="button" className="local-text-button" onClick={onOpen}>Ver último pedido <KomaIcon name="arrow" size={16} /></button>
   </section>;
 }

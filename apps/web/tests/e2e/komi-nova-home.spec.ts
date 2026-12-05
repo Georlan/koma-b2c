@@ -49,7 +49,7 @@ test('mantém o ritmo do feed e libera o último atalho acima da navegação', a
   const { sectionGaps, pageOverflow } = await readLayout();
   const mainGap = sectionGaps[0];
   expect(mainGap).toBeGreaterThanOrEqual(20);
-  expect(sectionGaps).toEqual([mainGap, mainGap, mainGap, mainGap, 8, mainGap]);
+  expect(sectionGaps).toEqual([mainGap, mainGap, mainGap, mainGap, 8]);
   expect(pageOverflow).toBe(0);
 
   await selectKomiCity(page, 'Limoeiro do Norte');
@@ -65,12 +65,13 @@ test('mantém o ritmo do feed e libera o último atalho acima da navegação', a
   }
 
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  const orders = page.getByRole('region', { name: 'Seu KÔMI' }).getByRole('button', { name: 'Ver Pedidos' });
+  await expect(page.getByRole('region', { name: 'Seu KÔMI' })).toHaveCount(0);
+  const club = page.getByRole('button', { name: /Ver Clube KÔMI/ });
   const dock = page.getByRole('navigation', { name: 'Navegação principal do aplicativo' });
-  const target = await orders.boundingBox();
+  const target = await club.boundingBox();
   const navigation = await dock.boundingBox();
   expect(target!.y + target!.height).toBeLessThan(navigation!.y);
-  await orders.click();
+  await dock.getByRole('tab', { name: 'Pedidos' }).click();
   await expect(page.getByRole('heading', { name: 'Sua Sacola' })).toBeVisible();
 });
 

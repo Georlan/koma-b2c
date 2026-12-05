@@ -24,8 +24,7 @@ import { NativeHomeRestaurantRow } from '../../src/components/NativeHomeRestaura
 import { NativeLocalMenu, formatLocalMoney, type LocalSelection } from '../../src/components/NativeLocalMenu';
 import type { ClubBenefitCardData } from '@koma-b2c/domain/prototype-club-home';
 import { activeDeliveryAddress, homeNotices, homeSections, type GuideIntent, type HomeNotice } from '@koma-b2c/domain/prototype-home-personal';
-import { getVisitedStores } from '@koma-b2c/domain/prototype-journal';
-import { NativeFeedTitle, NativeHomeOffers, NativeHomeQuickActions, NativeHomeRecentAndOccasions, NativeHomeYourKomi, nativeFeedStyles } from '../../src/components/NativeHomeFeed';
+import { NativeFeedTitle, NativeHomeOffers, NativeHomeQuickActions, NativeHomeRecentAndOccasions, NativeHomeLastOrder, nativeFeedStyles } from '../../src/components/NativeHomeFeed';
 import { NativeAddressPanel, NativeNoticePanel, NativeOfferPanel } from '../../src/components/NativeHomePanels';
 
 type Category = (typeof CATEGORIES)[number]['id'];
@@ -113,7 +112,7 @@ export default function InicioScreen() {
   const scroll = useRef<ScrollView>(null);
   const occasionY = useRef(0);
   const offersRequested = useRef(false);
-  const { city, setCity, savedIds, toggleSaved, addToCart, bag, order, journal, setJournalSelection,
+  const { city, setCity, savedIds, toggleSaved, addToCart, bag, order, setJournalSelection,
     homePersonal, setHomePersonal, setGuideIntent, setViewOrderReceipt } = usePrototype();
   const bagQuantity = bag?.lines.reduce((total, line) => total + line.quantity, 0) ?? 0;
   const bagTotalCents = bag?.lines.reduce((total, line) => total + line.quantity * line.unitPriceCents, 0) ?? 0;
@@ -141,7 +140,6 @@ export default function InicioScreen() {
   const address = activeDeliveryAddress(homePersonal);
   const notices = homeNotices(homePersonal, sections.offers, order?.order_id, readOrderId);
   const unread = notices.filter(notice => notice.unread).length;
-  const visited = getVisitedStores(journal.entries);
 
 
   function enterGuide(intent: GuideIntent) {
@@ -151,10 +149,6 @@ export default function InicioScreen() {
   }
   function openExplore() { enterGuide({}); }
 
-  function openDiary() {
-    setJournalSelection(null);
-    router.navigate('/registrar');
-  }
   function openOrder(receipt: boolean) {
     setViewOrderReceipt(receipt);
     router.navigate('/pedidos');
@@ -383,9 +377,7 @@ export default function InicioScreen() {
           <NativeClubStrip key={clubHome.state} theme={theme} view={clubHome}
             onLearnMore={() => { setClubPreviewOpen(true); openNativeClubPreview(() => setClubPreviewOpen(false), clubHome); }} />
         </View>}
-        {showHomeEditorial && !hasFilters && <NativeHomeYourKomi p={palette} saved={savedIds.length}
-          visits={cityRestaurants.filter(store => visited.includes(store.id)).length} hasBag={!!bag} hasOrder={!!order}
-          onGuide={enterGuide} onSaved={showSaved} onDiary={openDiary} onOrder={() => openOrder(!bag && !!order)} />}
+        {showHomeEditorial && !hasFilters && order && !bag && <NativeHomeLastOrder p={palette} onOpen={() => openOrder(true)} />}
         {showSuggestions && sections.remaining.length > 0 && <View style={nativeFeedStyles.block}
           onLayout={event => { sectionOffsets.current.remaining = event.nativeEvent.layout.y; }}>
           <NativeFeedTitle title="Mais restaurantes" p={palette} />

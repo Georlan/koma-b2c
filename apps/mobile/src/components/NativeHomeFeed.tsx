@@ -99,25 +99,8 @@ export function NativeHomeOffers({ p, offers, allCities, onCity, onOffer, onLayo
   </View>;
 }
 
-export function NativeHomeYourKomi({ p, saved, visits, hasBag, hasOrder, onGuide, onSaved, onDiary, onOrder }: {
-  p: JourneyPalette; saved: number; visits: number; hasBag: boolean; hasOrder: boolean;
-  onGuide: (intent: GuideIntent) => void; onSaved: () => void; onDiary: () => void; onOrder: () => void;
-}) {
-  const links = [
-    { icon: 'bookmark', label: 'Quero Provar', detail: `${saved} ${saved === 1 ? 'salvo' : 'salvos'}`, run: onSaved },
-    { icon: 'checked', label: 'Já provei', detail: `${visits} ${visits === 1 ? 'lugar' : 'lugares'}`, run: () => onGuide({ collection: 'visitadas' }) },
-    { icon: 'journal', label: 'Ver diário', run: onDiary },
-    { icon: 'bag', label: hasBag ? 'Abrir sacola' : hasOrder ? 'Ver último pedido' : 'Ver Pedidos', run: onOrder },
-  ] as const;
-  return <View style={styles.block}>
-    <NativeFeedTitle title="Seu KÔMI" p={p} />
-    <View style={styles.grid}>{links.map(link => <Pressable key={link.label} accessibilityRole="button" accessibilityLabel={link.label} onPress={link.run}
-      style={[styles.tile, { backgroundColor: p.panel, borderColor: p.border }]}>
-      <KomaIcon name={link.icon} size={18} color={p.accentText} />
-      <View style={styles.copy}><Text style={[styles.label, { color: p.textPrimary }]}>{link.label}</Text>
-        {'detail' in link && <Text style={[styles.meta, { color: p.textMuted }]}>{link.detail}</Text>}</View>
-    </Pressable>)}</View>
-  </View>;
+export function NativeHomeLastOrder({ p, onOpen }: { p: JourneyPalette; onOpen: () => void }) {
+  return <View style={styles.block}><OfferAction label="Ver último pedido" p={p} onPress={onOpen} /></View>;
 }
 
 export const nativeFeedStyles = StyleSheet.create({

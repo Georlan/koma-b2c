@@ -34,7 +34,7 @@ import { localEditorialMinute } from '@koma-b2c/domain/prototype-home-editorial'
 import { HOME_PREFERENCES_KEY, homeCollectionTitle, homeDiscover, homeRestaurantHeading, homeMarketPreview, homePreferenceOptions, readHomePreferences } from '@koma-b2c/domain/prototype-home-discovery';
 import { HomeRestaurantCard } from '@/components/ds/HomeRestaurantCard';
 import { HomeEditorialBanner } from '@/components/ds/HomeEditorialBanner';
-import { HomeOffers, HomeQuickActions, HomeRecentAndOccasions, HomeYourKomi } from '@/components/ds/HomeFeed';
+import { HomeOffers, HomeQuickActions, HomeRecentAndOccasions, HomeLastOrder } from '@/components/ds/HomeFeed';
 import { HomeAddressPanel, HomeNoticePanel, HomeOfferPanel } from '@/components/ds/HomePersonalPanels';
 import dynamic from 'next/dynamic';
 import { applyThemePreference, readThemePreference, type ThemePreference } from '@/components/ThemeSync';
@@ -389,11 +389,6 @@ export default function ConsumerAppPage() {
     scrollTarget.current = 0;
   }
   function openGuide() { enterGuide({}); }
-  function openDiary() {
-    setJournalTarget({ restaurantId: '', itemId: '' });
-    openTab('registrar');
-    scrollTarget.current = 0;
-  }
   function openOrder(receipt: boolean) {
     if (receipt) cart.showLastOrder();
     else cart.dismissConfirmation();
@@ -640,9 +635,7 @@ export default function ConsumerAppPage() {
             {showHomeEditorial && !hasFilters && <HomeOffers offers={sections.offers} allCities={city === 'Todas'}
               onChooseCity={() => { setOffersAfterCity(true); setCityPickerOpen(true); }} onOffer={setOfferOpen} />}
             {clubHome && <ClubStrip key={clubHome.state} city={city} view={clubHome} onLearnMore={() => setClubPreviewOpen(true)} />}
-            {showHomeEditorial && !hasFilters && <HomeYourKomi saved={savedIds.length}
-              visits={cityRestaurants.filter(store => visited.includes(store.id)).length} hasBag={!!cart.bag} hasOrder={!!cart.order}
-              onGuide={enterGuide} onSaved={() => openSaved('inicio')} onDiary={openDiary} onOrder={() => openOrder(!cart.bag && !!cart.order)} />}
+            {showHomeEditorial && !hasFilters && cart.order && !cart.bag && <HomeLastOrder onOpen={() => openOrder(true)} />}
             {showSuggestions && sections.remaining.length > 0 && <section className="komi-feed-block" aria-labelledby="home-more-title">
               <h2 id="home-more-title">Mais restaurantes</h2>
               <div className="home-restaurant-list">

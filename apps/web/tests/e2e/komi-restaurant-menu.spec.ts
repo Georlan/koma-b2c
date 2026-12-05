@@ -50,7 +50,7 @@ test('alcança a última categoria e produto, inclusive com a sacola fixa', asyn
   await page.goto('/app');
   await page.getByRole('button', { name: 'Ver cardápio de Brasa do Vale Burger' }).click();
   const rails = page.getByRole('group', { name: 'Categorias do cardápio' });
-  await page.getByRole('button', { name: 'Adicionar Fritas Rústicas com Páprica' }).click();
+  await page.getByRole('button', { name: 'Adicionar Limonada com Hortelã' }).click();
   await rails.getByRole('button', { name: 'Bebidas', exact: true }).click();
   await expect(rails.getByRole('button', { name: 'Bebidas', exact: true })).toHaveAttribute('aria-pressed', 'true');
   const last = page.getByRole('button', { name: 'Ver detalhes de Limonada com Hortelã' });

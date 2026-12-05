@@ -37,7 +37,7 @@ export default function ExplorarScreen() {
   }, [guideIntent, setGuideIntent]);
   const stores = SYNTHETIC_RESTAURANTS.filter((r) => city === 'Todas as cidades' || r.city === city);
   const visited = getVisitedStores(journal.entries);
-  const options = getStoreCollections(stores, savedIds, visited, filter);
+  const options = getStoreCollections(stores, savedIds, visited, filter).filter(({ id }) => id !== 'salvas');
   const selected = filter;
   const { matches, dishes, occasions, selectedOccasion } = getExploreResults(stores, {
     query, collection: selected, occasion, savedIds, visitedIds: visited,
@@ -83,10 +83,11 @@ export default function ExplorarScreen() {
             restaurantName={restaurant.name} onPress={() => setSelection({ restaurant, item })} />)}
         </View>}
         <Text accessibilityRole="header" style={[journey.sectionTitle, { color: p.textPrimary }]}>Restaurantes</Text>
-        {options.length > 1 && <View style={journey.wrap}>
+        <View style={journey.wrap}>
           {options.map(({ id, label }) => <JourneyAction key={id} label={label} palette={p}
             selected={id === selected} onPress={() => setFilter(id)} />)}
-        </View>}
+          <JourneyAction label="Quero Provar" palette={p} onPress={() => router.navigate({ pathname: '/perfil', params: { secao: 'quero-provar', origem: 'explorar' } })} />
+        </View>
         {(selected !== 'todas' || selectedOccasion || query.trim()) && <Pressable accessibilityRole="button" onPress={reset} style={styles.reset}>
           <Text style={[journey.label, { color: p.accentText }]}>Limpar seleção</Text>
         </Pressable>}

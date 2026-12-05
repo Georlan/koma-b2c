@@ -86,7 +86,6 @@ export default function InicioScreen() {
     return () => clearInterval(timer);
   }, []);
   const [homeFilters, setHomeFilters] = useState<HomeFilter[]>([]);
-  const [savedOnly, setSavedOnly] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const avatarRef = useRef<View>(null);
   const menuOrigin = useRef<{ section: HomeMenuSection; top: number; scrollY: number } | null>(null);
@@ -125,11 +124,10 @@ export default function InicioScreen() {
   const restaurants = cityRestaurants.filter((restaurant) =>
     (category === 'Todas' || restaurant.category === category) &&
     matchesHomeFilters(restaurant, homeFilters) &&
-    (!savedOnly || savedIds.includes(restaurant.id)) &&
     restaurantMatchesMarket(restaurant, query),
   );
   const hasFilters = category !== 'Todas' || homeFilters.length > 0;
-  const showHomeEditorial = !query && !savedOnly;
+  const showHomeEditorial = !query;
   const showHomeBanner = showHomeEditorial && cityRestaurants.length > 0;
   const showSuggestions = showHomeBanner && !hasFilters;
   const { clube } = useLocalSearchParams<{ clube?: string }>();
@@ -173,7 +171,6 @@ export default function InicioScreen() {
   }
 
   function clearFilters() {
-    setSavedOnly(false);
     setHomeFilters([]);
     setCategory('Todas');
   }
@@ -187,11 +184,9 @@ export default function InicioScreen() {
   }
 
   function showSaved() {
-    closeDrawer();
-    setSearch('');
-    setCategory('Todas');
-    setHomeFilters([]);
-    setSavedOnly(true);
+    setDrawerOpen(false);
+    Keyboard.dismiss();
+    router.navigate({ pathname: '/perfil', params: { secao: 'quero-provar', origem: 'inicio' } });
   }
 
   function openHomeRestaurant(restaurant: PrototypeRestaurant, section: HomeMenuSection) {
@@ -321,9 +316,9 @@ export default function InicioScreen() {
         {noCityRestaurants ? <NativeCityEmpty city={city} theme={theme} onInterest={() => setInterestOpen(true)} /> : <View style={styles.feedSection}>
           <View style={styles.sectionHeader}>
             <Text accessibilityRole="header" style={[styles.sectionHeading, { color: palette.textPrimary }]}>
-              {savedOnly ? 'Quero Provar' : query ? 'Restaurantes encontrados' : homeRestaurantHeading(city)}
+              {query ? 'Restaurantes encontrados' : homeRestaurantHeading(city)}
             </Text>
-            {!query && !savedOnly && <Pressable accessibilityRole="button" accessibilityLabel="Ver todos os restaurantes" onPress={openExplore} style={styles.sectionLink}>
+            {!query && <Pressable accessibilityRole="button" accessibilityLabel="Ver todos os restaurantes" onPress={openExplore} style={styles.sectionLink}>
               <Text style={[styles.meta, styles.semibold, { color: palette.accentText }]}>Ver todos</Text>
               <KomaIcon name="arrow" size={16} color={palette.accentText} />
             </Pressable>}
@@ -340,7 +335,7 @@ export default function InicioScreen() {
                 </View>
               </Pressable>;
             })}
-            {(hasFilters || savedOnly) && <Pressable accessibilityRole="button" accessibilityLabel="Limpar filtros"
+            {(hasFilters) && <Pressable accessibilityRole="button" accessibilityLabel="Limpar filtros"
               onPress={clearFilters} style={[styles.pillTouch, styles.clearPills]}>
               <Text style={[styles.meta, styles.semibold, { color: palette.accentText, textDecorationLine: 'underline' }]}>Limpar</Text>
             </Pressable>}
@@ -363,10 +358,10 @@ export default function InicioScreen() {
               <View style={styles.inline}>
                 <KomaIcon name="empty-search" size={22} color={palette.accentText} />
                 <Text accessibilityLiveRegion="polite" style={[styles.body, styles.emptyMessage, { color: palette.textMuted }]}>
-                  {savedOnly ? 'Nenhum restaurante salvo com essa seleção.' : query ? 'Nenhum restaurante encontrado para essa busca.' : hasFilters ? 'Nenhum restaurante com esses filtros.' : 'Nenhum restaurante com pedidos pelo KÔMI nesta cidade.'}
+                  {query ? 'Nenhum restaurante encontrado para essa busca.' : hasFilters ? 'Nenhum restaurante com esses filtros.' : 'Nenhum restaurante com pedidos pelo KÔMI nesta cidade.'}
                 </Text>
               </View>
-              {(query || hasFilters || savedOnly) && <Pressable accessibilityRole="button"
+              {(query || hasFilters) && <Pressable accessibilityRole="button"
                 onPress={() => { clearFilters(); setSearch(''); }} style={styles.sectionLink}>
                 <Text style={[styles.meta, styles.semibold, { color: palette.accentText }]}>Mostrar todos os restaurantes</Text>
               </Pressable>}
@@ -388,9 +383,9 @@ export default function InicioScreen() {
           <NativeClubStrip key={clubHome.state} theme={theme} view={clubHome}
             onLearnMore={() => { setClubPreviewOpen(true); openNativeClubPreview(() => setClubPreviewOpen(false), clubHome); }} />
         </View>}
-        {showHomeEditorial && !hasFilters && <NativeHomeYourKomi p={palette} saved={cityRestaurants.filter(store => savedIds.includes(store.id)).length}
+        {showHomeEditorial && !hasFilters && <NativeHomeYourKomi p={palette} saved={savedIds.length}
           visits={cityRestaurants.filter(store => visited.includes(store.id)).length} hasBag={!!bag} hasOrder={!!order}
-          onGuide={enterGuide} onDiary={openDiary} onOrder={() => openOrder(!bag && !!order)} />}
+          onGuide={enterGuide} onSaved={showSaved} onDiary={openDiary} onOrder={() => openOrder(!bag && !!order)} />}
         {showSuggestions && sections.remaining.length > 0 && <View style={nativeFeedStyles.block}
           onLayout={event => { sectionOffsets.current.remaining = event.nativeEvent.layout.y; }}>
           <NativeFeedTitle title="Mais restaurantes" p={palette} />

@@ -99,13 +99,15 @@ export function ConsumerJournal({
 }
 
 export function ConsumerTaste({
-  journal, savedIds, onFavorite, onOpen, onDiary,
+  journal, savedIds, onFavorite, onOpen, onDiary, onRemoveSaved, savedBack,
 }: {
   journal: JournalState;
   savedIds: readonly string[];
   onFavorite: ToggleFavorite;
   onOpen: (restaurant: PrototypeRestaurant) => void;
   onDiary: () => void;
+  onRemoveSaved: (id: string) => void;
+  savedBack?: { label: string; run: () => void };
 }) {
   const visited = getVisitedStores(journal.entries);
   const recordedDishes = [...new Set(journal.entries.map(journalDishKey).filter(Boolean))];
@@ -154,12 +156,19 @@ export function ConsumerTaste({
       })}
     </section>
     <section className="komi-profile-group" aria-label="Quero Provar">
-      <h2>Quero Provar ({savedIds.length})</h2>
-      {savedIds.length === 0 && <p className="komi-journey-muted">Nenhum restaurante salvo.</p>}
-      {SYNTHETIC_RESTAURANTS.filter(store => savedIds.includes(store.id)).map(store =>
-        <button type="button" className="komi-journey-row" key={store.id} onClick={() => onOpen(store)}>
-          <span>{store.name}</span><KomaIcon name="arrow" size={16} />
-        </button>)}
+      <h2 id="local-saved" tabIndex={-1}>Quero Provar ({savedIds.length})</h2>
+      {savedBack && <button type="button" className="local-text-button" onClick={savedBack.run}>{savedBack.label}</button>}
+      {savedIds.length === 0 && <p className="komi-journey-muted" role="status">Nenhum restaurante salvo.</p>}
+      {savedIds.map(getJournalStore).filter((store): store is PrototypeRestaurant => Boolean(store)).map(store =>
+        <div className="komi-journey-row" key={store.id}>
+          <button type="button" className="local-text-button" aria-label={`${store.name}, ${store.city}`} onClick={() => onOpen(store)}>
+            <span><strong>{store.name}</strong><small>{store.city}</small></span><KomaIcon name="arrow" size={16} />
+          </button>
+          <button type="button" className="local-icon-button" aria-label={`Remover ${store.name} de Quero Provar`} onClick={() => {
+            onRemoveSaved(store.id);
+            document.getElementById('local-saved')?.focus({ preventScroll: true });
+          }}><KomaIcon name="bookmark" size={18} /></button>
+        </div>)}
     </section>
   </>;
 }

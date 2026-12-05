@@ -16,14 +16,15 @@ interface ExploreGalleryProps {
   onOccasionChange: (value: ExploreOccasion | null) => void;
   onClearSearch: () => void;
   onSave: (id: string) => void;
+  onSaved: () => void;
   onOpen: (store: PrototypeRestaurant, dish?: PrototypeMenuItem) => void;
 }
 
 export function ExploreGallery({
   restaurants, query, saved, visited, filter, occasion,
-  onFilterChange, onOccasionChange, onClearSearch, onSave, onOpen,
+  onFilterChange, onOccasionChange, onClearSearch, onSave, onOpen, onSaved,
 }: ExploreGalleryProps) {
-  const options = getStoreCollections(restaurants, saved, visited, filter);
+  const options = getStoreCollections(restaurants, saved, visited, filter).filter(({ id }) => id !== 'salvas');
   const selected = filter;
   const { matches, dishes, occasions, selectedOccasion } = getExploreResults(restaurants, {
     query, collection: selected, occasion, savedIds: saved, visitedIds: visited,
@@ -72,11 +73,11 @@ export function ExploreGallery({
           {(selectedOccasion || query.trim() || selected !== 'todas') &&
             <button type="button" className="local-text-button" onClick={reset}>Limpar seleção</button>}
         </div>
-        {(options.length > 1 || selected !== 'todas') &&
-          <div className="explore-filters" role="group" aria-label="Coleções de restaurantes">
+        <div className="explore-filters" role="group" aria-label="Coleções de restaurantes">
             {options.map(({ id, label }) => <button type="button" key={id} className="explore-pill" aria-pressed={selected === id}
               onClick={() => onFilterChange(id)}>{label}</button>)}
-          </div>}
+            <button type="button" className="explore-pill" onClick={onSaved}>Quero Provar</button>
+          </div>
         {matches.length > 0 ? <div className="local-restaurant-grid">
           {matches.map(store => <RestaurantCard key={store.id} restaurant={store} saved={saved.includes(store.id)} variant="guide"
             onOpen={() => onOpen(store)} onToggleSave={() => onSave(store.id)} />)}

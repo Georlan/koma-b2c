@@ -1,6 +1,6 @@
-import { useState } from 'react';
-import { Pressable, ScrollView, Text, View, useColorScheme } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { AccessibilityInfo, findNodeHandle, Pressable, ScrollView, Text, View, useColorScheme } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { KOMI_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
 import { getJournalDish, getJournalStore, getVisitedStores, journalDishKey, MAX_FAVORITES } from '@koma-b2c/domain/prototype-journal';
@@ -13,7 +13,27 @@ export default function PerfilScreen() {
   const theme = useColorScheme() === 'light' ? 'light' : 'dark';
   const palette = KOMI_TOKENS[theme];
   const router = useRouter();
-  const { savedIds, journal, toggleFavorite, addToCart, setJournalSelection } = usePrototype();
+  const { savedIds, toggleSaved, journal, toggleFavorite, addToCart, setJournalSelection } = usePrototype();
+  const { secao, origem } = useLocalSearchParams<{ secao?: string; origem?: string }>();
+  const [backTo, setBackTo] = useState<'inicio' | 'explorar' | null>(null);
+  const scroll = useRef<ScrollView>(null);
+  const savedHeading = useRef<Text>(null);
+  const savedY = useRef<number | null>(null);
+  function focusSaved() {
+    if (savedY.current === null) return;
+    scroll.current?.scrollTo({ y: savedY.current, animated: false });
+    const heading = findNodeHandle(savedHeading.current);
+    if (heading) AccessibilityInfo.setAccessibilityFocus(heading);
+  }
+  useEffect(() => {
+    if (secao !== 'quero-provar') return;
+    setBackTo(origem === 'explorar' ? 'explorar' : 'inicio');
+    const frame = requestAnimationFrame(() => {
+      focusSaved();
+      router.setParams({ secao: '', origem: '' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [secao, origem, router]);
   const [selection, setSelection] = useState<LocalSelection | null>(null);
   const visited = getVisitedStores(journal.entries);
   const dishes = [...new Set([...journal.favoriteDishes, ...journal.entries.map(journalDishKey).filter(Boolean)])];
@@ -31,7 +51,7 @@ export default function PerfilScreen() {
   }
 
   return <SafeAreaView style={{ flex: 1, backgroundColor: palette.page }} edges={['top', 'left', 'right']}>
-    <ScrollView contentContainerStyle={styles.content}>
+    <ScrollView ref={scroll} contentContainerStyle={styles.content}>
       <JourneyHeading title="Perfil Gastronômico" description="Seu gosto, visita por visita." palette={palette} />
       <View style={styles.section}>
         <Text style={{ color: palette.textSecondary, fontVariant: ['tabular-nums'] }}>
@@ -62,16 +82,29 @@ export default function PerfilScreen() {
           </View>;
         })}
       </View>
-      <View style={styles.section}>
-        <Text accessibilityRole="header" style={[styles.sectionTitle, { color: palette.textPrimary }]}>Quero Provar ({savedIds.length})</Text>
-        {savedIds.length === 0 && <Text style={{ color: palette.textMuted }}>Nenhum restaurante salvo.</Text>}
+      <View style={styles.section} onLayout={event => {
+        savedY.current = event.nativeEvent.layout.y;
+        if (secao === 'quero-provar') requestAnimationFrame(focusSaved);
+      }}>
+        <Text ref={savedHeading} accessibilityRole="header" style={[styles.sectionTitle, { color: palette.textPrimary }]}>Quero Provar ({savedIds.length})</Text>
+        {backTo && <JourneyAction label={backTo === 'explorar' ? 'Voltar ao Guia' : 'Voltar ao início'} palette={palette} onPress={() => {
+          setBackTo(null);
+          router.navigate(backTo === 'explorar' ? '/explorar' : '/');
+        }} />}
+        {savedIds.length === 0 && <Text accessibilityLiveRegion="polite" style={{ color: palette.textMuted }}>Nenhum restaurante salvo.</Text>}
         {savedIds.map(id => {
           const restaurant = getJournalStore(id);
-          return restaurant && <Pressable key={id} accessibilityRole="button" style={[styles.row, { borderColor: palette.border }]}
-            onPress={() => setSelection({ restaurant })}>
-            <Text style={[styles.label, { color: palette.textPrimary, flex: 1 }]}>{restaurant.name}</Text>
-            <KomaIcon name="arrow" size={18} color={palette.accentText} />
-          </Pressable>;
+          return restaurant && <View key={id} style={[styles.row, { borderColor: palette.border }]}>
+            <Pressable accessibilityRole="button" style={{ flex: 1, minHeight: 44, justifyContent: 'center' }}
+              onPress={() => setSelection({ restaurant })}>
+              <Text style={[styles.label, { color: palette.textPrimary }]}>{restaurant.name}</Text>
+              <Text style={[styles.muted, { color: palette.textMuted }]}>{restaurant.city}</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel={`Remover ${restaurant.name} de Quero Provar`}
+              style={[styles.action, { backgroundColor: palette.raised, borderColor: palette.border }]} onPress={() => toggleSaved(id)}>
+              <KomaIcon name="bookmark" size={18} color={palette.accentText} />
+            </Pressable>
+          </View>;
         })}
       </View>
     </ScrollView>

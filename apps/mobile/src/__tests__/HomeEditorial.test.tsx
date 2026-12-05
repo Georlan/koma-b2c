@@ -2,6 +2,7 @@ import React from 'react';
 import { Alert } from 'react-native';
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import InicioScreen from '../../app/(tabs)/index';
+import PerfilScreen from '../../app/(tabs)/perfil';
 import ExplorarScreen from '../../app/(tabs)/explorar';
 import { PrototypeProvider } from '../PrototypeContext';
 
@@ -100,30 +101,30 @@ describe('Home editorial no Expo', () => {
     expect(screen.queryByText('Cozinha da Praça')).toBeNull();
     expect(screen.getByTestId('home-editorial-banner')).toBeTruthy();
   });
-  it('Quero Provar filtra restaurantes sem abrir a loja ao salvar', async () => {
-    await render(<PrototypeProvider><ExplorarScreen /></PrototypeProvider>);
-    await fireEvent.press(screen.getByRole('button', { name: 'Quero Provar' }));
-    expect(screen.queryByText('Marmitaria Raiz')).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: 'Todas' }));
+  it('Guia e Perfil compartilham salvos e removem o mesmo restaurante', async () => {
+    await render(<PrototypeProvider><ExplorarScreen /><PerfilScreen /></PrototypeProvider>);
     await fireEvent.press(screen.getByRole('button', { name: 'Salvar Marmitaria Raiz em Quero Provar' }));
     expect(screen.queryByText('Detalhe aberto: Marmitaria Raiz')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Quero Provar' }));
-    await fireEvent.press(screen.getByRole('button', { name: /Ver cardápio de Marmitaria Raiz/ }));
-    expect(screen.getByText('Detalhe aberto: Marmitaria Raiz')).toBeTruthy();
+    expect(mockNavigate).toHaveBeenLastCalledWith({ pathname: '/perfil', params: { secao: 'quero-provar', origem: 'explorar' } });
+    expect(screen.getByRole('header', { name: 'Quero Provar (2)' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Remover Marmitaria Raiz de Quero Provar' }));
+    expect(screen.getByRole('header', { name: 'Quero Provar (1)' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Salvar Marmitaria Raiz em Quero Provar' })).toBeTruthy();
   });
-  it('abre atalhos no avatar, fecha fora e aplica a coleção salva', async () => {
+
+  it('abre a lista global do avatar sem alterar o filtro da Home', async () => {
     await render(<PrototypeProvider><InicioScreen /></PrototypeProvider>);
     const avatar = screen.getByRole('button', { name: 'Abrir atalhos' });
     await fireEvent.press(avatar);
-    expect(screen.getByText('Seus atalhos')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Fechar menu ao tocar fora', includeHiddenElements: true }));
     expect(screen.queryByText('Seus atalhos')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Retirada' }));
     await fireEvent.press(avatar);
     await fireEvent.press(screen.getByRole('button', { name: 'Quero Provar, restaurantes salvos' }));
     expect(screen.queryByText('Seus atalhos')).toBeNull();
-    expect(screen.getByRole('header', { name: 'Quero Provar' })).toBeTruthy();
-    expect(screen.queryByText('Marmitaria Raiz')).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: 'Limpar filtros' }));
+    expect(mockNavigate).toHaveBeenLastCalledWith({ pathname: '/perfil', params: { secao: 'quero-provar', origem: 'inicio' } });
+    expect(screen.getByRole('button', { name: 'Retirada', selected: true })).toBeTruthy();
     expect(within(screen.getByTestId('home-restaurant-list')).getByText('Marmitaria Raiz')).toBeTruthy();
   });
 

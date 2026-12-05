@@ -99,12 +99,12 @@ export function NativeHomeOffers({ p, offers, allCities, onCity, onOffer, onLayo
   </View>;
 }
 
-export function NativeHomeYourKomi({ p, saved, visits, hasBag, hasOrder, onGuide, onDiary, onOrder }: {
+export function NativeHomeYourKomi({ p, saved, visits, hasBag, hasOrder, onGuide, onSaved, onDiary, onOrder }: {
   p: JourneyPalette; saved: number; visits: number; hasBag: boolean; hasOrder: boolean;
-  onGuide: (intent: GuideIntent) => void; onDiary: () => void; onOrder: () => void;
+  onGuide: (intent: GuideIntent) => void; onSaved: () => void; onDiary: () => void; onOrder: () => void;
 }) {
   const links = [
-    { icon: 'bookmark', label: 'Quero Provar', detail: `${saved} ${saved === 1 ? 'salvo' : 'salvos'}`, run: () => onGuide({ collection: 'salvas' }) },
+    { icon: 'bookmark', label: 'Quero Provar', detail: `${saved} ${saved === 1 ? 'salvo' : 'salvos'}`, run: onSaved },
     { icon: 'checked', label: 'Já provei', detail: `${visits} ${visits === 1 ? 'lugar' : 'lugares'}`, run: () => onGuide({ collection: 'visitadas' }) },
     { icon: 'journal', label: 'Ver diário', run: onDiary },
     { icon: 'bag', label: hasBag ? 'Abrir sacola' : hasOrder ? 'Ver último pedido' : 'Ver Pedidos', run: onOrder },

@@ -9,11 +9,14 @@ test('Quero Provar reúne restaurantes salvos sem abrir cardápio ao salvar', as
   await guide.getByRole('button', { name: 'Salvar Marmitaria Raiz em Quero Provar' }).click();
   await expect(page.getByRole('heading', { name: 'Guia da cidade' })).toBeVisible();
   await guide.getByRole('button', { name: 'Quero Provar', exact: true }).click();
-  await expect(guide.getByRole('article')).toHaveCount(2);
-  await expect(guide.getByRole('article').filter({ hasText: 'Marmitaria Raiz' }).locator('img[src^="/images/"]')).toHaveCount(0);
-  await guide.getByRole('button', { name: 'Ver cardápio de Marmitaria Raiz' }).click();
+  const saved = page.getByRole('region', { name: 'Quero Provar' });
+  await expect(saved.getByRole('heading')).toBeFocused();
+  await expect(saved).toContainText('Marmitaria Raiz');
+  await expect(saved).toContainText('Limoeiro do Norte');
+  await saved.getByRole('button', { name: /Marmitaria Raiz, Limoeiro/ }).click();
   await expect(page.getByRole('heading', { name: 'Marmitaria Raiz' })).toBeVisible();
-  await page.getByRole('button', { name: 'Voltar' }).click();
+  await page.getByRole('button', { name: 'Voltar', exact: true }).click();
+  await saved.getByRole('button', { name: 'Voltar ao Guia' }).click();
   await expect(guide.getByRole('button', { name: 'Quero Provar', exact: true })).toBeVisible();
 });
 

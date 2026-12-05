@@ -216,3 +216,35 @@ test('liga oferta, endereço local e aviso do recibo sem alterar o preço nem re
   await address.getByRole('button', { name: 'Confirmar remoção' }).click();
   await expect(address).toContainText('Nenhum endereço salvo.');
 });
+
+test('Quero Provar é global e volta à mesma vitrine sem limpar filtros', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/app');
+  await page.getByRole('button', { name: 'Salvar Marmitaria Raiz em Quero Provar' }).click();
+  await selectKomiCity(page, 'Russas');
+  await page.getByRole('tab', { name: 'Explorar' }).click();
+  await page.getByRole('button', { name: 'Salvar Cantina do Sertão em Quero Provar' }).click();
+  await page.getByRole('tab', { name: 'Início' }).click();
+  await page.getByRole('button', { name: 'Retirada', exact: true }).click();
+  const actions = page.getByRole('navigation', { name: 'Atalhos da experiência' });
+  const shortcut = actions.getByRole('button', { name: 'Quero Provar' });
+  await shortcut.evaluate(button => {
+    button.addEventListener('click', () => sessionStorage.setItem('qa-home-y', String(window.scrollY)), { once: true });
+  });
+  await shortcut.click();
+  const profile = page.getByRole('region', { name: 'Quero Provar' });
+  await expect(profile.getByRole('heading')).toBeFocused();
+  await expect(profile.getByRole('button', { name: /Marmitaria Raiz, Limoeiro/ })).toBeVisible();
+  await expect(profile.getByRole('button', { name: /Cantina do Sertão, Russas/ })).toBeVisible();
+  await profile.getByRole('button', { name: 'Remover Marmitaria Raiz de Quero Provar' }).click();
+  await expect(profile).not.toContainText('Marmitaria Raiz');
+  await profile.getByRole('button', { name: 'Voltar ao início' }).click();
+  await expect(page.getByRole('tab', { name: 'Início' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('button', { name: 'Retirada', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Cidade, Russas' })).toBeVisible();
+  expect(await page.evaluate(() => Math.abs(window.scrollY - Number(sessionStorage.getItem('qa-home-y'))))).toBeLessThanOrEqual(2);
+  await page.reload();
+  await actions.getByRole('button', { name: 'Quero Provar' }).click();
+  await expect(profile).toContainText('Cantina do Sertão');
+  await expect(profile).not.toContainText('Marmitaria Raiz');
+});

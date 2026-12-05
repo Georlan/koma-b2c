@@ -127,9 +127,9 @@ export default function ConsumerAppPage() {
   const [exploreCollection, setExploreCollection] = useState<StoreCollection>('todas');
   const [category, setCategory] = useState('Todas');
   const [homeFilters, setHomeFilters] = useState<HomeFilter[]>([]);
-  const [savedOnly, setSavedOnly] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [profileTarget, setProfileTarget] = useState<'koma-clube' | 'local-appearance' | null>(null);
+  const [profileTarget, setProfileTarget] = useState<'koma-clube' | 'local-appearance' | 'local-saved' | null>(null);
+  const [savedOrigin, setSavedOrigin] = useState<'inicio' | 'explorar' | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [discoveryPrefs, setDiscoveryPrefs] = useState<string[]>([]);
   const [discoveryMinute, setDiscoveryMinute] = useState<number | null>(null);
@@ -278,7 +278,6 @@ export default function ConsumerAppPage() {
   }
 
   function clearHomeFilters() {
-    setSavedOnly(false);
     setHomeFilters([]);
     setCategory('Todas');
   }
@@ -286,16 +285,22 @@ export default function ConsumerAppPage() {
   function takeShortcut(value: HomeShortcut) {
     closeHomeDrawer();
     if (value === 'preferences') { setPrefsOpen(true); return; }
-    if (value === 'saved') {
-      setSearchQuery('');
-      setCategory('Todas');
-      setHomeFilters([]);
-      setSavedOnly(true);
-      return;
-    }
+    if (value === 'saved') { openSaved('inicio'); return; }
     if (value === 'club') { setClubPreviewOpen(true); return; }
     setProfileTarget('local-appearance');
     openTab('perfil');
+  }
+
+  function openSaved(origin: 'inicio' | 'explorar') {
+    setSavedOrigin(origin);
+    setProfileTarget('local-saved');
+    openTab('perfil');
+  }
+
+  function returnFromSaved() {
+    if (!savedOrigin) return;
+    openTab(savedOrigin);
+    setSavedOrigin(null);
   }
 
   function showToast(message: string) {
@@ -305,6 +310,7 @@ export default function ConsumerAppPage() {
   }
 
   function openTab(id: ConsumerTab) {
+    if (id !== 'perfil' && tab === 'perfil' && !restaurant) setSavedOrigin(null);
     if (id === tab && !restaurant) {
       window.scrollTo(0, 0);
       return;
@@ -357,11 +363,10 @@ export default function ConsumerAppPage() {
   const restaurants = cityRestaurants.filter((entry) => (
     (category === 'Todas' || entry.category === category) &&
     matchesHomeFilters(entry, homeFilters) &&
-    (!savedOnly || savedIds.includes(entry.id)) &&
     restaurantMatchesMarket(entry, query)
   ));
   const hasFilters = category !== 'Todas' || homeFilters.length > 0;
-  const showHomeEditorial = tab === 'inicio' && !restaurant && !query && !savedOnly;
+  const showHomeEditorial = tab === 'inicio' && !restaurant && !query;
   const showHomeBanner = showHomeEditorial && cityRestaurants.length > 0;
   const showSuggestions = showHomeBanner && !hasFilters;
   const clubHome = showHomeEditorial ? buildPrototypeClubHome(city, cityRestaurants, clubDemo) : null;
@@ -566,7 +571,7 @@ export default function ConsumerAppPage() {
           <ExploreGallery key={city} restaurants={cityRestaurants} query={exploreQuery} saved={savedIds}
             visited={visited} filter={exploreCollection} onFilterChange={setExploreCollection}
             occasion={exploreOccasion} onOccasionChange={setExploreOccasion} onClearSearch={() => setExploreQuery('')}
-            onOpen={openRestaurant} onSave={toggleSaved} />
+            onOpen={openRestaurant} onSave={toggleSaved} onSaved={() => openSaved('explorar')} />
         )}
 
         {tab === 'inicio' && !restaurant && (
@@ -592,8 +597,8 @@ export default function ConsumerAppPage() {
               </div>
             </section> : <section className="local-section" aria-labelledby="local-restaurants">
               <div className="local-section-head">
-                <h1 id="local-restaurants">{savedOnly ? 'Quero Provar' : query ? 'Restaurantes encontrados' : homeRestaurantHeading(city)}</h1>
-                {!query && !savedOnly && (
+                <h1 id="local-restaurants">{query ? 'Restaurantes encontrados' : homeRestaurantHeading(city)}</h1>
+                {!query && (
                   <button className="local-text-button" type="button" onClick={openGuide}>
                     Ver todos <KomaIcon name="arrow" size={16} />
                   </button>
@@ -606,7 +611,7 @@ export default function ConsumerAppPage() {
                     <span>{label}</span>
                   </button>
                 ))}
-                {(hasFilters || savedOnly) && <button type="button" className="local-home-clear-pills" aria-label="Limpar filtros" onClick={clearHomeFilters}>Limpar</button>}
+                {(hasFilters) && <button type="button" className="local-home-clear-pills" aria-label="Limpar filtros" onClick={clearHomeFilters}>Limpar</button>}
               </div>
               {storePhotoPreview && <p className="local-demo">{storePhotoPreview === 'ia' ? 'Prévia · fachadas fictícias geradas com IA' : 'Prévia · fotos reais ilustrativas'}</p>}
               {storefront.length > 0 ? (
@@ -620,8 +625,8 @@ export default function ConsumerAppPage() {
               ) : (
                 <div className="local-empty">
                   <KomandinhaLocal />
-                  <p role="status">{savedOnly ? 'Nenhum restaurante salvo com essa seleção.' : query ? 'Nenhum restaurante encontrado para essa busca.' : hasFilters ? 'Nenhum restaurante com esses filtros.' : 'Nenhum restaurante com pedidos pelo KÔMI nesta cidade.'}</p>
-                  {(query || savedOnly || hasFilters) && <button type="button" className="local-text-button" onClick={() => {
+                  <p role="status">{query ? 'Nenhum restaurante encontrado para essa busca.' : hasFilters ? 'Nenhum restaurante com esses filtros.' : 'Nenhum restaurante com pedidos pelo KÔMI nesta cidade.'}</p>
+                  {(query || hasFilters) && <button type="button" className="local-text-button" onClick={() => {
                     clearHomeFilters();
                     setSearchQuery('');
                   }}>Mostrar todos os restaurantes</button>}
@@ -635,9 +640,9 @@ export default function ConsumerAppPage() {
             {showHomeEditorial && !hasFilters && <HomeOffers offers={sections.offers} allCities={city === 'Todas'}
               onChooseCity={() => { setOffersAfterCity(true); setCityPickerOpen(true); }} onOffer={setOfferOpen} />}
             {clubHome && <ClubStrip key={clubHome.state} city={city} view={clubHome} onLearnMore={() => setClubPreviewOpen(true)} />}
-            {showHomeEditorial && !hasFilters && <HomeYourKomi saved={cityRestaurants.filter(store => savedIds.includes(store.id)).length}
+            {showHomeEditorial && !hasFilters && <HomeYourKomi saved={savedIds.length}
               visits={cityRestaurants.filter(store => visited.includes(store.id)).length} hasBag={!!cart.bag} hasOrder={!!cart.order}
-              onGuide={enterGuide} onDiary={openDiary} onOrder={() => openOrder(!cart.bag && !!cart.order)} />}
+              onGuide={enterGuide} onSaved={() => openSaved('inicio')} onDiary={openDiary} onOrder={() => openOrder(!cart.bag && !!cart.order)} />}
             {showSuggestions && sections.remaining.length > 0 && <section className="komi-feed-block" aria-labelledby="home-more-title">
               <h2 id="home-more-title">Mais restaurantes</h2>
               <div className="home-restaurant-list">
@@ -734,7 +739,8 @@ export default function ConsumerAppPage() {
         {tab === 'perfil' && (
           <section className="komi-journey">
             <ConsumerTaste journal={journal} savedIds={savedIds} onFavorite={toggleFavorite} onOpen={openRestaurant}
-              onDiary={() => openTab('registrar')} />
+              onDiary={() => openTab('registrar')} onRemoveSaved={toggleSaved}
+              savedBack={savedOrigin ? { label: savedOrigin === 'inicio' ? 'Voltar ao início' : 'Voltar ao Guia', run: returnFromSaved } : undefined} />
             <div id="local-appearance" tabIndex={-1} className="koma-card">
               <h3>Aparência</h3>
               <div role="group" aria-label="Tema" style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>

@@ -30,8 +30,8 @@ test('at 360×800 the avatar drawer closes outside, on Escape, Back and after ch
     await drawer.getByRole('button', { name: /Quero Provar/ }).click();
     await expect(drawer).toHaveCount(0);
     const saved = page.getByRole('region', { name: 'Quero Provar' });
-    await expect(saved.getByRole('article')).toHaveCount(1);
-    await saved.getByRole('button', { name: 'Limpar filtros' }).click();
+    await expect(saved).toContainText('Brasa do Vale Burger');
+    await saved.getByRole('button', { name: 'Voltar ao início' }).click();
     await avatar.click();
     await drawer.getByRole('button', { name: 'Clube KÔMI' }).click();
     const club = page.getByRole('dialog', { name: 'Clube KÔMI' });

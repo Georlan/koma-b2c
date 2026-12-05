@@ -717,9 +717,10 @@ export default function ConsumerAppPage() {
         )}
 
         {tab === 'explorar' && (
-          <ExploreGallery key={city} restaurants={cityRestaurants} query={exploreQuery} mode={exploreMode} onModeChange={setExploreMode} saved={savedIds}
+          <ExploreGallery key={city} restaurants={cityRestaurants} query={exploreQuery} showCity={city === 'Todas'} mode={exploreMode} onModeChange={setExploreMode} saved={savedIds}
             visited={visited} filter={exploreCollection} onFilterChange={setExploreCollection}
-            occasion={exploreOccasion} onOccasionChange={setExploreOccasion} onClearSearch={() => setExploreQuery('')}
+            occasion={exploreOccasion} onOccasionChange={setExploreOccasion} onClearSearch={() => { setExploreQuery(''); document.querySelector<HTMLInputElement>('input[type=search]')?.focus(); }}
+            onChooseCity={() => setCityPickerOpen(true)}
             onOpen={(store, item, source) => openRestaurant(store, item, source, Boolean(item))} onSave={toggleSaved} onSaved={() => openSaved('explorar')} />
         )}
 

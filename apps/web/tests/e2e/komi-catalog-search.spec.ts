@@ -19,7 +19,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
     const stores = mode.getByRole('button', { name: 'Restaurantes', exact: true });
     await expect(dishes).toHaveAttribute('aria-pressed', 'true');
     await stores.click();
-    await expect(page.getByRole('region', { name: 'Restaurantes do guia' })).toContainText('Brasa do Vale Burger');
+    const results = page.getByRole('region', { name: 'Restaurantes do guia' });
+    await expect(results.locator('article.home-list-row')).toContainText('Brasa do Vale Burger');
     await dishes.click();
     await stores.click();
     await dishes.click();
@@ -34,6 +35,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expect(page.getByRole('dialog', { name: 'Fritas Rústicas com Páprica' })).toBeVisible();
     await page.goBack();
     await expect(row).toBeFocused();
+    await expect(row).toContainText(/R\$\s*\d/);
+    await expect(row.locator('img')).toHaveAttribute('src', '/images/porcao-fritas.jpg');
     await expect(dishes).toHaveAttribute('aria-pressed', 'true');
     await expect(filter).toHaveAttribute('aria-pressed', 'true');
     await expect(term).toHaveValue('  PÁPr   frit  ');
@@ -58,7 +61,8 @@ test('separa vazios, itens indisponíveis e restaurantes sem pedido', async ({ p
   await page.keyboard.press('Escape');
   await term.fill('zz999');
   await expect(page.locator('.explore-empty')).toContainText('Nenhum prato encontrado.');
-  await page.getByRole('button', { name: 'Limpar busca' }).click();
+  await expect(page.getByRole('button', { name: 'Restaurantes em Quero Provar' })).toBeVisible();
+  await page.getByRole('button', { name: 'Voltar à descoberta' }).click();
   await expect(term).toBeFocused();
   await expect(term).toHaveValue('');
   await expect(mode).toHaveCount(0);
@@ -74,4 +78,6 @@ test('separa vazios, itens indisponíveis e restaurantes sem pedido', async ({ p
   await term.fill('porção');
   await mode.getByRole('button', { name: 'Pratos' }).click();
   await expect(page.locator('.explore-empty')).toContainText('O guia desta cidade ainda está vazio.');
+  await page.getByRole('button', { name: 'Escolher outra cidade' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
 });

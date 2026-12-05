@@ -161,3 +161,21 @@ button.komi-journey-row svg { color: var(--koma-accent-text); flex-shrink: 0; }
 .komi-search-modes > button:active, .komi-search-dish:active, .local-search[data-custom-clear] > button:active {
   background-color: var(--koma-accent-soft);
 }
+
+/* Search is a scan-first list; the editorial catalogue only owns the no-query layout. */
+.komi-explore .home-restaurant-list { display: grid; }
+.komi-explore .home-list-row { margin: 0; }
+.komi-search-dish { min-height: 64px; gap: 8px; }
+.komi-search-dish-photo { flex: 0 0 48px; width: 48px; height: 48px; object-fit: cover; border-radius: 10px; }
+.komi-search-dish > .komi-search-dish-copy { flex: 1; gap: 2px; }
+.komi-search-dish-copy > strong { font-size: 14px; line-height: 1.2; }
+.komi-search-dish-copy > small { font-size: 12px; }
+.komi-search-dish > .komi-search-dish-price {
+  position: relative; padding-inline-end: 18px; justify-items: end;
+  white-space: nowrap; font-size: 13px;
+}
+.komi-search-dish-price svg { position: absolute; inset-inline-end: 0; inset-block-start: 50%; translate: 0 -50%; }
+.komi-guide-empty { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 10px; padding-block: 12px; }
+.komi-guide-empty-mark { border-radius: 8px; margin-top: 2px; }
+.komi-guide-empty small { display: block; margin-top: 3px; font-size: 13px; }
+.komi-guide-empty-actions { display: flex; flex-wrap: wrap; gap: 0 14px; }

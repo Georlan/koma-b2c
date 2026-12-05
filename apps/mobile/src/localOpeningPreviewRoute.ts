@@ -56,3 +56,20 @@ export function readNativeEntryV2Link(now = Date.now()) {
 export function consumeNativeEntryV2Link(id: number) {
   if (pendingWarmIntent?.id === id) pendingWarmIntent = null;
 }
+
+export function createNativeEntryInitialLinkReader() {
+  let checked = false;
+  return (read: () => string | null): NativeEntryV2Variant | null => {
+    if (checked) return null;
+    checked = true;
+    try {
+      const url = read();
+      return url ? nativeEntryV2LinkVariant(url) : null;
+    } catch {
+      // A preview must never stop routing if the native module or initial URL is unavailable.
+      return null;
+    }
+  };
+}
+
+export const takeNativeEntryInitialLink = createNativeEntryInitialLinkReader();

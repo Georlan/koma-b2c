@@ -4,7 +4,7 @@ import { AppState, Linking } from 'react-native';
 import { ENTRY_V2_DURATION_MS, ENTRY_V2_LAYERS, entryV2At } from '@koma-b2c/domain/entry-v2';
 import { ENTRY_V21_DEFAULTS, entryV21At, entryV21DurationMs } from '@koma-b2c/domain/entry-v21';
 import RootLayout from '../../app/_layout';
-import { canApplyWarmEntryV2, getLocalOpeningVariant, nativeEntryV2LinkVariant, readNativeEntryV2Link, rememberNativeEntryV2Link } from '../localOpeningPreviewRoute';
+import { canApplyWarmEntryV2, createNativeEntryInitialLinkReader, getLocalOpeningVariant, nativeEntryV2LinkVariant, readNativeEntryV2Link, rememberNativeEntryV2Link } from '../localOpeningPreviewRoute';
 import { measureNativeEntryBrand, relativeEntryBrand } from '../nativeEntryV2Handoff';
 
 let mockPath = '/';
@@ -102,6 +102,15 @@ test('libera apenas V2 explicitamente habilitada e preserva as aberturas anterio
   expect(canApplyWarmEntryV2('/', warmQuery, 'v2')).toBe(true);
   expect(getLocalOpeningVariant('/', warmQuery, false, true)).toBeNull();
   expect(canApplyWarmEntryV2('/', { ...warmQuery, qr: 'loja' }, 'v2')).toBe(false);
+});
+
+test('preflight nativo aceita só a URL inicial exata, sem duplicar após ler', () => {
+  const read = createNativeEntryInitialLinkReader();
+  expect(read(() => 'komalocal:///?abertura=v2.1')).toBe('v2.1');
+  expect(read(() => 'komalocal:///?abertura=v2.1')).toBeNull();
+  expect(createNativeEntryInitialLinkReader()(() => 'komalocal:///?abertura=v2.1&qr=synthetic')).toBeNull();
+  expect(createNativeEntryInitialLinkReader()(() => 'komalocal:///r/loja?abertura=v2.1')).toBeNull();
+  expect(createNativeEntryInitialLinkReader()(() => { throw new Error('native unavailable'); })).toBeNull();
 });
 
 test('mede o lettering visível no mesmo espaço da abertura, sem usar âncora fora da janela', () => {

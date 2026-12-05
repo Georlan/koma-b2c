@@ -7,7 +7,7 @@ import { useSharedValue } from 'react-native-reanimated';
 import { NativeEntryV2HandoffContext, type NativeEntryV2Handoff } from '../src/nativeEntryV2Handoff';
 import { PrototypeProvider } from '../src/PrototypeContext';
 import { canApplyWarmEntryV2, consumeNativeEntryV2Link, getLocalOpeningVariant, isRepeatMobileOpeningLink,
-  NATIVE_ENTRY_WARM_TTL_MS, readNativeEntryV2Link, rememberNativeEntryV2Link,
+  NATIVE_ENTRY_WARM_TTL_MS, readNativeEntryV2Link, rememberNativeEntryV2Link, takeNativeEntryInitialLink,
   type LocalOpeningVariant, type NativeEntryV2Intent, type NativeEntryV2Variant } from '../src/localOpeningPreviewRoute';
 
 function NavigationWithOpening() {
@@ -16,15 +16,23 @@ function NavigationWithOpening() {
   const query = useGlobalSearchParams();
   const path = usePathname();
   const v2Gate = process.env.EXPO_PUBLIC_KOMI_ENTRY_V2_QA === '1';
+  // Expo Linking is already present with Expo Router. Its synchronous native getter sees the cold
+  // Android Intent before the navigator has emitted query params. The consumer app never calls it.
+  const [coldEntry] = useState(() => v2Gate ? takeNativeEntryInitialLink(
+    () => (require('expo-linking') as typeof import('expo-linking')).getLinkingURL(),
+  ) : null);
   const [v2Link, setV2Link] = useState<NativeEntryV2Intent | null>(() => v2Gate ? readNativeEntryV2Link() : null);
   const v2Handled = useRef(0);
   const verifiedWarm = v2Gate && v2Link &&
     (v2Handled.current === v2Link.id || Date.now() - v2Link.receivedAt <= NATIVE_ENTRY_WARM_TTL_MS) &&
     canApplyWarmEntryV2(path, query, v2Link.variant);
-  const requested = getLocalOpeningVariant(path, query, process.env.EXPO_PUBLIC_KOMI_ENTRY_V1_QA === '1', v2Gate)
-    ?? (verifiedWarm ? v2Link.variant : null);
+  const routeEntry = getLocalOpeningVariant(path, query, process.env.EXPO_PUBLIC_KOMI_ENTRY_V1_QA === '1', v2Gate);
+  const verifiedCold = coldEntry && path === '/' && (Object.keys(query).length === 0 || routeEntry === coldEntry);
+  const requested = routeEntry ?? (verifiedWarm ? v2Link.variant : null) ?? (verifiedCold ? coldEntry : null);
   const seen = useRef({ preview: false, 'mobile-v2': false, v1: false, v2: false, 'v2.1': false });
-  const [opening, setOpening] = useState<{ version: LocalOpeningVariant; quick: boolean } | null>(null);
+  const [opening, setOpening] = useState<{ version: LocalOpeningVariant; quick: boolean } | null>(
+    () => verifiedCold && requested === coldEntry ? { version: coldEntry, quick: false } : null,
+  );
   const [explicitReplay, setExplicitReplay] = useState(0);
   const handledReplay = useRef(0);
   const [v1Visible, setV1Visible] = useState(false);

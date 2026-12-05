@@ -40,6 +40,7 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
   const [interaction, setInteraction] = useState({ touching: false });
   const interactionActive = useRef(false);
   const gestureInFlight = useSharedValue(false);
+  const touchOrigin = useSharedValue({ x: 0, y: 0 });
   const holdForInteraction = useCallback((touching: boolean) => {
     interactionActive.current = touching;
     // Even a start + finish batched into one render must arm a fresh timer.
@@ -144,14 +145,17 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
     .maxPointers(1)
     .activeOffsetX([-14, 14])
     .failOffsetY([-13, 13])
-    .onBegin(() => {
+    .onBegin(({ absoluteX, absoluteY }) => {
+      touchOrigin.value = { x: absoluteX, y: absoluteY };
       gestureInFlight.value = true;
       runOnJS(holdForInteraction)(true);
     })
-    .onFinalize(({ translationX, translationY, velocityX }, success) => {
-      const direction = success ? nativeCampaignSwipeDirection(translationX, translationY, velocityX) : 0;
+    .onFinalize(({ absoluteX, absoluteY, velocityX }, success) => {
+      // Android resets translation at activation; use the whole finger path, including touch slop.
+      const { x, y } = touchOrigin.value;
+      const direction = success ? nativeCampaignSwipeDirection(absoluteX - x, absoluteY - y, velocityX) : 0;
       runOnJS(finishSwipe)(direction);
-    }), [swipeEnabled, gestureInFlight, holdForInteraction, finishSwipe]);
+    }), [swipeEnabled, gestureInFlight, touchOrigin, holdForInteraction, finishSwipe]);
   if (!slide) return null;
 
   const inks = KOMA_CAMPAIGN_INKS.tiles[slide.tone];

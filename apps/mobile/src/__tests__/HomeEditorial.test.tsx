@@ -42,11 +42,13 @@ jest.mock('react-native-reanimated', () => {
   };
 });
 // Drive the native handler's lifecycle in Jest; Android owns the actual scroll arbitration.
+type PanOrigin = { absoluteX: number; absoluteY: number };
 const mockPan = {
   enabled: true,
-  begin: () => {},
-  finalize: (_: { translationX: number; translationY: number; velocityX: number }, _success: boolean) => {},
+  begin: (_: PanOrigin) => {},
+  finalize: (_: PanOrigin & { velocityX: number; translationX?: number }, _success: boolean) => {},
 };
+const panOrigin = { absoluteX: 150, absoluteY: 120 };
 jest.mock('react-native-gesture-handler', () => ({
   GestureDetector: ({ children }: { children: React.ReactNode }) => children,
   Gesture: { Pan: () => {
@@ -184,16 +186,17 @@ describe('Home editorial no Expo', () => {
     await render(<PrototypeProvider><InicioScreen /></PrototypeProvider>);
     const banner = within(screen.getByTestId('home-editorial-banner'));
     const finish = (translationX: number, translationY: number, velocityX = 0, success = true) =>
-      mockPan.finalize({ translationX, translationY, velocityX }, success);
+      mockPan.finalize({ absoluteX: panOrigin.absoluteX + translationX, absoluteY: panOrigin.absoluteY + translationY,
+        velocityX, translationX: translationX - Math.sign(translationX) * 20 }, success);
     expect(mockPan.enabled).toBe(true);
     expect(banner.queryByRole('button', { name: 'Pausar rotação' })).toBeNull();
-    await act(() => { mockPan.begin(); finish(-30, 5, -700); });
+    await act(() => { mockPan.begin(panOrigin); finish(-30, 5, -700); });
     expect(banner.getByRole('header', { name: 'Hambúrguer da semana' })).toBeTruthy();
     expect(mockNavigate).not.toHaveBeenCalled();
-    await act(() => { mockPan.begin(); finish(51, 48, 700, false); });
-    await act(() => { mockPan.begin(); finish(51, 3, 700, false); });
+    await act(() => { mockPan.begin(panOrigin); finish(51, 48, 700, false); });
+    await act(() => { mockPan.begin(panOrigin); finish(51, 3, 700, false); });
     expect(banner.getByRole('header', { name: 'Hambúrguer da semana' })).toBeTruthy();
-    await act(() => { mockPan.begin(); finish(68, 3); });
+    await act(() => { mockPan.begin(panOrigin); finish(68, 3); });
     expect(banner.getByRole('header', { name: 'Restaurantes em destaque' })).toBeTruthy();
     await fireEvent.press(banner.getByRole('button', { name: 'Explorar restaurantes' }));
     expect(mockNavigate).toHaveBeenCalledWith('/explorar');
@@ -251,17 +254,17 @@ describe('Home editorial no Expo', () => {
       await advance(3980);
       // Native begins before React has committed the pause.
       await act(() => {
-        mockPan.begin();
+        mockPan.begin(panOrigin);
         jest.advanceTimersByTime(60);
       });
       expect(banner.getByRole('header', { name: 'Restaurantes em destaque' })).toBeTruthy();
-      await act(() => { mockPan.finalize({ translationX: -72, translationY: 3, velocityX: -800 }, true); });
+      await act(() => { mockPan.finalize({ absoluteX: 78, absoluteY: 123, velocityX: -800 }, true); });
       expect(banner.getByRole('header', { name: 'Hambúrguer da semana' })).toBeTruthy();
       await advance(3980);
       await act(() => {
-        mockPan.begin();
+        mockPan.begin(panOrigin);
         jest.advanceTimersByTime(60);
-        mockPan.finalize({ translationX: 2, translationY: 48, velocityX: 0 }, false);
+        mockPan.finalize({ absoluteX: 152, absoluteY: 168, velocityX: 0 }, false);
       });
       await advance(3980);
       expect(banner.getByRole('header', { name: 'Hambúrguer da semana' })).toBeTruthy();

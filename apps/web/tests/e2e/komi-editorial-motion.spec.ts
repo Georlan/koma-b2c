@@ -20,6 +20,25 @@ test('the two editorial campaigns retain independently animated layers and equal
   expect(bound!.height).toBeGreaterThanOrEqual(44);
 });
 
+test('campaign photos keep smooth sampling and a separate static contact shadow', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/app');
+  await page.bringToFront();
+  for (const name of [/Hambúrguer da semana/, /Restaurantes em destaque/, /Hambúrguer da semana/]) {
+    await page.getByRole('group', { name: 'Escolher campanha' }).getByRole('button', { name }).click();
+    const art = page.locator(`${stage} .local-campaign-art`);
+    const photo = art.locator('img[data-motion-layer="food"]');
+    await photo.evaluate((img: HTMLImageElement) => img.decode());
+    await expect(photo).toHaveCSS('filter', 'none', { timeout: 1500 });
+    await expect(photo).toHaveCSS('image-rendering', 'auto');
+    await expect(art).toHaveCSS('filter', 'none');
+    const shadow = art.locator('.local-campaign-contact-shadow');
+    await expect(shadow).toHaveCSS('background-image', /^radial-gradient/);
+    expect(await shadow.evaluate(node => node.getAnimations().length)).toBe(0);
+    await expect.poll(() => photo.evaluate(node => node.getAnimations().some(a => a.id === 'komi-campaign:food'))).toBe(true);
+  }
+});
+
 test('reduced motion switches the carousel immediately without playing while still showing the Club preview', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/app');

@@ -217,6 +217,7 @@ export function HomeEditorialBanner({ city, categories, onExplore, onClub, block
                   </svg>}
             </>
           )}
+          <span className="local-campaign-contact-shadow" />
           <img data-motion-layer="food" src={artwork[slide.artwork]} alt="" decoding="async" />
         </div>
       </div>

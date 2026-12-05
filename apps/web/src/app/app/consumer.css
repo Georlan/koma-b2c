@@ -745,10 +745,19 @@ html:has(.local-dialog[open]) { overflow: hidden; }
 .local-campaign-pages button:focus-visible { outline: 2px solid var(--koma-focus-ring); outline-offset: -2px; }
 .local-campaign-art { position: absolute; inset: 0 0 0 auto; width: 49%; pointer-events: none; }
 .local-campaign-plate { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+/* Keep translucency and motion off the same filtered render surface. The
+   contact shadow stays on its own layer behind the unfiltered photo. */
+.local-campaign-contact-shadow {
+  position: absolute; right: 9%; bottom: 7%; width: 80%; height: 27%;
+  background: radial-gradient(ellipse at center,
+    color-mix(in srgb, var(--koma-campaign-shadow) 24%, transparent),
+    color-mix(in srgb, var(--koma-campaign-shadow) 10%, transparent) 42%, transparent 72%);
+}
+.local-campaign-art--cafe .local-campaign-contact-shadow { right: 4%; bottom: 4%; }
 .local-campaign-art > img {
   position: absolute; top: 8%; right: 4%; width: 91%; height: 84%;
   object-fit: contain; object-position: 60% 50%;
-  filter: saturate(.94) drop-shadow(1px 5px 5px color-mix(in srgb, var(--koma-campaign-shadow) 30%, transparent));
+  image-rendering: auto;
 }
 .local-campaign-art--burger > img { width: 92%; right: 4%; height: 88%; top: 5%; }
 .local-campaign-art--cafe > img { width: 90%; right: 5%; height: 83%; top: 8%; }

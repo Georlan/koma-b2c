@@ -26,6 +26,7 @@ import { KomaHeader } from '@/components/ds/KomaHeader';
 import { KOMI_CITIES } from '@/components/ds/KomiCitySelector';
 import { useKomiMotion } from '@/components/ds/KomiMotion';
 import { KomaIcon } from '@/components/ds/KomaIcon';
+import { KomiSymbolGlyph } from '@/components/ds/KomiSymbol';
 import { KomandinhaLocal } from '@/components/ds/KomandinhaLocal';
 import { KomaTabBarWeb, type KomaTabItem } from '@/components/ds/KomaTabBarWeb';
 import { LocalDialog } from '@/components/ds/LocalDialog';
@@ -804,7 +805,9 @@ export default function ConsumerAppPage() {
                 </div>
               ) : (
                 <div className="local-empty">
-                  <KomandinhaLocal />
+                  {query || hasFilters ?
+                    <KomiSymbolGlyph name="busca" signal="home-no-results" enter onSight size={28} /> :
+                    <KomandinhaLocal />}
                   <p role="status">{query ? 'Nenhum restaurante encontrado para essa busca.' : hasFilters ? 'Nenhum restaurante com esses filtros.' : 'Nenhum restaurante com pedidos pelo KÔMI nesta cidade.'}</p>
                   {(query || hasFilters) && <button type="button" className="local-text-button" onClick={() => {
                     clearHomeFilters();

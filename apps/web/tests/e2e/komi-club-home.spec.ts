@@ -24,14 +24,14 @@ test('shows the planned contract price once, only as a preview', async ({ page }
   await expect(club.getByRole('article')).toHaveCount(0);
 });
 
-test('renders all explicit demo states without blocking marketplace navigation', async ({ page }, testInfo) => {
-  test.skip(process.env.PLAYWRIGHT_KOMI_CLUB_DEMO !== '1', 'Bancada com parâmetros de demonstração habilitados');
-  await page.emulateMedia({ colorScheme: testInfo.project.name === 'mobile-360' ? 'light' : 'dark' });
-  for (const [fixture, state] of [
-    ['visitante', 'visitor'], ['membro', 'member'], ['sem-cobertura', 'uncovered'], ['nao-homologado', 'not-homologated'],
-    ['sem-ofertas', 'empty'], ['carregando', 'loading'], ['falha', 'error'],
-  ]) {
-    await page.goto('/app?clube='+fixture);
+for (const [fixture, state] of [
+  ['visitante', 'visitor'], ['membro', 'member'], ['sem-cobertura', 'uncovered'], ['nao-homologado', 'not-homologated'],
+  ['sem-ofertas', 'empty'], ['carregando', 'loading'], ['falha', 'error'],
+]) {
+  test(`renders the ${fixture} demo without blocking marketplace navigation`, async ({ page }, testInfo) => {
+    test.skip(process.env.PLAYWRIGHT_KOMI_CLUB_DEMO !== '1', 'Bancada com parâmetros de demonstração habilitados');
+    await page.emulateMedia({ colorScheme: testInfo.project.name === 'mobile-360' ? 'light' : 'dark' });
+    await page.goto('/app?clube='+fixture, { waitUntil: 'domcontentloaded' });
     const club = page.getByRole('region', { name: 'Clube KÔMI' });
     await expect(club).toHaveAttribute('data-club-state', state);
     await expect(club).toContainText('Demonstração');
@@ -54,8 +54,8 @@ test('renders all explicit demo states without blocking marketplace navigation',
       await selectKomiCity(page, 'Limoeiro do Norte');
       await expect(page.getByRole('button', { name: 'Cidade, Limoeiro do Norte' })).toBeVisible();
     } else await expect(club.getByRole('article')).toHaveCount(0);
-  }
-});
+  });
+}
 
 test('keeps the single compact, unavailable Club invitation static', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });

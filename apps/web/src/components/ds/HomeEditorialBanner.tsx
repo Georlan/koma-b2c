@@ -16,14 +16,16 @@ const artwork: Record<EditorialArtwork, string> = {
   cafe: '/images/komi-clube-cartao.webp',
 };
 
-export function HomeEditorialBanner({ city, categories, onExplore, onClub, blocked = false, hideClub = false }: {
+export function HomeEditorialBanner({ city, categories, onExplore, onClub, blocked = false, hideClub = false, study }: {
   city: string; categories: readonly string[]; onExplore: (intent: GuideIntent) => void; onClub: () => void; blocked?: boolean; hideClub?: boolean;
+  study?: { layout: 'full' | 'peek'; reduced: boolean; autoplay: boolean };
 }) {
   const [minute, setMinute] = useState<number | null>(null);
   const [selection, setSelection] = useState<{ id: string; direction: number } | null>(null);
   const [focused, setFocused] = useState(false);
   const [inView, setInView] = useState(false);
-  const [reduced, setReduced] = useState(true);
+  const [systemReduced, setReduced] = useState(true);
+  const reduced = study?.reduced ?? systemReduced;
   const [qaMode, setQaMode] = useState(false);
   const [paused, setPaused] = useState(false);
   const [hover, setHover] = useState(false);
@@ -38,7 +40,7 @@ export function HomeEditorialBanner({ city, categories, onExplore, onClub, block
   const slides = listHomeEditorial(hideClub ? HOME_EDITORIAL_HIGHLIGHTS.filter(entry => entry.cta.to !== 'club') : HOME_EDITORIAL_HIGHLIGHTS, { city, categories, localMinute: minute });
   const index = Math.max(0, slides.findIndex(({ id }) => id === selection?.id));
   const slide = slides[index];
-  const autoplay = !blocked && focused && inView && !reduced && !paused && !hover && !keyboard && !touching && slides.length > 1;
+  const autoplay = study?.autoplay !== false && !blocked && focused && inView && !reduced && !paused && !hover && !keyboard && !touching && slides.length > 1;
   const next = slides[campaignIndex(index, 1, slides.length)];
   const nextId = next?.id;
   const nextArtwork = next?.artwork;
@@ -178,10 +180,11 @@ export function HomeEditorialBanner({ city, categories, onExplore, onClub, block
   }
   const inks = KOMA_CAMPAIGN_INKS.tiles[slide.tone];
   const geometry = KOMI_CAMPAIGN_GEOMETRY[slide.tone];
+  const peek = study?.layout === 'peek' && slides.length > 1 && next;
   const badge = slide.promotion?.status === 'demo' ? 'Promoção local · Exemplo' : slide.badge;
 
   return (
-    <aside ref={root} className="local-campaign" aria-label="Destaque editorial da cidade" aria-roledescription="carrossel"
+    <aside ref={root} className="local-campaign" data-study-layout={study?.layout} aria-label="Destaque editorial da cidade" aria-roledescription="carrossel"
       onPointerEnter={(event) => { if (event.pointerType === 'mouse') setHover(true); }}
       onPointerLeave={(event) => {
         if (event.pointerType === 'mouse') setHover(false);
@@ -255,6 +258,13 @@ export function HomeEditorialBanner({ city, categories, onExplore, onClub, block
           <img data-motion-layer="food" src={artwork[slide.artwork]} alt="" decoding="async" />
         </div>
       </div>
+      {peek && <div className="komi-campaign-study-next" aria-hidden="true"
+        style={{ '--koma-campaign-next': KOMA_CAMPAIGN_INKS.tiles[peek.tone].brand,
+          '--koma-campaign-next-panel': KOMA_CAMPAIGN_INKS.tiles[peek.tone].panel } as CSSProperties}>
+        <svg viewBox="0 0 20 160" preserveAspectRatio="none" focusable="false">
+          <path d="M0 36L20 12V160H0Z" fill="var(--koma-campaign-next-panel)" />
+        </svg>
+      </div>}
       {slides.length > 1 && (
         <div className="local-campaign-pages" role="group" aria-label="Escolher campanha" onKeyDown={handleKeys}>
           {slides.map((entry, i) => (

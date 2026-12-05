@@ -6,6 +6,7 @@ import { KOMI_MOTIONS, type KomiCue } from '@koma-b2c/design-tokens/komi-motion'
 import { FoldMark, useKomiMotion } from '@/components/ds/KomiMotion';
 import { ClubStudies } from './ClubStudies';
 import { RestaurantStudies } from './RestaurantStudies';
+import { CampaignStudies } from './CampaignStudies';
 import { KomaIcon } from '@/components/ds/KomaIcon';
 
 export default function MotionLab() {
@@ -51,5 +52,6 @@ export default function MotionLab() {
     </section>
     <ClubStudies theme={theme} reduced={reduced} />
     <RestaurantStudies theme={theme} reduced={reduced} width={width} />
+    <CampaignStudies theme={theme} reduced={reduced} width={width} />
   </main>;
 }

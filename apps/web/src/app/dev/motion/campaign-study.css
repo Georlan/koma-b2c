@@ -1,0 +1,18 @@
+.komi-campaign-study { padding: 16px; border-radius: 12px; margin-block-start: 24px; }
+.komi-campaign-study h2, .komi-campaign-study h3 { margin-block: 0 8px; }
+.komi-campaign-study-controls, .komi-campaign-study-grid { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.komi-campaign-study-grid { margin-block: 12px; align-items: start; }
+.komi-campaign-study-controls :is(button, label) { min-height: 44px; display: inline-flex; align-items: center; }
+.komi-campaign-study .local-campaign[data-study-layout="peek"]:has(.komi-campaign-study-next) .local-campaign-stage {
+  width: calc(100% - 28px);
+  border-start-end-radius: 13px;
+}
+.komi-campaign-study-next {
+  position: absolute; inset: 0 0 0 auto; z-index: -1; overflow: hidden;
+  width: 20px; height: clamp(144px, 41cqi, 176px);
+  border-radius: 13px 0 0 13px; pointer-events: none;
+  background: var(--koma-campaign-next);
+}
+.komi-campaign-study-next svg { display: block; width: 100%; height: 100%; }
+/* The study previews the mobile surface, even when the two options fit on a desktop side by side. */
+.komi-campaign-study .komi-market-home .local-campaign-stage { min-height: clamp(144px, 41cqi, 176px); }

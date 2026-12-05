@@ -1,14 +1,14 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { KOMI_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
 import { KOMI_MOTIONS, type KomiCue } from '@koma-b2c/design-tokens/komi-motion';
 import { FoldMark, useKomiMotion } from '@/components/ds/KomiMotion';
 import { KomaIcon } from '@/components/ds/KomaIcon';
-import '../../app/komi-brand.css';
 
 export default function MotionLab() {
   const [cue, setCue] = useState<KomiCue>('fold');
-  const [theme, setTheme] = useState('light');
+  const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [width, setWidth] = useState(390);
   const [speed, setSpeed] = useState(1);
   const [reduced, setReduced] = useState(false);
@@ -17,6 +17,7 @@ export default function MotionLab() {
   const specimen = useRef<HTMLSpanElement>(null);
   const { play, stop } = useKomiMotion();
   const club = cue === 'fold' || cue === 'stamp';
+  const palette = KOMI_TOKENS[theme];
   const ready = state === 'ativo' || state === 'sucesso';
   useEffect(() => {
     stop();
@@ -31,7 +32,7 @@ export default function MotionLab() {
     <p>Somente desenvolvimento. Os estados são exemplos, não ofertas ou avisos reais.</p>
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'end' }}>
       <label>Movimento <select value={cue} onChange={e => setCue(e.target.value as KomiCue)}>{Object.entries(KOMI_MOTIONS).map(([id, v]) => <option key={id} value={id}>{v.label}</option>)}</select></label>
-      <label>Tema <select value={theme} onChange={e => setTheme(e.target.value)}><option value="light">Claro</option><option value="dark">Escuro</option></select></label>
+      <label>Tema <select value={theme} onChange={e => setTheme(e.target.value === 'dark' ? 'dark' : 'light')}><option value="light">Claro</option><option value="dark">Escuro</option></select></label>
       <label>Largura <select value={width} onChange={e => setWidth(Number(e.target.value))}>{[320,360,390,430].map(v => <option key={v}>{v}</option>)}</select></label>
       <label>Velocidade <select value={speed} onChange={e => setSpeed(Number(e.target.value))}><option value={1}>Normal</option><option value={.5}>Metade</option></select></label>
       <label>Estado <select value={state} onChange={e => setState(e.target.value)}>{['ativo','inativo','sucesso','erro'].map(v => <option key={v}>{v}</option>)}</select></label>
@@ -40,8 +41,8 @@ export default function MotionLab() {
       <button type="button" disabled={!ready} onClick={() => play(specimen.current, cue, { speed, reduced })}>Reproduzir</button>
       <button type="button" onClick={() => { setLoop(false); stop(); }}>Interromper</button>
     </div>
-    <section className="komi-consumer" data-koma-theme={theme} aria-label="Prévia isolada" style={{ maxWidth: '100%', width, borderRadius: 12, minHeight: 200, marginTop: 20, padding: 20, display: 'grid', placeItems: 'center', background: 'var(--koma-surface-page)', color: 'var(--koma-text-primary)', border: '1px solid var(--koma-border-default)' }}>
-      <span ref={specimen} data-specimen={cue} style={{ transformOrigin: '50% 65%', display: 'inline-flex', color: 'var(--koma-accent-text)' }}>
+    <section className="komi-consumer" data-koma-theme={theme} aria-label="Prévia isolada" style={{ maxWidth: '100%', width, borderRadius: 12, minHeight: 200, marginTop: 20, padding: 20, display: 'grid', placeItems: 'center', background: palette.page, color: palette.textPrimary, border: `1px solid ${palette.border}` }}>
+      <span ref={specimen} data-specimen={cue} style={{ transformOrigin: '50% 65%', display: 'inline-flex', color: palette.accentText }}>
         {club ? <FoldMark size={88} /> : <KomaIcon name={cue === 'notice' ? 'notifications' : cue === 'menu' ? 'restaurant' : cue === 'tap' ? 'arrow' : 'bookmark'} size={66} />}
       </span>
       <strong aria-live="polite">{KOMI_MOTIONS[cue].label} · {state}</strong>

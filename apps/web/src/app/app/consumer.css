@@ -817,3 +817,8 @@ html:has(.local-dialog[open]) { overflow: hidden; }
   .local-home-drawer[open] { animation-name: local-open-drawer-right; }
 }
 @keyframes local-open-drawer-right { from { transform: translateX(100%); } to { transform: translateX(0); } }
+
+/* Confirmed marker state changes immediately, including under live OS motion changes. */
+@media (prefers-reduced-motion: reduce) {
+  :is(.home-list-save, .komi-discovery-save) [data-km-glyph] { transition-property: none; }
+}

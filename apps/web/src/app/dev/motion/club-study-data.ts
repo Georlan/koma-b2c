@@ -7,9 +7,9 @@ type Pose = readonly [offset: number, x: number, y: number, sx: number, sy: numb
 type Track = { origin: string; poses: readonly Pose[] };
 export const CLUB_STUDY_MS = 680;
 export const CLUB_STUDIES = [
-  { id: 'mesa', title: 'Ô à Mesa', detail: 'O selo oficial chega à mesa; o vapor reage depois da aterrissagem.' },
-  { id: 'vale', title: 'Vale Dobrável', detail: 'As abas abrem em sequência e revelam o sinal de benefício.' },
-  { id: 'encaixe', title: 'Encaixe de Mesa', detail: 'Dois arcos desencontrados guiam o encaixe do miolo.' },
+  { id: 'mesa', title: 'Ô à Mesa', detail: 'O selo oficial pousa; o vapor vem logo depois.' },
+  { id: 'vale', title: 'Vale Dobrável', detail: 'Duas abas se abrem e revelam o sinal.' },
+  { id: 'encaixe', title: 'Encaixe de Mesa', detail: 'Dois arcos guiam o encaixe da peça central.' },
 ] as const;
 
 export const CLUB_STUDY_TRACKS: Record<ClubStudyId, Record<string, Track>> = {

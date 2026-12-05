@@ -41,7 +41,7 @@
   text-align: center;
   overflow-wrap: anywhere;
 }
-.komi-study-tile h3 { font-size: .9rem; line-height: 1.2; }
+.komi-study-tile h3 { font-size: .9rem; line-height: 1.2; min-block-size: 2.4em; }
 .komi-study-tile p { max-width: 27ch; margin-inline: auto; font-size: .77rem; line-height: 1.4; }
 .komi-study-stage { display: grid; place-items: center; min-height: 104px; }
 .komi-study-icon { display: block; max-width: 100%; height: auto; overflow: visible; }

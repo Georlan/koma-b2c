@@ -28,3 +28,7 @@ A [referência oficial do aiqfome](https://frigideira.aiqfome.com/funcionalidade
 Os quatro timeouts anteriores não vieram acompanhados de traces suficientes para determinar a causa. No mesmo SHA antigo, os três cenários de continuidade passaram duas vezes em cinco viewports (30/30 com dois workers, servidor já compilado). Durante build e emulação concorrentes, uma suíte Expo excedeu o timeout de 5 s em um caso já existente. Mantenha concorrência limitada localmente, trace em falhas e avaliação separada do primeiro carregamento. O reteste verde não prova ausência de instabilidade.
 
 - **Cardápio Android:** barra do sistema usa ícones de acordo com o tema, ficha abre por baixo como painel compacto no mesmo modal e o cardápio permanece montado. As linhas dão espaço para até duas linhas de descrição, exibem preço e marcam indisponibilidade sem oferecer compra. A trilha de categorias tem área de toque e folga no fim. Voltar prioriza teclado, ficha/produto e cardápio; no prato vindo do Guia, volta direto à busca.
+
+### Ajuste posterior: arrastar a ficha para fechar
+
+Em emulador Android, Voltar, X e toque fora funcionaram, mas arrastar da alça não fechava no primeiro APK. A alça agora usa o mesmo motor de gestos nativos já presente no app, com raiz de gestos dentro da janela do modal. O gesto longo fecha a ficha e preserva o cardápio; gesto curto ou cancelado mantém o painel. Em movimento reduzido, a ação continua disponível sem animar o painel. Não foi adicionada dependência.

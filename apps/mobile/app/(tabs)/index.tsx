@@ -30,6 +30,7 @@ import { NativeFeedTitle, NativeHomeOffers, NativeHomeQuickActions, NativeHomeRe
 import { orderNearby } from '@koma-b2c/domain/prototype-browse-location';
 import { useNativeBrowseLocation } from '../../src/useNativeBrowseLocation';
 import { NativeNoticePanel, NativeOfferPanel } from '../../src/components/NativeHomePanels';
+import { useNativeEntryV2Handoff } from '../../src/nativeEntryV2Handoff';
 
 type Category = (typeof CATEGORIES)[number]['id'];
 type HomeMenuSection = 'discovery' | 'remaining';
@@ -78,6 +79,9 @@ export default function InicioScreen() {
   const theme = useColorScheme() === 'light' ? 'light' : 'dark';
   const palette = KOMA_TOKENS[theme];
   const router = useRouter();
+  const entryHandoff = useNativeEntryV2Handoff();
+  const entryHeaderOpacity = entryHandoff?.headerOpacity;
+  const brandArrival = useAnimatedStyle(() => ({ opacity: entryHeaderOpacity?.value ?? 1 }), [entryHeaderOpacity]);
   const [prefsOpen, setPrefsOpen] = useState(false);
   const [interestOpen, setInterestOpen] = useState(false);
   const [clubPreviewOpen, setClubPreviewOpen] = useState(false);
@@ -324,10 +328,10 @@ export default function InicioScreen() {
           noticeViewport.current.height = layout.height;
           syncHomeMotionVisibility();
         }}>
-          <View accessible accessibilityLabel="KÔMI" style={styles.inline}>
+          <Animated.View ref={entryHandoff?.brand} collapsable={false} accessible accessibilityLabel="KÔMI" style={[styles.inline, brandArrival]}>
             <Image accessible={false} resizeMode="contain" style={styles.wordmark}
               source={theme === 'dark' ? require('../../assets/brand/komi-wordmark-dark.png') : require('../../assets/brand/komi-wordmark-light.png')} />
-          </View>
+          </Animated.View>
           <Pressable
             accessibilityRole="button"
             ref={cityRef}

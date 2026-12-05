@@ -134,3 +134,6 @@ Não foram transferidos ativos do iFood. A lógica de uma campanha clara por vez
 O benchmark observou duas lojas fechadas na sessão; não é amostra de todos os estados. Aplicamos horário de reabertura apenas quando confirmado, sem reduzir a legibilidade, mantendo cardápio a um toque. O Clube mantém a faixa animada depois da primeira lista; banners, três atalhos e dock foram preservados. [Etapa 01 e evidências](HOME_AIQFOME_ETAPA_01.md). Catálogo comercial, horários reais e subtela completa não homologados.
 
 **Etapas 01.1 e 02.** [Estados e subtela do restaurante](RESTAURANTE_AIQFOME_ETAPA_02.md) documenta a comparação de ponto/cápsula, decisões de navegação e origem esperada dos dados. Nenhum ativo de referência foi copiado.
+
+### aiqfome · Etapa 03
+[Clipes 05/06, adaptação e limites da evidência](RESTAURANTE_AIQFOME_ETAPA_03.md): antecipar a estrutura quando houver espera e preservar o ponto de retorno. O vídeo da referência não comprova foco, filtros escolhidos ou lista longa.

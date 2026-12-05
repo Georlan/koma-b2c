@@ -77,3 +77,7 @@ A faixa da Home passa a apresentar uma proposta em uma linha, selo **Prévia** e
 ### Vitrine de restaurantes (benchmark aiqfome)
 
 A faixa do Clube mudou para depois da primeira lista; preserva o movimento do símbolo quando visível. Nas linhas, filtros e categorias, a resposta pertence somente ao alvo pressionado, sem animação de todos os resultados. Com redução de movimento, conserva-se o feedback de cor. Nenhum ajuste na dock ou nas campanhas nesta rodada.
+
+### Jornada do restaurante · aiqfome, Etapa 03
+
+[Comparação de entrada lateral, continuidade do avatar, retorno e carregamento](RESTAURANTE_AIQFOME_ETAPA_03.md). A abertura segue o preset lateral sem atrasar os dados em memória; o avatar experimental permanece isolado no Lab. Subtelas preservam a origem e seu estado, sem depender da transição.

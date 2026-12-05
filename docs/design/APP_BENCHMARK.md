@@ -146,3 +146,14 @@ O benchmark observou duas lojas fechadas na sessão; não é amostra de todos os
 
 ### aiqfome · Referência 09 / Etapa 06
 [Composição, recortes e movimento](CAMPANHAS_AIQFOME_ETAPA_06.md). A prévia de 20 px aumentou a indicação de continuidade na bancada, mas reduziu espaço de leitura em 320 px. Mantemos largura integral e indicadores no produto. O benchmark informa o mecanismo, não a arte nem a duração de todas as peças.
+
+### aiqfome · Referências 10/11 e revisão dos clipes KÔMI (06.1/07)
+
+| Fonte observada | Mecanismo útil | Decisão / destino |
+| --- | --- | --- |
+| Ref. 10, gravação de 4 s do Android | O contexto da Home se mantém até a entrada do painel (~1,25 s), com a marca d+ expandindo à parte. | Continuidade curta e superfície estável no acesso existente do Clube. Não copiar marca, preços ou ação central, nem mudar a dock · C8/C12.03. |
+| Ref. 11, recorte de 8 s do elemento flutuante | Cenário, patas e personagem não começam juntos; antecipação, subida, repouso e recolhimento sob a mesma máscara. | Aplicar o escalonamento a um símbolo gastronômico da faixa, não importar o atalho flutuante · C8/C12.02/C12.21. |
+| Três gravações KÔMI 05.1/06 (390 px na Home), versões sem (1), iguais aos MP4s anteriormente entregues por hash | Home mostra Guia/Hambúrguer acima das lojas e Clube abaixo, sem duplicação observada. As três peças aparecem na montagem isolada. Os clipes não expõem o estado interno de pausa, vigência ou elegibilidade. | Conservar a grade integral e as três direções artísticas. Separar validação de conteúdo, gesto, pausa acessível e posição da lista · C12.03/C12.19. |
+| iFood (diamante relatado pelo fundador) e Duolingo (estudo público de partes expressivas) | Contraste de fases e camadas; não medimos duração ou fluidez do diamante no app de referência. | Comparar estudos do próprio KÔMI antes de integrar. A animação não afirma disponibilidade, economia ou benefício · C8/C12.02. |
+
+A descrição indica o que os arquivos mostram. A taxa de quadros do vídeo não mede FPS do dispositivo, e a edição não demonstra a cadência completa do autoplay. Nenhum ativo dos concorrentes foi importado.

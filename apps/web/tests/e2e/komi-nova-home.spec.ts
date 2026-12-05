@@ -255,14 +255,20 @@ test('mantém legenda e arte em colunas separadas no carrossel', async ({ page }
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/app');
   const banner = page.getByRole('complementary', { name: 'Destaque editorial da cidade' });
-  const pages = banner.getByRole('group', { name: 'Escolher campanha' });
-  for (const choice of await pages.getByRole('button').all()) {
+  const choices = banner.getByRole('group', { name: 'Escolher campanha' }).getByRole('button');
+  await expect(choices.nth(1)).toBeVisible();
+  for (const choice of await choices.all()) {
     await choice.click();
+    await expect(choice).toHaveAttribute('aria-current', 'true');
+    const campaign = await choice.getAttribute('aria-label');
     const [copy, art] = await Promise.all([
       banner.locator('.local-campaign-copy').boundingBox(),
       banner.locator('.local-campaign-art').boundingBox(),
     ]);
-    expect(copy && art && copy.x + copy.width - art.x).toBeLessThanOrEqual(1);
+    if (!copy || !art) throw new Error(`Texto e arte devem estar visíveis: ${campaign}`);
+    // The art leads in open-album and follows the copy in angular-landing.
+    const gap = Math.max(art.x - (copy.x + copy.width), copy.x - (art.x + art.width));
+    expect(gap, `Colunas de texto e arte se sobrepõem: ${campaign}`).toBeGreaterThanOrEqual(-1);
   }
 });
 

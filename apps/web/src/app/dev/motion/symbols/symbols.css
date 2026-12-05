@@ -1,0 +1,20 @@
+.komi-symbol-lab { min-height: 100vh; background: var(--koma-symbol-page); color: var(--koma-symbol-copy); padding: 20px 14px 44px; }
+.komi-symbol-header, .komi-symbol-controls, .komi-symbol-studies { max-width: 760px; margin-inline: auto; }
+.komi-symbol-header h1 { font-size: clamp(26px, 6vw, 35px); margin: 10px 0 6px; letter-spacing: -.04em; }
+.komi-symbol-header a { color: var(--koma-symbol-ink); font-weight: 700; }
+.komi-symbol-header p, .komi-symbol-study p { margin: 0; color: var(--koma-symbol-muted); line-height: 1.45; }
+.komi-symbol-controls, .komi-symbol-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.komi-symbol-controls { margin-block: 18px 12px; }
+.komi-symbol-controls label { display: inline-flex; align-items: center; gap: 5px; }
+.komi-symbol-controls select, .komi-symbol-actions button { min-height: 44px; border: 1px solid var(--koma-symbol-border); border-radius: 10px; background: var(--koma-symbol-panel); color: var(--koma-symbol-copy); padding-inline: 8px; }
+.komi-symbol-controls input { inline-size: 22px; block-size: 22px; accent-color: var(--koma-symbol-action); }
+.komi-symbol-lab :is(button,select,input,a):focus-visible { outline: 2px solid var(--koma-symbol-action); outline-offset: 2px; }
+.komi-symbol-actions button:first-child:not(:disabled) { border-color: var(--koma-symbol-action); background: var(--koma-symbol-action); color: var(--koma-symbol-action-copy); }
+.komi-symbol-actions button:disabled { opacity: .68; }
+.komi-symbol-study { display: flex; align-items: start; gap: 10px; background: var(--koma-symbol-panel); border: 1px solid var(--koma-symbol-border); padding: 10px; border-radius: 14px; }
+.komi-symbol-study + .komi-symbol-study { margin-block-start: 8px; }
+.komi-symbol-specimen { min-inline-size: 42px; min-block-size: 42px; padding: 5px; border-radius: 10px; display: grid; place-items: center; background: var(--koma-symbol-spot); color: var(--koma-symbol-ink); flex: 0 0 auto; }
+.komi-symbol-specimen svg { display: block; overflow: visible; }
+.komi-symbol-study-copy { display: grid; min-width: 0; gap: 5px; }
+.komi-symbol-study h2 { margin: 0; font-size: 17px; }
+.komi-symbol-study span { color: var(--koma-symbol-muted); font-size: .8rem; font-variant-numeric: tabular-nums; }

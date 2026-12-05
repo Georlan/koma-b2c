@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
-import { AppState, Image, Pressable, StyleSheet, Text, View, useColorScheme, type GestureResponderEvent, type ImageSourcePropType } from 'react-native';
+import { AccessibilityInfo, AppState, Image, Pressable, StyleSheet, Text, View, useColorScheme, type GestureResponderEvent, type ImageSourcePropType } from 'react-native';
 import Svg, { Defs, Ellipse, Path, RadialGradient, Stop } from 'react-native-svg';
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { KOMI_TOKENS as KOMA_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
@@ -8,7 +8,7 @@ import { KOMI_CAMPAIGN_INKS as KOMA_CAMPAIGN_INKS } from '@koma-b2c/design-token
 import { HAS_TIMED_HOME_EDITORIAL, HOME_EDITORIAL_HIGHLIGHTS, listHomeEditorial, localEditorialMinute, type EditorialArtwork } from '@koma-b2c/domain/prototype-home-editorial';
 import type { GuideIntent } from '@koma-b2c/domain/prototype-home-personal';
 import { KOMI_CAMPAIGN_GEOMETRY, HOME_EDITORIAL_VIEWBOX } from '@koma-b2c/domain/prototype-home-editorial-geometry';
-import { campaignIndex, campaignSwipeDirection, HOME_CAMPAIGN_HOLD_MS } from '@koma-b2c/domain/prototype-home-carousel';
+import { campaignIndex, campaignIndicatorLabel, campaignSwipeDirection, HOME_CAMPAIGN_HOLD_MS, HOME_PUBLIC_CAMPAIGN_HOLD_MS } from '@koma-b2c/domain/prototype-home-carousel';
 import { BURGER_MOTION_MS, BURGER_REVEAL_MS, EDITORIAL_MOTION } from '@koma-b2c/domain/prototype-home-campaign-motion';
 import { CampaignMotionLayer } from './CampaignMotionLayer';
 import { openNativeClubPreview } from './NativeClubStrip';
@@ -34,6 +34,8 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
   const [focused, setFocused] = useState(false);
   const [foreground, setForeground] = useState(AppState.currentState === 'active');
   const [paused, setPaused] = useState(false);
+  const [screenReader, setScreenReader] = useState<boolean | null>(null);
+  const [controlFocused, setControlFocused] = useState(false);
   const [touching, setTouching] = useState(false);
   const [showingInfo, setShowingInfo] = useState(false);
   const finger = useRef<{ x: number; y: number; axis: 'horizontal' | 'vertical' | null } | null>(null);
@@ -43,7 +45,7 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
   const pressMotion = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   useFocusEffect(useCallback(() => {
     setFocused(true);
-    return () => { setFocused(false); setTouching(false); finger.current = null; };
+    return () => { setFocused(false); setControlFocused(false); setTouching(false); finger.current = null; };
   }, []));
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
@@ -51,6 +53,20 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
       if (state !== 'active') { setTouching(false); finger.current = null; }
     });
     return () => subscription.remove();
+  }, []);
+  useEffect(() => {
+    let mounted = true;
+    let receivedUpdate = false;
+    const subscription = AccessibilityInfo.addEventListener('screenReaderChanged', (enabled) => {
+      receivedUpdate = true;
+      setScreenReader(enabled);
+    });
+    AccessibilityInfo.isScreenReaderEnabled().then((enabled) => {
+      if (mounted && !receivedUpdate) setScreenReader(enabled);
+    }, () => {
+      // Stay manual if the platform cannot confirm that rotating is safe.
+    });
+    return () => { mounted = false; subscription.remove(); };
   }, []);
   useEffect(() => {
     if (!HAS_TIMED_HOME_EDITORIAL) return;
@@ -68,7 +84,8 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
   const isPilot = tone === 'brasa';
   const editorial = tone && tone !== 'brasa' ? EDITORIAL_MOTION[tone] : null;
   const revealDuration = editorial?.duration ?? BURGER_REVEAL_MS;
-  const autoplay = QA_CAMPAIGNS && focused && foreground && !paused && !reduced && !touching && !blocked && !showingInfo && slides.length > 1;
+  const rotationAvailable = !reduced && screenReader === false;
+  const autoplay = rotationAvailable && focused && foreground && !paused && !controlFocused && !touching && !blocked && !showingInfo && slides.length > 1;
   const allowReveal = focused && foreground && !paused && !reduced && !touching && !blocked && !showingInfo;
   useEffect(() => {
     if (!tone || reduced) return;
@@ -84,15 +101,15 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
   }, [tone, revealDuration, allowReveal, paused, reveal]);
   useEffect(() => {
     if (!autoplay || !nextId) return;
-    const duration = isPilot ? BURGER_MOTION_MS : HOME_CAMPAIGN_HOLD_MS;
-    if (isPilot) {
+    const duration = QA_CAMPAIGNS ? (isPilot ? BURGER_MOTION_MS : HOME_CAMPAIGN_HOLD_MS) : HOME_PUBLIC_CAMPAIGN_HOLD_MS;
+    if (QA_CAMPAIGNS && isPilot) {
       dwell.value = 0;
       dwell.value = withTiming(duration, { duration, easing: Easing.linear });
     }
     const timer = setTimeout(() => setSelected({ id: nextId, direction: 1 }), duration);
     return () => {
       clearTimeout(timer);
-      if (isPilot) { cancelAnimation(dwell); dwell.value = 0; }
+      if (QA_CAMPAIGNS && isPilot) { cancelAnimation(dwell); dwell.value = 0; }
     };
   }, [autoplay, nextId, selected, isPilot, dwell]);
   if (!slide) return null;
@@ -151,8 +168,9 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
   const press = (
     <Animated.View style={pressMotion}>
       <Pressable accessibilityRole="button" accessibilityLabel={slide.cta.label} onPress={takeAction}
+        onFocus={() => setControlFocused(true)} onBlur={() => setControlFocused(false)}
         onPressIn={() => { setTouching(true); if (!reduced) scale.value = withTiming(.97, { duration: KOMA_TOKENS.motion.fastMs }); }}
-        onPressOut={() => { setTouching(false); if (!reduced) scale.value = withTiming(1, { duration: KOMA_TOKENS.motion.fastMs }); }}
+        onPressOut={() => { if (finger.current?.axis !== 'horizontal') setTouching(false); if (!reduced) scale.value = withTiming(1, { duration: KOMA_TOKENS.motion.fastMs }); }}
         style={styles.cta}>
         <View style={[styles.ctaSurface, { backgroundColor: inks.button }]} pointerEvents="none" />
         <Text style={[styles.ctaText, { color: inks.buttonText }]}>{slide.cta.label}</Text>
@@ -239,19 +257,32 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
         </View>
       </View>
       {slides.length > 1 && <View style={styles.pages}>
-        {slides.map((entry, i) => (
-          <Pressable key={entry.id} accessibilityRole="button" accessibilityLabel={`${i + 1} de ${slides.length}: ${entry.title}`}
-            accessibilityState={{ selected: i === index }} onPressIn={() => setTouching(true)} onPressOut={() => setTouching(false)}
-            onPress={() => { if (i !== index) setSelected({ id: entry.id, direction: i > index ? 1 : -1 }); }} style={styles.dotButton}>
-            {i === index && isPilot && QA_CAMPAIGNS && !reduced ? (
-              <View style={[styles.dot, { width: 18, backgroundColor: theme.border }]}>
-                <CampaignMotionLayer name="progress" {...motionProps} style={[StyleSheet.absoluteFill, { backgroundColor: theme.accentText }]} />
-              </View>
-            ) : (
-              <View style={[styles.dot, { width: i === index ? 18 : 8, backgroundColor: i === index ? theme.accentText : theme.textMuted }]} />
-            )}
-          </Pressable>
-        ))}
+        {slides.map((entry, i) => {
+          const current = i === index;
+          const control = !QA_CAMPAIGNS && rotationAvailable && current ? (paused ? 'resume' : 'pause') : null;
+          return (
+            <Pressable key={entry.id} accessibilityRole="button"
+              accessibilityLabel={campaignIndicatorLabel(i, slides.length, entry.title, control)}
+              accessibilityState={{ selected: current }} onPressIn={() => setTouching(true)} onPressOut={() => setTouching(false)}
+              onFocus={() => setControlFocused(true)} onBlur={() => setControlFocused(false)}
+              onPress={() => {
+                if (control) setPaused(!paused);
+                else if (!current) setSelected({ id: entry.id, direction: i > index ? 1 : -1 });
+              }} style={styles.dotButton}>
+              {control ? (
+                <Svg width={14} height={14} viewBox="0 0 16 16" accessible={false}>
+                  <Path fill={theme.accentText} d={paused ? 'M5.5 3.5 13 8l-7.5 4.5z' : 'M4.5 4h2.5v8H4.5zm4.5 0h2.5v8H9z'} />
+                </Svg>
+              ) : current && isPilot && QA_CAMPAIGNS && !reduced ? (
+                <View style={[styles.dot, { width: 18, backgroundColor: theme.border }]}>
+                  <CampaignMotionLayer name="progress" {...motionProps} style={[StyleSheet.absoluteFill, { backgroundColor: theme.accentText }]} />
+                </View>
+              ) : (
+                <View style={[styles.dot, { width: current ? 18 : 8, backgroundColor: current ? theme.accentText : theme.textMuted }]} />
+              )}
+            </Pressable>
+          );
+        })}
         {QA_CAMPAIGNS && !reduced && <Pressable accessibilityRole="button" accessibilityLabel={paused ? 'Retomar rotação' : 'Pausar rotação'}
           onPressIn={() => setTouching(true)} onPressOut={() => setTouching(false)} onPress={() => setPaused(!paused)} style={({ pressed }) => [styles.dotButton, { opacity: pressed ? .65 : 1 }]}>
           <View style={[styles.pauseMark, { backgroundColor: theme.raised }]}><Svg width={14} height={14} viewBox="0 0 16 16">

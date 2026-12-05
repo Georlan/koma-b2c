@@ -101,7 +101,7 @@ test('vitrine editorial gira sob comando, tem CTAs válidos sem duplicar o Clube
   await expect(page.getByRole('heading', { name: 'Guia da cidade' })).toBeVisible();
 });
 
-test('campanhas públicas não giram sozinhas e o gesto não navega pelo CTA', async ({ page }, testInfo) => {
+test('gestos nas campanhas não navegam pelo CTA', async ({ page }, testInfo) => {
   test.skip(!testInfo.project.name.startsWith('mobile'), 'gesto tátil em viewport de celular');
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.clock.install({ time: new Date('2026-12-04T16:00:00Z') });
@@ -109,9 +109,8 @@ test('campanhas públicas não giram sozinhas e o gesto não navega pelo CTA', a
   await page.bringToFront();
   const banner = page.getByRole('complementary', { name: 'Destaque editorial da cidade' });
   const title = banner.getByRole('heading');
-  await page.clock.runFor(12_000);
   await expect(title).toHaveText('Restaurantes em destaque');
-  await expect(banner.getByRole('button', { name: 'Pausar rotação' })).toHaveCount(0);
+  await expect(banner.getByRole('button', { name: 'Pausar rotação', exact: true })).toHaveCount(0);
 
   const cdp = await page.context().newCDPSession(page);
   const swipe = async (x: number, y: number, dx: number, dy: number) => {
@@ -138,6 +137,62 @@ test('campanhas públicas não giram sozinhas e o gesto não navega pelo CTA', a
   await expect(page.getByRole('heading', { name: 'Guia da cidade' })).toBeVisible();
 });
 
+test('carrossel público espera seis segundos, congela durante interação e tem pausa no marcador atual', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'mobile-360', 'bancada de tempo virtual em um viewport');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.clock.install({ time: new Date('2026-12-04T16:00:00Z') });
+  await page.goto('/app');
+  await page.bringToFront();
+  const banner = page.getByRole('complementary', { name: 'Destaque editorial da cidade' });
+  const title = banner.getByRole('heading');
+  const pause = banner.getByRole('button', { name: /Pausar rotação automática/ });
+  const resume = banner.getByRole('button', { name: /Retomar rotação automática/ });
+  await expect(pause).toHaveAttribute('aria-current', 'true');
+  await expect(banner.getByRole('button', { name: 'Pausar rotação', exact: true })).toHaveCount(0);
+  await page.clock.runFor(5500);
+  await expect(title).toHaveText('Restaurantes em destaque');
+  await page.clock.runFor(750);
+  await expect(title).toHaveText('Hambúrguer da semana');
+
+  // Keyboard focus remains on the campaign instead of risking a moving target.
+  await pause.focus();
+  await page.clock.runFor(6500);
+  await expect(pause).toBeFocused();
+  await expect(title).toHaveText('Hambúrguer da semana');
+  await pause.evaluate((element) => element.blur());
+
+  const cdp = await page.context().newCDPSession(page);
+  const art = (await banner.locator('.local-campaign-art').boundingBox())!;
+  const touchPoints = [{ x: art.x + art.width * .5, y: art.y + art.height * .42 }];
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints });
+  await page.clock.runFor(6500);
+  await expect(title).toHaveText('Hambúrguer da semana');
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+
+  await pause.tap();
+  await expect(resume).toHaveAttribute('aria-current', 'true');
+  await page.clock.runFor(6500);
+  await expect(title).toHaveText('Hambúrguer da semana');
+  await banner.getByRole('button', { name: '1 de 2: Restaurantes em destaque', exact: true }).tap();
+  await expect(title).toHaveText('Restaurantes em destaque');
+  await expect(resume).toHaveAttribute('aria-current', 'true');
+
+  await resume.tap();
+  await expect(pause).toHaveAttribute('aria-current', 'true');
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  await page.clock.runFor(6500);
+  await expect(title).toHaveText('Restaurantes em destaque');
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await page.clock.runFor(5500);
+  await expect(title).toHaveText('Restaurantes em destaque');
+  await page.clock.runFor(750);
+  await expect(title).toHaveText('Hambúrguer da semana');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(pause).toHaveCount(0);
+  await page.clock.runFor(6500);
+  await expect(title).toHaveText('Hambúrguer da semana');
+});
+
 test('bancada: rotação espera 5,5 s e pausa em toque, perda de foco e no controle', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'mobile-360', 'fluxo de gesto tátil em viewport de referência');
   await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -147,7 +202,7 @@ test('bancada: rotação espera 5,5 s e pausa em toque, perda de foco e no contr
   await page.bringToFront();
   const banner = page.getByRole('complementary', { name: 'Destaque editorial da cidade' });
   const title = banner.getByRole('heading');
-  await expect(banner.getByRole('button', { name: 'Pausar rotação' })).toBeVisible();
+  await expect(banner.getByRole('button', { name: 'Pausar rotação', exact: true })).toBeVisible();
   await page.clock.runFor(5200);
   await expect(title).toHaveText('Restaurantes em destaque');
   await page.clock.runFor(500);
@@ -168,14 +223,14 @@ test('bancada: rotação espera 5,5 s e pausa em toque, perda de foco e no contr
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await expect(title).toHaveText('Restaurantes em destaque');
 
-  await banner.getByRole('button', { name: 'Pausar rotação' }).click();
+  await banner.getByRole('button', { name: 'Pausar rotação', exact: true }).click();
   await page.mouse.move(8, 8);
-  await expect(banner.getByRole('button', { name: 'Retomar rotação' })).toBeVisible();
+  await expect(banner.getByRole('button', { name: 'Retomar rotação', exact: true })).toBeVisible();
   await page.clock.runFor(6500);
   await expect(title).toHaveText('Restaurantes em destaque');
-  await banner.getByRole('button', { name: 'Retomar rotação' }).click();
+  await banner.getByRole('button', { name: 'Retomar rotação', exact: true }).click();
   await page.mouse.move(8, 8);
-  await expect(banner.getByRole('button', { name: 'Pausar rotação' })).toBeVisible();
+  await expect(banner.getByRole('button', { name: 'Pausar rotação', exact: true })).toBeVisible();
   await page.clock.runFor(5800);
   await expect(title).toHaveText('Hambúrguer da semana');
 });

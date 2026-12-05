@@ -1,10 +1,11 @@
 import React from 'react';
-import { Alert, type GestureResponderEvent } from 'react-native';
+import { AccessibilityInfo, Alert, AppState, type GestureResponderEvent } from 'react-native';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import InicioScreen from '../../app/(tabs)/index';
 import PerfilScreen from '../../app/(tabs)/perfil';
 import ExplorarScreen from '../../app/(tabs)/explorar';
 import { PrototypeProvider } from '../PrototypeContext';
+import { HomeEditorialBanner } from '../components/HomeEditorialBanner';
 import { saveConsumerPreferences } from '../consumerPreferences';
 
 jest.mock('../consumerPreferences', () => ({
@@ -16,7 +17,8 @@ jest.mock('../consumerPreferences', () => ({
 // JS renderer unit tests don't have an OS accessibility tree.
 jest.mock('react-native/Libraries/ReactNative/RendererProxy', () => ({ findNodeHandle: () => null }));
 const mockNavigate = jest.fn();
-jest.mock('expo-router', () => ({ Tabs: { Screen: () => null }, useRouter: () => ({ navigate: mockNavigate }), useLocalSearchParams: () => ({}), useFocusEffect: () => undefined }));
+let mockReduceMotion = true;
+jest.mock('expo-router', () => ({ Tabs: { Screen: () => null }, useRouter: () => ({ navigate: mockNavigate }), useLocalSearchParams: () => ({}), useFocusEffect: (effect: () => void) => require('react').useEffect(effect, [effect]) }));
 jest.mock('expo-font', () => ({ useFonts: () => [true] }));
 jest.mock('react-native-safe-area-context', () => ({
   SafeAreaView: require('react-native').View,
@@ -27,8 +29,10 @@ jest.mock('react-native-reanimated', () => {
   return {
     __esModule: true,
     default: { View },
-    useReducedMotion: () => true,
-    useSharedValue: (value: unknown) => ({ value }),
+    useReducedMotion: () => mockReduceMotion,
+    useSharedValue: (value: unknown) => require('react').useRef({ value }).current,
+    cancelAnimation: () => undefined,
+    Easing: { linear: (value: number) => value },
     useAnimatedStyle: () => ({}),
     withTiming: (value: unknown) => value,
     FadeIn: { duration: () => ({ reduceMotion: () => undefined }) },
@@ -58,7 +62,11 @@ async function selectDemoAddress(city: 'Russas' | 'Tabuleiro do Norte') {
 }
 
 describe('Home editorial no Expo', () => {
-  beforeEach(() => mockNavigate.mockClear());
+  beforeEach(() => {
+    mockNavigate.mockClear();
+    jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(false);
+  });
+  afterEach(() => jest.mocked(AccessibilityInfo.isScreenReaderEnabled).mockRestore());
 
   it('abre Explorar e separa toque na loja do botão Quero Provar', async () => {
     await render(<PrototypeProvider><InicioScreen /></PrototypeProvider>);
@@ -192,6 +200,44 @@ describe('Home editorial no Expo', () => {
     expect(banner.getByRole('header', { name: 'Restaurantes em destaque' })).toBeTruthy();
     await fireEvent.press(banner.getByRole('button', { name: 'Explorar restaurantes' }));
     expect(mockNavigate).toHaveBeenCalledWith('/explorar');
+  });
+
+  it('gira após seis segundos e pausa no marcador, ficando manual com leitor de tela', async () => {
+    jest.useFakeTimers();
+    mockReduceMotion = false;
+    const oldState = AppState.currentState;
+    AppState.currentState = 'active';
+    const screenReader = jest.mocked(AccessibilityInfo.isScreenReaderEnabled);
+    const props = { city: 'Limoeiro do Norte', categories: ['Hamburgueria'], hideClub: true, onExplore: jest.fn() };
+    try {
+      const view = await render(<HomeEditorialBanner {...props} />);
+      const banner = within(screen.getByTestId('home-editorial-banner'));
+      const advance = async (ms: number) => { await act(() => { jest.advanceTimersByTime(ms); }); };
+      await advance(5500);
+      expect(banner.getByRole('header', { name: 'Restaurantes em destaque' })).toBeTruthy();
+      await advance(550);
+      expect(banner.getByRole('header', { name: 'Hambúrguer da semana' })).toBeTruthy();
+      await fireEvent.press(banner.getByRole('button', { name: /Pausar rotação automática/ }));
+      await advance(6500);
+      expect(banner.getByRole('header', { name: 'Hambúrguer da semana' })).toBeTruthy();
+      await fireEvent.press(banner.getByRole('button', { name: '1 de 2: Restaurantes em destaque' }));
+      await fireEvent.press(banner.getByRole('button', { name: /Retomar rotação automática/ }));
+      await advance(6050);
+      expect(banner.getByRole('header', { name: 'Hambúrguer da semana' })).toBeTruthy();
+      await view.unmount();
+
+      screenReader.mockResolvedValue(true);
+      await render(<HomeEditorialBanner {...props} />);
+      await advance(12_000);
+      expect(screen.queryByRole('button', { name: /Pausar rotação automática/ })).toBeNull();
+      expect(screen.getByRole('header', { name: 'Restaurantes em destaque' })).toBeTruthy();
+      await fireEvent.press(screen.getByRole('button', { name: '2 de 2: Hambúrguer da semana' }));
+      expect(screen.getByRole('header', { name: 'Hambúrguer da semana' })).toBeTruthy();
+    } finally {
+      AppState.currentState = oldState;
+      mockReduceMotion = true;
+      jest.useRealTimers();
+    }
   });
 
   it('separa a prévia do Clube das campanhas e mantém destinos válidos', async () => {

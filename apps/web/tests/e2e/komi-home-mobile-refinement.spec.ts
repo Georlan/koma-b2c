@@ -35,7 +35,7 @@ test('preserves the banner and controls while filtering and explains Clube cover
   await filters.getByRole('button', { name: 'Retirada' }).click();
   const after = await Promise.all([banner.boundingBox(), categories.boundingBox(), filters.boundingBox()]);
   expect(before.map(v => v?.y)).toEqual(after.map(v => v?.y));
-  await expect(banner.getByRole('button', { name: 'Pausar rotação' })).toHaveCount(0);
+  await expect(banner.getByRole('button', { name: 'Pausar rotação', exact: true })).toHaveCount(0);
   await selectKomiCity(page, 'Tabuleiro do Norte');
   const club = page.getByRole('region', { name: 'Clube KÔMI' });
   await expect(club).toContainText(/Sem cobertura.*Tabuleiro do Norte/);
@@ -50,7 +50,7 @@ test('settles the campaign layers while stepping manually with rotation paused',
   test.skip(process.env.NEXT_PUBLIC_KOMI_QA_CAMPAIGNS !== '1', 'build explícita para testar rotação');
   await page.goto('/app?qa-campanhas=1');
   const banner = page.getByRole('complementary', { name: 'Destaque editorial da cidade' });
-  await banner.getByRole('button', { name: 'Pausar rotação' }).click();
+  await banner.getByRole('button', { name: 'Pausar rotação', exact: true }).click();
   const pages = banner.locator('button[data-page]');
   await pages.nth(1).click();
   await expect(pages.nth(1)).toHaveAttribute('aria-current', 'true');
@@ -58,5 +58,5 @@ test('settles the campaign layers while stepping manually with rotation paused',
   await pages.nth(0).click();
   await expect(pages.nth(0)).toHaveAttribute('aria-current', 'true');
   await expect(banner.getByRole('heading')).toHaveCSS('opacity', '1');
-  await expect(banner.getByRole('button', { name: 'Retomar rotação' })).toBeVisible();
+  await expect(banner.getByRole('button', { name: 'Retomar rotação', exact: true })).toBeVisible();
 });

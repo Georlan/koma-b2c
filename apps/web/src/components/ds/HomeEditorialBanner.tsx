@@ -3,7 +3,7 @@ import { KOMI_CAMPAIGN_INKS as KOMA_CAMPAIGN_INKS } from '@koma-b2c/design-token
 import { HAS_TIMED_HOME_EDITORIAL, HOME_EDITORIAL_HIGHLIGHTS, listHomeEditorial, localEditorialMinute, type EditorialArtwork } from '@koma-b2c/domain/prototype-home-editorial';
 import type { GuideIntent } from '@koma-b2c/domain/prototype-home-personal';
 import { KOMI_CAMPAIGN_GEOMETRY, HOME_EDITORIAL_VIEWBOX } from '@koma-b2c/domain/prototype-home-editorial-geometry';
-import { campaignIndex, campaignSwipeDirection, HOME_CAMPAIGN_HOLD_MS } from '@koma-b2c/domain/prototype-home-carousel';
+import { campaignIndex, campaignIndicatorLabel, campaignSwipeDirection, HOME_CAMPAIGN_HOLD_MS, HOME_PUBLIC_CAMPAIGN_HOLD_MS } from '@koma-b2c/domain/prototype-home-carousel';
 import { BURGER_EXIT_TRACKS, BURGER_MOTION_MS, BURGER_OUT_MS, BURGER_REVEAL_MS, BURGER_TRACKS, EDITORIAL_MOTION } from '@koma-b2c/domain/prototype-home-campaign-motion';
 import { playCampaignTracks } from './campaign-motion';
 import { KomaIcon } from './KomaIcon';
@@ -38,7 +38,7 @@ export function HomeEditorialBanner({ city, categories, onExplore, onClub, block
   const slides = listHomeEditorial(hideClub ? HOME_EDITORIAL_HIGHLIGHTS.filter(entry => entry.cta.to !== 'club') : HOME_EDITORIAL_HIGHLIGHTS, { city, categories, localMinute: minute });
   const index = Math.max(0, slides.findIndex(({ id }) => id === selection?.id));
   const slide = slides[index];
-  const autoplay = qaMode && !blocked && focused && inView && !reduced && !paused && !hover && !keyboard && !touching && slides.length > 1;
+  const autoplay = !blocked && focused && inView && !reduced && !paused && !hover && !keyboard && !touching && slides.length > 1;
   const next = slides[campaignIndex(index, 1, slides.length)];
   const nextId = next?.id;
   const nextArtwork = next?.artwork;
@@ -115,14 +115,14 @@ export function HomeEditorialBanner({ city, categories, onExplore, onClub, block
   }, [focused, inView, nextArtwork]);
   useEffect(() => {
     if (!autoplay || !nextId) return;
-    const duration = isPilot ? BURGER_MOTION_MS : HOME_CAMPAIGN_HOLD_MS;
-    const players = isPilot && root.current ? [
+    const duration = qaMode ? (isPilot ? BURGER_MOTION_MS : HOME_CAMPAIGN_HOLD_MS) : HOME_PUBLIC_CAMPAIGN_HOLD_MS;
+    const players = qaMode && isPilot && root.current ? [
       ...playCampaignTracks(root.current, { progress: BURGER_TRACKS.progress }, duration),
       ...playCampaignTracks(root.current, BURGER_EXIT_TRACKS, BURGER_OUT_MS, duration - BURGER_OUT_MS),
     ] : [];
     const timer = window.setTimeout(() => setSelection({ id: nextId, direction: 1 }), duration);
     return () => { window.clearTimeout(timer); players.forEach((player) => player.cancel()); };
-  }, [autoplay, nextId, selection, isPilot]);
+  }, [autoplay, nextId, selection, isPilot, qaMode]);
   if (!slide) return null;
 
   function select(next: number, dir: number) {
@@ -180,7 +180,10 @@ export function HomeEditorialBanner({ city, categories, onExplore, onClub, block
   return (
     <aside ref={root} className="local-campaign" aria-label="Destaque editorial da cidade" aria-roledescription="carrossel"
       onPointerEnter={(event) => { if (event.pointerType === 'mouse') setHover(true); }}
-      onPointerLeave={(event) => { if (event.pointerType === 'mouse') setHover(false); if (gesture.current && !gesture.current.swipe) endPointer(event); }}
+      onPointerLeave={(event) => {
+        if (event.pointerType === 'mouse') setHover(false);
+        if (gesture.current && !event.currentTarget.hasPointerCapture?.(event.pointerId)) endPointer(event);
+      }}
       onPointerDown={startPointer} onPointerMove={movePointer} onPointerUp={endPointer} onPointerCancel={endPointer} onLostPointerCapture={(event) => { if (event.target === event.currentTarget) endPointer(event); }}
       onClickCapture={(event) => {
         if (!suppressClick.current || event.detail === 0) return;
@@ -251,12 +254,25 @@ export function HomeEditorialBanner({ city, categories, onExplore, onClub, block
       </div>
       {slides.length > 1 && (
         <div className="local-campaign-pages" role="group" aria-label="Escolher campanha" onKeyDown={handleKeys}>
-          {slides.map((entry, i) => (
-            <button type="button" data-page key={entry.id} aria-label={`${i + 1} de ${slides.length}: ${entry.title}`}
-              aria-current={index === i ? 'true' : undefined} onClick={() => select(i, i >= index ? 1 : -1)}>
-              <span>{index === i && isPilot && qaMode && !reduced && <i data-motion-layer="progress" />}</span>
-            </button>
-          ))}
+          {slides.map((entry, i) => {
+            const current = index === i;
+            const control = !qaMode && !reduced && current ? (paused ? 'resume' : 'pause') : null;
+            const label = campaignIndicatorLabel(i, slides.length, entry.title, control);
+            return (
+              <button type="button" data-page key={entry.id} aria-label={label}
+                aria-current={current ? 'true' : undefined}
+                title={control === 'pause' ? 'Pausar rotação automática' : control === 'resume' ? 'Retomar rotação automática' : undefined}
+                onClick={() => { if (control) setPaused(!paused); else select(i, i > index ? 1 : -1); }}>
+                {control ? (
+                  <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" fill="var(--koma-accent-text)">
+                    <path d={paused ? 'M5.5 3.5 13 8l-7.5 4.5z' : 'M4.5 4h2.5v8H4.5zm4.5 0h2.5v8H9z'} />
+                  </svg>
+                ) : (
+                  <span>{current && isPilot && qaMode && !reduced && <i data-motion-layer="progress" />}</span>
+                )}
+              </button>
+            );
+          })}
           {qaMode && !reduced && <button type="button" className="local-campaign-play" aria-label={paused ? 'Retomar rotação' : 'Pausar rotação'}
             onClick={() => {
               if (paused) setKeyboard(false); // Explicit resume wins over focus on this control.

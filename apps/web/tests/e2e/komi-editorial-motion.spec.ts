@@ -6,7 +6,7 @@ test('the two editorial campaigns retain independently animated layers and equal
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/app');
   await page.bringToFront();
-  await expect(page.getByRole('button', { name: 'Pausar rotação' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Pausar rotação', exact: true })).toHaveCount(0);
   await expect(page.locator(stage)).toHaveAttribute('data-campaign', 'territorio');
   const height = await page.locator(stage).evaluate(el => Math.round(el.getBoundingClientRect().height));
   for (const [title, id] of [[/2 de 2: Hambúrguer/, 'brasa'], [/1 de 2: Restaurantes/, 'territorio']] as const) {
@@ -25,7 +25,7 @@ test('campaign photos keep smooth sampling and a separate static contact shadow'
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/app');
   await page.bringToFront();
-  await expect(page.getByRole('button', { name: 'Pausar rotação' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Pausar rotação', exact: true })).toHaveCount(0);
   for (const name of [/Hambúrguer da semana/, /Restaurantes em destaque/, /Hambúrguer da semana/]) {
     await page.getByRole('group', { name: 'Escolher campanha' }).getByRole('button', { name }).click();
     const art = page.locator(`${stage} .local-campaign-art`);
@@ -47,6 +47,6 @@ test('reduced motion switches the carousel immediately without playing while sti
   await page.getByRole('button', { name: /2 de 2: Hambúrguer/ }).click();
   await expect(page.locator(stage)).toHaveAttribute('data-campaign', 'brasa');
   await expect(page.getByRole('button', { name: 'Ver Clube KÔMI, prévia' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Pausar rotação' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Pausar rotação', exact: true })).toHaveCount(0);
   expect(await page.locator(stage).evaluate(el => el.getAnimations({ subtree: true }).filter(a => a.id.startsWith('komi-campaign:')).length)).toBe(0);
 });

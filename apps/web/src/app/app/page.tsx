@@ -75,7 +75,8 @@ const tabs: KomaTabItem[] = [
   { id: 'pedidos', label: 'Pedidos', icon: 'orders' },
   { id: 'perfil', label: 'Perfil', icon: 'profile' },
 ];
-type RestaurantReturn = { id: string; tab: 'inicio' | 'explorar' | 'perfil' | 'pedidos'; scroll: number; trigger?: string; offset?: number; itemId?: string };
+type RestaurantReturn = { id: string; tab: 'inicio' | 'explorar' | 'perfil' | 'pedidos'; scroll: number; trigger?: string; offset?: number; visit: number };
+type RestaurantLayer = { type: 'info' } | { type: 'dish'; itemId: string };
 const CITY_KEY = 'komi-home-city-v1';
 const SAVED_KEY = 'komi-home-saved-v1';
 
@@ -114,7 +115,7 @@ export default function ConsumerAppPage() {
     if (query.size === 1 && !window.location.hash && (preview === 'preview' || preview === 'mobile-v2') &&
         !window.matchMedia('(prefers-reduced-motion: reduce)').matches) setOpeningPreview(preview);
   }, []);
-  const menuMotionTarget = useRef<HTMLDivElement>(null);
+  const menuMotionTarget = useRef<HTMLElement>(null);
   const { play: playMenu, stop: stopMenu } = useKomiMotion();
   const [restaurant, setRestaurant] = useState<PrototypeRestaurant | null>(null);
   const restaurantId = restaurant?.id;
@@ -190,6 +191,11 @@ export default function ConsumerAppPage() {
   const scrollTarget = useRef<number | null>(null);
   const savedReturnFocus = useRef<{ origin: 'inicio' | 'explorar'; match: string } | null>(null);
   const restaurantReturn = useRef<RestaurantReturn | null>(null);
+  const visitSequence = useRef(0);
+  const restaurantLayer = useRef<RestaurantLayer | null>(null);
+  const pendingBack = useRef(false);
+  const menuScrollBeforeLayer = useRef<number | null>(null);
+  const restoreMenuScroll = useRef<number | null>(null);
   const restoreFocus = useRef<Pick<RestaurantReturn, 'trigger' | 'offset'> | undefined>(undefined);
   const menuHeading = useRef<HTMLHeadingElement>(null);
   const cart = useConsumerCart(showToast);
@@ -212,6 +218,10 @@ export default function ConsumerAppPage() {
     const origin = restaurantReturn.current;
     if (!origin) return;
     restaurantReturn.current = null;
+    restaurantLayer.current = null;
+    menuScrollBeforeLayer.current = null;
+    restoreMenuScroll.current = null;
+    setStoreInfoOpen(false);
     scrollTarget.current = origin.scroll;
     restoreFocus.current = origin;
     setActiveDish(null);
@@ -221,25 +231,33 @@ export default function ConsumerAppPage() {
 
   useEffect(() => {
     if (!restaurantReturn.current && window.history.state?.komiRestaurant) {
-      window.history.replaceState({ ...window.history.state, komiRestaurant: null }, '');
+      window.history.replaceState({ ...window.history.state, komiRestaurant: null, komiRestaurantLayer: null }, '');
     }
     function update(event: PopStateEvent) {
+      pendingBack.current = false;
       setDrawerOpen(event.state?.komaHomeDrawer === true);
       const destination = event.state?.komiRestaurant as RestaurantReturn | undefined;
       const store = destination && SYNTHETIC_RESTAURANTS.find(entry => entry.id === destination.id);
-      if (destination && store) {
+      if (!destination || !store) { restoreRestaurant(); return; }
+
+      const sameVisit = restaurantReturn.current?.visit === destination.visit;
+      const layer = (event.state?.komiRestaurantLayer ?? null) as RestaurantLayer | null;
+      if (!sameVisit) {
         restaurantReturn.current = destination;
         scrollTarget.current = 0;
         setMenuCategory('Todas');
-    setMenuSearch('');
-    setStoreInfoOpen(false);
+        setMenuSearch('');
         setTab('inicio');
         setRestaurant(store);
-        const item = store.menu.find(entry => entry.id === destination.itemId);
-        setActiveDish(item ? { item, restaurant: store } : null);
-      } else {
-        restoreRestaurant();
+      } else if (restaurantLayer.current && !layer) {
+        restoreMenuScroll.current = menuScrollBeforeLayer.current;
+      } else if (!restaurantLayer.current && layer) {
+        menuScrollBeforeLayer.current = window.scrollY;
       }
+      restaurantLayer.current = layer;
+      setStoreInfoOpen(layer?.type === 'info');
+      const item = layer?.type === 'dish' && store.menu.find(entry => entry.id === layer.itemId);
+      setActiveDish(item ? { item, restaurant: store } : null);
     }
     const previousScrollRestoration = window.history.scrollRestoration;
     window.history.scrollRestoration = 'manual';
@@ -277,6 +295,13 @@ export default function ConsumerAppPage() {
       trigger?.focus({ preventScroll: true });
     }
   }, [tab, restaurant]);
+
+  useLayoutEffect(() => {
+    if (activeDish || storeInfoOpen || restoreMenuScroll.current === null) return;
+    const offset = restoreMenuScroll.current;
+    restoreMenuScroll.current = null;
+    window.scrollTo(0, offset);
+  }, [activeDish, storeInfoOpen]);
 
   useEffect(() => {
     if (tab !== 'perfil' || !profileTarget) return;
@@ -346,8 +371,13 @@ export default function ConsumerAppPage() {
       return;
     }
     if (restaurant) {
-      window.history.replaceState({ ...window.history.state, komiRestaurant: null }, '');
+      window.history.replaceState({ ...window.history.state, komiRestaurant: null, komiRestaurantLayer: null }, '');
       restaurantReturn.current = null;
+      restaurantLayer.current = null;
+      menuScrollBeforeLayer.current = null;
+      restoreMenuScroll.current = null;
+      setStoreInfoOpen(false);
+      setActiveDish(null);
     } else {
       tabScroll.current[tab] = window.scrollY;
     }
@@ -357,29 +387,54 @@ export default function ConsumerAppPage() {
   }
 
   function openRestaurant(value: PrototypeRestaurant, item?: PrototypeMenuItem, source?: HTMLElement) {
+    if (restaurantReturn.current || pendingBack.current) return;
     updatePersonal(previous => ({ ...previous, recentIds: recordRecent(previous.recentIds, value.id) }));
     const origin = tab === 'registrar' ? 'inicio' : tab;
     const trigger = source ?? document.activeElement;
     const label = trigger?.getAttribute('aria-label') ?? undefined;
     const toRestore: RestaurantReturn = {
-      id: value.id, tab: origin, scroll: window.scrollY, itemId: item?.id,
+      id: value.id, tab: origin, scroll: window.scrollY, visit: ++visitSequence.current,
       trigger: label,
       offset: source?.getBoundingClientRect().top,
     };
     tabScroll.current[origin] = toRestore.scroll;
     restaurantReturn.current = toRestore;
-    window.history.pushState({ ...window.history.state, komiRestaurant: toRestore }, '');
+    window.history.pushState({ ...window.history.state, komiRestaurant: toRestore, komiRestaurantLayer: null }, '');
     setTab('inicio');
     setMenuCategory('Todas');
     setMenuSearch('');
     setStoreInfoOpen(false);
     scrollTarget.current = 0;
     setRestaurant(value);
-    if (item) setActiveDish({ item, restaurant: value });
+    if (item) openRestaurantLayer({ type: 'dish', itemId: item.id }, value, item, 0);
+  }
+
+  function openRestaurantLayer(layer: RestaurantLayer, store: PrototypeRestaurant, item?: PrototypeMenuItem, offset = window.scrollY) {
+    if (restaurantLayer.current || pendingBack.current) return;
+    restaurantLayer.current = layer;
+    menuScrollBeforeLayer.current = offset;
+    window.history.pushState({ ...window.history.state, komiRestaurantLayer: layer }, '');
+    if (layer.type === 'info') setStoreInfoOpen(true);
+    else if (item) setActiveDish({ item, restaurant: store });
+  }
+
+  function backOnce() {
+    if (pendingBack.current) return;
+    pendingBack.current = true;
+    window.history.back();
+  }
+
+  function closeRestaurantLayer() {
+    if (window.history.state?.komiRestaurantLayer) backOnce();
+    else {
+      restaurantLayer.current = null;
+      setStoreInfoOpen(false);
+      setActiveDish(null);
+    }
   }
 
   function closeRestaurant() {
-    if (window.history.state?.komiRestaurant) window.history.back();
+    if (window.history.state?.komiRestaurant) backOnce();
     else restoreRestaurant();
   }
 
@@ -448,6 +503,10 @@ export default function ConsumerAppPage() {
   const menuItems = filterRestaurantMenu(restaurant?.menu ?? [], menuCategory, menuSearch);
   const restaurantStatus = restaurant ? getHomeRestaurantRow(restaurant) : null;
   const restaurantInfo = restaurant ? restaurantCommercialInfo(restaurant) : null;
+  const dishStore = activeDish ? getHomeRestaurantRow(activeDish.restaurant) : null;
+  const dishStoreNotice = dishStore?.availability === 'guia' ? 'Este restaurante não recebe pedidos pelo KÔMI.'
+    : dishStore?.availability === 'indisponivel' ? 'Pedidos temporariamente indisponíveis.'
+    : dishStore?.availability === 'fechada' ? 'Restaurante fechado.' : undefined;
   const cartOrderCode = cart.order?.order_id.slice(0, 8).toUpperCase();
   const lastOrderStore = SYNTHETIC_RESTAURANTS.find(entry => entry.id === cart.order?.restaurant_id);
 
@@ -552,8 +611,8 @@ export default function ConsumerAppPage() {
       <div role="status" className="local-toast">{toast && <span>{toast}</span>}</div>
       <div role="tabpanel" id={`local-panel-${tab}`} aria-labelledby={`local-tab-${tab}`}>
         {tab === 'inicio' && restaurant && (
-          <section className="local-menu">
-            {restaurantStatus && restaurantInfo && <header className="komi-store-head" ref={menuMotionTarget}>
+          <section className="local-menu" ref={menuMotionTarget}>
+            {restaurantStatus && restaurantInfo && <header className="komi-store-head">
               <div className="komi-store-summary">
                 <button type="button" className="local-icon-button" aria-label="Voltar" onClick={closeRestaurant}><KomaIcon name="back" size={22} /></button>
                 <RestaurantAvatar photoUrl={restaurantStatus.thumbnailUrl} warm={restaurant.category === 'Marmitaria'} />
@@ -568,7 +627,7 @@ export default function ConsumerAppPage() {
                 {ordersAvailable(restaurant) && restaurantInfo.modalities.length > 0 && <span> · {restaurantInfo.modalities.map(mode => mode === 'Delivery' ? 'Entrega' : mode).join(' · ')}</span>}
               </p>
               <div className="komi-store-actions">
-                <button type="button" className="local-text-button" onClick={() => setStoreInfoOpen(true)}>Informações da loja <KomaIcon name="arrow" size={15} /></button>
+                <button type="button" className="local-text-button" onClick={() => openRestaurantLayer({ type: 'info' }, restaurant)}>Informações da loja <KomaIcon name="arrow" size={15} /></button>
                 <button type="button" className="local-text-button" aria-pressed={savedIds.includes(restaurant.id)} onClick={() => toggleSaved(restaurant.id)}>
                   <KomaIcon name="bookmark" size={17} />{savedIds.includes(restaurant.id) ? 'Salvo' : 'Quero Provar'}
                 </button>
@@ -577,9 +636,9 @@ export default function ConsumerAppPage() {
                 </button>
               </div>
             </header>}
-            {storeInfoOpen && restaurantStatus && restaurantInfo && <LocalDialog label="Informações da loja" onClose={() => setStoreInfoOpen(false)} sheet dismissOnBackdrop className="komi-home-detail">
-              <LocalSheetHandle onDismiss={() => setStoreInfoOpen(false)} />
-              <header className="komi-detail-header"><h2>Informações da loja</h2><button type="button" className="local-text-button" onClick={() => setStoreInfoOpen(false)}>Fechar</button></header>
+            {storeInfoOpen && restaurantStatus && restaurantInfo && <LocalDialog label="Informações da loja" onClose={closeRestaurantLayer} sheet dismissOnBackdrop className="komi-home-detail">
+              <LocalSheetHandle onDismiss={closeRestaurantLayer} />
+              <header className="komi-detail-header"><h2>Informações da loja</h2><button type="button" className="local-text-button" onClick={closeRestaurantLayer}>Fechar</button></header>
               <p><strong>{restaurant.name}</strong><br />{restaurantStatus.stateLabel}{restaurantStatus.stateDetail && ` · ${restaurantStatus.stateDetail}`}</p>
               <dl className="komi-store-info">
                 <dt>Localização</dt><dd>{restaurantInfo.address ?? `${restaurant.neighborhood}, ${restaurant.city}`}</dd>
@@ -633,7 +692,7 @@ export default function ConsumerAppPage() {
                             cartQty={simpleLine?.quantity ?? 0}
                             orderingAvailable={ordersAvailable(restaurant)}
                             layout={menuDensity}
-                            onOpenDetail={() => setActiveDish({ item, restaurant })}
+                            onOpenDetail={() => openRestaurantLayer({ type: 'dish', itemId: item.id }, restaurant, item)}
                             onQuickAdd={() => cart.placeItem(restaurant, { itemId: item.id, configuration: {}, quantity: 1 })}
                             onDecrement={() => simpleLine && cart.updateQuantity(simpleLine.id, -1)}
                             onIncrement={() => simpleLine && cart.updateQuantity(simpleLine.id, 1)}
@@ -858,8 +917,8 @@ export default function ConsumerAppPage() {
           restaurantName={cart.bag.restaurant.name} onOpenCart={() => openTab('pedidos')} />
       )}
       {activeDish && (
-        <DishDetail item={activeDish.item} restaurantName={activeDish.restaurant.name} orderingAvailable={ordersAvailable(activeDish.restaurant)}
-          onAdd={(dish) => cart.placeItem(activeDish.restaurant, dish)} onClose={() => setActiveDish(null)}
+        <DishDetail item={activeDish.item} restaurantName={activeDish.restaurant.name} orderingAvailable={ordersAvailable(activeDish.restaurant)} orderingUnavailableReason={dishStoreNotice}
+          onAdd={(dish) => cart.placeItem(activeDish.restaurant, dish)} onClose={closeRestaurantLayer}
           onRegister={() => registerVisit(activeDish.restaurant, activeDish.item)} />
       )}
       {cart.replacement && cart.bag && (

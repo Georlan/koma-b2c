@@ -10,6 +10,7 @@ import { formatMoney } from './formatMoney';
 import { IngredientTag } from './IngredientTag';
 import { KomaIcon } from './KomaIcon';
 import { LocalDialog } from './LocalDialog';
+import { LocalSheetHandle } from './LocalSheetHandle';
 import { QuantityStepper } from './QuantityStepper';
 
 export interface ConfiguredDish {
@@ -22,12 +23,13 @@ interface DishDetailProps {
   item: PrototypeMenuItem;
   restaurantName: string;
   orderingAvailable: boolean;
+  orderingUnavailableReason?: string;
   onClose: () => void;
   onRegister?: () => void;
   onAdd: (payload: ConfiguredDish) => void;
 }
 
-export function DishDetail({ item, restaurantName, orderingAvailable, onClose, onAdd, onRegister }: DishDetailProps) {
+export function DishDetail({ item, restaurantName, orderingAvailable, orderingUnavailableReason, onClose, onAdd, onRegister }: DishDetailProps) {
   const [sizeId, setSizeId] = useState<string>();
   const [addonIds, setAddonIds] = useState<string[]>([]);
   const [quantity, setQuantity] = useState(1);
@@ -56,6 +58,7 @@ export function DishDetail({ item, restaurantName, orderingAvailable, onClose, o
 
   return (
     <LocalDialog label={item.name} onClose={onClose} sheet>
+      <LocalSheetHandle onDismiss={onClose} />
       <div className="local-detail-art">
         <DishArt item={item} />
         <button type="button" aria-label="Fechar" className="local-icon-button" onClick={onClose}>
@@ -134,7 +137,7 @@ export function DishDetail({ item, restaurantName, orderingAvailable, onClose, o
             </button>
           </div>
         ) : (
-          <p>{orderingAvailable ? 'Item indisponível para pedido.' : 'Restaurante com pedidos indisponíveis agora.'}</p>
+          <p>{orderingAvailable ? 'Item indisponível para pedido.' : (orderingUnavailableReason ?? 'Restaurante com pedidos indisponíveis agora.')}</p>
         )}
         {onRegister && <button type="button" className="local-text-button" onClick={onRegister}>
           <KomaIcon name="journal" size={18} /> Registrar no diário

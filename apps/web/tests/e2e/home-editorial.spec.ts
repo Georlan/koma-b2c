@@ -137,7 +137,7 @@ test('gestos nas campanhas não navegam pelo CTA', async ({ page }, testInfo) =>
   await expect(page.getByRole('heading', { name: 'Guia da cidade' })).toBeVisible();
 });
 
-test('carrossel público espera seis segundos, congela durante interação e tem pausa no marcador atual', async ({ page }, testInfo) => {
+test('carrossel público espera seis segundos, congela durante interação e reinicia o intervalo após troca manual', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'mobile-360', 'bancada de tempo virtual em um viewport');
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.clock.install({ time: new Date('2026-12-04T16:00:00Z') });
@@ -145,21 +145,21 @@ test('carrossel público espera seis segundos, congela durante interação e tem
   await page.bringToFront();
   const banner = page.getByRole('complementary', { name: 'Destaque editorial da cidade' });
   const title = banner.getByRole('heading');
-  const pause = banner.getByRole('button', { name: /Pausar rotação automática/ });
-  const resume = banner.getByRole('button', { name: /Retomar rotação automática/ });
-  await expect(pause).toHaveAttribute('aria-current', 'true');
-  await expect(banner.getByRole('button', { name: 'Pausar rotação', exact: true })).toHaveCount(0);
+  const first = banner.getByRole('button', { name: '1 de 2: Restaurantes em destaque', exact: true });
+  const second = banner.getByRole('button', { name: '2 de 2: Hambúrguer da semana', exact: true });
+  const rotationControls = banner.getByRole('button', { name: /pausar|retomar|reproduzir/i });
+  await expect(first).toHaveAttribute('aria-current', 'true');
+  await expect(rotationControls).toHaveCount(0);
   await page.clock.runFor(5500);
   await expect(title).toHaveText('Restaurantes em destaque');
   await page.clock.runFor(750);
   await expect(title).toHaveText('Hambúrguer da semana');
 
-  // Keyboard focus remains on the campaign instead of risking a moving target.
-  await pause.focus();
+  await second.focus();
   await page.clock.runFor(6500);
-  await expect(pause).toBeFocused();
+  await expect(second).toBeFocused();
   await expect(title).toHaveText('Hambúrguer da semana');
-  await pause.evaluate((element) => element.blur());
+  await second.evaluate((element) => element.blur());
 
   const cdp = await page.context().newCDPSession(page);
   const art = (await banner.locator('.local-campaign-art').boundingBox())!;
@@ -169,26 +169,21 @@ test('carrossel público espera seis segundos, congela durante interação e tem
   await expect(title).toHaveText('Hambúrguer da semana');
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 
-  await pause.tap();
-  await expect(resume).toHaveAttribute('aria-current', 'true');
-  await page.clock.runFor(6500);
-  await expect(title).toHaveText('Hambúrguer da semana');
-  await banner.getByRole('button', { name: '1 de 2: Restaurantes em destaque', exact: true }).tap();
-  await expect(title).toHaveText('Restaurantes em destaque');
-  await expect(resume).toHaveAttribute('aria-current', 'true');
-
-  await resume.tap();
-  await expect(pause).toHaveAttribute('aria-current', 'true');
   await page.evaluate(() => window.dispatchEvent(new Event('blur')));
   await page.clock.runFor(6500);
-  await expect(title).toHaveText('Restaurantes em destaque');
+  await expect(title).toHaveText('Hambúrguer da semana');
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await page.clock.runFor(5000);
+  await expect(title).toHaveText('Hambúrguer da semana');
+  await first.tap();
+  await expect(title).toHaveText('Restaurantes em destaque');
   await page.clock.runFor(5500);
   await expect(title).toHaveText('Restaurantes em destaque');
   await page.clock.runFor(750);
   await expect(title).toHaveText('Hambúrguer da semana');
+
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect(pause).toHaveCount(0);
+  await expect(rotationControls).toHaveCount(0);
   await page.clock.runFor(6500);
   await expect(title).toHaveText('Hambúrguer da semana');
 });

@@ -3,7 +3,7 @@ import { KOMI_CAMPAIGN_INKS as KOMA_CAMPAIGN_INKS } from '@koma-b2c/design-token
 import { HAS_TIMED_HOME_EDITORIAL, HOME_EDITORIAL_HIGHLIGHTS, listHomeEditorial, localEditorialMinute, type EditorialArtwork } from '@koma-b2c/domain/prototype-home-editorial';
 import type { GuideIntent } from '@koma-b2c/domain/prototype-home-personal';
 import { KOMI_CAMPAIGN_GEOMETRY, HOME_EDITORIAL_VIEWBOX } from '@koma-b2c/domain/prototype-home-editorial-geometry';
-import { campaignIndex, campaignIndicatorLabel, campaignSwipeDirection, HOME_CAMPAIGN_HOLD_MS, HOME_PUBLIC_CAMPAIGN_HOLD_MS } from '@koma-b2c/domain/prototype-home-carousel';
+import { campaignIndex, campaignSwipeDirection, HOME_CAMPAIGN_HOLD_MS, HOME_PUBLIC_CAMPAIGN_HOLD_MS } from '@koma-b2c/domain/prototype-home-carousel';
 import { BURGER_EXIT_TRACKS, BURGER_MOTION_MS, BURGER_OUT_MS, BURGER_REVEAL_MS, BURGER_TRACKS, EDITORIAL_MOTION } from '@koma-b2c/domain/prototype-home-campaign-motion';
 import { playCampaignTracks } from './campaign-motion';
 import { KomaIcon } from './KomaIcon';
@@ -254,25 +254,12 @@ export function HomeEditorialBanner({ city, categories, onExplore, onClub, block
       </div>
       {slides.length > 1 && (
         <div className="local-campaign-pages" role="group" aria-label="Escolher campanha" onKeyDown={handleKeys}>
-          {slides.map((entry, i) => {
-            const current = index === i;
-            const control = !qaMode && !reduced && current ? (paused ? 'resume' : 'pause') : null;
-            const label = campaignIndicatorLabel(i, slides.length, entry.title, control);
-            return (
-              <button type="button" data-page key={entry.id} aria-label={label}
-                aria-current={current ? 'true' : undefined}
-                title={control === 'pause' ? 'Pausar rotação automática' : control === 'resume' ? 'Retomar rotação automática' : undefined}
-                onClick={() => { if (control) setPaused(!paused); else select(i, i > index ? 1 : -1); }}>
-                {control ? (
-                  <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" fill="var(--koma-accent-text)">
-                    <path d={paused ? 'M5.5 3.5 13 8l-7.5 4.5z' : 'M4.5 4h2.5v8H4.5zm4.5 0h2.5v8H9z'} />
-                  </svg>
-                ) : (
-                  <span>{current && isPilot && qaMode && !reduced && <i data-motion-layer="progress" />}</span>
-                )}
-              </button>
-            );
-          })}
+          {slides.map((entry, i) => (
+            <button type="button" data-page key={entry.id} aria-label={`${i + 1} de ${slides.length}: ${entry.title}`}
+              aria-current={index === i ? 'true' : undefined} onClick={() => select(i, i > index ? 1 : -1)}>
+              <span>{index === i && isPilot && qaMode && !reduced && <i data-motion-layer="progress" />}</span>
+            </button>
+          ))}
           {qaMode && !reduced && <button type="button" className="local-campaign-play" aria-label={paused ? 'Retomar rotação' : 'Pausar rotação'}
             onClick={() => {
               if (paused) setKeyboard(false); // Explicit resume wins over focus on this control.

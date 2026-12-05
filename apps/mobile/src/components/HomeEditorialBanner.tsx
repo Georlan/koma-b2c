@@ -8,7 +8,7 @@ import { KOMI_CAMPAIGN_INKS as KOMA_CAMPAIGN_INKS } from '@koma-b2c/design-token
 import { HAS_TIMED_HOME_EDITORIAL, HOME_EDITORIAL_HIGHLIGHTS, listHomeEditorial, localEditorialMinute, type EditorialArtwork } from '@koma-b2c/domain/prototype-home-editorial';
 import type { GuideIntent } from '@koma-b2c/domain/prototype-home-personal';
 import { KOMI_CAMPAIGN_GEOMETRY, HOME_EDITORIAL_VIEWBOX } from '@koma-b2c/domain/prototype-home-editorial-geometry';
-import { campaignIndex, campaignIndicatorLabel, campaignSwipeDirection, HOME_CAMPAIGN_HOLD_MS, HOME_PUBLIC_CAMPAIGN_HOLD_MS } from '@koma-b2c/domain/prototype-home-carousel';
+import { campaignIndex, campaignSwipeDirection, HOME_CAMPAIGN_HOLD_MS, HOME_PUBLIC_CAMPAIGN_HOLD_MS } from '@koma-b2c/domain/prototype-home-carousel';
 import { BURGER_MOTION_MS, BURGER_REVEAL_MS, EDITORIAL_MOTION } from '@koma-b2c/domain/prototype-home-campaign-motion';
 import { CampaignMotionLayer } from './CampaignMotionLayer';
 import { openNativeClubPreview } from './NativeClubStrip';
@@ -257,32 +257,20 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
         </View>
       </View>
       {slides.length > 1 && <View style={styles.pages}>
-        {slides.map((entry, i) => {
-          const current = i === index;
-          const control = !QA_CAMPAIGNS && rotationAvailable && current ? (paused ? 'resume' : 'pause') : null;
-          return (
-            <Pressable key={entry.id} accessibilityRole="button"
-              accessibilityLabel={campaignIndicatorLabel(i, slides.length, entry.title, control)}
-              accessibilityState={{ selected: current }} onPressIn={() => setTouching(true)} onPressOut={() => setTouching(false)}
-              onFocus={() => setControlFocused(true)} onBlur={() => setControlFocused(false)}
-              onPress={() => {
-                if (control) setPaused(!paused);
-                else if (!current) setSelected({ id: entry.id, direction: i > index ? 1 : -1 });
-              }} style={styles.dotButton}>
-              {control ? (
-                <Svg width={14} height={14} viewBox="0 0 16 16" accessible={false}>
-                  <Path fill={theme.accentText} d={paused ? 'M5.5 3.5 13 8l-7.5 4.5z' : 'M4.5 4h2.5v8H4.5zm4.5 0h2.5v8H9z'} />
-                </Svg>
-              ) : current && isPilot && QA_CAMPAIGNS && !reduced ? (
-                <View style={[styles.dot, { width: 18, backgroundColor: theme.border }]}>
-                  <CampaignMotionLayer name="progress" {...motionProps} style={[StyleSheet.absoluteFill, { backgroundColor: theme.accentText }]} />
-                </View>
-              ) : (
-                <View style={[styles.dot, { width: current ? 18 : 8, backgroundColor: current ? theme.accentText : theme.textMuted }]} />
-              )}
-            </Pressable>
-          );
-        })}
+        {slides.map((entry, i) => (
+          <Pressable key={entry.id} accessibilityRole="button" accessibilityLabel={`${i + 1} de ${slides.length}: ${entry.title}`}
+            accessibilityState={{ selected: i === index }} onPressIn={() => setTouching(true)} onPressOut={() => setTouching(false)}
+            onFocus={() => setControlFocused(true)} onBlur={() => setControlFocused(false)}
+            onPress={() => { if (i !== index) setSelected({ id: entry.id, direction: i > index ? 1 : -1 }); }} style={styles.dotButton}>
+            {i === index && isPilot && QA_CAMPAIGNS && !reduced ? (
+              <View style={[styles.dot, { width: 18, backgroundColor: theme.border }]}>
+                <CampaignMotionLayer name="progress" {...motionProps} style={[StyleSheet.absoluteFill, { backgroundColor: theme.accentText }]} />
+              </View>
+            ) : (
+              <View style={[styles.dot, { width: i === index ? 18 : 8, backgroundColor: i === index ? theme.accentText : theme.textMuted }]} />
+            )}
+          </Pressable>
+        ))}
         {QA_CAMPAIGNS && !reduced && <Pressable accessibilityRole="button" accessibilityLabel={paused ? 'Retomar rotação' : 'Pausar rotação'}
           onPressIn={() => setTouching(true)} onPressOut={() => setTouching(false)} onPress={() => setPaused(!paused)} style={({ pressed }) => [styles.dotButton, { opacity: pressed ? .65 : 1 }]}>
           <View style={[styles.pauseMark, { backgroundColor: theme.raised }]}><Svg width={14} height={14} viewBox="0 0 16 16">

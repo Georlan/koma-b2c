@@ -44,3 +44,19 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expect(page.getByRole('searchbox', { name: 'Buscar no cardápio' })).toHaveCount(0);
   });
 }
+
+test('alcança a última categoria e produto, inclusive com a sacola fixa', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/app');
+  await page.getByRole('button', { name: 'Ver cardápio de Brasa do Vale Burger' }).click();
+  const rails = page.getByRole('group', { name: 'Categorias do cardápio' });
+  await page.getByRole('button', { name: 'Adicionar Fritas Rústicas com Páprica' }).click();
+  await rails.getByRole('button', { name: 'Bebidas', exact: true }).click();
+  await expect(rails.getByRole('button', { name: 'Bebidas', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  const last = page.getByRole('button', { name: 'Ver detalhes de Limonada com Hortelã' });
+  await last.click();
+  await expect(page.getByRole('dialog', { name: 'Limonada com Hortelã' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(last).toBeFocused();
+  await expect(page.getByRole('button', { name: /1 item na sacola/ })).toBeVisible();
+});

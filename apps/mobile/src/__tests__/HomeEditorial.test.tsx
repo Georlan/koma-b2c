@@ -133,6 +133,22 @@ describe('Home editorial no Expo', () => {
     expect(screen.getByText('Nenhum restaurante encontrado.')).toBeTruthy();
   });
 
+  it('alterna a busca do Guia mantendo o termo e identifica um prato sem estoque', async () => {
+    await render(<PrototypeProvider><ExplorarScreen /></PrototypeProvider>);
+    const term = screen.getByLabelText('Buscar no Explorar');
+    await fireEvent.changeText(term, ' PORCÂ   diA ');
+    expect(screen.getByRole('button', { name: 'Restaurantes', selected: true })).toBeTruthy();
+    expect(screen.getByText('Brasa do Vale Burger')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Pratos' }));
+    expect(term).toHaveDisplayValue(' PORCÂ   diA ');
+    expect(screen.getByText('Porção do dia')).toBeTruthy();
+    expect(screen.getByText('Brasa do Vale Burger · Indisponível')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Restaurantes' }));
+    expect(screen.queryByText('Porção do dia')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Limpar busca' }));
+    expect(term).toHaveDisplayValue('');
+  });
+
   it('distingue Só no guia de Fechado e não oferece pedido para nenhum deles', async () => {
     await render(<PrototypeProvider><InicioScreen /></PrototypeProvider>);
     await fireEvent.press(screen.getByRole('button', { name: 'Cidade, Limoeiro do Norte' }));

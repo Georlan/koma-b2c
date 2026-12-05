@@ -113,8 +113,8 @@ export default function ExplorarScreen() {
         {showDishes ? (
           dishes.length ? <View style={journey.section}>
             {dishes.map(({ restaurant, item, notice }) => <NativeDishRow key={`${restaurant.id}/${item.id}`} theme={theme} item={item}
-              restaurantName={notice ? `${restaurant.name} · ${notice}` : restaurant.name}
-              onPress={() => { Keyboard.dismiss(); setSelection({ restaurant, item }); }} />)}
+              restaurantName={notice && notice !== 'Indisponível' ? `${restaurant.name} · ${notice}` : restaurant.name}
+              onPress={() => { Keyboard.dismiss(); setSelection({ restaurant, item, returnToResults: true }); }} />)}
           </View> : <Text accessibilityLiveRegion="polite" style={{ color: p.textMuted }}>
             {stores.length === 0 ? 'O guia desta cidade ainda está vazio.' : 'Nenhum prato encontrado. Tente outro termo ou ajuste os filtros.'}
           </Text>

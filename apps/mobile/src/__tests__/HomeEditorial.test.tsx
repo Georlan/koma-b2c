@@ -142,7 +142,8 @@ describe('Home editorial no Expo', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Pratos' }));
     expect(term).toHaveDisplayValue(' PORCÂ   diA ');
     expect(screen.getByText('Porção do dia')).toBeTruthy();
-    expect(screen.getByText('Brasa do Vale Burger · Indisponível')).toBeTruthy();
+    expect(screen.getByText('Brasa do Vale Burger')).toBeTruthy();
+    expect(screen.getByText('Indisponível')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Restaurantes' }));
     expect(screen.queryByText('Porção do dia')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Limpar busca' }));

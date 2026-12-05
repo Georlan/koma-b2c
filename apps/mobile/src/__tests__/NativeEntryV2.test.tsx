@@ -10,12 +10,14 @@ import { measureNativeEntryBrand, relativeEntryBrand } from '../nativeEntryV2Han
 let mockPath = '/';
 let mockQuery: Record<string, unknown> = {};
 let mockReduced = false;
+let mockNativeInitial: string | null = null;
 let mockMeasureReady = true;
 const mockMounts = jest.fn();
 const mockTiming = jest.fn();
 const originalState = AppState.currentState;
 const originalGate = process.env.EXPO_PUBLIC_KOMI_ENTRY_V2_QA;
 
+jest.mock('expo-linking', () => ({ getLinkingURL: () => mockNativeInitial }));
 jest.mock('expo-router', () => ({
   Stack: function StubStack() {
     const React = require('react');
@@ -64,6 +66,7 @@ beforeEach(() => {
   mockQuery = {};
   rememberNativeEntryV2Link('other');
   mockReduced = false;
+  mockNativeInitial = null;
   mockMeasureReady = true;
   mockMounts.mockReset();
   mockTiming.mockReset();
@@ -82,6 +85,14 @@ afterEach(() => {
 function element(id: string) { return screen.getByTestId(id, { includeHiddenElements: true }); }
 async function load(id: string) { await act(async () => { fireEvent(element(id), 'load'); }); }
 async function advance(ms: number) { await act(async () => { jest.advanceTimersByTime(ms); }); }
+
+test('cobre a entrada fria explícita antes de o roteador entregar a query', async () => {
+  mockNativeInitial = 'komalocal:///?abertura=v2.1';
+  expect(mockQuery).toEqual({});
+  await render(<RootLayout />);
+  expect(element('local-entry-v2.1-prepare')).toBeTruthy();
+  expect(screen.queryByText('Limoeiro do Norte')).toBeNull();
+});
 
 test('libera apenas V2 explicitamente habilitada e preserva as aberturas anteriores', () => {
   expect(getLocalOpeningVariant('/', { abertura: 'v2' })).toBeNull();

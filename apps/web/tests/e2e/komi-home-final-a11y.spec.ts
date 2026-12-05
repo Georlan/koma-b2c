@@ -7,7 +7,7 @@ for (const theme of ['light', 'dark'] as const) {
     await page.addInitScript(value => localStorage.setItem('koma-theme-pref', value), theme);
     await page.goto('/app');
     const club = page.getByRole('region', { name: 'Clube KÔMI' });
-    const preview = club.getByRole('button', { name: 'Ver Clube KÔMI, prévia' });
+    const preview = club.getByRole('button', { name: 'Conhecer o Clube KÔMI, prévia' });
     const size = await preview.boundingBox();
     expect(size?.width).toBeGreaterThanOrEqual(44);
     expect(size?.height).toBeGreaterThanOrEqual(44);

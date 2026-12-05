@@ -16,7 +16,7 @@ test('Quero Provar anima a mudança confirmada e respeita movimento reduzido', a
 
 test('Clube bloqueado conserva a marca estática; o acesso abre apenas a prévia', async ({ page }) => {
   await page.goto('/app');
-  await page.getByRole('button', { name: 'Ver Clube KÔMI, prévia' }).click();
+  await page.getByRole('button', { name: 'Conhecer o Clube KÔMI, prévia' }).click();
   const club = page.getByRole('dialog', { name: 'Clube KÔMI' });
   await expect(club).toContainText('Em preparação');
   const symbol = club.locator('[data-km-glyph="fold"]');

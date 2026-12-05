@@ -251,7 +251,7 @@ describe('Home editorial no Expo', () => {
       await fireEvent.press(banner.getByRole('button', { name: 'Ver hamburguerias' }));
       expect(mockNavigate).toHaveBeenCalledWith('/explorar');
       expect(banner.queryByRole('button', { name: /Clube KÔMI/ })).toBeNull();
-      await fireEvent.press(screen.getByRole('button', { name: 'Ver Clube KÔMI, prévia' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Conhecer o Clube KÔMI, prévia' }));
       expect(alert).toHaveBeenCalledWith('Clube KÔMI', expect.stringContaining('Sem contratação'), expect.any(Array), expect.any(Object));
     } finally {
       alert.mockRestore();

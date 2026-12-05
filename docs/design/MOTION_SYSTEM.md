@@ -69,3 +69,7 @@
 ### Chamada do Clube no topo (prévia local)
 
 No iFood físico, o acesso ao Clube aparece como um atalho breve; a apresentação em tela separada dá movimento a um conjunto de cupons. No KÔMI, a faixa existente ocupa um único slot perto da busca, apenas em mercados com restaurantes e para a prévia de visitante. A comanda dobrada do KÔMI tem um carimbo breve na entrada, sem pulsar continuamente e sem animar texto ou deslocar a Home. O painel continua informativo: preço previsto, condições e sem contratação, resgate ou economia prometida. Ausência de cobertura não vira chamada comercial. A faixa não duplica o carrossel.
+
+### Faixa do Clube e segundo movimento do Guia
+
+A faixa da Home passa a apresentar uma proposta em uma linha, selo **Prévia** e **Conhecer**. Preço previsto e disponibilidade permanecem na prévia, sem cobrança ou promessa de economia. A comanda ganha antecipação e um carimbo de 1,32 s, sem loop. No banner do Guia, depois da entrada do alimento e de uma pausa para leitura, o prato sobe, gira suavemente e volta enquanto a moldura o acompanha. A segunda passagem é feita em camadas na arte, não no título, CTA ou altura do carrossel. As duas peças respeitam redução de movimento.

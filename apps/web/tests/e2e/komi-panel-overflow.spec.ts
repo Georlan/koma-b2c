@@ -30,7 +30,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
   test(`keeps consumer panels and their close targets inside the viewport (${colorScheme})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
     await page.goto('/app?clube=membro');
-    const trigger = page.getByRole('button', { name: 'Ver Clube KÔMI, prévia' });
+    const trigger = page.getByRole('button', { name: 'Conhecer o Clube KÔMI, prévia' });
     await expect(page.getByRole('region', { name: 'Clube KÔMI' })).toHaveAttribute('data-club-state', 'member');
     await trigger.scrollIntoViewIfNeeded();
     const y = await page.evaluate(() => scrollY);

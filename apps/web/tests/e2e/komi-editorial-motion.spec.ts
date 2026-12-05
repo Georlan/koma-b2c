@@ -15,7 +15,7 @@ test('the two editorial campaigns retain independently animated layers and equal
     await expect(page.locator(stage)).toHaveAttribute('data-campaign', id);
     expect(await page.locator(stage).evaluate(el => Math.round(el.getBoundingClientRect().height))).toBe(height);
   }
-  await expect(page.getByRole('button', { name: 'Ver Clube KÔMI, prévia' })).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Conhecer o Clube KÔMI, prévia' })).toHaveCount(1);
   const bound = await page.getByRole('button', { name: /1 de 2: Restaurantes/ }).boundingBox();
   expect(bound!.width).toBeGreaterThanOrEqual(44);
   expect(bound!.height).toBeGreaterThanOrEqual(44);
@@ -46,7 +46,29 @@ test('reduced motion switches the carousel immediately without playing while sti
   await page.goto('/app');
   await page.getByRole('button', { name: /2 de 2: Hambúrguer/ }).click();
   await expect(page.locator(stage)).toHaveAttribute('data-campaign', 'brasa');
-  await expect(page.getByRole('button', { name: 'Ver Clube KÔMI, prévia' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Conhecer o Clube KÔMI, prévia' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Pausar rotação', exact: true })).toHaveCount(0);
   expect(await page.locator(stage).evaluate(el => el.getAnimations({ subtree: true }).filter(a => a.id.startsWith('komi-campaign:')).length)).toBe(0);
+});
+
+test('the Guide art moves again during its time on screen without moving text or CTA', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/app');
+  await page.bringToFront();
+  const guide = page.locator(`${stage}[data-campaign="territorio"]`);
+  await expect.poll(() => guide.evaluate(el => el.querySelector('img')!.getAnimations().length)).toBe(1);
+  const poses = await guide.evaluate(el => {
+    const result = [];
+    const find = (name: string) => el.querySelector(`[data-motion-layer="${name}"]`)!;
+    const parts = ['food', 'rule', 'title', 'cta'].map(find);
+    for (const t of [1500, 2280, 3200]) {
+      for (const node of parts) for (const a of node.getAnimations()) { a.pause(); a.currentTime = t; }
+      result.push(parts.map(node => getComputedStyle(node).transform));
+    }
+    return result;
+  });
+  expect(poses[1][0]).not.toBe(poses[0][0]);
+  expect(poses[1][1]).not.toBe(poses[0][1]);
+  expect(poses[1].slice(2)).toEqual(poses[0].slice(2));
+  expect(poses[2]).toEqual(poses[0]);
 });

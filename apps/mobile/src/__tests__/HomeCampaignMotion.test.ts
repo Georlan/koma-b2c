@@ -38,3 +38,14 @@ test('campaigns use distinct movements, keep title legible, and reverse only the
   expect(campaignOffsetX('title', 8, -1)).toBe(-8);
   expect(campaignOffsetX('food', 8, -1)).toBe(8);
 });
+
+test('Guide art has a distinct late move while title and CTA stay steady', () => {
+  const rest = [0, 0, 1, 0, 1];
+  expect(campaignPose(GUIDE_TRACKS.food, 1500)).toEqual(rest);
+  expect(campaignPose(GUIDE_TRACKS.food, 2280)[1]).toBeLessThanOrEqual(-8);
+  expect(campaignPose(GUIDE_TRACKS.rule, 2380)[2]).toBeGreaterThan(1);
+  expect(campaignPose(GUIDE_TRACKS.accent, 2350)[4]).toBe(1);
+  expect(campaignPose(GUIDE_TRACKS.food, GUIDE_REVEAL_MS)).toEqual(rest);
+  expect(campaignPose(GUIDE_TRACKS.title, 2280)).toEqual(rest);
+  expect(campaignPose(GUIDE_TRACKS.cta, 2280)).toEqual(rest);
+});

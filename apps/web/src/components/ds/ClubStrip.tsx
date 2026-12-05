@@ -41,16 +41,16 @@ export function ClubStrip({ view, city, onLearnMore, top = false }: { view: Club
   const priceVisible = view.state === 'visitor' || view.state === 'not-homologated';
   return <section className="komi-club-home" aria-labelledby="komi-club-home-title" data-club-state={view.state} data-club-placement={top ? 'top' : 'feed'}>
     <div className="komi-club-strip">
-      <span className="komi-club-mark">{top ? <MotionGlyph cue="stamp" signal="club-top" enter><FoldMark size={27} /></MotionGlyph> : <FoldMark />}</span>
+      <span className="komi-club-mark">{top ? <MotionGlyph cue="clubInvite" signal="club-top" enter><FoldMark size={27} /></MotionGlyph> : <FoldMark />}</span>
       <div className="komi-club-copy">
-        <h2 id="komi-club-home-title">{CLUB_HOME_NAME}</h2>
+        <div className="komi-club-titleline"><h2 id="komi-club-home-title">{CLUB_HOME_NAME}</h2>{top && <span className="komi-club-preview-tag">Prévia</span>}</div>
         <div className="komi-club-state" role="status">
-          <p><strong>{copy.label}</strong>{coverageOnly && scopedCity && ` · ${city}`}{view.demonstration && ' · Demonstração'}</p>
-          {priceVisible && <p className="koma-num"><strong>{formatMoney(KOMA_CLUBE_PLANS.monthlyCents)}/mês</strong> · preço previsto</p>}
+          <p>{top ? 'Benefícios de restaurantes parceiros' : <strong>{copy.label}</strong>}{coverageOnly && scopedCity && ` · ${city}`}{view.demonstration && ' · Demonstração'}</p>
+          {priceVisible && !top && <p className="koma-num"><strong>{formatMoney(KOMA_CLUBE_PLANS.monthlyCents)}/mês</strong> · preço previsto</p>}
         </div>
       </div>
-      <button className="komi-club-action" type="button" aria-label={coverageOnly ? "Ver cobertura do Clube KÔMI" : "Ver Clube KÔMI, prévia"} onClick={onLearnMore}>
-        {coverageOnly ? 'Ver cobertura' : 'Ver Clube'} <KomaIcon name="arrow" treatment="outline" size={13} />
+      <button className="komi-club-action" type="button" aria-label={coverageOnly ? "Ver cobertura do Clube KÔMI" : top ? "Conhecer o Clube KÔMI, prévia" : "Ver Clube KÔMI, prévia"} onClick={onLearnMore}>
+        {coverageOnly ? 'Ver cobertura' : top ? 'Conhecer' : 'Ver Clube'} <KomaIcon name="arrow" treatment="outline" size={13} />
       </button>
     </div>
     {!!view.benefits.length && <div className="komi-club-offers">

@@ -109,3 +109,17 @@
   padding-inline:6px; white-space:nowrap; font-size:11px;
 }
 .komi-club-home[data-club-placement="top"] .komi-club-action::after { content:""; position:absolute; inset:0; border-radius:inherit; }
+.komi-club-home[data-club-placement="top"] .komi-club-titleline {
+  display:flex; align-items:center; column-gap:6px; row-gap:2px; flex-wrap:wrap; margin-block-end:2px;
+}
+.komi-club-preview-tag {
+  padding:2px 5px; border-radius:4px; background:var(--koma-surface-panel);
+  color:var(--koma-accent-text); font-size:9px; line-height:1.2; font-weight:800;
+  text-transform:uppercase; letter-spacing:.04em;
+}
+.komi-club-home[data-club-placement="top"] .komi-club-action {
+  background:var(--koma-action-bg); color:var(--koma-action-text); padding-inline:8px; border-radius:10px;
+}
+.komi-club-home[data-club-placement="top"] .komi-club-action:hover {
+  outline:1px solid var(--koma-accent-text); outline-offset:1px;
+}

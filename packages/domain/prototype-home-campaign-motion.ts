@@ -37,7 +37,7 @@ export const BURGER_EXIT_TRACKS = {
 
 export type BurgerLayer = keyof typeof BURGER_TRACKS;
 
-export const GUIDE_REVEAL_MS = 1360;
+export const GUIDE_REVEAL_MS = 3200;
 export const CLUB_REVEAL_MS = 1440;
 type EditorialLayer = Exclude<BurgerLayer, 'progress'>;
 
@@ -46,15 +46,18 @@ export const GUIDE_TRACKS = {
   backdrop: { anchor: '100% 100%', beats: [[0, [18, 13, .71, 0, .86], 'out'], [295, [0, 0, 1.026, 0, 1], 'soft'], [520, REST]] },
   arc: { anchor: '100% 96%', beats: [[0, [0, 14, .58, -12, .68], 'out'], [320, [0, -1, 1.035, .9, 1], 'soft'], [550, REST]] },
   // Frame corners close around the plate, like placing a photo on the page.
-  rule: { anchor: '68% 57%', beats: [[0, [4, 0, 1.21, 0, .24]], [270, [4, 0, 1.21, 0, .24], 'out'], [610, [0, 0, .985, 0, 1], 'soft'], [800, REST]] },
+  rule: { anchor: '68% 57%', beats: [[0, [4, 0, 1.21, 0, .24]], [270, [4, 0, 1.21, 0, .24], 'out'], [610, [0, 0, .985, 0, 1], 'soft'], [800, REST], [1740, REST, 'soft'], [2380, [1, -1, 1.045, 1.2, 1], 'soft'], [3160, REST]] },
   accent: { anchor: '92% 51%', beats: [
     [0, [13, 7, .73, 0, 0]], [440, [13, 7, .73, 0, 0], 'out'], [735, [0, 0, 1.03, 0, .9], 'soft'],
     [930, [0, 0, 1, 0, .66]], [1060, [0, 0, 1, 0, .66], 'soft'],
-    [1180, [-3, 0, 1.045, 0, .95], 'soft'], [1360, [0, 0, 1, 0, 0]],
+    [1180, [-3, 0, 1.045, 0, .95], 'soft'], [1360, [0, 0, 1, 0, 0]], [1990, [3, 3, .86, 0, 0], 'out'], [2350, [-3, -2, 1.04, 0, 1], 'soft'], [2820, [0, -4, 1.02, 0, 0]], [3200, [0, 0, 1, 0, 0]],
   ] },
   food: { anchor: '77% 71%', beats: [
     [0, [10, 22, .81, -8, .9], 'out'], [360, [-2, -4, 1.042, 1.7, 1], 'soft'],
     [580, [0, 1, .995, -.25, 1], 'soft'], [805, REST],
+    // After the arrival, the plate lifts once and the viewfinder follows.
+    [1630, REST, 'soft'], [2280, [2, -9, 1.04, 3.2, 1], 'soft'],
+    [2720, [-1, 1, .992, -.5, 1], 'soft'], [3200, REST],
   ] },
   title: { anchor: '0% 100%', beats: [[0, [7, 6, 1, 0, .94], 'out'], [370, REST]] },
   benefit: { anchor: '0% 50%', beats: [[0, [0, 4, 1, 0, .87], 'out'], [300, REST]] },

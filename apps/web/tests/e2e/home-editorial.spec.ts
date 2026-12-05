@@ -81,7 +81,7 @@ test('vitrine editorial gira sob comando, tem CTAs válidos sem duplicar o Clube
   }
   expect(Math.max(...visited) - Math.min(...visited)).toBeLessThanOrEqual(3);
   await expect(stage).not.toContainText('Clube');
-  await page.getByRole('button', { name: 'Ver Clube KÔMI, prévia' }).click();
+  await page.getByRole('button', { name: 'Conhecer o Clube KÔMI, prévia' }).click();
   const preview = page.getByRole('dialog', { name: 'Clube KÔMI' });
   await expect(preview).toBeVisible();
   await preview.getByRole('button', { name: 'Fechar' }).click();

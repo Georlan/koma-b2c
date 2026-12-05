@@ -1,6 +1,7 @@
 .komi-discovery-items { min-width:0; }
 .komi-discovery-items[data-rail] {
-  display:grid; grid-auto-flow:column; grid-auto-columns:clamp(164px,62%,210px); gap:10px;
+  /* Keep positioned accessible labels inside the scrolling rail, not the viewport. */
+  position:relative; display:grid; grid-auto-flow:column; grid-auto-columns:clamp(164px,62%,210px); gap:10px;
   overflow-x:auto; overscroll-behavior-inline:contain; scroll-snap-type:x mandatory; scroll-padding-inline:2px;
   scrollbar-width:thin; scrollbar-color:var(--koma-border-strong) transparent;
   padding:2px 2px 6px;

@@ -635,7 +635,7 @@ html:has(.local-dialog[open]) { overflow: hidden; }
 }
 .home-list-rating { display: inline-flex; gap: 3px; align-items: center; color: var(--koma-text-primary); font-weight: 700; white-space: nowrap; }
 .home-list-rating svg { color: var(--koma-warm-accent); }
-.home-list-availability { margin-top: 3px; }
+.home-list-availability { margin-top: 3px; column-gap: 4px; }
 .home-list-row:not([data-availability="guia"]) .home-list-availability > span:first-child { font-weight: 700; }
 .home-list-availability > span { white-space: nowrap; }
 .home-list-availability > span + span::before {

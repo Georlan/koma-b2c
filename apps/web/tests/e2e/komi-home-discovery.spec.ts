@@ -21,7 +21,7 @@ test('shows editorial suggestions for visitors without duplicates, and hides an 
   await expect(page.locator('.home-restaurant-list').getByText('Cantina do Sertão')).toHaveCount(0);
   await expect(page.locator('.home-restaurant-list').getByText('Cozinha da Praça')).toBeVisible();
   await discovery.getByRole('button', { name: 'Ver Cantina do Sertão' }).click();
-  await expect(page.getByText(/Só no guia.*não recebe pedidos/)).toBeVisible();
+  await expect(page.getByText(/Só no Guia.*não recebe pedidos/i)).toBeVisible();
   await page.getByRole('button', { name: 'Voltar' }).click();
   await selectKomiCity(page, 'Tabuleiro do Norte');
   await expect(page.getByRole('heading', { name: 'Seu próximo favorito' })).toHaveCount(0);

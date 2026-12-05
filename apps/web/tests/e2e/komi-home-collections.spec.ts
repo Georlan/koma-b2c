@@ -7,7 +7,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('scopes campaigns, categories and discovery across the three prototype cities', async ({ page }) => {
-  await expect(page.getByRole('heading', { name: 'Restaurantes da cidade' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Restaurantes da cidade|Restaurantes mais próximos/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /Hambúrguer da semana/ })).toHaveCount(1);
   await expect(page.locator('.komi-discovery')).toHaveCount(0);
   await page.getByRole('button', { name: 'Abrir atalhos' }).click();
@@ -15,7 +15,7 @@ test('scopes campaigns, categories and discovery across the three prototype citi
   await expect(page.getByRole('dialog', { name: 'Preferências gastronômicas' })).toBeVisible();
   await page.getByRole('button', { name: 'Fechar preferências' }).click();
   await selectKomiCity(page, 'Russas');
-  await expect(page.getByRole('heading', { name: 'Restaurantes da cidade' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Restaurantes da cidade|Restaurantes mais próximos/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /Hambúrguer da semana/ })).toHaveCount(0);
   await expect(page.getByRole('group', { name: 'Categorias gastronômicas' }).getByText('Hamburguerias')).toHaveCount(0);
   const section = page.getByRole('region', { name: 'Seu próximo favorito' });

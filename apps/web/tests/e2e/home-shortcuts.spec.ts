@@ -47,7 +47,7 @@ test('at 360×800 the avatar drawer closes outside, on Escape, Back and after ch
 test('filtros combinam estado e modalidades e Limpar aparece só com seleção', async ({ page }) => {
   await page.goto('/app');
   const chips = page.getByRole('group', { name: 'Filtros de restaurantes' });
-  const list = page.getByRole('region', { name: 'Restaurantes da cidade' });
+  const list = page.getByRole('region', { name: /Restaurantes da cidade|Restaurantes mais próximos/ });
   await selectKomiCity(page, 'Russas');
   const campaign = page.getByRole('complementary', { name: 'Destaque editorial da cidade' });
   await expect(campaign).toBeVisible();

@@ -78,6 +78,10 @@ jobs:
 
   web-e2e-and-a11y:
     runs-on: ubuntu-latest
+    # Demo query switches are compiled only in this isolated E2E build.
+    env:
+      NEXT_PUBLIC_KOMI_CLUB_DEMO: "1"
+      PLAYWRIGHT_KOMI_CLUB_DEMO: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

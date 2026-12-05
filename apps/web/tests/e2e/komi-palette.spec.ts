@@ -4,7 +4,7 @@ for (const [mode, accent] of [['light', 'rgb(158, 55, 9)'], ['dark', 'rgb(255, 1
   test(`KÔMI · ${mode}: availability, illustrations and dock use the consumer palette`, async ({ page }) => {
     await page.addInitScript(theme => localStorage.setItem('koma-theme-pref', theme), mode);
     await page.goto('/app');
-    await expect(page.locator('.home-list-availability .local-open').first()).toHaveCSS('color', mode === 'light' ? 'rgb(49, 85, 117)' : 'rgb(169, 201, 231)');
+    await expect(page.locator('.home-list-availability .komi-availability[data-state="pedidos"]').first()).toHaveCSS('color', mode === 'light' ? 'rgb(23, 96, 68)' : 'rgb(139, 217, 173)');
     const dock = page.getByRole('navigation', { name: 'Navegação principal do aplicativo' });
     for (const name of ['Explorar', 'Registrar', 'Pedidos', 'Perfil', 'Início']) {
       const tab = dock.getByRole('tab', { name, exact: true });

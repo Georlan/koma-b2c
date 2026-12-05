@@ -197,7 +197,7 @@ export default function ConsumerAppPage() {
   const pendingBack = useRef(false);
   const menuScrollBeforeLayer = useRef<number | null>(null);
   const restoreMenuScroll = useRef<number | null>(null);
-  const restoreFocus = useRef<Pick<RestaurantReturn, 'trigger' | 'offset'> | undefined>(undefined);
+  const restoreFocus = useRef<Pick<RestaurantReturn, 'trigger' | 'offset' | 'resultKey'> | undefined>(undefined);
   const menuHeading = useRef<HTMLHeadingElement>(null);
   const cart = useConsumerCart(showToast);
 

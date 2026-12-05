@@ -65,16 +65,20 @@ test('uses one compact invite and loops only the visible Club glyph', async ({ p
   const loops = () => glyph.evaluate((el) => el.getAnimations({ subtree: true })
     .filter(animation => animation.effect?.getTiming().iterations === Infinity && animation.playState === 'running').length);
   await expect(club).toHaveCount(1);
-  await expect(club).toHaveAttribute('data-club-placement', 'top');
+  await expect(club).toHaveAttribute('data-club-placement', 'after-restaurants');
+  await club.scrollIntoViewIfNeeded();
   await expect.poll(loops).toBe(2); // Neutral background and text; only comanda and steam.
   expect(await club.locator('.komi-club-copy').evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0);
-  expect((await club.boundingBox())!.y + (await club.boundingBox())!.height).toBeLessThan((await editorial.boundingBox())!.y + 1);
+  const list = page.locator('.home-restaurant-list').first();
+  expect((await editorial.boundingBox())!.y).toBeLessThan((await list.boundingBox())!.y);
+  expect((await list.boundingBox())!.y + (await list.boundingBox())!.height).toBeLessThanOrEqual((await club.boundingBox())!.y);
   expect((await club.boundingBox())!.height).toBeLessThanOrEqual(76);
   await expect(page.getByRole('button', { name: 'Conhecer o Clube KÔMI, prévia' })).toHaveCount(1);
 
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  await expect.poll(loops).toBe(0);
+  await page.setViewportSize({ width: page.viewportSize()!.width, height: 400 });
   await page.evaluate(() => window.scrollTo(0, 0));
+  await expect.poll(loops).toBe(0);
+  await club.scrollIntoViewIfNeeded();
   await expect.poll(loops).toBe(2);
   await page.evaluate(() => {
     Object.defineProperty(document, 'hidden', { configurable: true, value: true });

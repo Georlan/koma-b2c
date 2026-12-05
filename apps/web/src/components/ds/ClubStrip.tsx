@@ -33,24 +33,24 @@ export function ClubBenefitCard({ item }: { item: ClubBenefitCardData }) {
   </article>;
 }
 
-export function ClubStrip({ view, city, onLearnMore, top = false }: { view: ClubHomeView; city: string; onLearnMore: () => void; top?: boolean }) {
+export function ClubStrip({ view, city, onLearnMore, compact = false }: { view: ClubHomeView; city: string; onLearnMore: () => void; compact?: boolean }) {
   const scrollMemory = useRef(new Map<string, number>());
   const copy = CLUB_HOME_COPY[view.state];
   const scopedCity = city !== 'Todas' && city !== 'Todas as cidades';
   const coverageOnly = view.state === 'uncovered';
   const priceVisible = view.state === 'visitor' || view.state === 'not-homologated';
-  return <section className="komi-club-home" aria-labelledby="komi-club-home-title" data-club-state={view.state} data-club-placement={top ? 'top' : 'feed'}>
+  return <section className="komi-club-home" aria-labelledby="komi-club-home-title" data-club-state={view.state} data-club-placement={compact ? 'after-restaurants' : 'feed'}>
     <div className="komi-club-strip">
-      <span className="komi-club-mark">{top ? <MotionGlyph cue="clubInvite" signal={undefined} loop><FoldMark size={27} /></MotionGlyph> : <FoldMark />}</span>
+      <span className="komi-club-mark">{compact ? <MotionGlyph cue="clubInvite" signal={undefined} loop><FoldMark size={27} /></MotionGlyph> : <FoldMark />}</span>
       <div className="komi-club-copy">
-        <div className="komi-club-titleline"><h2 id="komi-club-home-title">{CLUB_HOME_NAME}</h2>{top && <span className="komi-club-preview-tag">Prévia</span>}</div>
+        <div className="komi-club-titleline"><h2 id="komi-club-home-title">{CLUB_HOME_NAME}</h2>{compact && <span className="komi-club-preview-tag">Prévia</span>}</div>
         <div className="komi-club-state" role="status">
-          <p>{top ? 'Benefícios de restaurantes parceiros' : <strong>{copy.label}</strong>}{coverageOnly && scopedCity && ` · ${city}`}{view.demonstration && ' · Demonstração'}</p>
-          {priceVisible && !top && <p className="koma-num"><strong>{formatMoney(KOMA_CLUBE_PLANS.monthlyCents)}/mês</strong> · preço previsto</p>}
+          <p>{compact ? 'Benefícios de restaurantes parceiros' : <strong>{copy.label}</strong>}{coverageOnly && scopedCity && ` · ${city}`}{view.demonstration && ' · Demonstração'}</p>
+          {priceVisible && !compact && <p className="koma-num"><strong>{formatMoney(KOMA_CLUBE_PLANS.monthlyCents)}/mês</strong> · preço previsto</p>}
         </div>
       </div>
-      <button className="komi-club-action" type="button" aria-label={coverageOnly ? "Ver cobertura do Clube KÔMI" : top ? "Conhecer o Clube KÔMI, prévia" : "Ver Clube KÔMI, prévia"} onClick={onLearnMore}>
-        {coverageOnly ? 'Ver cobertura' : top ? 'Conhecer' : 'Ver Clube'} <KomaIcon name="arrow" treatment="outline" size={13} />
+      <button className="komi-club-action" type="button" aria-label={coverageOnly ? "Ver cobertura do Clube KÔMI" : compact ? "Conhecer o Clube KÔMI, prévia" : "Ver Clube KÔMI, prévia"} onClick={onLearnMore}>
+        {coverageOnly ? 'Ver cobertura' : compact ? 'Conhecer' : 'Ver Clube'} <KomaIcon name="arrow" treatment="outline" size={13} />
       </button>
     </div>
     {!!view.benefits.length && <div className="komi-club-offers">

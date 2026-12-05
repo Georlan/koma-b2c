@@ -28,8 +28,8 @@ function ClubPhoto({ photo }: { photo?: number }) {
     : <Image source={require('../../assets/brand/komi-app-icon.png')} accessible={false} style={styles.fallback} />;
 }
 
-export function NativeClubStrip({ view, theme, onLearnMore, top = false, topVisible = false, onVisibilityLayout }: {
-  view: ClubHomeView; theme: LocalTheme; onLearnMore: () => void; top?: boolean; topVisible?: boolean;
+export function NativeClubStrip({ view, theme, onLearnMore, compact = false, compactVisible = false, onVisibilityLayout }: {
+  view: ClubHomeView; theme: LocalTheme; onLearnMore: () => void; compact?: boolean; compactVisible?: boolean;
   onVisibilityLayout?: (y: number, height: number) => void;
 }) {
   const p = KOMI_TOKENS[theme], reduced = useReducedMotion(), { width } = useWindowDimensions();
@@ -54,21 +54,21 @@ export function NativeClubStrip({ view, theme, onLearnMore, top = false, topVisi
   });
   return <Animated.View testID="komi-club-home" entering={reduced ? undefined : FadeIn.duration(180)}
     onLayout={onVisibilityLayout ? ({ nativeEvent }) => onVisibilityLayout(nativeEvent.layout.y, nativeEvent.layout.height) : undefined}>
-    <View style={[styles.strip, { backgroundColor: top ? p.accentSoft : p.panel, borderColor: p.border }, top && styles.top]}>
-      <View style={[styles.mark, top && styles.topMark, { backgroundColor: top ? p.actionBg : p.raised }]}>
-        <NativeMotionGlyph cue={top ? "clubInvite" : "fold"} signal={top ? undefined : motionCue} loop={top} visible={topVisible}><NativeFoldMark color={top ? p.actionText : p.textPrimary} /></NativeMotionGlyph>
+    <View style={[styles.strip, { backgroundColor: compact ? p.accentSoft : p.panel, borderColor: p.border }, compact && styles.compact]}>
+      <View style={[styles.mark, compact && styles.compactMark, { backgroundColor: compact ? p.actionBg : p.raised }]}>
+        <NativeMotionGlyph cue={compact ? "clubInvite" : "fold"} signal={compact ? undefined : motionCue} loop={compact} visible={compactVisible}><NativeFoldMark color={compact ? p.actionText : p.textPrimary} /></NativeMotionGlyph>
       </View>
       <View style={styles.copy} accessibilityLiveRegion="polite">
         <View style={styles.titleline}><Text accessibilityRole="header" style={[styles.title, { color: p.textPrimary }]}>{CLUB_HOME_NAME}</Text>
-          {top && <Text style={[styles.tag, { color: p.accentText, backgroundColor: p.panel }]}>Prévia</Text>}</View>
-        <Text style={text}>{top ? 'Benefícios de restaurantes parceiros' : copy.label}{view.demonstration ? ' · Demonstração' : ''}</Text>
-        {priceVisible && !top && <Text style={[text, styles.num]}>{formatLocalMoney(KOMA_CLUBE_PLANS.monthlyCents)}/mês · preço previsto</Text>}
+          {compact && <Text style={[styles.tag, { color: p.accentText, backgroundColor: p.panel }]}>Prévia</Text>}</View>
+        <Text style={text}>{compact ? 'Benefícios de restaurantes parceiros' : copy.label}{view.demonstration ? ' · Demonstração' : ''}</Text>
+        {priceVisible && !compact && <Text style={[text, styles.num]}>{formatLocalMoney(KOMA_CLUBE_PLANS.monthlyCents)}/mês · preço previsto</Text>}
       </View>
-      <Pressable accessibilityRole="button" accessibilityLabel={top ? "Conhecer o Clube KÔMI, prévia" : "Ver Clube KÔMI, prévia"} onPress={onLearnMore}
+      <Pressable accessibilityRole="button" accessibilityLabel={compact ? "Conhecer o Clube KÔMI, prévia" : "Ver Clube KÔMI, prévia"} onPress={onLearnMore}
         onPressIn={view.state === 'member' && view.benefits.length > 0 ? () => setMotionCue(v => v + 1) : undefined}
-        style={({ pressed }) => [styles.action, top && { backgroundColor: p.actionBg, paddingHorizontal: 7 }, pressed && { opacity: .85 }]}>
-        <Text style={[styles.meta, { color: top ? p.actionText : p.accentText, fontWeight: '700' }]}>{top ? 'Conhecer' : 'Ver Clube'}</Text>
-        <KomaIcon name="arrow" size={13} color={top ? p.actionText : p.accentText} />
+        style={({ pressed }) => [styles.action, compact && { backgroundColor: p.actionBg, paddingHorizontal: 7 }, pressed && { opacity: .85 }]}>
+        <Text style={[styles.meta, { color: compact ? p.actionText : p.accentText, fontWeight: '700' }]}>{compact ? 'Conhecer' : 'Ver Clube'}</Text>
+        <KomaIcon name="arrow" size={13} color={compact ? p.actionText : p.accentText} />
       </Pressable>
     </View>
     {!!offers.length && <View style={styles.offers}>
@@ -81,10 +81,10 @@ export function NativeClubStrip({ view, theme, onLearnMore, top = false, topVisi
 
 const styles = StyleSheet.create({
   strip: { flexDirection: 'row', alignItems: 'center', gap: 9, padding: 9, borderWidth: 1, borderRadius: 12 },
-  top: { paddingVertical: 5 },
+  compact: { paddingVertical: 5 },
   titleline: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 5 },
   tag: { paddingHorizontal: 5, paddingVertical: 1, borderRadius: 4, fontSize: 9, fontWeight: '800', textTransform: 'uppercase' },
-  topMark: { borderRadius: 12 },
+  compactMark: { borderRadius: 12 },
   mark: { width: 34, height: 34, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   copy: { flex: 1, minWidth: 0, gap: 2 },
   title: { fontSize: 15, fontWeight: '700', letterSpacing: -.2 },

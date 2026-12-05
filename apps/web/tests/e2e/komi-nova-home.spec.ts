@@ -49,7 +49,7 @@ test('mantém o ritmo do feed e libera o último atalho acima da navegação', a
   const { sectionGaps, pageOverflow } = await readLayout();
   const mainGap = sectionGaps[0];
   expect(mainGap).toBeGreaterThanOrEqual(20);
-  expect(sectionGaps).toEqual([mainGap, mainGap, mainGap, mainGap, 8]);
+  expect(sectionGaps).toEqual([mainGap, mainGap, mainGap, mainGap, mainGap]);
   expect(pageOverflow).toBe(0);
 
   await selectKomiCity(page, 'Limoeiro do Norte');
@@ -66,7 +66,8 @@ test('mantém o ritmo do feed e libera o último atalho acima da navegação', a
 
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await expect(page.getByRole('region', { name: 'Seu KÔMI' })).toHaveCount(0);
-  const club = page.getByRole('button', { name: /Ver Clube KÔMI/ });
+  const club = page.getByRole('button', { name: 'Conhecer o Clube KÔMI, prévia' });
+  await club.scrollIntoViewIfNeeded();
   const dock = page.getByRole('navigation', { name: 'Navegação principal do aplicativo' });
   const target = await club.boundingBox();
   const navigation = await dock.boundingBox();

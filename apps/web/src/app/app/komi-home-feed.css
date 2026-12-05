@@ -21,7 +21,6 @@
 .komi-market-home .local-home > :is(.komi-feed-block, .komi-club-home) {
   margin-block-start: var(--koma-home-section-space);
 }
-.komi-market-home .komi-offer-section + .komi-club-home { margin-block-start: 0; }
 .komi-market-home .local-campaign-pages { margin-block-start: -12px; }
 .komi-market-home .local-campaign-stage { min-height: clamp(144px, 41cqi, 176px); border-radius: 13px 30px 13px 13px; }
 .komi-market-home .local-campaign h2 { font-size: clamp(1.25rem, 6.35cqi, 2.45rem); }

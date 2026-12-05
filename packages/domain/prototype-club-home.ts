@@ -70,6 +70,6 @@ export function buildPrototypeClubHome(city: string, stores: readonly PrototypeR
 
 
 /** A merchandising slot, not a change to coverage, entitlements or prices. */
-export function showClubTopInvite(view: ClubHomeView | null, hasRestaurants: boolean): boolean {
+export function showCompactClubInvite(view: ClubHomeView | null, hasRestaurants: boolean): boolean {
   return hasRestaurants && !!view && (view.state === 'not-homologated' || view.state === 'visitor');
 }

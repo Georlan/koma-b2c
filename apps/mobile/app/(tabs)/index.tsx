@@ -16,7 +16,7 @@ import { HOME_FILTERS, matchesHomeFilters, toggleHomeFilter, type HomeFilter } f
 import { NativeHomeShortcuts } from '../../src/components/NativeHomeShortcuts';
 import { NativeCityEmpty, NativeCityInterest } from '../../src/components/NativeCityInterest';
 import { NativeClubStrip, openNativeClubPreview } from '../../src/components/NativeClubStrip';
-import { buildPrototypeClubHome, showClubTopInvite, readClubDemo } from '@koma-b2c/domain/prototype-club-home';
+import { buildPrototypeClubHome, showCompactClubInvite, readClubDemo } from '@koma-b2c/domain/prototype-club-home';
 import { NativeCityPicker } from '../../src/components/NativeCityPicker';
 import { NativeHomeDiscovery, NativeHomePreferenceSheet } from '../../src/components/NativeHomeDiscovery';
 import { localEditorialMinute } from '@koma-b2c/domain/prototype-home-editorial';
@@ -176,7 +176,7 @@ export default function InicioScreen() {
   const { clube } = useLocalSearchParams<{ clube?: string }>();
   const clubHome = showHomeEditorial ? buildPrototypeClubHome(city, cityRestaurants,
     readClubDemo(typeof clube === 'string' ? clube : null, __DEV__)) : null;
-  const clubAtTop = showClubTopInvite(clubHome, showHomeBanner);
+  const compactClubInvite = showCompactClubInvite(clubHome, showHomeBanner);
   const nearby = orderNearby(restaurants, browse.position?.city === city ? browse.position.point : undefined);
   const storefront = showSuggestions ? homeMarketPreview(nearby.stores) : nearby.stores;
   const suggestions = showSuggestions ? homeDiscover(cityRestaurants, {
@@ -272,7 +272,7 @@ export default function InicioScreen() {
         }}
         scrollEventThrottle={64}
         onScroll={({ nativeEvent }) => {
-          if (!showHomeBanner && !(clubHome && clubAtTop)) return;
+          if (!showHomeBanner && !(clubHome && compactClubInvite)) return;
           const { y } = nativeEvent.contentOffset;
           campaignViewport.current.top = y;
           campaignViewport.current.bottom = y + nativeEvent.layoutMeasurement.height;
@@ -325,14 +325,6 @@ export default function InicioScreen() {
         {query && <Pressable accessibilityRole="button" style={styles.sectionLink} onPress={() => enterGuide({ query: search })}>
           <Text style={[styles.semibold, { color: palette.accentText }]}>Buscar pratos no Guia</Text><KomaIcon name="arrow" size={15} color={palette.accentText} />
         </Pressable>}
-        {clubHome && clubAtTop && <NativeClubStrip theme={theme} view={clubHome} top
-          topVisible={clubVisible && homeFocused && !(drawerOpen || prefsOpen || clubPreviewOpen || interestOpen || choosingCity || selection || panel)}
-          onVisibilityLayout={(y, height) => {
-            clubViewport.current.y = y;
-            clubViewport.current.height = height;
-            syncHomeMotionVisibility();
-          }}
-          onLearnMore={() => { setClubPreviewOpen(true); openNativeClubPreview(() => setClubPreviewOpen(false), clubHome); }} />}
         {showHomeBanner && <HomeEditorialBanner hideClub={!!clubHome} city={city} categories={relevantCategories.map(({ id }) => id)} onExplore={enterGuide} blocked={drawerOpen || prefsOpen || clubPreviewOpen || interestOpen || choosingCity || Boolean(selection) || panel !== null || !campaignVisible}
           onVisibilityLayout={(y, height) => {
             campaignViewport.current.y = y;
@@ -426,21 +418,25 @@ export default function InicioScreen() {
             </View>
           )}
         </View>}
+        {clubHome && <NativeClubStrip theme={theme} view={clubHome} compact={compactClubInvite}
+          compactVisible={clubVisible && homeFocused && !(drawerOpen || prefsOpen || clubPreviewOpen || interestOpen || choosingCity || selection || panel)}
+          onVisibilityLayout={!compactClubInvite ? undefined : (y, height) => {
+            clubViewport.current.y = y;
+            clubViewport.current.height = height;
+            syncHomeMotionVisibility();
+          }}
+          onLearnMore={() => { setClubPreviewOpen(true); openNativeClubPreview(() => setClubPreviewOpen(false), clubHome); }} />}
         {showSuggestions && <NativeHomeRecentAndOccasions p={palette} sections={sections} onRestaurant={restaurant => setSelection({ restaurant })}
           onGuide={enterGuide} onOccasionsLayout={event => { occasionY.current = event.nativeEvent.layout.y; }} />}
         {showSuggestions && <NativeHomeDiscovery title={homeCollectionTitle(suggestions, minute)} city={city} scrollMemory={discoveryScroll} items={suggestions} theme={theme} savedIds={savedIds} onSave={toggleSaved}
           onOpen={restaurant => openHomeRestaurant(restaurant, 'discovery')}
           onLayout={event => { sectionOffsets.current.discovery = event.nativeEvent.layout.y; }} />}
-        {showHomeEditorial && !hasFilters && <NativeHomeOffers key={city} p={palette} offers={sections.offers} allCities={city === 'Todas as cidades'}
+        {showHomeBanner && !hasFilters && (sections.offers.length > 0 || city === 'Todas as cidades') && <NativeHomeOffers key={city} p={palette} offers={sections.offers} allCities={city === 'Todas as cidades'}
           onCity={() => { offersRequested.current = true; setChoosingCity(true); }} onOffer={setPanel} onLayout={event => {
             if (!offersRequested.current || city === 'Todas as cidades') return;
             offersRequested.current = false;
             scroll.current?.scrollTo({ y: event.nativeEvent.layout.y, animated: false });
           }} />}
-        {clubHome && !clubAtTop && <View style={hasFilters ? nativeFeedStyles.block : undefined}>
-          <NativeClubStrip key={clubHome.state} theme={theme} view={clubHome}
-            onLearnMore={() => { setClubPreviewOpen(true); openNativeClubPreview(() => setClubPreviewOpen(false), clubHome); }} />
-        </View>}
         {showHomeEditorial && !hasFilters && order && !bag && <NativeHomeLastOrder p={palette} onOpen={() => openOrder(true)} />}
         {showSuggestions && sections.remaining.length > 0 && <View style={nativeFeedStyles.block}
           onLayout={event => { sectionOffsets.current.remaining = event.nativeEvent.layout.y; }}>

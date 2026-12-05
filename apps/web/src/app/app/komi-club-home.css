@@ -95,21 +95,20 @@
 }
 @keyframes komi-detail-slide { from { transform:translateY(12px); } to { transform:none; } }
 
-.komi-market-home .local-home > .komi-club-home[data-club-placement="top"] { margin-block-start:0; }
-.komi-club-home[data-club-placement="top"] .komi-club-strip {
+.komi-club-home[data-club-placement="after-restaurants"] .komi-club-strip {
   position:relative; padding:4px 8px; min-height:54px; gap:8px;
   background:var(--koma-accent-soft); border-color:var(--koma-border-default); border-radius:12px;
 }
-.komi-club-home[data-club-placement="top"] .komi-club-copy h2 { margin:0; font-size:15px; }
-.komi-club-home[data-club-placement="top"] .komi-club-state p { font-size:11px; }
-.komi-club-home[data-club-placement="top"] .komi-club-mark {
+.komi-club-home[data-club-placement="after-restaurants"] .komi-club-copy h2 { margin:0; font-size:15px; }
+.komi-club-home[data-club-placement="after-restaurants"] .komi-club-state p { font-size:11px; }
+.komi-club-home[data-club-placement="after-restaurants"] .komi-club-mark {
   border-radius:11px; color:var(--koma-action-text); background:var(--koma-action-bg);
 }
-.komi-club-home[data-club-placement="top"] .komi-club-action {
+.komi-club-home[data-club-placement="after-restaurants"] .komi-club-action {
   padding-inline:6px; white-space:nowrap; font-size:11px;
 }
-.komi-club-home[data-club-placement="top"] .komi-club-action::after { content:""; position:absolute; inset:0; border-radius:inherit; }
-.komi-club-home[data-club-placement="top"] .komi-club-titleline {
+.komi-club-home[data-club-placement="after-restaurants"] .komi-club-action::after { content:""; position:absolute; inset:0; border-radius:inherit; }
+.komi-club-home[data-club-placement="after-restaurants"] .komi-club-titleline {
   display:flex; align-items:center; column-gap:6px; row-gap:2px; flex-wrap:wrap; margin-block-end:2px;
 }
 .komi-club-preview-tag {
@@ -117,9 +116,9 @@
   color:var(--koma-accent-text); font-size:9px; line-height:1.2; font-weight:800;
   text-transform:uppercase; letter-spacing:.04em;
 }
-.komi-club-home[data-club-placement="top"] .komi-club-action {
+.komi-club-home[data-club-placement="after-restaurants"] .komi-club-action {
   background:var(--koma-action-bg); color:var(--koma-action-text); padding-inline:8px; border-radius:10px;
 }
-.komi-club-home[data-club-placement="top"] .komi-club-action:hover {
+.komi-club-home[data-club-placement="after-restaurants"] .komi-club-action:hover {
   outline:1px solid var(--koma-accent-text); outline-offset:1px;
 }

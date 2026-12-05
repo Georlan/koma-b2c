@@ -1,7 +1,6 @@
 import { getHomeRestaurantRow } from '@koma-b2c/domain/prototype-home-restaurant-row';
 import { filterRestaurantMenu, menuCategories, restaurantCommercialInfo } from '@koma-b2c/domain/prototype-restaurant-menu';
 import { NativeMotionGlyph } from './NativeKomiMotion';
-import { getStoreStatus } from '@koma-b2c/domain/prototype-explore';
 import { useEffect, useRef, useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, Image, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -25,10 +24,6 @@ const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' 
 
 export function formatLocalMoney(cents: number) {
   return brl.format(cents / 100);
-}
-
-export function canOrderLocally(restaurant: PrototypeRestaurant) {
-  return getStoreStatus(restaurant) === 'pedidos';
 }
 
 export function NativeDishRow({ theme, item, restaurantName, onPress }: {
@@ -109,7 +104,11 @@ function DishForm({ theme, restaurant, item, onAdd, onRegister }: {
   const configuration = { sizeId, addonIds: requiredAddonId ? [requiredAddonId, ...optionalAddonIds] : optionalAddonIds };
   const configurationError = checkPrototypeConfiguration(item, configuration);
   const quantityLimit = getPrototypeQuantityLimit(item);
-  const available = canOrderLocally(restaurant) && quantityLimit > 0;
+  const availability = getHomeRestaurantRow(restaurant).availability;
+  const available = availability === 'pedidos' && quantityLimit > 0;
+  const unavailableReason = availability === 'guia' ? 'Este restaurante não recebe pedidos pelo KÔMI.'
+    : availability === 'indisponivel' ? 'Pedidos temporariamente indisponíveis.'
+    : availability === 'fechada' ? 'Restaurante fechado.' : 'Item indisponível.';
   const total = formatLocalMoney(getPrototypeUnitPriceCents(item, configuration) * quantity);
 
   function toggleAddon(id: string) {
@@ -201,7 +200,7 @@ function DishForm({ theme, restaurant, item, onAdd, onRegister }: {
         </>
       ) : (
         <Text style={{ color: palette.textMuted }}>
-          {restaurant.marketplace?.onlineOrdersPaused ? 'Pedidos temporariamente indisponíveis.' : restaurant.isOpen ? 'Item indisponível.' : 'Restaurante fechado.'}
+          {unavailableReason}
         </Text>
       )}
     </>

@@ -30,3 +30,7 @@ Comparação em claro e escuro: A, ponto semântico + estado escrito; B, cápsul
 ## Evidências e limites
 
 Web: matriz de 320, 360, 390 e 430 em claro e escuro, incluindo busca vazia, abertura do cardápio de fechada, painel sem dados inventados, detalhe e retorno preservado, Guia sem compra. A suite de campanhas em ambiente QA com as flags explícitas executou o teste condicional antes pulado. A gravação nova não reproduziu o aviso Web anterior; os logs antigos da captura não estavam disponíveis após a reconexão. Expo emulado e Jest são evidências separadas. Android Chrome em aparelho físico não equivale a instalação ou homologação do APK. O checkout sintético e os contratos comerciais não representam homologação de pedidos reais ou do catálogo.
+
+### Seguimento Android
+
+O detalhe do prato usa a disponibilidade do próprio restaurante: catálogo de descoberta sem pedidos pelo KÔMI, pausa, fechamento ou item indisponível são situações distintas. Em todos esses casos, o detalhe permanece consultável e o Diário continua disponível, sem exibir compra. Teste Expo cobriu o texto errado anterior em loja apenas do Guia e preservou as mensagens de pausa e fechamento.

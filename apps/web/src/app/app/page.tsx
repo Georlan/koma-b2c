@@ -447,7 +447,7 @@ export default function ConsumerAppPage() {
   }
 
   return (
-    <main className={tab === 'inicio' && !restaurant ? 'local-app local-inicio komi-consumer komi-market-home' : tab === 'explorar' ? 'local-app local-inicio local-explore komi-consumer' : 'local-app komi-consumer'}>
+    <main className={restaurant ? 'local-app komi-consumer komi-menu-view' : tab === 'inicio' ? 'local-app local-inicio komi-consumer komi-market-home' : tab === 'explorar' ? 'local-app local-inicio local-explore komi-consumer' : 'local-app komi-consumer'}>
       <script dangerouslySetInnerHTML={{ __html: OPENING_PREFLIGHT }} />
       {openingPreview === 'preview' && <LocalOpening theme={resolvedTheme} onDone={closeOpening} />}
       {openingPreview === 'mobile-v2' && <MobileOpening theme={resolvedTheme} onDone={closeOpening} />}

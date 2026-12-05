@@ -285,3 +285,24 @@ test('falha de persistência não confirma salvamento nem remoção', async ({ p
     await expect(page.getByText('Não foi possível atualizar Quero Provar. Tente novamente.')).toBeVisible();
   }
 });
+
+
+test('mantém marca e cidade ancoradas ao abrir o cardápio no celular', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.use.isMobile !== true, 'alinhamento específico do cabeçalho mobile');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/app');
+  const logo = page.getByRole('img', { name: 'KÔMI', exact: true }).first();
+  const city = page.getByRole('button', { name: 'Cidade, Limoeiro do Norte' });
+  const before = await Promise.all([logo.boundingBox(),city.boundingBox()]);
+  const open = page.getByRole('button', { name: 'Ver cardápio de Marmitaria Raiz' });
+  await open.click();
+  await expect(page.getByRole('heading', { name: 'Marmitaria Raiz', exact: true })).toBeVisible();
+  const after = await Promise.all([logo.boundingBox(),city.boundingBox()]);
+  before.forEach((box,i) => {
+    expect(Math.abs(after[i]!.x-box!.x)).toBeLessThanOrEqual(2);
+    expect(Math.abs(after[i]!.y-box!.y)).toBeLessThanOrEqual(2);
+  });
+  await page.getByRole('button', { name: 'Voltar', exact: true }).click();
+  await expect(open).toBeFocused();
+  await expect(city).toBeVisible();
+});

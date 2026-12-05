@@ -822,3 +822,16 @@ html:has(.local-dialog[open]) { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   :is(.home-list-save, .komi-discovery-save) [data-km-glyph] { transition-property: none; }
 }
+
+
+@media (max-width: 699px) {
+  /* Keep the market's brand/city row anchored on menu entry. Destination
+     search and account controls remain available, without a blank address row. */
+  .komi-menu-view .local-header {
+    grid-template-columns: max-content minmax(0, 1fr) 44px 44px;
+    grid-template-areas: "brand city actions actions" "search search search search";
+    gap: 3px 4px;
+    margin-bottom: 12px;
+  }
+  .komi-menu-view .local-header-actions { gap: 4px; }
+}

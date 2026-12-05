@@ -7,6 +7,8 @@ import { BURGER_EXIT_TRACKS, BURGER_MOTION_MS, BURGER_OUT_MS, BURGER_REVEAL_MS, 
 import { playCampaignTracks } from './campaign-motion';
 import { KomaIcon } from './KomaIcon';
 
+const QA_CAMPAIGNS = process.env.NEXT_PUBLIC_KOMI_QA_CAMPAIGNS === '1';
+
 const artwork: Record<EditorialArtwork, string> = {
   cuscuz: '/images/sabores-da-terra-recorte.webp',
   burger: '/images/koma-campanha-burger.webp',
@@ -21,6 +23,7 @@ export function HomeEditorialBanner({ city, categories, onExplore, onClub, block
   const [focused, setFocused] = useState(false);
   const [inView, setInView] = useState(false);
   const [reduced, setReduced] = useState(true);
+  const [qaMode, setQaMode] = useState(false);
   const [paused, setPaused] = useState(false);
   const [hover, setHover] = useState(false);
   const [keyboard, setKeyboard] = useState(false);
@@ -29,11 +32,12 @@ export function HomeEditorialBanner({ city, categories, onExplore, onClub, block
   const revealPlayers = useRef<Animation[]>([]);
   const canReveal = useRef(false);
   const settleReveal = useRef(false);
-  const gesture = useRef<{ id: number; x: number; y: number; swipe: boolean } | null>(null);
+  const gesture = useRef<{ id: number; x: number; y: number; swipe: boolean; axis: 'horizontal' | 'vertical' | null } | null>(null);
+  const suppressClick = useRef(false);
   const slides = listHomeEditorial(hideClub ? HOME_EDITORIAL_HIGHLIGHTS.filter(entry => entry.cta.to !== 'club') : HOME_EDITORIAL_HIGHLIGHTS, { city, categories, localMinute: minute });
   const index = Math.max(0, slides.findIndex(({ id }) => id === selection?.id));
   const slide = slides[index];
-  const autoplay = !blocked && focused && inView && !reduced && !paused && !hover && !keyboard && !touching && slides.length > 1;
+  const autoplay = qaMode && !blocked && focused && inView && !reduced && !paused && !hover && !keyboard && !touching && slides.length > 1;
   const next = slides[campaignIndex(index, 1, slides.length)];
   const nextId = next?.id;
   const nextArtwork = next?.artwork;
@@ -41,6 +45,9 @@ export function HomeEditorialBanner({ city, categories, onExplore, onClub, block
   const isPilot = tone === 'brasa';
   const allowReveal = !blocked && focused && inView && !reduced && !paused && !touching;
 
+  useEffect(() => {
+    if (QA_CAMPAIGNS) setQaMode(new URLSearchParams(window.location.search).get('qa-campanhas') === '1');
+  }, []);
   useEffect(() => {
     if (!HAS_TIMED_HOME_EDITORIAL) return;
     const update = () => setMinute(localEditorialMinute(new Date()));
@@ -135,19 +142,32 @@ export function HomeEditorialBanner({ city, categories, onExplore, onClub, block
     controls[next]?.focus();
   }
   function startPointer(event: PointerEvent<HTMLElement>) {
-    if (!event.isPrimary || event.button !== 0 || slides.length < 2) return;
-    const swipe = Boolean((event.target as HTMLElement).closest('.local-campaign-stage')) &&
-      !(event.target as HTMLElement).closest('button');
-    gesture.current = { id: event.pointerId, x: event.clientX, y: event.clientY, swipe };
+    if (!event.isPrimary || event.button !== 0) return;
+    suppressClick.current = false;
+    if (blocked || slides.length < 2) return;
+    const stage = (event.target as HTMLElement).closest('.local-campaign-stage');
+    gesture.current = { id: event.pointerId, x: event.clientX, y: event.clientY, swipe: Boolean(stage), axis: null };
     setTouching(true);
-    if (swipe) event.currentTarget.setPointerCapture?.(event.pointerId);
+    if (stage && !(event.target as HTMLElement).closest('button')) event.currentTarget.setPointerCapture?.(event.pointerId);
+  }
+  function movePointer(event: PointerEvent<HTMLElement>) {
+    const start = gesture.current;
+    if (!start?.swipe || start.id !== event.pointerId || start.axis) return;
+    const dx = Math.abs(event.clientX - start.x);
+    const dy = Math.abs(event.clientY - start.y);
+    if (dy >= 12 && dy > dx) start.axis = 'vertical';
+    else if (dx >= 12 && dx >= 1.35 * dy) {
+      start.axis = 'horizontal';
+      suppressClick.current = true;
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+    }
   }
   function endPointer(event: PointerEvent<HTMLElement>) {
     const start = gesture.current;
     if (!start || start.id !== event.pointerId) return;
     gesture.current = null;
     setTouching(false);
-    if (!start.swipe || event.type !== 'pointerup') return;
+    if (!start.swipe || start.axis !== 'horizontal' || event.type !== 'pointerup') return;
     const direction = campaignSwipeDirection(event.clientX - start.x, event.clientY - start.y);
     if (direction) offsetBy(direction);
   }
@@ -159,7 +179,13 @@ export function HomeEditorialBanner({ city, categories, onExplore, onClub, block
     <aside ref={root} className="local-campaign" aria-label="Destaque editorial da cidade" aria-roledescription="carrossel"
       onPointerEnter={(event) => { if (event.pointerType === 'mouse') setHover(true); }}
       onPointerLeave={(event) => { if (event.pointerType === 'mouse') setHover(false); if (gesture.current && !gesture.current.swipe) endPointer(event); }}
-      onPointerDown={startPointer} onPointerUp={endPointer} onPointerCancel={endPointer} onLostPointerCapture={endPointer}
+      onPointerDown={startPointer} onPointerMove={movePointer} onPointerUp={endPointer} onPointerCancel={endPointer} onLostPointerCapture={(event) => { if (event.target === event.currentTarget) endPointer(event); }}
+      onClickCapture={(event) => {
+        if (!suppressClick.current || event.detail === 0) return;
+        suppressClick.current = false;
+        event.preventDefault();
+        event.stopPropagation();
+      }}
       onFocus={(event) => setKeyboard(event.target.matches(':focus-visible'))}
       onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setKeyboard(false); }}>
       <div className="local-campaign-stage" key={slide.id} style={{
@@ -226,10 +252,10 @@ export function HomeEditorialBanner({ city, categories, onExplore, onClub, block
           {slides.map((entry, i) => (
             <button type="button" data-page key={entry.id} aria-label={`${i + 1} de ${slides.length}: ${entry.title}`}
               aria-current={index === i ? 'true' : undefined} onClick={() => select(i, i >= index ? 1 : -1)}>
-              <span>{index === i && isPilot && !reduced && <i data-motion-layer="progress" />}</span>
+              <span>{index === i && isPilot && qaMode && !reduced && <i data-motion-layer="progress" />}</span>
             </button>
           ))}
-          {!reduced && <button type="button" className="local-campaign-play" aria-label={paused ? 'Retomar rotação' : 'Pausar rotação'}
+          {qaMode && !reduced && <button type="button" className="local-campaign-play" aria-label={paused ? 'Retomar rotação' : 'Pausar rotação'}
             onClick={() => {
               if (paused) setKeyboard(false); // Explicit resume wins over focus on this control.
               setPaused(!paused);

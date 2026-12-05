@@ -1,6 +1,6 @@
 import React from 'react';
-import { Alert } from 'react-native';
-import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { Alert, type GestureResponderEvent } from 'react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import InicioScreen from '../../app/(tabs)/index';
 import PerfilScreen from '../../app/(tabs)/perfil';
 import ExplorarScreen from '../../app/(tabs)/explorar';
@@ -144,6 +144,47 @@ describe('Home editorial no Expo', () => {
     expect(mockNavigate).toHaveBeenLastCalledWith({ pathname: '/perfil', params: { secao: 'quero-provar', origem: 'inicio' } });
     expect(screen.getByRole('button', { name: 'Retirada', selected: true })).toBeTruthy();
     expect(within(screen.getByTestId('home-restaurant-list')).getByText('Marmitaria Raiz')).toBeTruthy();
+  });
+
+  it('desliza pelo texto ou arte do banner e deixa o toque simples no CTA', async () => {
+    await render(<PrototypeProvider><InicioScreen /></PrototypeProvider>);
+    const banner = within(screen.getByTestId('home-editorial-banner'));
+    const stage = () => banner.getByTestId('home-editorial-stage').props;
+    const at = (pageX: number, pageY: number) => ({
+      nativeEvent: { pageX, pageY, touches: [{ pageX, pageY }] },
+    }) as GestureResponderEvent;
+
+    expect(banner.queryByRole('button', { name: 'Pausar rotação' })).toBeNull();
+    await act(() => {
+      expect(stage().onStartShouldSetResponderCapture(at(138, 100))).toBe(false);
+      expect(stage().onMoveShouldSetResponderCapture(at(122, 102))).toBe(true);
+      stage().onResponderRelease(at(70, 105));
+    });
+    expect(banner.getByRole('header', { name: 'Hambúrguer da semana' })).toBeTruthy();
+    expect(mockNavigate).not.toHaveBeenCalled();
+
+    await act(() => {
+      expect(stage().onStartShouldSetResponderCapture(at(196, 100))).toBe(false);
+      expect(stage().onMoveShouldSetResponderCapture(at(194, 118))).toBe(false);
+      expect(stage().onMoveShouldSetResponderCapture(at(247, 122))).toBe(false);
+      stage().onTouchEnd();
+    });
+    expect(banner.getByRole('header', { name: 'Hambúrguer da semana' })).toBeTruthy();
+    await act(() => {
+      expect(stage().onStartShouldSetResponderCapture(at(196, 100))).toBe(false);
+      expect(stage().onMoveShouldSetResponderCapture(at(216, 99))).toBe(true);
+      stage().onResponderTerminate();
+    });
+    expect(banner.getByRole('header', { name: 'Hambúrguer da semana' })).toBeTruthy();
+
+    await act(() => {
+      expect(stage().onStartShouldSetResponderCapture(at(196, 100))).toBe(false);
+      expect(stage().onMoveShouldSetResponderCapture(at(216, 99))).toBe(true);
+      stage().onResponderRelease(at(264, 97));
+    });
+    expect(banner.getByRole('header', { name: 'Restaurantes em destaque' })).toBeTruthy();
+    await fireEvent.press(banner.getByRole('button', { name: 'Explorar restaurantes' }));
+    expect(mockNavigate).toHaveBeenCalledWith('/explorar');
   });
 
   it('separa a prévia do Clube das campanhas e mantém destinos válidos', async () => {

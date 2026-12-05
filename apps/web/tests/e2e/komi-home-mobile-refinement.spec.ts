@@ -47,7 +47,8 @@ test('preserves the banner and controls while filtering and explains Clube cover
 
 test('settles the campaign layers while stepping manually with rotation paused', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.goto('/app');
+  test.skip(process.env.NEXT_PUBLIC_KOMI_QA_CAMPAIGNS !== '1', 'build explícita para testar rotação');
+  await page.goto('/app?qa-campanhas=1');
   const banner = page.getByRole('complementary', { name: 'Destaque editorial da cidade' });
   await banner.getByRole('button', { name: 'Pausar rotação' }).click();
   const pages = banner.locator('button[data-page]');

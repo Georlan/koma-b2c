@@ -13,6 +13,8 @@ import { CampaignMotionLayer } from './CampaignMotionLayer';
 import { openNativeClubPreview } from './NativeClubStrip';
 import { KomaIcon } from './KomaIcon';
 
+const QA_CAMPAIGNS = process.env.EXPO_PUBLIC_KOMI_QA_CAMPAIGNS === '1';
+
 const artwork: Record<EditorialArtwork, ImageSourcePropType> = {
   cuscuz: require('../../../web/public/images/sabores-da-terra-recorte.webp'),
   burger: require('../../../web/public/images/koma-campanha-burger.webp'),
@@ -33,7 +35,7 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
   const [paused, setPaused] = useState(false);
   const [touching, setTouching] = useState(false);
   const [showingInfo, setShowingInfo] = useState(false);
-  const finger = useRef<{ x: number; y: number } | null>(null);
+  const finger = useRef<{ x: number; y: number; axis: 'horizontal' | 'vertical' | null } | null>(null);
   const scale = useSharedValue(1);
   const reveal = useSharedValue(0);
   const dwell = useSharedValue(0);
@@ -65,18 +67,20 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
   const isPilot = tone === 'brasa';
   const editorial = tone && tone !== 'brasa' ? EDITORIAL_MOTION[tone] : null;
   const revealDuration = editorial?.duration ?? BURGER_REVEAL_MS;
-  const autoplay = focused && foreground && !paused && !reduced && !touching && !blocked && !showingInfo && slides.length > 1;
+  const autoplay = QA_CAMPAIGNS && focused && foreground && !paused && !reduced && !touching && !blocked && !showingInfo && slides.length > 1;
   const allowReveal = focused && foreground && !paused && !reduced && !touching && !blocked && !showingInfo;
   useEffect(() => {
     if (!tone || reduced) return;
     return () => { cancelAnimation(reveal); reveal.value = 0; };
   }, [tone, reduced, reveal]);
   useEffect(() => {
-    if (!tone || !allowReveal) return;
+    if (!tone) return;
+    if (paused) { reveal.value = revealDuration; return; }
+    if (!allowReveal) return;
     const left = revealDuration - reveal.value;
     if (left > 0) reveal.value = withTiming(revealDuration, { duration: left, easing: Easing.linear });
     return () => cancelAnimation(reveal);
-  }, [tone, revealDuration, allowReveal, reveal]);
+  }, [tone, revealDuration, allowReveal, paused, reveal]);
   useEffect(() => {
     if (!autoplay || !nextId) return;
     const duration = isPilot ? BURGER_MOTION_MS : HOME_CAMPAIGN_HOLD_MS;
@@ -92,20 +96,34 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
   }, [autoplay, nextId, selected, isPilot, dwell]);
   if (!slide) return null;
 
-  function swipeStart(event: GestureResponderEvent) {
+  function watchTouch(event: GestureResponderEvent) {
     const { pageX: x, pageY: y, touches } = event.nativeEvent;
-    finger.current = touches.length === 1 ? { x, y } : null;
-    setTouching(true);
+    if (!blocked && slides.length > 1 && touches.length === 1) {
+      finger.current = { x, y, axis: null };
+      setTouching(true);
+    } else {
+      finger.current = null;
+    }
+    // Do not take the responder on down: a normal tap must reach the CTA.
+    return false;
   }
-  function swipeEnd(event?: GestureResponderEvent) {
+  function claimSwipe(event: GestureResponderEvent) {
+    const start = finger.current;
+    if (!start || event.nativeEvent.touches.length !== 1) return false;
+    const dx = Math.abs(event.nativeEvent.pageX - start.x);
+    const dy = Math.abs(event.nativeEvent.pageY - start.y);
+    if (!start.axis && dy >= 12 && dy > dx) start.axis = 'vertical';
+    if (!start.axis && dx >= 12 && dx >= 1.35 * dy) start.axis = 'horizontal';
+    return start.axis === 'horizontal';
+  }
+  function endSwipe(event?: GestureResponderEvent) {
     const start = finger.current;
     finger.current = null;
     setTouching(false);
-    if (!start || !event) return;
-    const point = event.nativeEvent.changedTouches[0] ?? event.nativeEvent;
-    const direction = campaignSwipeDirection(point.pageX - start.x, point.pageY - start.y);
-    const next = slides[campaignIndex(index, direction, slides.length)];
-    if (direction && next) setSelected({ id: next.id, direction });
+    if (start?.axis !== 'horizontal' || !event || blocked) return;
+    const direction = campaignSwipeDirection(event.nativeEvent.pageX - start.x, event.nativeEvent.pageY - start.y);
+    const next = direction && slides[campaignIndex(index, direction, slides.length)];
+    if (next) setSelected({ id: next.id, direction });
   }
   const inks = KOMA_CAMPAIGN_INKS.tiles[slide.tone];
   const geometry = KOMI_CAMPAIGN_GEOMETRY[slide.tone];
@@ -140,7 +158,14 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
       setWidth(nativeEvent.layout.width);
       onVisibilityLayout?.(nativeEvent.layout.y, nativeEvent.layout.height);
     }}>
-      <View key={slide.id} style={[styles.stage, { minHeight: Math.min(172, Math.max(146, width * .44)), backgroundColor: inks.brand }]}>
+      <View key={slide.id} testID="home-editorial-stage" collapsable={false}
+        style={[styles.stage, { minHeight: Math.min(172, Math.max(146, width * .44)), backgroundColor: inks.brand }]}
+        onStartShouldSetResponderCapture={watchTouch}
+        onMoveShouldSetResponderCapture={claimSwipe}
+        onResponderRelease={endSwipe}
+        onResponderTerminate={() => endSwipe()}
+        onTouchEnd={() => { if (finger.current?.axis !== 'horizontal') endSwipe(); }}
+        onTouchCancel={() => endSwipe()}>
         <View style={[styles.copy, slide.tone === 'territorio' ? styles.guideCopy : styles.promoCopy]}>
           <CampaignMotionLayer name="benefit" editorialTrack={editorial?.tracks.benefit} {...motionProps}>{label}</CampaignMotionLayer>
           <CampaignMotionLayer name="title" editorialTrack={editorial?.tracks.title} {...motionProps}>
@@ -150,8 +175,7 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
           <CampaignMotionLayer name="cta" editorialTrack={editorial?.tracks.cta} {...motionProps}>{press}</CampaignMotionLayer>
         </View>
         <View style={[styles.art, width <= 310 && styles.artNarrow, slide.tone === 'brasa' && styles.promoArt]}
-          accessibilityElementsHidden importantForAccessibility="no-hide-descendants" pointerEvents="box-only"
-          onTouchStart={swipeStart} onTouchEnd={swipeEnd} onTouchCancel={() => swipeEnd()}>
+          accessibilityElementsHidden importantForAccessibility="no-hide-descendants" pointerEvents="none">
           {isPilot ? <>
             <CampaignMotionLayer name="backdrop" {...motionProps} style={StyleSheet.absoluteFill}>
               <Svg width="100%" height="100%" viewBox={HOME_EDITORIAL_VIEWBOX} preserveAspectRatio="none">
@@ -214,7 +238,7 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
           <Pressable key={entry.id} accessibilityRole="button" accessibilityLabel={`${i + 1} de ${slides.length}: ${entry.title}`}
             accessibilityState={{ selected: i === index }} onPressIn={() => setTouching(true)} onPressOut={() => setTouching(false)}
             onPress={() => setSelected({ id: entry.id, direction: i >= index ? 1 : -1 })} style={styles.dotButton}>
-            {i === index && isPilot && !reduced ? (
+            {i === index && isPilot && QA_CAMPAIGNS && !reduced ? (
               <View style={[styles.dot, { width: 18, backgroundColor: theme.border }]}>
                 <CampaignMotionLayer name="progress" {...motionProps} style={[StyleSheet.absoluteFill, { backgroundColor: theme.accentText }]} />
               </View>
@@ -223,7 +247,7 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
             )}
           </Pressable>
         ))}
-        {!reduced && <Pressable accessibilityRole="button" accessibilityLabel={paused ? 'Retomar rotação' : 'Pausar rotação'}
+        {QA_CAMPAIGNS && !reduced && <Pressable accessibilityRole="button" accessibilityLabel={paused ? 'Retomar rotação' : 'Pausar rotação'}
           onPressIn={() => setTouching(true)} onPressOut={() => setTouching(false)} onPress={() => setPaused(!paused)} style={({ pressed }) => [styles.dotButton, { opacity: pressed ? .65 : 1 }]}>
           <View style={[styles.pauseMark, { backgroundColor: theme.raised }]}><Svg width={14} height={14} viewBox="0 0 16 16">
             <Path fill={theme.textSecondary} d={paused ? 'M6 3.5 13 8l-7 4.5z' : 'M5 4h2v8H5zm4 0h2v8H9z'} />

@@ -97,11 +97,49 @@ test('vitrine editorial gira sob comando, tem CTAs válidos sem duplicar o Clube
   await expect(page.getByRole('heading', { name: 'Guia da cidade' })).toBeVisible();
 });
 
-test('rotação espera 5,5 s e pausa em toque, perda de foco e no controle', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== 'mobile-360', 'fluxo de gesto tátil em viewport de referência');
+test('campanhas públicas não giram sozinhas e o gesto não navega pelo CTA', async ({ page }, testInfo) => {
+  test.skip(!testInfo.project.name.startsWith('mobile'), 'gesto tátil em viewport de celular');
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.clock.install({ time: new Date('2026-12-04T16:00:00Z') });
   await page.goto('/app');
+  await page.bringToFront();
+  const banner = page.getByRole('complementary', { name: 'Destaque editorial da cidade' });
+  const title = banner.getByRole('heading');
+  await page.clock.runFor(12_000);
+  await expect(title).toHaveText('Restaurantes em destaque');
+  await expect(banner.getByRole('button', { name: 'Pausar rotação' })).toHaveCount(0);
+
+  const cdp = await page.context().newCDPSession(page);
+  const swipe = async (x: number, y: number, dx: number, dy: number) => {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + dx / 2, y: y + dy / 2 }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + dx, y: y + dy }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
+  const copy = (await title.boundingBox())!;
+  await swipe(copy.x + copy.width * .6, copy.y + 14, 76, 3);
+  await expect(title).toHaveText('Hambúrguer da semana');
+  await page.clock.runFor(1000);
+  const cta = banner.getByRole('button', { name: 'Ver restaurantes' });
+  const button = (await cta.boundingBox())!;
+  await swipe(button.x + button.width * .5, button.y + button.height * .5, 76, 3);
+  await expect(title).toHaveText('Restaurantes em destaque');
+  await expect(page.getByRole('heading', { name: 'Guia da cidade' })).toHaveCount(0);
+
+  const art = (await banner.locator('.local-campaign-art').boundingBox())!;
+  await swipe(art.x + art.width / 2, art.y + art.height / 2, -4, -65);
+  await expect(title).toHaveText('Restaurantes em destaque');
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  await banner.getByRole('button', { name: 'Explorar restaurantes' }).tap();
+  await expect(page.getByRole('heading', { name: 'Guia da cidade' })).toBeVisible();
+});
+
+test('bancada: rotação espera 5,5 s e pausa em toque, perda de foco e no controle', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'mobile-360', 'fluxo de gesto tátil em viewport de referência');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.clock.install({ time: new Date('2026-12-04T16:00:00Z') });
+  test.skip(process.env.NEXT_PUBLIC_KOMI_QA_CAMPAIGNS !== '1', 'build explícita para testar rotação');
+  await page.goto('/app?qa-campanhas=1');
   await page.bringToFront();
   const banner = page.getByRole('complementary', { name: 'Destaque editorial da cidade' });
   const title = banner.getByRole('heading');
@@ -149,7 +187,7 @@ test('o piloto usa camadas independentes, pausa fora de foco e não anima em mov
   await expect(banner.getByRole('heading')).toHaveText('Hambúrguer da semana');
   const layers = banner.locator('[data-motion-layer]');
   expect(await layers.evaluateAll(nodes => nodes.map(n => n.getAttribute('data-motion-layer')).sort())).toEqual([
-    'accent','arc','backdrop','benefit','cta','food','progress','rule','title',
+    'accent','arc','backdrop','benefit','cta','food','rule','title',
   ]);
   const food = banner.locator('[data-motion-layer="food"]');
   await expect.poll(() => food.evaluate(n => n.getAnimations().length)).toBe(1);

@@ -4,6 +4,20 @@ import { DELIVERY_CITIES, type DeliveryCity } from './prototype-home-personal';
 export type GeoPoint = { latitude: number; longitude: number };
 export type PositionSample = GeoPoint & { accuracy: number | null };
 export type BrowsePosition = { city: DeliveryCity; point: GeoPoint };
+export type BrowseChoice = { label: string; source: 'gps' | 'demo'; location: BrowsePosition };
+
+export function gpsBrowseChoice(location: BrowsePosition): BrowseChoice {
+  return { label: location.city, source: 'gps', location };
+}
+
+export function browseChoiceKey(choice: BrowseChoice) {
+  return choice.source + ':' + choice.label;
+}
+
+export function recordBrowseChoice(recent: readonly BrowseChoice[], next: BrowseChoice) {
+  return [next, ...recent.filter(item => browseChoiceKey(item) !== browseChoiceKey(next))].slice(0, 4);
+}
+
 export type PositionResult = { state: 'found'; location: BrowsePosition } | { state: 'imprecise' | 'outside' };
 export type LocationFailure = 'denied' | 'unavailable' | 'timeout';
 const rad = Math.PI / 180;
@@ -66,13 +80,13 @@ export const LOCATION_MESSAGES: Record<LocationFailure | 'outside' | 'imprecise'
   imprecise: 'O GPS não encontrou um ponto preciso. Ative a localização precisa ou tente em um local aberto.',
 };
 
-type DemoBrowseAddress = { label: string; query: string; location: BrowsePosition };
+type DemoBrowseAddress = BrowseChoice & { source: 'demo'; query: string };
 const DEMO_BROWSE_ADDRESSES = [
-  { label: 'Rua Exemplo, 120 · Limoeiro do Norte', query: 'Rua Exemplo, 120, Limoeiro do Norte',
+  { source: 'demo', label: 'Rua Exemplo, 120 · Limoeiro do Norte', query: 'Rua Exemplo, 120, Limoeiro do Norte',
     location: { city: 'Limoeiro do Norte', point: { latitude: -5.1512, longitude: -38.1054 } } },
-  { label: 'Rua Exemplo, 240 · Russas', query: 'Rua Exemplo, 240, Russas',
+  { source: 'demo', label: 'Rua Exemplo, 240 · Russas', query: 'Rua Exemplo, 240, Russas',
     location: { city: 'Russas', point: { latitude: -4.943, longitude: -37.976 } } },
-  { label: 'Rua Exemplo, 360 · Tabuleiro do Norte', query: 'Rua Exemplo, 360, Tabuleiro do Norte',
+  { source: 'demo', label: 'Rua Exemplo, 360 · Tabuleiro do Norte', query: 'Rua Exemplo, 360, Tabuleiro do Norte',
     location: { city: 'Tabuleiro do Norte', point: { latitude: -5.246, longitude: -38.13 } } },
 ] as const satisfies readonly DemoBrowseAddress[];
 

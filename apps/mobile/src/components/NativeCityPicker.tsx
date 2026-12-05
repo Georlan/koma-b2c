@@ -3,15 +3,15 @@ import { AccessibilityInfo, findNodeHandle, Modal, Pressable, ScrollView, StyleS
 import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KOMI_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
-import { BROWSE_ADDRESS_EXAMPLE, findDemoBrowseAddress } from '@koma-b2c/domain/prototype-browse-location';
+import { BROWSE_ADDRESS_EXAMPLE, browseChoiceKey, findDemoBrowseAddress } from '@koma-b2c/domain/prototype-browse-location';
 import type { NativeLocationControls } from '../useNativeBrowseLocation';
 import type { LocalCity } from '../PrototypeContext';
 import type { LocalTheme } from './KomaNativeEditorialArt';
 import { KomaIcon } from './KomaIcon';
 
-export function NativeCityPicker({ theme, onClose, onSelect, location }: {
+export function NativeCityPicker({ city, theme, onClose, onSelect, location }: {
   location: NativeLocationControls;
-  theme: LocalTheme; onClose: () => void; onSelect: (value: LocalCity) => void;
+  city: LocalCity; theme: LocalTheme; onClose: () => void; onSelect: (value: LocalCity) => void;
 }) {
   const p = KOMI_TOKENS[theme], reduced = useReducedMotion(), insets = useSafeAreaInsets();
   const heading = useRef<Text | null>(null);
@@ -31,25 +31,14 @@ export function NativeCityPicker({ theme, onClose, onSelect, location }: {
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: Math.max(insets.bottom,16) }]}>
           <View style={styles.head}>
             <View style={styles.copy}>
-              <Text ref={heading} accessibilityRole="header" style={[styles.title, { color: p.textPrimary }]}>Onde você está?</Text>
-              <Text style={[styles.subtitle, { color: p.textMuted }]}>Encontre restaurantes perto de um ponto. O endereço de entrega fica na sacola.</Text>
+              <Text ref={heading} accessibilityRole="header" style={[styles.title, { color: p.textPrimary }]}>Localização</Text>
+              <Text style={[styles.subtitle, { color: p.textMuted }]}>Encontre restaurantes por perto.</Text>
             </View>
             <Pressable accessibilityRole="button" accessibilityLabel="Fechar seletor de localização" onPress={onClose} style={styles.close}>
               <KomaIcon name="close" size={20} color={p.textPrimary} />
             </Pressable>
           </View>
-          <View style={styles.location}>
-            <Pressable accessibilityRole="button" accessibilityState={{ busy: location.pending, disabled: location.pending }}
-              disabled={location.pending} onPress={location.locate} style={[styles.action, { backgroundColor: p.actionBg }]}>
-              <KomaIcon name="pin" size={17} color={p.actionText} />
-              <Text style={[styles.label, { color: p.actionText }]}>{location.pending ? 'Buscando posição precisa…' : 'Usar minha localização'}</Text>
-            </Pressable>
-            {location.enabled && <Pressable accessibilityRole="button" onPress={location.onManual} style={styles.textButton}>
-              <Text style={[styles.label, { color: p.accentText }]}>Desativar GPS</Text>
-            </Pressable>}
-            {!!location.message && <Text accessibilityLiveRegion="polite" style={{ color: p.textMuted }}>{location.message}</Text>}
-          </View>
-          <View style={[styles.lookup, { borderColor: p.border }]}>
+          <View style={styles.lookup}>
             <Text style={[styles.label, { color: p.textPrimary }]}>Buscar por endereço</Text>
             <View style={styles.searchRow}>
               <TextInput value={query} maxLength={180} accessibilityLabel="Buscar por endereço" placeholder="Rua, número e cidade"
@@ -65,7 +54,7 @@ export function NativeCityPicker({ theme, onClose, onSelect, location }: {
               <Text style={[styles.label, { color: p.accentText }]}>Preencher um exemplo</Text>
             </Pressable>
             {searched && !result && <Text accessibilityLiveRegion="polite" style={[styles.note, { color: p.textMuted }]}>Endereço não encontrado na demonstração. Não usamos o centro da cidade como aproximação.</Text>}
-            {result && <Pressable accessibilityRole="button" onPress={() => location.onAddress(result.location)}
+            {result && <Pressable accessibilityRole="button" onPress={() => location.onAddress(result)}
               style={[styles.match, { backgroundColor: p.raised, borderColor: p.border }]}>
               <KomaIcon name="pin" size={17} color={p.accentText} />
               <View style={styles.copy}>
@@ -74,6 +63,49 @@ export function NativeCityPicker({ theme, onClose, onSelect, location }: {
               </View>
             </Pressable>}
           </View>
+          <View style={styles.location}>
+            <Pressable accessibilityRole="button" accessibilityLabel={location.pending ? 'Buscando posição precisa…' : 'Usar minha localização'}
+              accessibilityState={{ busy: location.pending, disabled: location.pending }} disabled={location.pending} onPress={location.locate}
+              style={[styles.place, { backgroundColor: p.accentSoft }]}>
+              <KomaIcon name="pin" size={20} color={p.accentText} />
+              <View style={styles.placeCopy}>
+                <Text style={[styles.label, { color: p.textPrimary }]}>{location.pending ? 'Buscando posição precisa…' : 'Usar minha localização'}</Text>
+                <Text style={[styles.note, { color: p.textMuted }]}>Encontrar restaurantes a partir do GPS</Text>
+              </View>
+              <KomaIcon name="arrow" size={16} color={p.accentText} />
+            </Pressable>
+            {!!location.message && <Text accessibilityLiveRegion="polite" style={[styles.note, { color: p.textMuted }]}>{location.message}</Text>}
+          </View>
+          <View style={[styles.group, { borderColor: p.border }]}>
+            <Text accessibilityRole="header" style={[styles.groupTitle, { color: p.textPrimary }]}>Em uso</Text>
+            <View accessible style={[styles.place, { backgroundColor: p.raised }]}>
+              <KomaIcon name="pin" size={17} color={p.accentText} />
+              <View style={styles.placeCopy}>
+                <Text style={[styles.label, { color: p.textPrimary }]}>{location.current?.label ?? city}</Text>
+                <Text style={[styles.note, { color: p.textMuted }]}>{location.current?.source === 'demo' ? 'Endereço fictício' : location.current?.source === 'gps' ? 'Ponto do GPS' : 'Região exibida; GPS ainda não confirmado'}</Text>
+              </View>
+              <KomaIcon name="checked" size={16} color={p.accentText} />
+            </View>
+            {location.enabled && <Pressable accessibilityRole="button" onPress={location.onManual} style={styles.textButton}>
+              <Text style={[styles.label, { color: p.accentText }]}>Desativar GPS</Text>
+            </Pressable>}
+          </View>
+          {location.recent.length > 0 && <View style={[styles.group, { borderColor: p.border }]}>
+            <View style={styles.groupHead}>
+              <Text accessibilityRole="header" style={[styles.groupTitle, { color: p.textPrimary }]}>Recentes</Text>
+              <Pressable accessibilityRole="button" onPress={location.onClearRecent} style={styles.textButton}>
+                <Text style={[styles.label, { color: p.accentText }]}>Limpar recentes</Text>
+              </Pressable>
+            </View>
+            {location.recent.map(item => <Pressable key={browseChoiceKey(item)} accessibilityRole="button" onPress={() => location.onAddress(item)} style={styles.place}>
+              <KomaIcon name="clock" size={18} color={p.textMuted} />
+              <View style={styles.placeCopy}>
+                <Text style={[styles.label, { color: p.textPrimary }]}>{item.label}</Text>
+                <Text style={[styles.note, { color: p.textMuted }]}>{item.source === 'demo' ? 'Endereço fictício' : 'Ponto GPS recente'}</Text>
+              </View>
+            </Pressable>)}
+          </View>}
+          <Text style={[styles.note, styles.footnote, { color: p.textMuted }]}>O endereço para entrega fica na sacola.</Text>
           <Pressable accessibilityRole="button" onPress={() => { location.onManual(); onSelect('Todas as cidades'); }} style={styles.textButton}>
             <Text style={[styles.label, { color: p.accentText }]}>Explorar todo o catálogo</Text>
           </Pressable>
@@ -92,10 +124,16 @@ const styles = StyleSheet.create({
   title: { fontSize: 24, fontWeight: '800', letterSpacing: -.8, lineHeight: 28 },
   subtitle: { marginTop: 3, fontSize: 13 },
   close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  location: { gap: 5, marginBottom: 12 },
+  location: { gap: 5, marginBottom: 10 },
   action: { flexDirection: 'row', gap: 8, minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10, borderRadius: 9 },
   textButton: { minHeight: 44, alignSelf: 'flex-start', justifyContent: 'center', paddingHorizontal: 2 },
-  lookup: { borderTopWidth: 1, paddingTop: 12, gap: 6 },
+  lookup: { gap: 6, marginBottom: 4 },
+  place: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 9, borderRadius: 10 },
+  placeCopy: { flex: 1 },
+  group: { borderTopWidth: 1, paddingTop: 9, marginTop: 6 },
+  groupHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  groupTitle: { fontSize: 13, fontWeight: '700', marginBottom: 6 },
+  footnote: { marginTop: 11 },
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   input: { flex: 1, minHeight: 44, borderWidth: 1, borderRadius: 9, paddingHorizontal: 10, fontSize: 16 },
   label: { fontSize: 14, fontWeight: '700' },

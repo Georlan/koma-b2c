@@ -29,3 +29,27 @@ test('does not substitute a city center for an unknown address', async ({ page }
   await expect(trigger).toBeFocused();
   await expect(page.getByRole('heading', { name: 'Restaurantes da cidade' })).toBeVisible();
 });
+
+test('separates the point in use from recent points and clears history without losing current', async ({ page }) => {
+  await page.goto('/app');
+  const trigger = page.getByRole('button', { name: /^Cidade, / });
+  const picker = page.getByRole('dialog', { name: 'Localização para explorar' });
+  await trigger.click();
+  await expect(picker.getByRole('region', { name: 'Locais recentes' })).toHaveCount(0);
+  await setKomiBrowseAddress(picker, 'Russas');
+  await trigger.click();
+  await setKomiBrowseAddress(picker, 'Limoeiro do Norte');
+  await trigger.click();
+  await expect(picker.getByRole('region', { name: 'Em uso' })).toContainText('Rua Exemplo, 120');
+  const recent = picker.getByRole('region', { name: 'Locais recentes' });
+  await recent.getByRole('button', { name: /Rua Exemplo, 240 · Russas/ }).click();
+  await expect(page.getByRole('button', { name: 'Cidade, Russas' })).toBeVisible();
+  await trigger.click();
+  await expect(picker.getByRole('region', { name: 'Em uso' })).toContainText('Rua Exemplo, 240');
+  await recent.getByRole('button', { name: 'Limpar recentes' }).click();
+  await expect(recent).toHaveCount(0);
+  await expect(picker.getByRole('region', { name: 'Em uso' })).toContainText('Rua Exemplo, 240');
+  const local = await page.evaluate(() => JSON.stringify(localStorage));
+  expect(local).not.toContain('Rua Exemplo');
+  expect(local).not.toMatch(/latitude|longitude/);
+});

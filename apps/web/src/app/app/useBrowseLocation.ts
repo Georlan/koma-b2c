@@ -1,10 +1,12 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { LOCATION_MESSAGES, resolveBrowsePosition, type BrowsePosition } from '@koma-b2c/domain/prototype-browse-location';
+import { LOCATION_MESSAGES, browseChoiceKey, gpsBrowseChoice, recordBrowseChoice, resolveBrowsePosition, type BrowseChoice, type BrowsePosition } from '@koma-b2c/domain/prototype-browse-location';
 
 export function useBrowseLocation({ active, enabled, city, onUse }: {
   active: boolean; enabled: boolean; city: string; onUse: (location: BrowsePosition) => void;
 }) {
+  const [choice, setChoice] = useState<BrowseChoice>();
+  const [history, setHistory] = useState<BrowseChoice[]>([]);
   const [position, setPosition] = useState<BrowsePosition>();
   const [suggestion, setSuggestion] = useState<BrowsePosition>();
   const [message, setMessage] = useState('');
@@ -16,7 +18,7 @@ export function useBrowseLocation({ active, enabled, city, onUse }: {
 
   const clear = useCallback(() => {
     request.current++;
-    setPosition(undefined); setSuggestion(undefined); setMessage(''); setPending(false);
+    setChoice(undefined); setPosition(undefined); setSuggestion(undefined); setMessage(''); setPending(false);
   }, []);
 
   const locate = useCallback(async (manual: boolean) => {
@@ -55,12 +57,14 @@ export function useBrowseLocation({ active, enabled, city, onUse }: {
       const next = result.location;
       if (manual) {
         setPosition(next); setSuggestion(undefined);
+        const pick = gpsBrowseChoice(next);
+        setChoice(pick); setHistory(previous => recordBrowseChoice(previous, pick));
         current.current.onUse(next);
       } else if (next.city !== current.current.city) {
         setSuggestion(next);
         setPosition(undefined);
       } else {
-        setPosition(next); setSuggestion(undefined);
+        setPosition(next); setSuggestion(undefined); setChoice(gpsBrowseChoice(next));
       }
     }, reason => {
       if (request.current !== id) return;
@@ -87,16 +91,23 @@ export function useBrowseLocation({ active, enabled, city, onUse }: {
   const accept = () => {
     if (!suggestion) return;
     setPosition(suggestion); setSuggestion(undefined);
+    const pick = gpsBrowseChoice(suggestion);
+    setChoice(pick); setHistory(previous => recordBrowseChoice(previous, pick));
     current.current.onUse(suggestion);
   };
 
-  function useAddress(address: BrowsePosition) {
+  function useAddress(address: BrowseChoice) {
     request.current++;
-    setPosition(address); setSuggestion(undefined); setMessage(''); setPending(false);
+    setChoice(address); setHistory(previous => recordBrowseChoice(previous, address));
+    setPosition(address.location); setSuggestion(undefined); setMessage(''); setPending(false);
   }
-  return { position, suggestion, message, pending, useAddress, cancel: () => { if (pending) { request.current++; setPending(false); } }, locate: () => void locate(true), clear, accept };
+  const currentChoice = position && choice?.location.city === position.city ? choice : undefined;
+  const recent = currentChoice ? history.filter(item => browseChoiceKey(item) !== browseChoiceKey(currentChoice)) : history;
+  return { position, currentChoice, recent, clearRecent: () => setHistory(currentChoice ? [currentChoice] : []),
+    suggestion, message, pending, useAddress, cancel: () => { if (pending) { request.current++; setPending(false); } }, locate: () => void locate(true), clear, accept };
 }
 
 export type BrowseLocationControls = {
-  enabled: boolean; pending: boolean; message: string; locate: () => void; onManual: () => void; onAddress: (address: BrowsePosition) => void;
+  enabled: boolean; pending: boolean; message: string; locate: () => void; onManual: () => void; onAddress: (address: BrowseChoice) => void;
+  current?: BrowseChoice; recent: readonly BrowseChoice[]; onClearRecent: () => void;
 };

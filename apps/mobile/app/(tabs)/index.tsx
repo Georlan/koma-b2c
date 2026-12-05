@@ -430,11 +430,11 @@ export default function InicioScreen() {
         </View>}
       </ScrollView>
       {interestOpen && noCityRestaurants && <NativeCityInterest city={city} theme={theme} onClose={() => setInterestOpen(false)} />}
-      {choosingCity && <NativeCityPicker theme={theme} onClose={() => { offersRequested.current = false; browse.cancel(); closeCityPicker(); }} onSelect={chooseCity}
-        location={{ enabled: homePersonal.browseByLocation === true, pending: browse.pending, message: browse.message, locate: browse.locate, onManual: switchToManualLocation, onAddress: (address) => {
+      {choosingCity && <NativeCityPicker city={city} theme={theme} onClose={() => { offersRequested.current = false; browse.cancel(); closeCityPicker(); }} onSelect={chooseCity}
+        location={{ enabled: homePersonal.browseByLocation === true, pending: browse.pending, message: browse.message, locate: browse.locate, onManual: switchToManualLocation, current: browse.currentChoice, recent: browse.recent, onClearRecent: browse.clearRecent, onAddress: (address) => {
           switchToManualLocation();
           browse.useAddress(address);
-          chooseCity(address.city);
+          chooseCity(address.location.city);
         } }} />}
       {prefsOpen && <NativeHomePreferenceSheet theme={theme} preferences={discoveryPrefs}
         options={homePreferenceOptions(SYNTHETIC_RESTAURANTS)} onClose={() => setPrefsOpen(false)}

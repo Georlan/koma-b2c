@@ -57,7 +57,7 @@ jest.mock('../components/NativeLocalMenu', () => ({
 async function selectDemoAddress(city: 'Russas' | 'Tabuleiro do Norte') {
   const number = city === 'Russas' ? 240 : 360;
   await fireEvent.changeText(screen.getByLabelText('Buscar por endereço'), `Rua Exemplo, ${number}, ${city}`);
-  await fireEvent.press(screen.getByRole('button', { name: 'Buscar', exact: true }));
+  await fireEvent.press(screen.getByRole('button', { name: /^Buscar$/ }));
   await fireEvent.press(screen.getByRole('button', { name: new RegExp(`Rua Exemplo, ${number} · ${city}`) }));
 }
 

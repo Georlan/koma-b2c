@@ -496,10 +496,10 @@ export default function ConsumerAppPage() {
         onCityPickerOpen={open => { setCityPickerOpen(open); if (!open) { setOffersAfterCity(false); browse.cancel(); } }}
         onCityChange={chooseBrowseCity}
         browseLocation={{ enabled: personal.browseByLocation === true, pending: browse.pending, message: browse.message,
-          locate: browse.locate, onManual: switchToManualLocation, onAddress: (address) => {
+          locate: browse.locate, onManual: switchToManualLocation, current: browse.currentChoice, recent: browse.recent, onClearRecent: browse.clearRecent, onAddress: (address) => {
             switchToManualLocation();
             browse.useAddress(address);
-            chooseBrowseCity(address.city);
+            chooseBrowseCity(address.location.city);
           } }}
         searchQuery={tab === 'explorar' ? exploreQuery : searchQuery}
         homeShortcuts={tab === 'inicio' && !restaurant ? { open: drawerOpen, onOpen: openHomeDrawer } : undefined}

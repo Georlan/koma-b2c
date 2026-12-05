@@ -32,14 +32,23 @@
 .komi-market-home .local-campaign-pages { margin-block-start: -12px; }
 .komi-market-home .local-campaign-stage { min-height: clamp(144px, 41cqi, 176px); border-radius: 13px 30px 13px 13px; }
 .komi-market-home .local-campaign h2 { font-size: clamp(1.29rem, 6.9cqi, 2.45rem); }
+/* Uma faixa de atalhos, não quatro cards concorrendo com a vitrine. */
 .komi-quick-actions { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 4px; }
 .komi-quick-actions button {
-  min-height: 52px; min-width: 44px; padding: 5px 2px; border: 1px solid var(--koma-border-default);
-  border-radius: 9px; background: var(--koma-surface-panel); color: var(--koma-text-primary); font-size: .66rem;
-  font-weight: 700; gap: 3px; line-height: 1.12; display: grid; justify-items: center; align-content: center; cursor: pointer;
+  min-height: 44px; min-width: 44px; padding: 2px 2px; border: 0;
+  border-radius: 8px; background: transparent; color: var(--koma-text-primary); font-size: .66rem;
+  font-weight: 700; gap: 1px; line-height: 1.12; display: grid; justify-items: center; align-content: center; cursor: pointer;
 }
-.komi-quick-actions button:first-child { background: var(--koma-action-bg); color: var(--koma-action-text); border-color: var(--koma-action-bg); }
-.komi-quick-actions button:not(:first-child) svg { color: var(--koma-accent-text); }
+.komi-quick-actions button svg { color: var(--koma-accent-text); }
+.komi-quick-actions button:first-child,
+.komi-quick-actions button:active { background: var(--koma-surface-raised); }
+@media (hover: hover) {
+  .komi-quick-actions button:hover { background: var(--koma-surface-raised); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .komi-quick-actions button svg { transition: transform 120ms ease-out; }
+  .komi-quick-actions button:active svg { transform: translateY(1px); }
+}
 .komi-market-home .local-categories {
   display: flex;
   gap: 5px;

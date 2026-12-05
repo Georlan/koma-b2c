@@ -100,6 +100,16 @@ test('liga atalhos, ocasiões, busca de pratos e histórico da cidade', async ({
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/app');
   const actions = page.getByRole('navigation', { name: 'Atalhos da experiência' });
+  const compactActions = await actions.getByRole('button').evaluateAll(buttons => buttons.map(button => {
+    const { width, height } = button.getBoundingClientRect();
+    return { width, height };
+  }));
+  expect(compactActions).toHaveLength(4);
+  for (const { width, height } of compactActions) {
+    expect(width).toBeGreaterThanOrEqual(44);
+    expect(height).toBeGreaterThanOrEqual(44);
+    expect(height).toBeLessThanOrEqual(48);
+  }
   await actions.getByRole('button', { name: 'Pedir agora', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Aceita pedidos agora', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('tab', { name: 'Início' }).click();

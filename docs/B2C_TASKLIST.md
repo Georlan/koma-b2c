@@ -53,7 +53,7 @@
 | **C12.16** | IA bastidores (teto R$ 50/mês + fallback determinístico) | P1 | Backend | C12.07 | Hard cutoff em R$ 50 sem quebrar busca/checkout | **PENDENTE** |
 | **C12.17** | Web pública SSR/SEO (`Next.js`/`vinext`), OG tags e deep links | P0 | Web | C12.06 | Compra web sem app e Universal/App Links | **PENDENTE** |
 | **C12.18** | Notificações (`FCM`/`APNs` + `Amazon SES`) | P1 | Backend/Mob | C12.08 | Push de status e alertas opt-in | **PENDENTE** |
-| **C12.19** | Super Admin B2C (moderação, parceiros, conciliação, suporte) | P0 | Web/Ops | C12.09 | Ações auditadas com motivo obrigatório | **PENDENTE** |
+| **C12.19** | Super Admin B2C (moderação, parceiros, conciliação, suporte) | P0 | Web/Ops | C12.09 | Ações auditadas com motivo obrigatório. Campaign Studio da Home: prévia, versões, agenda, publicação/pausa e rollback; separado dos QRs. [Gates](ROADMAP.md) | **PENDENTE** |
 | **C12.20** | Segurança, LGPD (export/delete) e teste de backup/restauração | P0 | QA/Infra | C12.05 | Restore testado em clone + zero PII em logs | **PENDENTE** |
 | **C12.21** | Desempenho (Android entrada, `FlashList v2`, resize R2) | P0 | QA/Infra | C12.03 | Prevenção de deslocamento no filtro, imagens opcionais com espaço reservado e movimento reduzido testados na Web. 60 fps no Android e payload R2 ainda pendentes. | **PENDENTE** |
 | **C12.22** | Homologação Android, iOS (EAS/TestFlight) e Web | P0 | QA/Infra | C12.21 | Builds assinados + aprovação Apple/Google | **PENDENTE** |

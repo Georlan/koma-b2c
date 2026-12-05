@@ -72,6 +72,9 @@
 - **Proibido provisionar sem gatilho:** Microsserviços, Redis dedicado, H3, `pgvector`, Hono, Cloudflare KV, PITR ($100/mês) ou Railway Pro ($20/mês) `[Decisão aprovada]`.
 - **Contratos:** `contracts/b2c-commercial-contract.json` e `contracts/order-attribution-contract.json` (atribuição server-side + snapshot imutável por pedido) `[Decisão aprovada]`.
 
+- **Campanhas da Home KÔMI (C8/C12.03/C12.19):** conteúdo editorial configurável para calendário local, sazonal ou permanente, separado da apresentação Web/Expo e da atribuição de pedidos. Arte, texto, elegibilidade de cidade, janela de vigência e preset são dados versionados; uma campanha não executa código nem define preço, desconto, assinatura ou elegibilidade comercial. Sem conteúdo elegível, a Home segue direto para suas funções comerciais `[Decisão aprovada]`.
+- **Campaign Studio da Home:** frente administrativa futura, distinta do KÔMA pela Cidade e de `/admin/campaigns` (QR Codes). Reaproveitar, após validação, a API B2C e armazenamento/CDN já previstos, com ativos imutáveis, revisão e registro auditável. O laboratório local não equivale a publicação remota, homologação comercial ou autorização para publicidade externa `[Roadmap]`.
+
 ## C11 — Jurídico, Financeiro e Conformidade
 - **Gateways:** Asaas (Pix R$ 1,99 padrão inviabiliza ticket de R$ 15 → `22,27%` total `[Evidência comprovada]`) e Pagar.me são candidatos **não homologados** para B2C; buscar tarifa percentual pura competitiva no Pix `[Pendente de validação]`.
 - **Ledger Double-Entry + Pagamentos Presenciais:** Apuração de comissão em pedidos presenciais via fatura periódica/compensação e regras de inadimplência `[Decisão aprovada]`.

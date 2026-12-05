@@ -45,6 +45,11 @@ export function getHomeRestaurantRow(store: PrototypeRestaurant, nowMs = Date.no
     : availability === 'indisponivel' ? 'Pedidos temporariamente indisponíveis'
     : availability === 'pedidos' ? 'Aberto'
     : openings ?? 'Fechado';
+  const stateLabel = availability === 'guia' ? 'No Guia'
+    : availability === 'indisponivel' ? 'Pedidos temporariamente indisponíveis'
+    : availability === 'pedidos' ? 'Aberto' : 'Fechado';
+  const stateDetail = availability === 'guia' ? 'Sem pedidos pelo app'
+    : availability === 'fechada' ? openings ?? 'Horário não informado' : null;
   const knownModalities = availability !== 'guia';
   const delivery = knownModalities && store.modalities.includes('Delivery');
   const pickup = knownModalities && store.modalities.includes('Retirada');
@@ -58,7 +63,7 @@ export function getHomeRestaurantRow(store: PrototypeRestaurant, nowMs = Date.no
   const asset = store.marketplace?.storeImageUrl;
   // A menu hero can be a photo of an item. Only use a purpose-specific restaurant asset.
   const thumbnailUrl = asset && /^(?:https:\/\/|\/(?!\/))/.test(asset) ? asset : null;
-  return { status, availability, label, delivery, pickup, dineIn, estimate, feeCents, thumbnailUrl,
+  return { status, availability, label, stateLabel, stateDetail, delivery, pickup, dineIn, estimate, feeCents, thumbnailUrl,
     hasRating: store.verifiedRating !== null && Number.isFinite(store.verifiedRating) &&
       store.verifiedRating > 0 && store.verifiedRating <= 5 && Number.isInteger(store.verifiedCount) && store.verifiedCount > 0 };
 }

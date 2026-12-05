@@ -25,7 +25,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await selectKomiCity(page, 'Russas');
     const closed = catalog.locator('[data-availability=fechada]');
     await expect(closed).toContainText('Fechado');
-    await expect(closed).toContainText('Retirada');
+    await expect(closed).toContainText('Horário não informado');
     await expect(closed).not.toContainText('Abre');
     const route = closed.getByRole('button', { name: 'Ver cardápio de Cozinha da Praça' });
     const save = closed.getByRole('button', { name: /Salvar Cozinha da Praça/ });

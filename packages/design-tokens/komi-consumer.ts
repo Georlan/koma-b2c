@@ -8,14 +8,14 @@ export const KOMI_TOKENS = {
     raised: '#f0efeb', input: '#fffefc',
     textPrimary: '#232426', textSecondary: '#414446', textMuted: '#565b5c', border: '#dedbd3',
     actionBg: '#ae400c', actionText: '#fffefc', accentText: '#9e3709', accentSoft: '#fff1e5',
-    warmAccent: '#9a4807', warmSoft: '#f8e7cc', available: '#315575',
+    warmAccent: '#9a4807', warmSoft: '#f8e7cc', available: '#315575', orderOpen: '#176044', orderClosed: '#982f35', orderPaused: '#805416',
   },
   dark: {
     page: '#151617', canvas: '#101112', panel: '#1c1e20', card: '#1e2022',
     raised: '#252729', input: '#252729',
     textPrimary: '#f7f6f3', textSecondary: '#dddfe0', textMuted: '#b9bdc0', border: '#393d41',
     actionBg: '#ff9456', actionText: '#1b1b1c', accentText: '#ffae7e', accentSoft: '#302a27',
-    warmAccent: '#ffc886', warmSoft: '#38302a', available: '#a9c9e7',
+    warmAccent: '#ffc886', warmSoft: '#38302a', available: '#a9c9e7', orderOpen: '#8bd9ad', orderClosed: '#ffabb0', orderPaused: '#f4ca82',
   },
 } as const;
 

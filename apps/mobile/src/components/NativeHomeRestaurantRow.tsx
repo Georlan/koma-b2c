@@ -16,14 +16,15 @@ export function NativeHomeRestaurantRow({ theme, restaurant, saved, showCity = f
 }) {
   const p = KOMA_TOKENS[theme];
   const reduced = useReducedMotion();
-  const { status, label: availability, hasRating, delivery, pickup, dineIn, estimate, feeCents, thumbnailUrl } = getHomeRestaurantRow(restaurant);
+  const { status, availability, stateLabel, stateDetail, hasRating, delivery, pickup, dineIn, estimate, feeCents, thumbnailUrl } = getHomeRestaurantRow(restaurant);
   const label = status === 'guia' ? 'Ver detalhes' : 'Ver cardápio';
   const rating = hasRating && restaurant.verifiedRating !== null
     ? restaurant.verifiedRating.toLocaleString('pt-BR', { minimumFractionDigits: 1 }) : null;
   const deliveryLabel = !delivery ? null : feeCents === null ? 'Entrega' : feeCents === 0 ? 'Entrega grátis' : `Entrega ${formatLocalMoney(feeCents)}`;
-  const availabilityExtras = [estimate, deliveryLabel, pickup && 'Retirada', dineIn && 'Salão'].filter((label): label is string => Boolean(label));
+  const availabilityExtras = [stateDetail, ...(status === 'pedidos' ? [estimate, deliveryLabel, pickup && 'Retirada', dineIn && 'Salão'] : [])].filter((label): label is string => Boolean(label));
   const place = showCity ? restaurant.city : restaurant.neighborhood;
-  const details = [availability, rating && `${rating} de 5 em ${restaurant.verifiedCount} avaliações verificadas`, restaurant.category, place, ...availabilityExtras].filter(Boolean).join('. ');
+  const stateColor = availability === 'pedidos' ? p.orderOpen : availability === 'fechada' ? p.orderClosed : availability === 'indisponivel' ? p.orderPaused : p.textMuted;
+  const details = [stateLabel, rating && `${rating} de 5 em ${restaurant.verifiedCount} avaliações verificadas`, restaurant.category, place, ...availabilityExtras].filter(Boolean).join('. ');
 
   return (
     <View style={[styles.row, { borderColor: p.border }]}>
@@ -42,7 +43,7 @@ export function NativeHomeRestaurantRow({ theme, restaurant, saved, showCity = f
             <Text style={[styles.meta, styles.category, { color: p.textMuted }]}>{restaurant.category} · {place}</Text>
           </View>
           <View style={styles.metaRow}>
-            <Text style={[styles.meta, { color: status === 'pedidos' ? p.available : p.textMuted }]}>{availability}</Text>
+            <View style={styles.state}><View style={[styles.stateDot, { backgroundColor: stateColor }]} /><Text style={[styles.meta, { color: stateColor, fontWeight: '700', flexShrink: 1 }]}>{stateLabel}</Text></View>
             {availabilityExtras.map((value) => (
               <Text key={value} style={[styles.meta, styles.tabular, { color: p.textMuted }]}>· {value}</Text>
             ))}
@@ -74,6 +75,8 @@ const styles = StyleSheet.create({
   meta: { fontSize: 11, lineHeight: 15 },
   category: { flexShrink: 1 },
   rating: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  state: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1 },
+  stateDot: { width: 6, height: 6, borderRadius: 3 },
   tabular: { fontVariant: ['tabular-nums'] },
   save: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
 });

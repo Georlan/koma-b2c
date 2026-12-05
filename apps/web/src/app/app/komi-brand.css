@@ -35,6 +35,7 @@ html:root:not([data-koma-theme]):has(.komi-shell) {
   --koma-editorial-orange: #fa6e19;
   --koma-editorial-line: #61544e;
   --koma-available-text: #a9c9e7;
+  --koma-order-open: #8bd9ad; --koma-order-closed: #ffabb0; --koma-order-paused: #f4ca82;
   --koma-illustration-ink: #303235;
   --koma-illustration-leaf: #c36132;
   --koma-illustration-mint: #e8baa0;
@@ -62,6 +63,7 @@ html[data-koma-theme="light"]:has(.komi-shell) {
   --koma-warm-soft: #f8e7cc;
   --koma-focus-ring: #ae400c;
   --koma-available-text: #315575;
+  --koma-order-open: #176044; --koma-order-closed: #982f35; --koma-order-paused: #805416;
 }
 /* Without hydration, the system theme must still use the KÔMI palette. */
 @media (prefers-color-scheme: light) {
@@ -88,6 +90,7 @@ html[data-koma-theme="light"]:has(.komi-shell) {
     --koma-warm-soft: #f8e7cc;
     --koma-focus-ring: #ae400c;
   --koma-available-text: #315575;
+  --koma-order-open: #176044; --koma-order-closed: #982f35; --koma-order-paused: #805416;
   }
 }
 

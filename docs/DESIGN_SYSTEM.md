@@ -48,3 +48,5 @@ Avatar circular e áreas independentes para cardápio e Quero Provar. Estado ope
 
 ### Busca compacta e filtros de descoberta
 Quando a pessoa digita no Guia, use uma linha de largura integral por restaurante, com nome, sinais operacionais e ação Quero Provar independente. Preserve cartões editoriais fora da busca. Prato usa a própria miniatura (quando houver), o preço de catálogo e o vínculo com a loja; indisponibilidade não apaga a identidade do resultado. Na Home, categoria ativa é reversível sem remover banner ou controles. No Guia, o painel edita um rascunho: prévia por contagem, aplicação explícita, descarte ao fechar e indicador dos grupos aplicados. Distinga aberto, aceita pedidos e só no Guia. [Padrões e evidência](design/FILTROS_AIQFOME_ETAPA_05.md).
+
+Na Etapa 05.1, a barra principal mantém o contador de seleções aplicadas. Remoção individual fica no rascunho do mesmo painel; não criar uma faixa permanente duplicada. Para um restaurante após filtrar, use a linha inteira; preserve a galeria de dois ou mais. Estado vazio tem símbolo e ação de recuperação, e texto de disponibilidade usa a mesma cor semântica nos dois formatos.

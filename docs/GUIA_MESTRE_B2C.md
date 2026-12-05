@@ -64,6 +64,8 @@
 
 - **Auditoria de 04/12/2026:** filtros mantêm a estrutura da Home, com lista focada na busca e em Quero Provar. A Web recupera cidade, salvos, preferências e tema; conserva a posição da lista ao voltar do cardápio ou alternar abas. [Auditoria interativa, comparativo e proposta de Explorar](design/APP_BENCHMARK.md).
 
+**Fechamento aiqfome (07.1/08):** [decisões, referências e auditoria](design/AIQFOME_FECHAMENTO.md). A Home segue marketplace de restaurantes; o Guia mantém a busca aprofundada. Campanhas aceitam a prova local de imagem integral com CTA independente, sem ativar publicação administrativa. A auditoria preserva o mascote, a prévia estática do Clube e a identidade aprovada. Rappi não iniciado.
+
 ## C9 — Validação Comercial e Financeira
 - Ver [`VALIDACAO_COMERCIAL.md`](VALIDACAO_COMERCIAL.md). Validação via protótipo navegável no celular + pesquisa de campo, medindo **Resultado Econômico Incremental do Ecossistema** `[Decisão aprovada]`.
 

@@ -157,3 +157,6 @@ O benchmark observou duas lojas fechadas na sessão; não é amostra de todos os
 | iFood (diamante relatado pelo fundador) e Duolingo (estudo público de partes expressivas) | Contraste de fases e camadas; não medimos duração ou fluidez do diamante no app de referência. | Comparar estudos do próprio KÔMI antes de integrar. A animação não afirma disponibilidade, economia ou benefício · C8/C12.02. |
 
 A descrição indica o que os arquivos mostram. A taxa de quadros do vídeo não mede FPS do dispositivo, e a edição não demonstra a cadência completa do autoplay. Nenhum ativo dos concorrentes foi importado.
+
+### aiqfome · Fechamento 07.1/08
+[Acompanhe as dez referências, a aplicação no produto e as evidências de navegação](AIQFOME_FECHAMENTO.md). Nenhuma referência nova nem Rappi foram iniciados.

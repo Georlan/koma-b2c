@@ -111,4 +111,6 @@
 
 **C8 / C12.02 / C12.03 / C12.19 / C12.21 · aiqfome 06.1.** [Campanhas configuráveis](design/CAMPANHAS_AIQFOME_ETAPA_06.md): contrato v1 compartilhado, importação local de arte, janela, cidade, fallback e pausa. Home Web sem banner manteve a entrada no cardápio; 14 cenários Web focados/visuais e 110 testes Expo passaram. C12.19 permanece pendente: nenhuma gestão remota, publicação de campanha, cobrança ou homologação física.
 
-**C8 / C12.02 / C12.03 / C12.21 · aiqfome 07.** [Símbolos e microinterações](design/SIMBOLOS_AIQFOME_ETAPA_07.md): Servir à mesa, Quero Provar confirmado, aviso de recibo sintético, busca vazia e toque, com comparação em bancada. Não promove homologação do Clube, Android/iOS físicos ou desempenho de campo. Auditoria da Etapa 08 fica para a próxima rodada.
+**C8 / C12.02 / C12.03 / C12.21 · aiqfome 07.** [Símbolos e microinterações](design/SIMBOLOS_AIQFOME_ETAPA_07.md): Servir à mesa, Quero Provar confirmado, aviso de recibo sintético, busca vazia e toque, com comparação em bancada. Não promove homologação do Clube, Android/iOS físicos ou desempenho de campo. [Auditoria de fechamento 08](design/AIQFOME_FECHAMENTO.md) registra correções, validação e limites.
+
+**C8 / C12.02 / C12.03 / C12.19 / C12.21 · aiqfome 07.1 e 08.** [Fechamento auditado](design/AIQFOME_FECHAMENTO.md): busca e vazio coerentes entre superfícies, Clube que distingue prévia de membro de QA, moldura refinada e arte integral em bancada. Não equivale a disponibilidade comercial, publicação remota ou homologação física.

@@ -1,5 +1,5 @@
 import React from 'react';
-import { AccessibilityInfo, Alert, AppState, type GestureResponderEvent } from 'react-native';
+import { AccessibilityInfo, Alert, AppState } from 'react-native';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import InicioScreen from '../../app/(tabs)/index';
 import PerfilScreen from '../../app/(tabs)/perfil';
@@ -32,6 +32,7 @@ jest.mock('react-native-reanimated', () => {
     useReducedMotion: () => mockReduceMotion,
     useSharedValue: (value: unknown) => require('react').useRef({ value }).current,
     cancelAnimation: () => undefined,
+    runOnJS: (callback: unknown) => callback,
     Easing: { linear: (value: number) => value },
     useAnimatedStyle: () => ({}),
     withTiming: (value: unknown) => value,
@@ -40,6 +41,24 @@ jest.mock('react-native-reanimated', () => {
     SlideInRight: { duration: () => undefined },
   };
 });
+// Drive the native handler's lifecycle in Jest; Android owns the actual scroll arbitration.
+const mockPan = {
+  enabled: true,
+  begin: () => {},
+  finalize: (_: { translationX: number; translationY: number; velocityX: number }, _success: boolean) => {},
+};
+jest.mock('react-native-gesture-handler', () => ({
+  GestureDetector: ({ children }: { children: React.ReactNode }) => children,
+  Gesture: { Pan: () => {
+    const builder = {
+      enabled(value: boolean) { mockPan.enabled = value; return builder; },
+      maxPointers() { return builder; }, activeOffsetX() { return builder; }, failOffsetY() { return builder; },
+      onBegin(fn: typeof mockPan.begin) { mockPan.begin = fn; return builder; },
+      onFinalize(fn: typeof mockPan.finalize) { mockPan.finalize = fn; return builder; },
+    };
+    return builder;
+  } },
+}));
 jest.mock('../components/KomaIcon', () => ({
   KomaIcon: () => null,
   komaCategoryIcon: require('@koma-b2c/design-tokens/icons').komaCategoryIcon,
@@ -164,39 +183,17 @@ describe('Home editorial no Expo', () => {
   it('desliza pelo texto ou arte do banner e deixa o toque simples no CTA', async () => {
     await render(<PrototypeProvider><InicioScreen /></PrototypeProvider>);
     const banner = within(screen.getByTestId('home-editorial-banner'));
-    const stage = () => banner.getByTestId('home-editorial-stage').props;
-    const at = (pageX: number, pageY: number) => ({
-      nativeEvent: { pageX, pageY, touches: [{ pageX, pageY }] },
-    }) as GestureResponderEvent;
-
+    const finish = (translationX: number, translationY: number, velocityX = 0, success = true) =>
+      mockPan.finalize({ translationX, translationY, velocityX }, success);
+    expect(mockPan.enabled).toBe(true);
     expect(banner.queryByRole('button', { name: 'Pausar rotação' })).toBeNull();
-    await act(() => {
-      expect(stage().onStartShouldSetResponderCapture(at(138, 100))).toBe(false);
-      expect(stage().onMoveShouldSetResponderCapture(at(122, 102))).toBe(true);
-      stage().onResponderRelease(at(70, 105));
-    });
+    await act(() => { mockPan.begin(); finish(-30, 5, -700); });
     expect(banner.getByRole('header', { name: 'Hambúrguer da semana' })).toBeTruthy();
     expect(mockNavigate).not.toHaveBeenCalled();
-
-    await act(() => {
-      expect(stage().onStartShouldSetResponderCapture(at(196, 100))).toBe(false);
-      expect(stage().onMoveShouldSetResponderCapture(at(194, 118))).toBe(false);
-      expect(stage().onMoveShouldSetResponderCapture(at(247, 122))).toBe(false);
-      stage().onTouchEnd();
-    });
+    await act(() => { mockPan.begin(); finish(51, 48, 700, false); });
+    await act(() => { mockPan.begin(); finish(51, 3, 700, false); });
     expect(banner.getByRole('header', { name: 'Hambúrguer da semana' })).toBeTruthy();
-    await act(() => {
-      expect(stage().onStartShouldSetResponderCapture(at(196, 100))).toBe(false);
-      expect(stage().onMoveShouldSetResponderCapture(at(216, 99))).toBe(true);
-      stage().onResponderTerminate();
-    });
-    expect(banner.getByRole('header', { name: 'Hambúrguer da semana' })).toBeTruthy();
-
-    await act(() => {
-      expect(stage().onStartShouldSetResponderCapture(at(196, 100))).toBe(false);
-      expect(stage().onMoveShouldSetResponderCapture(at(216, 99))).toBe(true);
-      stage().onResponderRelease(at(264, 97));
-    });
+    await act(() => { mockPan.begin(); finish(68, 3); });
     expect(banner.getByRole('header', { name: 'Restaurantes em destaque' })).toBeTruthy();
     await fireEvent.press(banner.getByRole('button', { name: 'Explorar restaurantes' }));
     expect(mockNavigate).toHaveBeenCalledWith('/explorar');
@@ -234,6 +231,49 @@ describe('Home editorial no Expo', () => {
       expect(screen.getByRole('header', { name: 'Restaurantes em destaque' })).toBeTruthy();
       await fireEvent.press(screen.getByRole('button', { name: '2 de 2: Hambúrguer da semana' }));
       expect(screen.getByRole('header', { name: 'Hambúrguer da semana' })).toBeTruthy();
+    } finally {
+      AppState.currentState = oldState;
+      mockReduceMotion = true;
+      jest.useRealTimers();
+    }
+  });
+
+  it('prioriza um deslize sobre o timer e volta à rotação mesmo após cancelamento', async () => {
+    jest.useFakeTimers();
+    mockReduceMotion = false;
+    const oldState = AppState.currentState;
+    AppState.currentState = 'active';
+    const props = { city: 'Limoeiro do Norte', categories: ['Hamburgueria'], hideClub: true, onExplore: jest.fn() };
+    try {
+      const view = await render(<HomeEditorialBanner {...props} />);
+      const banner = within(screen.getByTestId('home-editorial-banner'));
+      const advance = async (ms: number) => { await act(() => { jest.advanceTimersByTime(ms); }); };
+      await advance(3980);
+      // Native begins before React has committed the pause.
+      await act(() => {
+        mockPan.begin();
+        jest.advanceTimersByTime(60);
+      });
+      expect(banner.getByRole('header', { name: 'Restaurantes em destaque' })).toBeTruthy();
+      await act(() => { mockPan.finalize({ translationX: -72, translationY: 3, velocityX: -800 }, true); });
+      expect(banner.getByRole('header', { name: 'Hambúrguer da semana' })).toBeTruthy();
+      await advance(3980);
+      await act(() => {
+        mockPan.begin();
+        jest.advanceTimersByTime(60);
+        mockPan.finalize({ translationX: 2, translationY: 48, velocityX: 0 }, false);
+      });
+      await advance(3980);
+      expect(banner.getByRole('header', { name: 'Hambúrguer da semana' })).toBeTruthy();
+      await advance(50);
+      expect(banner.getByRole('header', { name: 'Restaurantes em destaque' })).toBeTruthy();
+      await view.rerender(<HomeEditorialBanner {...props} visible={false} />);
+      await advance(8000);
+      expect(mockPan.enabled).toBe(true);
+      expect(banner.getByRole('header', { name: 'Restaurantes em destaque' })).toBeTruthy();
+      await view.rerender(<HomeEditorialBanner {...props} blocked />);
+      expect(mockPan.enabled).toBe(false);
+      await view.unmount();
     } finally {
       AppState.currentState = oldState;
       mockReduceMotion = true;

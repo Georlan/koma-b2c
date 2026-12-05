@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentType } from 'react';
 import { Linking, StyleSheet, View, useColorScheme } from 'react-native';
 import { KOMI_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Stack, useGlobalSearchParams, usePathname } from 'expo-router';
 import { PrototypeProvider } from '../src/PrototypeContext';
 import { getLocalOpeningVariant, isRepeatMobileOpeningLink, type LocalOpeningVariant } from '../src/localOpeningPreviewRoute';
@@ -55,7 +56,7 @@ function NavigationWithOpening() {
 }
 
 export default function RootLayout() {
-  return <PrototypeProvider><NavigationWithOpening /></PrototypeProvider>;
+  return <GestureHandlerRootView style={styles.root}><PrototypeProvider><NavigationWithOpening /></PrototypeProvider></GestureHandlerRootView>;
 }
 
 const styles = StyleSheet.create({ root: { flex: 1 } });

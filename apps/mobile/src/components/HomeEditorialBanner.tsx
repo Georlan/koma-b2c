@@ -1,14 +1,15 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
-import { AccessibilityInfo, AppState, Image, Pressable, StyleSheet, Text, View, useColorScheme, type GestureResponderEvent, type ImageSourcePropType } from 'react-native';
+import { AccessibilityInfo, AppState, Image, Pressable, StyleSheet, Text, View, useColorScheme, type ImageSourcePropType } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Svg, { Defs, Ellipse, Path, RadialGradient, Stop } from 'react-native-svg';
-import Animated, { cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { cancelAnimation, runOnJS, Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { KOMI_TOKENS as KOMA_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
 import { KOMI_CAMPAIGN_INKS as KOMA_CAMPAIGN_INKS } from '@koma-b2c/design-tokens/komi-consumer';
 import { HAS_TIMED_HOME_EDITORIAL, HOME_EDITORIAL_HIGHLIGHTS, listHomeEditorial, localEditorialMinute, type EditorialArtwork } from '@koma-b2c/domain/prototype-home-editorial';
 import type { GuideIntent } from '@koma-b2c/domain/prototype-home-personal';
 import { KOMI_CAMPAIGN_GEOMETRY, HOME_EDITORIAL_VIEWBOX } from '@koma-b2c/domain/prototype-home-editorial-geometry';
-import { campaignIndex, campaignProgressRatio, campaignSwipeDirection, HOME_CAMPAIGN_HOLD_MS, HOME_PUBLIC_CAMPAIGN_HOLD_MS } from '@koma-b2c/domain/prototype-home-carousel';
+import { campaignIndex, campaignProgressRatio, nativeCampaignSwipeDirection, HOME_CAMPAIGN_HOLD_MS, HOME_PUBLIC_CAMPAIGN_HOLD_MS } from '@koma-b2c/domain/prototype-home-carousel';
 import { BURGER_MOTION_MS, BURGER_REVEAL_MS, EDITORIAL_MOTION } from '@koma-b2c/domain/prototype-home-campaign-motion';
 import { CampaignMotionLayer } from './CampaignMotionLayer';
 import { openNativeClubPreview } from './NativeClubStrip';
@@ -22,8 +23,8 @@ const artwork: Record<EditorialArtwork, ImageSourcePropType> = {
   cafe: require('../../../web/public/images/komi-clube-cartao.webp'),
 };
 
-export function HomeEditorialBanner({ city, categories, onExplore, blocked = false, hideClub = false, onVisibilityLayout }: {
-  city: string; categories: readonly string[]; onExplore: (intent: GuideIntent) => void; blocked?: boolean; hideClub?: boolean; onVisibilityLayout?: (y: number, height: number) => void;
+export function HomeEditorialBanner({ city, categories, onExplore, blocked = false, visible = true, hideClub = false, onVisibilityLayout }: {
+  city: string; categories: readonly string[]; onExplore: (intent: GuideIntent) => void; blocked?: boolean; visible?: boolean; hideClub?: boolean; onVisibilityLayout?: (y: number, height: number) => void;
 }) {
   const reduced = useReducedMotion();
   const mode = useColorScheme() === 'light' ? 'light' : 'dark';
@@ -36,24 +37,34 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
   const [paused, setPaused] = useState(false);
   const [screenReader, setScreenReader] = useState<boolean | null>(null);
   const [controlFocused, setControlFocused] = useState(false);
-  const [touching, setTouching] = useState(false);
+  const [interaction, setInteraction] = useState({ touching: false });
+  const interactionActive = useRef(false);
+  const gestureInFlight = useSharedValue(false);
+  const holdForInteraction = useCallback((touching: boolean) => {
+    interactionActive.current = touching;
+    // Even a start + finish batched into one render must arm a fresh timer.
+    setInteraction({ touching });
+  }, []);
+  const clearInteraction = useCallback(() => {
+    gestureInFlight.value = false;
+    holdForInteraction(false);
+  }, [gestureInFlight, holdForInteraction]);
   const [showingInfo, setShowingInfo] = useState(false);
-  const finger = useRef<{ x: number; y: number; axis: 'horizontal' | 'vertical' | null } | null>(null);
   const scale = useSharedValue(1);
   const reveal = useSharedValue(0);
   const dwell = useSharedValue(0);
   const pressMotion = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   useFocusEffect(useCallback(() => {
     setFocused(true);
-    return () => { setFocused(false); setControlFocused(false); setTouching(false); finger.current = null; };
-  }, []));
+    return () => { setFocused(false); setControlFocused(false); clearInteraction(); };
+  }, [clearInteraction]));
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
       setForeground(state === 'active');
-      if (state !== 'active') { setTouching(false); finger.current = null; }
+      if (state !== 'active') clearInteraction();
     });
     return () => subscription.remove();
-  }, []);
+  }, [clearInteraction]);
   useEffect(() => {
     let mounted = true;
     let receivedUpdate = false;
@@ -90,8 +101,8 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
     transformOrigin: '0% 50%',
     transform: [{ scaleX: campaignProgressRatio(dwell.value, holdDuration) }],
   }), [holdDuration, dwell]);
-  const autoplay = rotationAvailable && focused && foreground && !paused && !controlFocused && !touching && !blocked && !showingInfo && slides.length > 1;
-  const allowReveal = focused && foreground && !paused && !reduced && !touching && !blocked && !showingInfo;
+  const autoplay = rotationAvailable && focused && foreground && visible && !paused && !controlFocused && !interaction.touching && !blocked && !showingInfo && slides.length > 1;
+  const allowReveal = focused && foreground && visible && !paused && !reduced && !interaction.touching && !blocked && !showingInfo;
   useEffect(() => {
     if (!tone || reduced) return;
     return () => { cancelAnimation(reveal); reveal.value = 0; };
@@ -104,44 +115,45 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
     if (left > 0) reveal.value = withTiming(revealDuration, { duration: left, easing: Easing.linear });
     return () => cancelAnimation(reveal);
   }, [tone, revealDuration, allowReveal, paused, reveal]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!autoplay || !nextId) return;
     dwell.value = 0;
     dwell.value = withTiming(holdDuration, { duration: holdDuration, easing: Easing.linear });
-    const timer = setTimeout(() => setSelected({ id: nextId, direction: 1 }), holdDuration);
+    const timer = setTimeout(() => {
+      // Native touch begins before the JS pause can render. Do not replace content underneath it.
+      if (!interactionActive.current && !gestureInFlight.value) setSelected({ id: nextId, direction: 1 });
+    }, holdDuration);
     return () => { clearTimeout(timer); cancelAnimation(dwell); dwell.value = 0; };
-  }, [autoplay, nextId, selected, holdDuration, dwell]);
+  }, [autoplay, nextId, selected, holdDuration, dwell, interaction, gestureInFlight]);
+  const swipeEnabled = focused && !blocked && slides.length > 1;
+  const swipeContext = useRef({ slides, enabled: swipeEnabled });
+  useLayoutEffect(() => { swipeContext.current = { slides, enabled: swipeEnabled }; }, [slides, swipeEnabled]);
+  const finishSwipe = useCallback((direction: -1 | 0 | 1) => {
+    const { slides: current, enabled } = swipeContext.current;
+    if (direction && enabled) {
+      setSelected(previous => {
+        const activeIndex = Math.max(0, current.findIndex(({ id }) => id === previous?.id));
+        const next = current[campaignIndex(activeIndex, direction, current.length)];
+        return next ? { id: next.id, direction } : previous;
+      });
+    }
+    clearInteraction();
+  }, [clearInteraction]);
+  const swipe = useMemo(() => Gesture.Pan()
+    .enabled(swipeEnabled)
+    .maxPointers(1)
+    .activeOffsetX([-14, 14])
+    .failOffsetY([-13, 13])
+    .onBegin(() => {
+      gestureInFlight.value = true;
+      runOnJS(holdForInteraction)(true);
+    })
+    .onFinalize(({ translationX, translationY, velocityX }, success) => {
+      const direction = success ? nativeCampaignSwipeDirection(translationX, translationY, velocityX) : 0;
+      runOnJS(finishSwipe)(direction);
+    }), [swipeEnabled, gestureInFlight, holdForInteraction, finishSwipe]);
   if (!slide) return null;
 
-  function watchTouch(event: GestureResponderEvent) {
-    const { pageX: x, pageY: y, touches } = event.nativeEvent;
-    if (!blocked && slides.length > 1 && touches.length === 1) {
-      finger.current = { x, y, axis: null };
-      setTouching(true);
-    } else {
-      finger.current = null;
-    }
-    // Do not take the responder on down: a normal tap must reach the CTA.
-    return false;
-  }
-  function claimSwipe(event: GestureResponderEvent) {
-    const start = finger.current;
-    if (!start || event.nativeEvent.touches.length !== 1) return false;
-    const dx = Math.abs(event.nativeEvent.pageX - start.x);
-    const dy = Math.abs(event.nativeEvent.pageY - start.y);
-    if (!start.axis && dy >= 12 && dy > dx) start.axis = 'vertical';
-    if (!start.axis && dx >= 12 && dx >= 1.35 * dy) start.axis = 'horizontal';
-    return start.axis === 'horizontal';
-  }
-  function endSwipe(event?: GestureResponderEvent) {
-    const start = finger.current;
-    finger.current = null;
-    setTouching(false);
-    if (start?.axis !== 'horizontal' || !event || blocked) return;
-    const direction = campaignSwipeDirection(event.nativeEvent.pageX - start.x, event.nativeEvent.pageY - start.y);
-    const next = direction && slides[campaignIndex(index, direction, slides.length)];
-    if (next) setSelected({ id: next.id, direction });
-  }
   const inks = KOMA_CAMPAIGN_INKS.tiles[slide.tone];
   const geometry = KOMI_CAMPAIGN_GEOMETRY[slide.tone];
   const fontSize = Math.min(38, Math.max(22, width * .068));
@@ -168,8 +180,8 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
     <Animated.View style={pressMotion}>
       <Pressable accessibilityRole="button" accessibilityLabel={slide.cta.label} onPress={takeAction}
         onFocus={() => setControlFocused(true)} onBlur={() => setControlFocused(false)}
-        onPressIn={() => { setTouching(true); if (!reduced) scale.value = withTiming(.97, { duration: KOMA_TOKENS.motion.fastMs }); }}
-        onPressOut={() => { if (finger.current?.axis !== 'horizontal') setTouching(false); if (!reduced) scale.value = withTiming(1, { duration: KOMA_TOKENS.motion.fastMs }); }}
+        onPressIn={() => { if (!reduced) scale.value = withTiming(.97, { duration: KOMA_TOKENS.motion.fastMs }); }}
+        onPressOut={() => { if (!reduced) scale.value = withTiming(1, { duration: KOMA_TOKENS.motion.fastMs }); }}
         style={styles.cta}>
         <View style={[styles.ctaSurface, { backgroundColor: inks.button }]} pointerEvents="none" />
         <Text style={[styles.ctaText, { color: inks.buttonText }]}>{slide.cta.label}</Text>
@@ -183,14 +195,10 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
       setWidth(nativeEvent.layout.width);
       onVisibilityLayout?.(nativeEvent.layout.y, nativeEvent.layout.height);
     }}>
-      <View key={slide.id} testID="home-editorial-stage" collapsable={false}
-        style={[styles.stage, { minHeight: Math.min(172, Math.max(146, width * .44)), backgroundColor: inks.brand }]}
-        onStartShouldSetResponderCapture={watchTouch}
-        onMoveShouldSetResponderCapture={claimSwipe}
-        onResponderRelease={endSwipe}
-        onResponderTerminate={() => endSwipe()}
-        onTouchEnd={() => { if (finger.current?.axis !== 'horizontal') endSwipe(); }}
-        onTouchCancel={() => endSwipe()}>
+      <GestureDetector gesture={swipe}>
+        <View testID="home-editorial-stage" collapsable={false}>
+          <View key={slide.id}
+            style={[styles.stage, { minHeight: Math.min(172, Math.max(146, width * .44)), backgroundColor: inks.brand }]}>
         <View style={[styles.copy, slide.tone === 'territorio' ? styles.guideCopy : styles.promoCopy]}>
           <CampaignMotionLayer name="benefit" editorialTrack={editorial?.tracks.benefit} {...motionProps}>{label}</CampaignMotionLayer>
           <CampaignMotionLayer name="title" editorialTrack={editorial?.tracks.title} {...motionProps}>
@@ -254,11 +262,13 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
             <CampaignMotionLayer name="food" editorialTrack={editorial?.tracks.food} {...motionProps} style={photoStyle}>{photo}</CampaignMotionLayer>
           </>}
         </View>
-      </View>
+          </View>
+        </View>
+      </GestureDetector>
       {slides.length > 1 && <View style={styles.pages}>
         {slides.map((entry, i) => (
           <Pressable key={entry.id} accessibilityRole="button" accessibilityLabel={`${i + 1} de ${slides.length}: ${entry.title}`}
-            accessibilityState={{ selected: i === index }} onPressIn={() => setTouching(true)} onPressOut={() => setTouching(false)}
+            accessibilityState={{ selected: i === index }} onPressIn={() => holdForInteraction(true)} onPressOut={() => holdForInteraction(false)}
             onFocus={() => setControlFocused(true)} onBlur={() => setControlFocused(false)}
             onPress={() => { if (i !== index) setSelected({ id: entry.id, direction: i > index ? 1 : -1 }); }} style={styles.dotButton}>
             {i === index && autoplay ? (
@@ -271,7 +281,7 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
           </Pressable>
         ))}
         {QA_CAMPAIGNS && !reduced && <Pressable accessibilityRole="button" accessibilityLabel={paused ? 'Retomar rotação' : 'Pausar rotação'}
-          onPressIn={() => setTouching(true)} onPressOut={() => setTouching(false)} onPress={() => setPaused(!paused)} style={({ pressed }) => [styles.dotButton, { opacity: pressed ? .65 : 1 }]}>
+          onPressIn={() => holdForInteraction(true)} onPressOut={() => holdForInteraction(false)} onPress={() => setPaused(!paused)} style={({ pressed }) => [styles.dotButton, { opacity: pressed ? .65 : 1 }]}>
           <View style={[styles.pauseMark, { backgroundColor: theme.raised }]}><Svg width={14} height={14} viewBox="0 0 16 16">
             <Path fill={theme.textSecondary} d={paused ? 'M6 3.5 13 8l-7 4.5z' : 'M5 4h2v8H5zm4 0h2v8H9z'} />
           </Svg></View>

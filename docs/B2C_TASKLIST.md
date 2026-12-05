@@ -93,6 +93,7 @@
 **Etapas 03.1–03.2, PR #8 (C8 / C12.02 / C12.03 / C12.21).** [Regressões e estudos de movimento](design/MOTION_SYSTEM.md#5-etapa-031--regressões-e-continuidade): painel do Clube e viewport de 320 corrigidos sem ocultar overflow geral, paleta alinhada ao consumidor, cabeçalho e foco preservados no cardápio. As três propostas animadas do Clube estão **EM REVISÃO VISUAL** no Lab e não alteram a situação de cobertura ou assinatura. O desempenho físico e a homologação das lojas de aplicativos permanecem abertos.
 
 **Home, GPS e campanhas (C12.03 / C12.07 / C12.21).** [Separação entre cidade e entrega](design/HOME_LOCALIZACAO.md), ordenação opt-in por proximidade com catálogo sintético, e carrossel público manual por gesto ou indicador. Não equivale a cobertura ou homologação física.
+**C12.03 / C12.21 · Carrossel Android.** [Diagnóstico e teste de gesto](design/HOME_CARROSSEL_ANDROID.md): gesto horizontal nativo, rolagem vertical preservada e avanço automático protegido durante o toque.
 
 **Benchmark aiqfome, Etapa 01 (C8 / C12.02 / C12.03 / C12.07).** [Limpeza da Home e disponibilidade](design/HOME_AIQFOME_ETAPA_01.md): primeira loja adiantada, Clube abaixo da lista, feedback conservador, horários explícitos apenas na bancada quando a projeção é confiável. Implementado e testado no protótipo Web; a integração com catálogo real e a homologação do aplicativo instalado seguem abertas. Subtela do restaurante ainda não iniciada.
 

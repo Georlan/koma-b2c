@@ -15,6 +15,9 @@ export const KOMI_CAMPAIGN_COMPOSITION = {
   clube: 'member-card',
 } as const;
 
+/** A soft backing keeps the Guide's album composition without outlining the photo in ink. */
+export const KOMI_GUIDE_CAMPAIGN_FRAME = { panelOpacity: .24, arcOpacity: .82, lineOpacity: .48, lineWidth: 1 } as const;
+
 /** Angular family derived from the cuts of the KÔMI wordmark.
  * Panel, foreground, and marks are independently animated.
  */

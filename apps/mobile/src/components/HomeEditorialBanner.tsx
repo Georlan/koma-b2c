@@ -8,7 +8,7 @@ import { KOMI_TOKENS as KOMA_TOKENS } from '@koma-b2c/design-tokens/komi-consume
 import { KOMI_CAMPAIGN_INKS as KOMA_CAMPAIGN_INKS } from '@koma-b2c/design-tokens/komi-consumer';
 import { BUNDLED_HOME_CAMPAIGNS, nextHomeCampaignBoundary, resolveHomeCampaigns, type CampaignArtwork, type HomeCampaignManifest } from '@koma-b2c/domain/home-campaign-manifest';
 import type { GuideIntent } from '@koma-b2c/domain/prototype-home-personal';
-import { KOMI_CAMPAIGN_COMPOSITION, KOMI_CAMPAIGN_GEOMETRY, HOME_EDITORIAL_VIEWBOX } from '@koma-b2c/domain/prototype-home-editorial-geometry';
+import { KOMI_CAMPAIGN_COMPOSITION, KOMI_CAMPAIGN_GEOMETRY, HOME_EDITORIAL_VIEWBOX, KOMI_GUIDE_CAMPAIGN_FRAME } from '@koma-b2c/domain/prototype-home-editorial-geometry';
 import { campaignIndex, campaignProgressRatio, nativeCampaignSwipeDirection, HOME_CAMPAIGN_HOLD_MS, HOME_PUBLIC_CAMPAIGN_HOLD_MS } from '@koma-b2c/domain/prototype-home-carousel';
 import { BURGER_MOTION_MS, BURGER_REVEAL_MS, EDITORIAL_MOTION } from '@koma-b2c/domain/prototype-home-campaign-motion';
 import { CampaignMotionLayer } from './CampaignMotionLayer';
@@ -171,6 +171,7 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
   const geometry = KOMI_CAMPAIGN_GEOMETRY[slide.tone];
   const composition = KOMI_CAMPAIGN_COMPOSITION[slide.tone];
   const guide = composition === 'open-album';
+  const guideFrame = guide ? KOMI_GUIDE_CAMPAIGN_FRAME : null;
   const club = composition === 'member-card';
   const brasa = slide.tone === 'brasa';
   const fontSize = Math.min(guide ? 34 : 38, Math.max(22, width * (guide ? .064 : .068)));
@@ -232,12 +233,12 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
               accessibilityElementsHidden importantForAccessibility="no-hide-descendants" pointerEvents="none">
               <CampaignMotionLayer name="backdrop" editorialTrack={editorial?.tracks.backdrop} {...motionProps} style={StyleSheet.absoluteFill}>
                 <Svg width="100%" height="100%" viewBox={HOME_EDITORIAL_VIEWBOX} preserveAspectRatio="none">
-                  <Path d={geometry.block} fill={inks.panel} />
+                  <Path d={geometry.block} fill={inks.panel} fillOpacity={guideFrame?.panelOpacity} />
                 </Svg>
               </CampaignMotionLayer>
               <CampaignMotionLayer name="arc" editorialTrack={editorial?.tracks.arc} {...motionProps} style={StyleSheet.absoluteFill}>
                 <Svg width="100%" height="100%" viewBox={HOME_EDITORIAL_VIEWBOX} preserveAspectRatio="none">
-                  <Path d={geometry.arc} fill={inks.arc} />
+                  <Path d={geometry.arc} fill={inks.arc} fillOpacity={guideFrame?.arcOpacity} />
                 </Svg>
               </CampaignMotionLayer>
               {brasa && <CampaignMotionLayer name="matte" {...motionProps} enabled={!reduced && isPilot} style={StyleSheet.absoluteFill}>
@@ -247,7 +248,7 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
               </CampaignMotionLayer>}
               <CampaignMotionLayer name="rule" editorialTrack={editorial?.tracks.rule} {...motionProps} style={StyleSheet.absoluteFill}>
                 <Svg width="100%" height="100%" viewBox={HOME_EDITORIAL_VIEWBOX} preserveAspectRatio="none">
-                  <Path d={geometry.edge} stroke={inks.edge} fill="none" strokeOpacity={brasa ? .7 : .68} strokeWidth={1.2} />
+                  <Path d={geometry.edge} stroke={inks.edge} fill="none" strokeOpacity={guideFrame?.lineOpacity ?? (brasa ? .7 : .68)} strokeWidth={guideFrame?.lineWidth ?? 1.2} />
                 </Svg>
               </CampaignMotionLayer>
               {contactShadow}

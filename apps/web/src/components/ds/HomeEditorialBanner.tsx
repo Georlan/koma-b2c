@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { KOMI_CAMPAIGN_INKS as KOMA_CAMPAIGN_INKS } from '@koma-b2c/design-tokens/komi-consumer';
 import { BUNDLED_HOME_CAMPAIGNS, CAMPAIGN_ARTWORK, EMPTY_HOME_CAMPAIGNS, nextHomeCampaignBoundary, resolveHomeCampaigns, type HomeCampaignManifest } from '@koma-b2c/domain/home-campaign-manifest';
 import type { GuideIntent } from '@koma-b2c/domain/prototype-home-personal';
-import { KOMI_CAMPAIGN_GEOMETRY, KOMI_CAMPAIGN_COMPOSITION, HOME_EDITORIAL_VIEWBOX } from '@koma-b2c/domain/prototype-home-editorial-geometry';
+import { KOMI_CAMPAIGN_GEOMETRY, KOMI_CAMPAIGN_COMPOSITION, HOME_EDITORIAL_VIEWBOX, KOMI_GUIDE_CAMPAIGN_FRAME } from '@koma-b2c/domain/prototype-home-editorial-geometry';
 import { campaignIndex, campaignSwipeDirection, HOME_CAMPAIGN_HOLD_MS } from '@koma-b2c/domain/prototype-home-carousel';
 import { BURGER_EXIT_TRACKS, BURGER_MOTION_MS, BURGER_OUT_MS, BURGER_REVEAL_MS, BURGER_TRACKS, EDITORIAL_MOTION } from '@koma-b2c/domain/prototype-home-campaign-motion';
 import { playCampaignTracks } from './campaign-motion';
@@ -205,6 +205,7 @@ export function HomeEditorialBanner({ city, categories, onExplore, onClub, block
   }
   const inks = KOMA_CAMPAIGN_INKS.tiles[slide.tone];
   const geometry = KOMI_CAMPAIGN_GEOMETRY[slide.tone];
+  const guideFrame = slide.tone === 'territorio' ? KOMI_GUIDE_CAMPAIGN_FRAME : null;
   const peek = study?.layout === 'peek' && slides.length > 1 && next;
   const badge = slide.promotion?.status === 'demo' ? 'Promoção local · Exemplo' : slide.badge;
 
@@ -247,10 +248,10 @@ export function HomeEditorialBanner({ city, categories, onExplore, onClub, block
           {isPilot ? (
             <>
               <svg data-motion-layer="backdrop" className="local-campaign-plate" viewBox={HOME_EDITORIAL_VIEWBOX} preserveAspectRatio="none" focusable="false">
-                <path d={geometry.block} fill={inks.panel} />
+                <path d={geometry.block} fill={inks.panel} fillOpacity={guideFrame?.panelOpacity} />
               </svg>
               <svg data-motion-layer="arc" className="local-campaign-plate" viewBox={HOME_EDITORIAL_VIEWBOX} preserveAspectRatio="none" focusable="false">
-                <path d={geometry.arc} fill={inks.arc} />
+                <path d={geometry.arc} fill={inks.arc} fillOpacity={guideFrame?.arcOpacity} />
               </svg>
               <svg data-motion-layer="matte" className="local-campaign-plate" viewBox={HOME_EDITORIAL_VIEWBOX} preserveAspectRatio="none" focusable="false">
                 <path d={KOMI_CAMPAIGN_GEOMETRY.brasa.matte} fill={inks.edge} fillOpacity=".38" />
@@ -265,13 +266,13 @@ export function HomeEditorialBanner({ city, categories, onExplore, onClub, block
           ) : (
             <>
               <svg data-motion-layer="backdrop" className="local-campaign-plate" viewBox={HOME_EDITORIAL_VIEWBOX} preserveAspectRatio="none" focusable="false">
-                <path d={geometry.block} fill={inks.panel} />
+                <path d={geometry.block} fill={inks.panel} fillOpacity={guideFrame?.panelOpacity} />
               </svg>
               <svg data-motion-layer="arc" className="local-campaign-plate" viewBox={HOME_EDITORIAL_VIEWBOX} preserveAspectRatio="none" focusable="false">
-                <path d={geometry.arc} fill={inks.arc} />
+                <path d={geometry.arc} fill={inks.arc} fillOpacity={guideFrame?.arcOpacity} />
               </svg>
               <svg data-motion-layer="rule" className="local-campaign-plate" viewBox={HOME_EDITORIAL_VIEWBOX} preserveAspectRatio="none" focusable="false">
-                <path d={geometry.edge} fill="none" stroke={inks.edge} strokeOpacity=".68" strokeWidth="1.2" />
+                <path d={geometry.edge} fill="none" stroke={inks.edge} strokeOpacity={guideFrame?.lineOpacity ?? .68} strokeWidth={guideFrame?.lineWidth ?? 1.2} />
               </svg>
               {slide.tone === 'clube'
                 ? <span data-motion-layer="accent" className="komi-clube-seal">

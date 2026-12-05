@@ -12,12 +12,18 @@ function ClubStudyIcon({ study, theme, size }: {study: ClubStudyId; theme: ClubT
   const accent = 'var(--koma-study-accent)';
   const ink = 'var(--koma-study-ink)';
   const paper = 'var(--koma-study-spot)';
+  const frame = useId();
   const mark = theme === 'light' ? '/brand/komi/komi-icon-light.png' : '/brand/komi/komi-icon-dark.png';
   return <svg aria-hidden="true" data-club-study={study} viewBox="0 0 72 72" width={size} height={size} className="komi-study-icon">
     {study === 'mesa' && <>
       <ellipse data-club-layer="contact" cx="35" cy="60" rx="19" ry="3" fill={accent} fillOpacity=".22" opacity=".8" />
       <path d="M12 52h46m-42 1c4 4 10 7 20 7 9 0 15-3 19-7" fill="none" stroke={accent} strokeWidth="2.9" strokeLinecap="round" />
-      <image data-club-layer="mark" x="17" y="14" width="38" height="38" href={mark} />
+      <defs><clipPath id={frame} clipPathUnits="objectBoundingBox">
+        <rect x=".013" y=".013" width=".974" height=".974" rx=".245" />
+      </clipPath></defs>
+      <g data-club-layer="mark">
+        <image x="17" y="14" width="38" height="38" href={mark} clipPath={`url(#${frame})`} />
+      </g>
       <path data-club-layer="wisp" d="M9 36q-4-4 0-8m-3 15q-3-3-2-5" fill="none" stroke={accent}
         strokeWidth="2.7" strokeLinecap="round" opacity="0" />
       <path data-club-layer="glint" d="M62 23v5m-3-2.5h6" fill="none" stroke={accent}

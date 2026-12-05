@@ -11,7 +11,7 @@
 .komi-symbol-lab :is(button,select,input,a):focus-visible { outline: 2px solid var(--koma-symbol-action); outline-offset: 2px; }
 .komi-symbol-actions button:first-child:not(:disabled) { border-color: var(--koma-symbol-action); background: var(--koma-symbol-action); color: var(--koma-symbol-action-copy); }
 .komi-symbol-actions button:disabled { opacity: .68; }
-.komi-symbol-study { display: flex; align-items: start; gap: 10px; background: var(--koma-symbol-panel); border: 1px solid var(--koma-symbol-border); padding: 10px; border-radius: 14px; }
+.komi-symbol-study { display: flex; align-items: flex-start; gap: 10px; background: var(--koma-symbol-panel); border: 1px solid var(--koma-symbol-border); padding: 10px; border-radius: 14px; }
 .komi-symbol-study + .komi-symbol-study { margin-block-start: 8px; }
 .komi-symbol-specimen { min-inline-size: 42px; min-block-size: 42px; padding: 5px; border-radius: 10px; display: grid; place-items: center; background: var(--koma-symbol-spot); color: var(--koma-symbol-ink); flex: 0 0 auto; }
 .komi-symbol-specimen svg { display: block; overflow: visible; }

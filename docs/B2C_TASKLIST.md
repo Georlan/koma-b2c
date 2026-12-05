@@ -110,3 +110,5 @@
 **C8 / C12.02 / C12.03 / C12.21 · aiqfome 06.** [Campanhas e Motion Lab](design/CAMPANHAS_AIQFOME_ETAPA_06.md): duas geometrias na bancada, três composições compartilhadas entre Web e Expo, altura e controle preservados. Protótipo verificado em Web e testes Expo; física, desempenho de Android/iOS e publicação permanecem pendentes.
 
 **C8 / C12.02 / C12.03 / C12.19 / C12.21 · aiqfome 06.1.** [Campanhas configuráveis](design/CAMPANHAS_AIQFOME_ETAPA_06.md): contrato v1 compartilhado, importação local de arte, janela, cidade, fallback e pausa. Home Web sem banner manteve a entrada no cardápio; 14 cenários Web focados/visuais e 110 testes Expo passaram. C12.19 permanece pendente: nenhuma gestão remota, publicação de campanha, cobrança ou homologação física.
+
+**C8 / C12.02 / C12.03 / C12.21 · aiqfome 07.** [Símbolos e microinterações](design/SIMBOLOS_AIQFOME_ETAPA_07.md): Servir à mesa, Quero Provar confirmado, aviso de recibo sintético, busca vazia e toque, com comparação em bancada. Não promove homologação do Clube, Android/iOS físicos ou desempenho de campo. Auditoria da Etapa 08 fica para a próxima rodada.

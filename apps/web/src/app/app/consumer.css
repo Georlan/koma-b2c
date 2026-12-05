@@ -752,6 +752,19 @@ html:has(.local-dialog[open]) { overflow: hidden; }
 .local-campaign-cta:hover::before { background: var(--koma-campaign-mint); }
 .local-campaign-cta:focus-visible { outline: 2px solid var(--koma-campaign-mint); outline-offset: -2px; }
 .local-campaign-pages button:focus-visible { outline: 2px solid var(--koma-focus-ring); outline-offset: -2px; }
+.local-campaign-full-art-image {
+  position: absolute; inset: 0 0 44px; display: grid; place-items: center; overflow: hidden; text-align: center;
+}
+.local-campaign-full-art-image > img { width: 100%; height: 100%; min-height: 0; object-fit: contain; pointer-events: none; }
+.local-campaign-full-art-a11y {
+  position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+.local-campaign-full-art-footer {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  position: absolute; inset: auto 0 0; height: 44px; padding-inline: 10px;
+}
+.local-campaign-full-art-footer .local-campaign-badge,
+.local-campaign-full-art-footer .local-campaign-cta { margin: 0; }
 .local-campaign-art { position: absolute; inset: 0 0 0 auto; width: 49%; pointer-events: none; }
 .local-campaign-plate { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 /* Keep translucency and motion off the same filtered render surface. The

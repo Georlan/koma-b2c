@@ -23,6 +23,7 @@ const artwork: Record<CampaignArtwork, ImageSourcePropType> = {
   cafe: require('../../../web/public/images/komi-clube-cartao.webp'),
   regional: require('../../../web/public/images/komi-descoberta-regional.webp'),
   coffee: require('../../../web/public/images/koma-campanha-cafe.webp'),
+  fullDemo: require('../../../web/public/images/komi-campanha-arte-inteira-demo.webp'),
 };
 
 export function HomeEditorialBanner({ city, categories, onExplore, blocked = false, visible = true, hideClub = false, manifest = BUNDLED_HOME_CAMPAIGNS, onVisibilityLayout }: {
@@ -34,6 +35,7 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
   const [width, setWidth] = useState(328);
   const [clock, setClock] = useState(() => new Date());
   const [failedSource, setFailedSource] = useState<string | null>(null);
+  const [failedFallback, setFailedFallback] = useState<string | null>(null);
   const [selected, setSelected] = useState<{ id: string; direction: number } | null>(null);
   const [focused, setFocused] = useState(false);
   const [foreground, setForeground] = useState(AppState.currentState === 'active');
@@ -100,13 +102,14 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
   const index = Math.max(0, slides.findIndex(({ id }) => id === selected?.id));
   const slide = slides[index];
   const nextId = slides[campaignIndex(index, 1, slides.length)]?.id;
-  const preset = slide?.motionPreset;
+  const fullArt = slide?.presentation === 'full-art';
+  const preset = fullArt ? undefined : slide?.motionPreset;
   const revision = slide && slide.id + ':' + slide.contentVersion;
   const isPilot = preset === 'brasa';
   const editorial = preset && preset !== 'brasa' ? EDITORIAL_MOTION[preset] : null;
   const revealDuration = editorial?.duration ?? BURGER_REVEAL_MS;
   const rotationAvailable = !reduced && screenReader === false;
-  const holdDuration = QA_CAMPAIGNS ? (isPilot ? BURGER_MOTION_MS : HOME_CAMPAIGN_HOLD_MS) : (slide?.holdMs ?? HOME_PUBLIC_CAMPAIGN_HOLD_MS);
+  const holdDuration = QA_CAMPAIGNS && !fullArt ? (isPilot ? BURGER_MOTION_MS : HOME_CAMPAIGN_HOLD_MS) : (slide?.holdMs ?? HOME_PUBLIC_CAMPAIGN_HOLD_MS);
   const progressStyle = useAnimatedStyle(() => ({
     transformOrigin: '0% 50%',
     transform: [{ scaleX: campaignProgressRatio(dwell.value, holdDuration) }],
@@ -204,7 +207,7 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
         onFocus={() => setControlFocused(true)} onBlur={() => setControlFocused(false)}
         onPressIn={() => { if (!reduced) scale.value = withTiming(.97, { duration: KOMA_TOKENS.motion.fastMs }); }}
         onPressOut={() => { if (!reduced) scale.value = withTiming(1, { duration: KOMA_TOKENS.motion.fastMs }); }}
-        style={styles.cta}>
+        style={[styles.cta, fullArt && styles.fullCta]}>
         <View style={[styles.ctaSurface, { backgroundColor: inks.button }]} pointerEvents="none" />
         <Text style={[styles.ctaText, { color: inks.buttonText }]}>{slide.cta.label}</Text>
         <KomaIcon name="arrow" size={12} color={inks.buttonText} />
@@ -221,6 +224,21 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
         <View testID="home-editorial-stage" collapsable={false}>
           <View key={revision} testID={`campaign-layout-${slide.tone}`}
             style={[styles.stage, { minHeight: Math.min(172, Math.max(146, width * .44)), backgroundColor: inks.brand }]}>
+            {fullArt ? <>
+              <View style={styles.fullImage}>
+                {failedFallback === productKey
+                  ? title
+                  : <Image accessible accessibilityRole="image" accessibilityLabel={slide.accessibleText} testID="campaign-full-art-image"
+                      source={source} resizeMode="contain" style={styles.image}
+                      onError={() => { if (failedSource === productKey) setFailedFallback(productKey); else setFailedSource(productKey); }} />}
+              </View>
+              <View style={styles.fullFooter}>
+                <Text numberOfLines={1} style={[styles.badge, styles.fullBadge, { color: inks.mint }]}>
+                  {slide.demo ? 'Demonstração' : badge}
+                </Text>
+                {press}
+              </View>
+            </> : <>
             <View testID="campaign-copy" style={[styles.copy, guide ? styles.guideCopy : club ? styles.clubCopy : styles.promoCopy]}>
               <CampaignMotionLayer name="benefit" editorialTrack={editorial?.tracks.benefit} {...motionProps}>{label}</CampaignMotionLayer>
               <CampaignMotionLayer name="title" editorialTrack={editorial?.tracks.title} {...motionProps}>
@@ -264,6 +282,7 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
                 )}
               </CampaignMotionLayer>
             </View>
+            </>}
           </View>
         </View>
       </GestureDetector>

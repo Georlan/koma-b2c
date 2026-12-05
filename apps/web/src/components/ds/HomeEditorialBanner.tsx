@@ -17,6 +17,7 @@ export function HomeEditorialBanner({ city, categories, onExplore, onClub, block
 }) {
   const [clock, setClock] = useState<Date | null>(null);
   const [failedSource, setFailedSource] = useState<string | null>(null);
+  const [failedFallback, setFailedFallback] = useState<string | null>(null);
   const [selection, setSelection] = useState<{ id: string; direction: number } | null>(null);
   const [focused, setFocused] = useState(false);
   const [inView, setInView] = useState(false);
@@ -53,7 +54,8 @@ export function HomeEditorialBanner({ city, categories, onExplore, onClub, block
   const photoKey = revision + ':' + photo;
   const artworkSrc = failedSource === photoKey ? fallback : photo;
   const activeHold = slide?.holdMs;
-  const preset = slide?.motionPreset;
+  const fullArt = slide?.presentation === 'full-art';
+  const preset = fullArt ? undefined : slide?.motionPreset;
   const tone = slide?.tone;
   const direction = selection?.direction ?? 1;
   const isPilot = tone === 'brasa';
@@ -142,7 +144,7 @@ export function HomeEditorialBanner({ city, categories, onExplore, onClub, block
   }, [focused, inView, nextArtwork]);
   useEffect(() => {
     if (!autoplay || !nextId || !activeHold) return;
-    const duration = qaMode ? (preset === 'brasa' ? BURGER_MOTION_MS : HOME_CAMPAIGN_HOLD_MS) : activeHold;
+    const duration = qaMode && !fullArt ? (preset === 'brasa' ? BURGER_MOTION_MS : HOME_CAMPAIGN_HOLD_MS) : activeHold;
     const marker = root.current?.querySelector('[data-motion-layer="progress"]');
     const progress = marker?.animate?.([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }],
       { duration, fill: 'forwards', easing: 'linear' });
@@ -152,7 +154,7 @@ export function HomeEditorialBanner({ city, categories, onExplore, onClub, block
       : [];
     const timer = window.setTimeout(() => setSelection({ id: nextId, direction: 1 }), duration);
     return () => { window.clearTimeout(timer); progress?.cancel(); exit.forEach(player => player.cancel()); };
-  }, [autoplay, nextId, selection, preset, qaMode, activeHold, revision]);
+  }, [autoplay, nextId, selection, preset, qaMode, activeHold, revision, fullArt]);
   if (!slide) return null;
 
   function select(next: number, dir: number) {
@@ -207,6 +209,7 @@ export function HomeEditorialBanner({ city, categories, onExplore, onClub, block
   const geometry = KOMI_CAMPAIGN_GEOMETRY[slide.tone];
   const guideFrame = slide.tone === 'territorio' ? KOMI_GUIDE_CAMPAIGN_FRAME : null;
   const peek = study?.layout === 'peek' && slides.length > 1 && next;
+  const takeAction = slide.cta.to === 'club' ? onClub : () => onExplore({ occasion: slide.cta.occasion });
   const badge = slide.promotion?.status === 'demo' ? 'Promoção local · Exemplo' : slide.badge;
 
   return (
@@ -233,14 +236,32 @@ export function HomeEditorialBanner({ city, categories, onExplore, onClub, block
         '--koma-campaign-button': inks.button,
         '--koma-campaign-button-ink': inks.buttonText,
         '--koma-campaign-button-hover': inks.hover,
-      } as CSSProperties} data-campaign={slide.tone} data-composition={KOMI_CAMPAIGN_COMPOSITION[slide.tone]} data-pilot={isPilot ? "true" : undefined} data-direction={selection?.direction === -1 ? 'back' : 'forward'}>
+      } as CSSProperties} data-campaign={slide.tone} data-presentation={slide.presentation} data-composition={KOMI_CAMPAIGN_COMPOSITION[slide.tone]} data-pilot={isPilot ? "true" : undefined} data-direction={selection?.direction === -1 ? 'back' : 'forward'}>
+        {fullArt ? <>
+          <div className="local-campaign-full-art-image">
+            <h2 className={failedFallback === photoKey ? undefined : 'local-campaign-full-art-a11y'}
+              aria-label={slide.accessibleText}>{slide.title}</h2>
+            {artworkSrc && failedFallback !== photoKey &&
+              <img key={artworkSrc} src={artworkSrc} alt="" decoding="async" data-testid="campaign-full-art-image"
+                onError={() => {
+                  if (artworkSrc !== fallback) setFailedSource(photoKey);
+                  else setFailedFallback(photoKey);
+                }} />}
+          </div>
+          <div className="local-campaign-full-art-footer">
+            <p className="local-campaign-badge">{slide.demo ? 'Demonstração' : badge}</p>
+            <button className="local-campaign-cta" type="button" onClick={takeAction}>
+              {slide.cta.label} <KomaIcon name="arrow" size={14} />
+            </button>
+          </div>
+        </> : <>
         <div className="local-campaign-copy">
           <div className="local-campaign-heading">
             {badge && <p className="local-campaign-badge" data-motion-layer="benefit">{badge}</p>}
             <h2 data-motion-layer="title" aria-label={slide.accessibleText === slide.title ? undefined : slide.accessibleText}>{slide.title}</h2>
             {slide.subtitle && <p className="local-campaign-subtitle" data-motion-layer="subtitle">{slide.subtitle}</p>}
           </div>
-          <button className="local-campaign-cta" data-motion-layer="cta" type="button" onClick={slide.cta.to === 'club' ? onClub : () => onExplore({ occasion: slide.cta.occasion })}>
+          <button className="local-campaign-cta" data-motion-layer="cta" type="button" onClick={takeAction}>
             {slide.cta.label} <KomaIcon name="arrow" size={14} />
           </button>
         </div>
@@ -287,6 +308,7 @@ export function HomeEditorialBanner({ city, categories, onExplore, onClub, block
           {artworkSrc && <img key={artworkSrc} data-motion-layer="food" src={artworkSrc} alt="" decoding="async"
             onError={event => { if (photo && artworkSrc === photo && artworkSrc !== fallback) setFailedSource(photoKey); else event.currentTarget.hidden = true; }} />}
         </div>
+        </>}
       </div>
       {peek && <div className="komi-campaign-study-next" aria-hidden="true"
         style={{ '--koma-campaign-next': KOMA_CAMPAIGN_INKS.tiles[peek.tone].brand,

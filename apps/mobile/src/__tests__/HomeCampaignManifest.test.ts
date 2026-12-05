@@ -73,3 +73,14 @@ it('exige origem HTTPS explicitamente permitida, caminho estático, formato e li
     expect(parseHomeCampaignManifest(pack({ ...natal, layers: { product: invalid } }), [origin])).toBeNull();
   }
 });
+
+it('preserva v1 legado e aceita arte inteira somente como mídia local demonstrativa', () => {
+  const complete: HomeCampaign = { ...natal, presentation: 'full-art', layers: { product: { local: 'fullDemo' } } };
+  expect(resolveHomeCampaigns(pack(natal), live)[0]?.presentation).toBe('template');
+  expect(resolveHomeCampaigns(parseHomeCampaignManifest(pack(complete))!, live)[0]?.presentation).toBe('full-art');
+  expect(parseHomeCampaignManifest(pack({ ...complete, demo: false }))).toBeNull();
+  expect(parseHomeCampaignManifest(pack({ ...complete, cta: { ...complete.cta, to: 'https://example.invalid' } } as unknown as HomeCampaign))).toBeNull();
+  expect(parseHomeCampaignManifest(pack({ ...complete, layers: { product: {
+    url: 'https://images.example.test/campaign-media/feira-demo.webp', mime: 'image/webp', width: 864, height: 288, bytes: 16000,
+  } } }), ['https://images.example.test'])).toBeNull();
+});

@@ -10,6 +10,7 @@ export const CAMPAIGN_ARTWORK = {
   cafe: '/images/komi-clube-cartao.webp',
   regional: '/images/komi-descoberta-regional.webp',
   coffee: '/images/koma-campanha-cafe.webp',
+  fullDemo: '/images/komi-campanha-arte-inteira-demo.webp',
 } as const;
 export type CampaignArtwork = keyof typeof CAMPAIGN_ARTWORK;
 export type CampaignMedia =
@@ -31,6 +32,8 @@ export type HomeCampaign = {
   dailyWindow?: HomeEditorialHighlight['window'];
   priority: number; position: number;
   title: string; description?: string; badge?: string; accessibleText: string; demo: boolean;
+  /** Omitted by previous v1 manifests; full-art has no motion tracks. */
+  presentation?: 'template' | 'full-art';
   template: EditorialTone; motionPreset: EditorialTone;
   artworkSlot: EditorialArtwork; holdMs: number;
   layers: { product: CampaignMedia };
@@ -84,7 +87,7 @@ function validMedia(value: unknown, origins: readonly string[]): value is Campai
 
 export function validHomeCampaign(value: unknown, trustedOrigins: readonly string[] = []): value is HomeCampaign {
   if (!shape(value, ['id','internalName','contentVersion','kind','state','beginsAt','endsAt','timeZone','cities','categories',
-    'dailyWindow','priority','position','title','description','badge','accessibleText','demo','template','motionPreset',
+    'dailyWindow','priority','position','title','description','badge','accessibleText','demo','presentation','template','motionPreset',
     'artworkSlot','holdMs','layers','staticAlternative','cta'])) return false;
   if (!string(value.id, 64) || !/^[a-z0-9][a-z0-9-]+$/.test(value.id) || !string(value.internalName, 80) ||
       !integer(value.contentVersion, 1, 1_000_000) || !allowed(value.kind, kinds) || !allowed(value.state, states) ||
@@ -101,6 +104,9 @@ export function validHomeCampaign(value: unknown, trustedOrigins: readonly strin
       !string(value.accessibleText, 180) || typeof value.demo !== 'boolean' ||
       !allowed(value.template, presets) || !allowed(value.motionPreset, presets) ||
       !allowed(value.artworkSlot, ['burger', 'cuscuz', 'cafe']) || !integer(value.holdMs, 4_000, 9_000)) return false;
+  if (value.presentation !== undefined && !allowed(value.presentation, ['template', 'full-art'])) return false;
+  // This format is deliberately local/demo-only until the Campaign Studio rollout.
+  if (value.presentation === 'full-art' && (!value.demo || !shape(value.layers, ['product']) || !localMedia(value.layers.product))) return false;
   // Checkout, pricing, paid ads and free-text URLs are not exposed by this manifest.
   if ((value.kind === 'promotion' || value.kind === 'seasonal') && !value.demo) return false;
   return shape(value.cta, ['label','to','occasion']) && string(value.cta.label, 24) &&
@@ -140,6 +146,7 @@ export const BUNDLED_HOME_CAMPAIGNS: HomeCampaignManifest = { schemaVersion: 1, 
 
 export type ResolvedHomeCampaign = HomeEditorialHighlight & {
   contentVersion: number; accessibleText: string; motionPreset: EditorialTone; holdMs: number;
+  presentation: 'template' | 'full-art'; demo: boolean;
   product: CampaignMedia; fallback: CampaignArtwork;
 };
 
@@ -162,6 +169,7 @@ export function resolveHomeCampaigns(source: HomeCampaignManifest, context: {
       cta: entry.cta, tone: entry.template, artwork: entry.artworkSlot, cities: entry.cities,
       categories: entry.categories, window: entry.dailyWindow, contentVersion: entry.contentVersion,
       accessibleText: entry.accessibleText, motionPreset: entry.motionPreset, holdMs: entry.holdMs,
+      presentation: entry.presentation ?? 'template', demo: entry.demo,
       product: entry.layers.product, fallback: entry.staticAlternative.local,
     };
     const localMinute = entry.dailyWindow && context.at ? localEditorialMinute(context.at, entry.timeZone) : undefined;

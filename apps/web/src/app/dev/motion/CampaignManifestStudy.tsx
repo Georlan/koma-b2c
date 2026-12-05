@@ -15,6 +15,14 @@ const CHRISTMAS: HomeCampaignManifest = {
     cta: { label: 'Ver restaurantes', to: 'guide' },
   }],
 };
+const FULL_ART: HomeCampaignManifest = {
+  schemaVersion: 1,
+  campaigns: [{
+    ...CHRISTMAS.campaigns[0], id: 'qa-feira-inteira', internalName: 'Feira de sabores · demonstração',
+    presentation: 'full-art', title: 'Feira de sabores', accessibleText: 'Feira de sabores. Arte demonstrativa do Guia da cidade.',
+    layers: { product: { local: 'fullDemo' } }, staticAlternative: { local: 'fullDemo' },
+  }],
+};
 const APPLIED_AT = '2026-12-25T12:00:00-03:00';
 const snapshots = [
   ['antes', 'Antes do início', '2026-12-24T05:59:59-03:00'],
@@ -75,6 +83,7 @@ export function CampaignManifestStudy({ theme, reduced, width }: { theme: 'light
         useExample(validated);
       }}>Validar e aplicar JSON</button>
       <button type="button" onClick={() => useExample(CHRISTMAS)}>Carregar Natal</button>
+      <button type="button" onClick={() => useExample(FULL_ART)}>Carregar arte inteira</button>
       <button type="button" onClick={() => useExample({ ...CHRISTMAS, campaigns: CHRISTMAS.campaigns.map(campaign => ({
         ...campaign, contentVersion: 2, title: 'Café de Natal', accessibleText: 'Café de Natal',
         motionPreset: 'clube', layers: { product: { local: 'coffee' } },

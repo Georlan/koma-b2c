@@ -257,7 +257,13 @@ export default function ConsumerAppPage() {
     if (origin?.trigger) {
       const trigger = document.querySelector<HTMLButtonElement>(`[aria-label="${CSS.escape(origin.trigger)}"]`);
       if (trigger && origin.offset !== undefined) {
-        window.scrollBy(0, trigger.getBoundingClientRect().top - origin.offset);
+        const { top, height } = trigger.getBoundingClientRect();
+        const bottom = origin.offset + height;
+        // Fractional scroll offsets round differently after Recentes mounts.
+        // Nudge a nearly visible anchor inside the viewport without recentering it.
+        const edgeCorrection = bottom >= innerHeight - 1 && bottom <= innerHeight + 1
+          ? bottom - innerHeight + 1 : 0;
+        window.scrollBy(0, top - origin.offset + edgeCorrection);
       }
       trigger?.focus({ preventScroll: true });
     }

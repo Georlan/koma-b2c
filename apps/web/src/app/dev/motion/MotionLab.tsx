@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { KOMI_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
 import { KOMI_MOTIONS, type KomiCue } from '@koma-b2c/design-tokens/komi-motion';
 import { FoldMark, useKomiMotion } from '@/components/ds/KomiMotion';
+import { ClubStudies } from './ClubStudies';
 import { KomaIcon } from '@/components/ds/KomaIcon';
 
 export default function MotionLab() {
@@ -47,5 +48,6 @@ export default function MotionLab() {
       </span>
       <strong aria-live="polite">{KOMI_MOTIONS[cue].label} · {state}</strong>
     </section>
+    <ClubStudies theme={theme} reduced={reduced} />
   </main>;
 }

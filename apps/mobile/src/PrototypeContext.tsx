@@ -77,6 +77,7 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
   const revision = useRef(persisted?.revision ?? 0);
   const [city, setCity] = useState<LocalCity>(persisted?.city ?? LOCAL_CITIES[0]);
   const [savedIds, setSavedIds] = useState(persisted?.savedIds ?? ['rest-01']);
+  const savedIdsRef = useRef(savedIds);
   const [bag, setBag] = useState<Bag | null>(null);
   const [modality, setModality] = useState<PrototypeFulfillmentModality>('delivery');
   const [order, setOrder] = useState<PrototypeOrderResult | null>(null);
@@ -93,8 +94,8 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
   const [journalSelection, setJournalSelection] = useState<PrototypeState['journalSelection']>(null);
   useEffect(() => {
     const next = revision.current + 1;
-    if (saveConsumerPreferences({ revision: next, city, savedIds, journal, homePersonal })) revision.current = next;
-  }, [city, savedIds, journal, homePersonal]);
+    if (saveConsumerPreferences({ revision: next, city, savedIds: savedIdsRef.current, journal, homePersonal })) revision.current = next;
+  }, [city, journal, homePersonal]);
   const bagRef = useRef<Bag | null>(null);
   const lastTap = useRef<{ id: string; at: number } | null>(null);
   const changingStore = useRef(false);
@@ -102,7 +103,17 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
   const retry = useRef<{ request: string; key: string } | null>(null);
 
   function toggleSaved(id: string) {
-    setSavedIds((previous) => previous.includes(id) ? previous.filter((saved) => saved !== id) : [...previous, id]);
+    const previous = savedIdsRef.current;
+    const saved = previous.includes(id);
+    const next = saved ? previous.filter(entry => entry !== id) : [...previous, id];
+    const epoch = revision.current + 1;
+    if (!saveConsumerPreferences({ revision: epoch, city, savedIds: next, journal, homePersonal })) {
+      Alert.alert('Quero Provar', 'Não foi possível atualizar a lista. Tente novamente.');
+      return;
+    }
+    revision.current = epoch;
+    savedIdsRef.current = next;
+    setSavedIds(next);
   }
 
   function changeBag(next: Bag | null) {

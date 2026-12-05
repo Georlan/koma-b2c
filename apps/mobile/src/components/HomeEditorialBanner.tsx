@@ -109,7 +109,7 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
   }
   const inks = KOMA_CAMPAIGN_INKS.tiles[slide.tone];
   const geometry = KOMI_CAMPAIGN_GEOMETRY[slide.tone];
-  const fontSize = Math.min(38, Math.max(22, width * .0765));
+  const fontSize = Math.min(38, Math.max(22, width * .068));
   const takeAction = slide.cta.to === 'guide' ? onExplore : () => {
     setShowingInfo(true);
     const done = () => setShowingInfo(false);
@@ -241,14 +241,14 @@ const styles = StyleSheet.create({
   badge: { fontSize: 10, fontWeight: '700', marginBottom: 5 },
   guideCopy: { width: '58%' },
   promoCopy: { width: '54%' },
-  promoArt: { width: '53%' },
+  promoArt: { width: '45%' },
   clubSeal: { position: 'absolute', zIndex: 2, right: '9%', top: '10%', width: 34, height: 34, overflow: 'hidden', borderRadius: 8 },
   subtitle: { fontSize: 11, lineHeight: 15, marginTop: 5 },
   cta: { minHeight: 44, minWidth: 44, alignSelf: 'flex-start', alignItems: 'center', flexDirection: 'row', gap: 5, paddingHorizontal: 9, marginTop: 4 },
   ctaSurface: { ...StyleSheet.absoluteFillObject, top: 8, bottom: 8, borderRadius: 999 },
   ctaText: { fontSize: 10, fontWeight: '700', flexShrink: 1 },
-  art: { position: 'absolute', right: 0, top: 0, bottom: 0, width: '49%' },
-  artNarrow: { width: '47%' },
+  art: { position: 'absolute', right: 0, top: 0, bottom: 0, width: '41%' },
+  artNarrow: { width: '41%' },
   photo: { position: 'absolute', width: '91%', height: '84%', top: '8%', right: '4%' },
   burger: { width: '92%', height: '88%', top: '5%', right: '4%' },
   clubCard: { width: '96%', height: '90%', right: '1%', top: '5%' },

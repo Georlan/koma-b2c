@@ -241,6 +241,7 @@ test('Quero Provar é global e volta à mesma vitrine sem limpar filtros', async
   await expect(profile).not.toContainText('Marmitaria Raiz');
   await profile.getByRole('button', { name: 'Voltar ao início' }).click();
   await expect(page.getByRole('tab', { name: 'Início' })).toHaveAttribute('aria-selected', 'true');
+  await expect(shortcut).toBeFocused();
   await expect(page.getByRole('button', { name: 'Retirada', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('button', { name: 'Cidade, Russas' })).toBeVisible();
   expect(await page.evaluate(() => Math.abs(window.scrollY - Number(sessionStorage.getItem('qa-home-y'))))).toBeLessThanOrEqual(2);
@@ -248,4 +249,39 @@ test('Quero Provar é global e volta à mesma vitrine sem limpar filtros', async
   await actions.getByRole('button', { name: 'Quero Provar' }).click();
   await expect(profile).toContainText('Cantina do Sertão');
   await expect(profile).not.toContainText('Marmitaria Raiz');
+});
+
+test('mantém legenda e arte em colunas separadas no carrossel', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/app');
+  const banner = page.getByRole('complementary', { name: 'Destaque editorial da cidade' });
+  const pages = banner.getByRole('group', { name: 'Escolher campanha' });
+  for (const choice of await pages.getByRole('button').all()) {
+    await choice.click();
+    const [copy, art] = await Promise.all([
+      banner.locator('.local-campaign-copy').boundingBox(),
+      banner.locator('.local-campaign-art').boundingBox(),
+    ]);
+    expect(copy && art && copy.x + copy.width - art.x).toBeLessThanOrEqual(1);
+  }
+});
+
+test('falha de persistência não confirma salvamento nem remoção', async ({ page }) => {
+  await page.addInitScript(() => {
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === 'komi-home-saved-v1') throw new Error('Bancada: armazenamento indisponível');
+      return original.call(this, key, value);
+    };
+  });
+  await page.goto('/app');
+  for (const [name, state] of [
+    ['Salvar Marmitaria Raiz em Quero Provar', 'false'],
+    ['Remover Brasa do Vale Burger de Quero Provar', 'true'],
+  ]) {
+    const control = page.getByRole('button', { name, exact: true });
+    await control.click();
+    await expect(control).toHaveAttribute('aria-pressed', state);
+    await expect(page.getByText('Não foi possível atualizar Quero Provar. Tente novamente.')).toBeVisible();
+  }
 });

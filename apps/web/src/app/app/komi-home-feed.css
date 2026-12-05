@@ -31,7 +31,7 @@
 .komi-market-home .komi-offer-section + .komi-club-home { margin-block-start: 0; }
 .komi-market-home .local-campaign-pages { margin-block-start: -12px; }
 .komi-market-home .local-campaign-stage { min-height: clamp(144px, 41cqi, 176px); border-radius: 13px 30px 13px 13px; }
-.komi-market-home .local-campaign h2 { font-size: clamp(1.29rem, 6.9cqi, 2.45rem); }
+.komi-market-home .local-campaign h2 { font-size: clamp(1.25rem, 6.35cqi, 2.45rem); }
 /* Uma faixa de atalhos, não quatro cards concorrendo com a vitrine. */
 .komi-quick-actions { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 4px; margin-block-start: -6px; }
 .komi-quick-actions button {
@@ -204,7 +204,6 @@
   }
   .local-inicio .komi-home-header:has(.komi-dish-search) { grid-template-areas: "brand search city bell shortcut" "address dish dish dish dish"; }
   .komi-market-home .local-campaign-stage { min-height: 193px; }
-  .komi-market-home .local-campaign-art { width: 53%; }
   .komi-quick-actions button { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: .83rem; }
   .komi-market-home .local-home { --koma-home-section-space: 24px; --koma-home-content-space: 12px; }
   .komi-personal-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }

@@ -130,13 +130,13 @@ html[data-koma-theme="light"]:has(.komi-shell) {
 .komi-market-home [data-campaign="territorio"] .local-campaign-copy { width: 58%; }
 .komi-market-home [data-campaign="territorio"] h2 { font-weight: 740; letter-spacing: -.046em; }
 .komi-market-home [data-campaign="territorio"] .local-campaign-badge { padding-inline-start: 7px; border-inline-start: 2px solid var(--koma-campaign-mint); }
-.komi-market-home [data-campaign="territorio"] .local-campaign-art { width: 46%; }
+.komi-market-home [data-campaign="territorio"] .local-campaign-art { width: 41%; }
 .komi-market-home [data-campaign="brasa"] .local-campaign-copy { width: 54%; }
 .komi-market-home [data-campaign="brasa"] h2 { font-weight: 780; letter-spacing: -.047em; }
-.komi-market-home [data-campaign="brasa"] .local-campaign-art { width: 53%; }
+.komi-market-home [data-campaign="brasa"] .local-campaign-art { width: 45%; }
 .komi-market-home [data-campaign="brasa"] .local-campaign-art > img { width: 96%; height: 92%; right: 1%; top: 4%; }
 .komi-market-home [data-campaign="clube"] .local-campaign-copy { width: 54%; }
-.komi-market-home [data-campaign="clube"] .local-campaign-art { width: 50%; }
+.komi-market-home [data-campaign="clube"] .local-campaign-art { width: 45%; }
 .komi-market-home [data-campaign="clube"] .local-campaign-art > img { width: 98%; height: 87%; top: 10%; }
 .komi-clube-seal {
   position: absolute;

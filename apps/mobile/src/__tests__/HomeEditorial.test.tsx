@@ -5,6 +5,13 @@ import InicioScreen from '../../app/(tabs)/index';
 import PerfilScreen from '../../app/(tabs)/perfil';
 import ExplorarScreen from '../../app/(tabs)/explorar';
 import { PrototypeProvider } from '../PrototypeContext';
+import { saveConsumerPreferences } from '../consumerPreferences';
+
+jest.mock('../consumerPreferences', () => ({
+  ...jest.requireActual('../consumerPreferences'),
+  saveConsumerPreferences: jest.fn(() => true),
+  restoreConsumerPreferences: jest.fn(() => null),
+}));
 
 // JS renderer unit tests don't have an OS accessibility tree.
 jest.mock('react-native/Libraries/ReactNative/RendererProxy', () => ({ findNodeHandle: () => null }));
@@ -111,6 +118,17 @@ describe('Home editorial no Expo', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Remover Marmitaria Raiz de Quero Provar' }));
     expect(screen.getByRole('header', { name: 'Quero Provar (1)' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Salvar Marmitaria Raiz em Quero Provar' })).toBeTruthy();
+  });
+
+  it('mantém o marcador quando a gravação local falha', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    try {
+      await render(<PrototypeProvider><InicioScreen /></PrototypeProvider>);
+      jest.mocked(saveConsumerPreferences).mockReturnValueOnce(false);
+      await fireEvent.press(screen.getByRole('button', { name: 'Salvar Marmitaria Raiz em Quero Provar' }));
+      expect(screen.getByRole('button', { name: 'Salvar Marmitaria Raiz em Quero Provar' })).toBeTruthy();
+      expect(alert).toHaveBeenCalledWith('Quero Provar', expect.stringContaining('Tente novamente'));
+    } finally { alert.mockRestore(); }
   });
 
   it('abre a lista global do avatar sem alterar o filtro da Home', async () => {

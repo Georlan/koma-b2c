@@ -76,7 +76,7 @@ export function ExploreGallery({
         <div className="explore-filters" role="group" aria-label="Coleções de restaurantes">
             {options.map(({ id, label }) => <button type="button" key={id} className="explore-pill" aria-pressed={selected === id}
               onClick={() => onFilterChange(id)}>{label}</button>)}
-            <button type="button" className="explore-pill" onClick={onSaved}>Quero Provar</button>
+            <button type="button" className="explore-pill" data-guide-saved-entry onClick={onSaved}>Quero Provar</button>
           </div>
         {matches.length > 0 ? <div className="local-restaurant-grid">
           {matches.map(store => <RestaurantCard key={store.id} restaurant={store} saved={saved.includes(store.id)} variant="guide"

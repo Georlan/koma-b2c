@@ -150,25 +150,20 @@ export default function ConsumerAppPage() {
     return () => { window.clearInterval(timer); window.removeEventListener('focus', tick); };
   }, []);
   const [savedIds, setSavedIds] = useState(['rest-01']);
-  const [preferencesLoaded, setPreferencesLoaded] = useState(false);
+  const savedIdsRef = useRef(savedIds);
   useEffect(() => {
     try {
       const storedCity = localStorage.getItem(CITY_KEY);
       if (storedCity && KOMI_CITIES.some(({ value }) => value === storedCity)) setCity(storedCity);
       const storedIds: unknown = JSON.parse(localStorage.getItem(SAVED_KEY) ?? 'null');
       if (Array.isArray(storedIds)) {
-        setSavedIds([...new Set(storedIds.filter((id): id is string =>
-          typeof id === 'string' && SYNTHETIC_RESTAURANTS.some(store => store.id === id)))]);
+        const valid = [...new Set(storedIds.filter((id): id is string =>
+          typeof id === 'string' && SYNTHETIC_RESTAURANTS.some(store => store.id === id)))];
+        savedIdsRef.current = valid;
+        setSavedIds(valid);
       }
     } catch { /* Local preferences remain usable in-session. */ }
-    setPreferencesLoaded(true);
   }, []);
-  useEffect(() => {
-    if (!preferencesLoaded) return;
-    try {
-      localStorage.setItem(SAVED_KEY, JSON.stringify(savedIds));
-    } catch { /* Local preferences remain usable in-session. */ }
-  }, [savedIds, preferencesLoaded]);
   const [journalTarget, setJournalTarget] = useState({ restaurantId: '', itemId: '' });
   const { journal, addVisit, toggleFavorite } = useConsumerJournal();
   const visited = getVisitedStores(journal.entries);
@@ -178,6 +173,7 @@ export default function ConsumerAppPage() {
   const toastTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const tabScroll = useRef<Partial<Record<ConsumerTab, number>>>({});
   const scrollTarget = useRef<number | null>(null);
+  const savedReturnFocus = useRef<{ origin: 'inicio' | 'explorar'; match: string } | null>(null);
   const restaurantReturn = useRef<RestaurantReturn | null>(null);
   const restoreFocus = useRef<Pick<RestaurantReturn, 'trigger' | 'offset'> | undefined>(undefined);
   const menuHeading = useRef<HTMLHeadingElement>(null);
@@ -243,6 +239,11 @@ export default function ConsumerAppPage() {
       scrollTarget.current = null;
     }
     if (restaurant) menuHeading.current?.focus({ preventScroll: true });
+    const savedFocus = savedReturnFocus.current;
+    if (!restaurant && savedFocus?.origin === tab) {
+      savedReturnFocus.current = null;
+      document.querySelector<HTMLElement>(savedFocus.match)?.focus({ preventScroll: true });
+    }
     const origin = restoreFocus.current;
     restoreFocus.current = undefined;
     if (origin?.trigger) {
@@ -292,6 +293,12 @@ export default function ConsumerAppPage() {
   }
 
   function openSaved(origin: 'inicio' | 'explorar') {
+    const source = document.activeElement;
+    savedReturnFocus.current = {
+      origin,
+      match: origin === 'explorar' ? '[data-guide-saved-entry]' :
+        source?.closest('[role="navigation"], nav') ? '.komi-quick-actions button[aria-label="Quero Provar"]' : '.komi-home-header [aria-label="Abrir atalhos"]',
+    };
     setSavedOrigin(origin);
     setProfileTarget('local-saved');
     openTab('perfil');
@@ -352,7 +359,12 @@ export default function ConsumerAppPage() {
   }
 
   function toggleSaved(id: string) {
-    setSavedIds((previous) => previous.includes(id) ? previous.filter((saved) => saved !== id) : [...previous, id]);
+    const previous = savedIdsRef.current;
+    const next = previous.includes(id) ? previous.filter(saved => saved !== id) : [...previous, id];
+    try { localStorage.setItem(SAVED_KEY, JSON.stringify(next)); }
+    catch { showToast('Não foi possível atualizar Quero Provar. Tente novamente.'); return; }
+    savedIdsRef.current = next;
+    setSavedIds(next);
   }
 
   const query = normalizeExplore(searchQuery);

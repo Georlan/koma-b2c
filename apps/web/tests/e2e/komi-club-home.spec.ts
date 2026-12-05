@@ -123,6 +123,8 @@ test('plays the three-stage serving glyph only for an eligible synthetic member'
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.reload();
+  // Wait until the approved QA fixture replaces the SSR unavailable strip.
+  await expect(club).toHaveAttribute('data-club-state', 'member');
   await glyph.scrollIntoViewIfNeeded();
   await expect(glyph).toBeInViewport();
   expect(await playback()).toEqual([]);

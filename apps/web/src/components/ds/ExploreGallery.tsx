@@ -77,10 +77,10 @@ export function ExploreGallery({
             <button type="button" className="explore-pill" data-guide-saved-entry onClick={onSaved}>Quero Provar</button>
           </div>
         {showDishes ? (dishes.length ? dishes.map(({ restaurant, item, notice }) => {
-          const label = `${item.name} • ${restaurant.name}${notice ? ` • ${notice}` : ''}`;
+          const label = `${item.name} ${restaurant.name}${notice ? ` ${notice}` : ''}`;
           return <button type="button" className="komi-journey-row komi-search-dish" key={`${restaurant.id}/${item.id}`} aria-label={label}
             onClick={(event) => onOpen(restaurant, item, event.currentTarget)}>
-            <span><strong>{item.name}</strong><small>{restaurant.name}{notice ? ` · ${notice}` : ''}</small></span>
+            <span><strong>{item.name}</strong><small>{restaurant.name}{notice && <><span aria-hidden="true"> · </span>{notice}</>}</small></span>
             <KomaIcon name="arrow" size={17} />
           </button>;
         }) : <div className="explore-empty" role="status">

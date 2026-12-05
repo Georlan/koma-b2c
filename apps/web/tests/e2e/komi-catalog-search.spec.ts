@@ -40,7 +40,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expect(page.getByRole('button', { name: /Cidade, Limoeiro do Norte/ })).toBeVisible();
     expect(Math.abs(await row.evaluate(element => element.getBoundingClientRect().top) - y)).toBeLessThanOrEqual(2);
     const audit = await new AxeBuilder({ page }).include('.komi-explore').withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
-    expect(audit.violations.map(({ id }) => id)).toEqual([]);
+    expect(audit.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target) }))).toEqual([]);
   });
 }
 

@@ -102,7 +102,8 @@ export default function InicioScreen() {
     });
     return () => cancelAnimationFrame(id);
   }, []));
-  const menuOrigin = useRef<{ section: HomeMenuSection; top: number; scrollY: number } | null>(null);
+  const menuOrigin = useRef<{ anchor: View | null; section?: HomeMenuSection; top?: number; scrollY: number } | null>(null);
+  const menuOpen = useRef(false);
   const sectionOffsets = useRef<Partial<Record<HomeMenuSection, number>>>({});
   const campaignViewport = useRef({ top: 0, bottom: 0, y: 0, height: 0 });
   const [campaignVisible, setCampaignVisible] = useState(true);
@@ -230,20 +231,29 @@ export default function InicioScreen() {
     router.navigate({ pathname: '/perfil', params: { secao: 'quero-provar', origem: 'inicio' } });
   }
 
-  function openHomeRestaurant(restaurant: PrototypeRestaurant, section: HomeMenuSection) {
-    const top = sectionOffsets.current[section];
-    menuOrigin.current = top === undefined ? null : { section, top, scrollY: campaignViewport.current.top };
+  function openHomeRestaurant(restaurant: PrototypeRestaurant, section?: HomeMenuSection, anchor: View | null = null) {
+    if (menuOpen.current) return;
+    menuOpen.current = true;
+    const top = section ? sectionOffsets.current[section] : undefined;
+    menuOrigin.current = { anchor, section, top, scrollY: campaignViewport.current.top };
+    Keyboard.dismiss();
     setSelection({ restaurant });
   }
 
   function closeHomeRestaurant() {
     const origin = menuOrigin.current;
     menuOrigin.current = null;
+    menuOpen.current = false;
     setSelection(null);
     if (!origin) return;
-    const top = sectionOffsets.current[origin.section];
-    if (top === undefined || top === origin.top) return;
-    requestAnimationFrame(() => scroll.current?.scrollTo({ y: origin.scrollY + top - origin.top, animated: false }));
+    requestAnimationFrame(() => {
+      const top = origin.section ? sectionOffsets.current[origin.section] : undefined;
+      if (origin.top !== undefined && top !== undefined && top !== origin.top) {
+        scroll.current?.scrollTo({ y: Math.max(0, origin.scrollY + top - origin.top), animated: false });
+      }
+      const node = findNodeHandle(origin.anchor);
+      if (node) AccessibilityInfo.setAccessibilityFocus(node);
+    });
   }
 
   function closeCityPicker() {
@@ -407,7 +417,7 @@ export default function InicioScreen() {
                   restaurant={restaurant}
                   showCity={city === 'Todas as cidades'}
                   saved={savedIds.includes(restaurant.id)}
-                  onOpen={() => setSelection({ restaurant })}
+                  onOpen={anchor => openHomeRestaurant(restaurant, undefined, anchor)}
                   onSave={() => toggleSaved(restaurant.id)}
                 />
               ))}
@@ -435,7 +445,7 @@ export default function InicioScreen() {
             syncHomeMotionVisibility();
           }}
           onLearnMore={() => { setClubPreviewOpen(true); openNativeClubPreview(() => setClubPreviewOpen(false), clubHome); }} />}
-        {showSuggestions && <NativeHomeRecentAndOccasions p={palette} sections={sections} onRestaurant={restaurant => setSelection({ restaurant })}
+        {showSuggestions && <NativeHomeRecentAndOccasions p={palette} sections={sections} onRestaurant={restaurant => openHomeRestaurant(restaurant)}
           onGuide={enterGuide} onOccasionsLayout={event => { occasionY.current = event.nativeEvent.layout.y; }} />}
         {showSuggestions && <NativeHomeDiscovery title={homeCollectionTitle(suggestions, minute)} city={city} scrollMemory={discoveryScroll} items={suggestions} theme={theme} savedIds={savedIds} onSave={toggleSaved}
           onOpen={restaurant => openHomeRestaurant(restaurant, 'discovery')}
@@ -452,7 +462,7 @@ export default function InicioScreen() {
           <NativeFeedTitle title="Mais restaurantes" p={palette} />
           <View>
             {sections.remaining.map(restaurant => <NativeHomeRestaurantRow key={restaurant.id} theme={theme} restaurant={restaurant} showCity={city === 'Todas as cidades'} saved={savedIds.includes(restaurant.id)}
-              onOpen={() => openHomeRestaurant(restaurant, 'remaining')} onSave={() => toggleSaved(restaurant.id)} />)}
+              onOpen={anchor => openHomeRestaurant(restaurant, 'remaining', anchor)} onSave={() => toggleSaved(restaurant.id)} />)}
           </View>
         </View>}
       </ScrollView>

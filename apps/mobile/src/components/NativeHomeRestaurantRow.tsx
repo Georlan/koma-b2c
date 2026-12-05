@@ -1,21 +1,23 @@
+import { useRef } from 'react';
 import Svg, { Path } from 'react-native-svg';
 import { komaGlyph } from '@koma-b2c/design-tokens/icons';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { KOMI_TOKENS as KOMA_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
 import type { PrototypeRestaurant } from '@koma-b2c/domain';
 import { getHomeRestaurantRow } from '@koma-b2c/domain/prototype-home-restaurant-row';
 import { useReducedMotion } from 'react-native-reanimated';
 import type { LocalTheme } from './KomaNativeEditorialArt';
-import { KomaVitrine25d } from './KomaVitrine25d';
+import { NativeRestaurantAvatar } from './NativeRestaurantAvatar';
 import { NativeMotionGlyph } from './NativeKomiMotion';
 import { KomaIcon } from './KomaIcon';
 import { formatLocalMoney } from './NativeLocalMenu';
 
 export function NativeHomeRestaurantRow({ theme, restaurant, saved, showCity = false, onOpen, onSave }: {
-  theme: LocalTheme; restaurant: PrototypeRestaurant; saved: boolean; showCity?: boolean; onOpen: () => void; onSave: () => void;
+  theme: LocalTheme; restaurant: PrototypeRestaurant; saved: boolean; showCity?: boolean; onOpen: (source: View | null) => void; onSave: () => void;
 }) {
   const p = KOMA_TOKENS[theme];
   const reduced = useReducedMotion();
+  const source = useRef<View>(null);
   const { status, availability, stateLabel, stateDetail, hasRating, delivery, pickup, dineIn, estimate, feeCents, thumbnailUrl } = getHomeRestaurantRow(restaurant);
   const label = status === 'guia' ? 'Ver detalhes' : 'Ver cardápio';
   const rating = hasRating && restaurant.verifiedRating !== null
@@ -29,20 +31,10 @@ export function NativeHomeRestaurantRow({ theme, restaurant, saved, showCity = f
 
   return (
     <View style={[styles.row, { borderColor: p.border }]}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${label} de ${restaurant.name}. ${details}`}
-        onPress={onOpen} style={({ pressed }) => [styles.open, pressed && { backgroundColor: p.raised }]}>
+      <Pressable ref={source} accessibilityRole="button" accessibilityLabel={`${label} de ${restaurant.name}. ${details}`}
+        onPress={() => onOpen(source.current)} style={({ pressed }) => [styles.open, pressed && { backgroundColor: p.raised }]}>
         {({ pressed }) => <>
-        <View style={[styles.thumb, { backgroundColor: closed || restaurant.category === 'Marmitaria' ? p.raised : p.accentSoft }, pressed && !reduced && styles.pressAvatar]}>
-          <View style={[styles.thumbContent, closed && styles.dimmedAvatar]}>
-            {thumbnailUrl?.startsWith('https://') ? <Image source={{ uri: thumbnailUrl }} style={styles.image} accessible={false} />
-              : closed ? <KomaIcon name="restaurant" size={28} color={p.textMuted} />
-              : <KomaVitrine25d name="restaurant" size={34} palette="komi" />}
-          </View>
-          {closed && <Svg width={48} height={48} viewBox="0 0 48 48" style={StyleSheet.absoluteFill} pointerEvents="none" accessible={false}>
-            <Path d="M12 36L36 12" stroke={p.raised} strokeWidth={5} strokeLinecap="round" />
-            <Path d="M12 36L36 12" stroke={p.textMuted} strokeWidth={3} strokeLinecap="round" />
-          </Svg>}
-        </View>
+        <NativeRestaurantAvatar theme={theme} category={restaurant.category} closed={closed} thumbnailUrl={thumbnailUrl} pressed={pressed && !reduced} />
         <View style={styles.copy}>
           <Text style={[styles.name, { color: p.textPrimary }]}>{restaurant.name}</Text>
           <View style={styles.metaRow}>
@@ -74,11 +66,6 @@ export function NativeHomeRestaurantRow({ theme, restaurant, saved, showCity = f
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', borderBottomWidth: StyleSheet.hairlineWidth },
   open: { flex: 1, minWidth: 0, minHeight: 68, paddingVertical: 6, flexDirection: 'row', alignItems: 'center', gap: 9 },
-  thumb: { width: 48, height: 48, borderRadius: 24, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
-  thumbContent: { width: '100%', height: '100%', justifyContent: 'center', alignItems: 'center' },
-  dimmedAvatar: { opacity: .28 },
-  image: { width: '100%', height: '100%' },
-  pressAvatar: { transform: [{ scale: .96 }] },
   copy: { flex: 1, minWidth: 0, gap: 2 },
   name: { fontWeight: '800', fontSize: 15, letterSpacing: -.25 },
   metaRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 6, rowGap: 1 },

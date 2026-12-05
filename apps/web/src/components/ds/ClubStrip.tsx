@@ -34,7 +34,10 @@ export function ClubBenefitCard({ item }: { item: ClubBenefitCardData }) {
 }
 
 function eligibleBenefitSignal(view: ClubHomeView) {
-  if (view.demonstration || view.state !== 'member' || !view.benefits.length) return;
+  // Synthetic membership may play once only in a build explicitly prepared for QA.
+  // The normal public preview, including unavailable states, has no eligible signal.
+  if (view.state !== 'member' || !view.benefits.length ||
+      (view.demonstration && process.env.NEXT_PUBLIC_KOMI_CLUB_DEMO !== '1')) return;
   return view.benefits.map(({ id }) => id).sort().join('|');
 }
 
@@ -50,7 +53,7 @@ export function ClubStrip({ view, city, onLearnMore, compact = false }: { view: 
       <div className="komi-club-copy">
         <div className="komi-club-titleline"><h2 id="komi-club-home-title">{CLUB_HOME_NAME}</h2>{compact && <span className="komi-club-preview-tag">Prévia</span>}</div>
         <div className="komi-club-state" role="status">
-          <p>{compact ? 'Benefícios de restaurantes parceiros' : <strong>{copy.label}</strong>}{coverageOnly && scopedCity && ` · ${city}`}{view.demonstration && ' · Demonstração'}</p>
+          <p>{compact && view.state === 'visitor' ? 'Benefícios de restaurantes parceiros' : <strong>{copy.label}</strong>}{coverageOnly && scopedCity && ` · ${city}`}{view.demonstration && ' · Demonstração'}</p>
           {priceVisible && !compact && <p className="koma-num"><strong>{formatMoney(KOMA_CLUBE_PLANS.monthlyCents)}/mês</strong> · preço previsto</p>}
         </div>
       </div>

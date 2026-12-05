@@ -33,7 +33,9 @@ export function NativeClubStrip({ view, theme, onLearnMore, compact = false, com
   onVisibilityLayout?: (y: number, height: number) => void;
 }) {
   const p = KOMI_TOKENS[theme], reduced = useReducedMotion(), { width } = useWindowDimensions();
-  const benefitSignal = view.state === 'member' && !view.demonstration && view.benefits.length
+  // Synthetic membership can only animate on an explicitly enabled dev build.
+  const demoMotion = __DEV__ && process.env.EXPO_PUBLIC_KOMI_CLUB_DEMO === '1';
+  const benefitSignal = view.state === 'member' && (!view.demonstration || demoMotion) && view.benefits.length
     ? view.benefits.map(({ id }) => id).sort().join('|') : undefined;
   const visible = compactVisible;
   const copy = CLUB_HOME_COPY[view.state];
@@ -64,7 +66,7 @@ export function NativeClubStrip({ view, theme, onLearnMore, compact = false, com
       <View style={styles.copy} accessibilityLiveRegion="polite">
         <View style={styles.titleline}><Text accessibilityRole="header" style={[styles.title, { color: p.textPrimary }]}>{CLUB_HOME_NAME}</Text>
           {compact && <Text style={[styles.tag, { color: p.accentText, backgroundColor: p.panel }]}>Prévia</Text>}</View>
-        <Text style={text}>{compact ? 'Benefícios de restaurantes parceiros' : copy.label}{view.demonstration ? ' · Demonstração' : ''}</Text>
+        <Text style={text}>{compact && view.state === 'visitor' ? 'Benefícios de restaurantes parceiros' : copy.label}{view.demonstration ? ' · Demonstração' : ''}</Text>
         {priceVisible && !compact && <Text style={[text, styles.num]}>{formatLocalMoney(KOMA_CLUBE_PLANS.monthlyCents)}/mês · preço previsto</Text>}
       </View>
       <Pressable accessibilityRole="button" accessibilityLabel={compact ? "Conhecer o Clube KÔMI, prévia" : "Ver Clube KÔMI, prévia"} onPress={onLearnMore}

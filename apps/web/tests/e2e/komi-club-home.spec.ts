@@ -7,6 +7,7 @@ test('shows the planned contract price once, only as a preview', async ({ page }
   const preview = club.getByRole('button', { name: 'Conhecer o Clube KÔMI, prévia' });
   await expect(club).toHaveAttribute('data-club-state', 'not-homologated');
   await expect(club).toContainText('Prévia');
+  await expect(club).toContainText('Em preparação');
   await expect(club).not.toContainText('19,90');
   await expect(club.getByRole('article')).toHaveCount(0);
   await expect(page.getByRole('complementary', { name: 'Destaque editorial da cidade' })).not.toContainText('Clube');
@@ -56,44 +57,73 @@ test('renders all explicit demo states without blocking marketplace navigation',
   }
 });
 
-test('uses one compact invite and loops only the visible Club glyph', async ({ page }) => {
+test('keeps the single compact, unavailable Club invitation static', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/app');
   const club = page.getByRole('region', { name: 'Clube KÔMI' });
   const editorial = page.getByRole('complementary', { name: 'Destaque editorial da cidade' });
-  const glyph = club.locator('[data-km-glyph="clubInvite"]');
-  const loops = () => glyph.evaluate((el) => el.getAnimations({ subtree: true })
-    .filter(animation => animation.effect?.getTiming().iterations === Infinity && animation.playState === 'running').length);
+  const glyph = club.locator('svg[data-komi-symbol="servir-pouso"]');
+  const animations = () => glyph.evaluate(el => el.getAnimations({ subtree: true }).length);
   await expect(club).toHaveCount(1);
   await expect(club).toHaveAttribute('data-club-placement', 'after-restaurants');
+  await expect(club).toHaveAttribute('data-club-state', 'not-homologated');
   await club.scrollIntoViewIfNeeded();
-  await expect.poll(loops).toBe(2); // Neutral background and text; only comanda and steam.
+  await expect(glyph).toBeInViewport();
+  expect(await animations()).toBe(0);
   expect(await club.locator('.komi-club-copy').evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0);
   const list = page.locator('.home-restaurant-list').first();
   expect((await editorial.boundingBox())!.y).toBeLessThan((await list.boundingBox())!.y);
   expect((await list.boundingBox())!.y + (await list.boundingBox())!.height).toBeLessThanOrEqual((await club.boundingBox())!.y);
   expect((await club.boundingBox())!.height).toBeLessThanOrEqual(76);
   await expect(page.getByRole('button', { name: 'Conhecer o Clube KÔMI, prévia' })).toHaveCount(1);
-
-  await page.setViewportSize({ width: page.viewportSize()!.width, height: 400 });
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await expect.poll(loops).toBe(0);
-  await club.scrollIntoViewIfNeeded();
-  await expect.poll(loops).toBe(2);
-  await page.evaluate(() => {
-    Object.defineProperty(document, 'hidden', { configurable: true, value: true });
-    document.dispatchEvent(new Event('visibilitychange'));
-  });
-  await expect.poll(loops).toBe(0);
-  await page.evaluate(() => {
-    Object.defineProperty(document, 'hidden', { configurable: true, value: false });
-    document.dispatchEvent(new Event('visibilitychange'));
-  });
-  await expect.poll(loops).toBe(2);
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect.poll(loops).toBe(0);
-  await expect(club).toBeVisible();
   await selectKomiCity(page, 'Tabuleiro do Norte');
   await expect(club).toHaveAttribute('data-club-placement', 'feed');
-  await expect(glyph).toHaveCount(0);
+  await expect(club).toHaveAttribute('data-club-state', 'uncovered');
+  await expect(glyph).toBeVisible();
+  expect(await animations()).toBe(0);
+});
+
+test('plays the three-stage serving glyph only for an eligible synthetic member', async ({ page }) => {
+  test.skip(process.env.PLAYWRIGHT_KOMI_CLUB_DEMO !== '1', 'Build isolada com campanha sintética do Clube');
+  await page.setViewportSize({ width: page.viewportSize()!.width, height: 380 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.addInitScript(() => {
+    const played: Array<{ layer: string; iterations: number }> = [];
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (...args) {
+      const animation = animate.apply(this, args);
+      if (this.parentElement?.matches('svg[data-komi-symbol="servir-pouso"]')) {
+        played.push({ layer: this.getAttribute('data-symbol-layer') ?? '', iterations: animation.effect?.getTiming().iterations ?? 0 });
+      }
+      return animation;
+    };
+    Object.assign(window, { komiClubTest: played });
+  });
+  const playback = () => page.evaluate(() => (window as Window & { komiClubTest?: Array<{ layer: string; iterations: number }> }).komiClubTest);
+  await page.goto('/app?clube=membro');
+  const club = page.getByRole('region', { name: 'Clube KÔMI' });
+  const glyph = club.locator('svg[data-komi-symbol="servir-pouso"]');
+  await expect(club).toHaveAttribute('data-club-state', 'member');
+  await expect(club).toContainText('Demonstração');
+  await expect(glyph).not.toBeInViewport();
+  expect(await playback()).toEqual([]);
+  await glyph.scrollIntoViewIfNeeded();
+  await expect.poll(playback).toEqual(['rim','hood','steam'].map(layer => ({ layer, iterations: 1 })));
+
+  // Disable movement mid-cycle, then return to the same glyph without replay.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect.poll(() => glyph.evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(glyph).not.toBeInViewport();
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await glyph.scrollIntoViewIfNeeded();
+  await expect(glyph).toBeInViewport();
+  await expect.poll(playback).toHaveLength(3);
+  await expect(page.getByRole('button', { name: /assinar|contratar|resgatar/i })).toHaveCount(0);
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.reload();
+  await glyph.scrollIntoViewIfNeeded();
+  await expect(glyph).toBeInViewport();
+  expect(await playback()).toEqual([]);
 });

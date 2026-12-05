@@ -75,7 +75,7 @@ const tabs: KomaTabItem[] = [
   { id: 'pedidos', label: 'Pedidos', icon: 'orders' },
   { id: 'perfil', label: 'Perfil', icon: 'profile' },
 ];
-type RestaurantReturn = { id: string; tab: 'inicio' | 'explorar' | 'perfil' | 'pedidos'; scroll: number; trigger?: string; offset?: number; visit: number };
+type RestaurantReturn = { id: string; tab: 'inicio' | 'explorar' | 'perfil' | 'pedidos'; scroll: number; trigger?: string; resultKey?: string; offset?: number; visit: number };
 type RestaurantLayer = { type: 'info' } | { type: 'dish'; itemId: string };
 const CITY_KEY = 'komi-home-city-v1';
 const SAVED_KEY = 'komi-home-saved-v1';
@@ -282,8 +282,10 @@ export default function ConsumerAppPage() {
     }
     const origin = restoreFocus.current;
     restoreFocus.current = undefined;
-    if (origin?.trigger) {
-      const trigger = document.querySelector<HTMLButtonElement>(`[aria-label="${CSS.escape(origin.trigger)}"]`);
+    if (origin?.resultKey || origin?.trigger) {
+      const selector = origin.resultKey ? `[data-catalog-result="${CSS.escape(origin.resultKey)}"]`
+        : `[aria-label="${CSS.escape(origin.trigger!)}"]`;
+      const trigger = document.querySelector<HTMLButtonElement>(selector);
       if (trigger && origin.offset !== undefined) {
         const { top, height } = trigger.getBoundingClientRect();
         const bottom = origin.offset + height;
@@ -396,6 +398,7 @@ export default function ConsumerAppPage() {
     const toRestore: RestaurantReturn = {
       id: value.id, tab: origin, scroll: window.scrollY, visit: ++visitSequence.current,
       trigger: label,
+      resultKey: trigger?.getAttribute('data-catalog-result') ?? undefined,
       offset: source?.getBoundingClientRect().top,
     };
     tabScroll.current[origin] = toRestore.scroll;

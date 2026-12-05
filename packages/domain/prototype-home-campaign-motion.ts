@@ -46,8 +46,8 @@ type EditorialLayer = Exclude<BurgerLayer, 'progress' | 'matte'>;
 
 // A different opening silhouette per campaign, followed by a still reading period.
 export const GUIDE_TRACKS = {
-  backdrop: { anchor: '100% 100%', beats: [[0, [18, 13, .71, 0, .86], 'out'], [295, [0, 0, 1.026, 0, 1], 'soft'], [520, REST]] },
-  arc: { anchor: '100% 96%', beats: [[0, [0, 14, .58, -12, .68], 'out'], [320, [0, -1, 1.035, .9, 1], 'soft'], [550, REST]] },
+  backdrop: { anchor: '0% 94%', beats: [[0, [-17, 3, .8, -7, .83], 'out'], [300, [0, 0, 1.021, .5, 1], 'soft'], [600, REST]] },
+  arc: { anchor: '8% 90%', beats: [[0, [-8, 7, .75, -13, .68], 'out'], [340, [1, -1, 1.03, 1.1, 1], 'soft'], [600, REST]] },
   // Frame corners close around the plate, like placing a photo on the page.
   rule: { anchor: '68% 57%', beats: [[0, [4, 0, 1.21, 0, .24]], [270, [4, 0, 1.21, 0, .24], 'out'], [610, [0, 0, .985, 0, 1], 'soft'], [800, REST], [1740, REST, 'soft'], [2380, [1, -1, 1.045, 1.2, 1], 'soft'], [3160, REST]] },
   accent: { anchor: '92% 51%', beats: [
@@ -68,8 +68,8 @@ export const GUIDE_TRACKS = {
 } as const satisfies Record<EditorialLayer, MotionTrack>;
 
 export const CLUB_TRACKS = {
-  backdrop: { anchor: '100% 50%', beats: [[0, [27, 0, .88, 0, .84], 'out'], [390, REST]] },
-  arc: { anchor: '100% 100%', beats: [[0, [23, 13, .85, 4, .78], 'out'], [430, [0, 0, 1.03, 0, 1], 'soft'], [650, REST]] },
+  backdrop: { anchor: '91% 95%', beats: [[0, [2, 17, .78, 8, .85], 'out'], [420, [1, -2, 1.028, -.8, 1], 'soft'], [640, REST]] },
+  arc: { anchor: '86% 99%', beats: [[0, [6, 16, .81, 4, .78], 'out'], [430, [0, 0, 1.02, 0, 1], 'soft'], [650, REST]] },
   rule: { anchor: '100% 50%', beats: [[0, [16, 0, 1, 0, .2]], [270, [16, 0, 1, 0, .2], 'out'], [720, REST]] },
   // The card slides into place; the stamp arrives once, then rests.
   accent: { anchor: '92% 35%', beats: [

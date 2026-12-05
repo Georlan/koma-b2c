@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { KOMI_CAMPAIGN_INKS as KOMA_CAMPAIGN_INKS } from '@koma-b2c/design-tokens/komi-consumer';
 import { HAS_TIMED_HOME_EDITORIAL, HOME_EDITORIAL_HIGHLIGHTS, listHomeEditorial, localEditorialMinute, type EditorialArtwork } from '@koma-b2c/domain/prototype-home-editorial';
 import type { GuideIntent } from '@koma-b2c/domain/prototype-home-personal';
-import { KOMI_CAMPAIGN_GEOMETRY, HOME_EDITORIAL_VIEWBOX } from '@koma-b2c/domain/prototype-home-editorial-geometry';
+import { KOMI_CAMPAIGN_GEOMETRY, KOMI_CAMPAIGN_COMPOSITION, HOME_EDITORIAL_VIEWBOX } from '@koma-b2c/domain/prototype-home-editorial-geometry';
 import { campaignIndex, campaignSwipeDirection, HOME_CAMPAIGN_HOLD_MS, HOME_PUBLIC_CAMPAIGN_HOLD_MS } from '@koma-b2c/domain/prototype-home-carousel';
 import { BURGER_EXIT_TRACKS, BURGER_MOTION_MS, BURGER_OUT_MS, BURGER_REVEAL_MS, BURGER_TRACKS, EDITORIAL_MOTION } from '@koma-b2c/domain/prototype-home-campaign-motion';
 import { playCampaignTracks } from './campaign-motion';
@@ -207,7 +207,7 @@ export function HomeEditorialBanner({ city, categories, onExplore, onClub, block
         '--koma-campaign-button': inks.button,
         '--koma-campaign-button-ink': inks.buttonText,
         '--koma-campaign-button-hover': inks.hover,
-      } as CSSProperties} data-campaign={slide.tone} data-pilot={isPilot ? "true" : undefined} data-direction={selection?.direction === -1 ? 'back' : 'forward'}>
+      } as CSSProperties} data-campaign={slide.tone} data-composition={KOMI_CAMPAIGN_COMPOSITION[slide.tone]} data-pilot={isPilot ? "true" : undefined} data-direction={selection?.direction === -1 ? 'back' : 'forward'}>
         <div className="local-campaign-copy">
           <div className="local-campaign-heading">
             {badge && <p className="local-campaign-badge" data-motion-layer="benefit">{badge}</p>}

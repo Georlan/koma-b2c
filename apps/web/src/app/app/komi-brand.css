@@ -129,15 +129,21 @@ html[data-koma-theme="light"]:has(.komi-shell) {
 .komi-market-home .local-campaign-cta::before { background: var(--koma-campaign-button); }
 .komi-market-home .local-campaign-cta:hover::before { background: var(--koma-campaign-button-hover); }
 .komi-market-home .local-campaign-cta:focus-visible { outline-color: var(--koma-campaign-paper); }
-.komi-market-home [data-campaign="territorio"] .local-campaign-copy { width: 58%; }
+.komi-market-home [data-composition="open-album"] .local-campaign-copy {
+  width: 59%; margin-inline-start: auto; padding-inline: 7px 12px;
+}
 .komi-market-home [data-campaign="territorio"] h2 { font-weight: 740; letter-spacing: -.046em; }
 .komi-market-home [data-campaign="territorio"] .local-campaign-badge { padding-inline-start: 7px; border-inline-start: 2px solid var(--koma-campaign-mint); }
-.komi-market-home [data-campaign="territorio"] .local-campaign-art { width: 41%; }
+.komi-market-home [data-composition="open-album"] .local-campaign-art { inset-inline: 0 auto; width: 41%; }
 .komi-market-home [data-campaign="brasa"] .local-campaign-copy { width: 54%; }
 .komi-market-home [data-campaign="brasa"] h2 { font-weight: 780; letter-spacing: -.047em; }
 .komi-market-home [data-campaign="brasa"] .local-campaign-art { width: 45%; }
-.komi-market-home [data-campaign="brasa"] .local-campaign-art > img { width: 96%; height: 92%; right: 1%; top: 4%; }
-.komi-market-home [data-campaign="clube"] .local-campaign-copy { width: 54%; }
+.komi-market-home [data-campaign="brasa"] .local-campaign-art > img { width: 96%; height: 88%; right: 1%; top: 6%; }
+.komi-market-home [data-composition="member-card"] .local-campaign-copy {
+  width: 55%; padding-inline: 7px; text-align: center;
+}
+.komi-market-home [data-composition="member-card"] .local-campaign-cta { justify-content: center; }
+.komi-market-home [data-composition="member-card"] .local-campaign-badge { margin-inline: auto; }
 .komi-market-home [data-campaign="clube"] .local-campaign-art { width: 45%; }
 .komi-market-home [data-campaign="clube"] .local-campaign-art > img { width: 98%; height: 87%; top: 10%; }
 .komi-clube-seal {

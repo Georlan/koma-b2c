@@ -1,0 +1,206 @@
+name: KÔMI QA Android - três ciclos com dependências AVD
+on:
+  push:
+    branches: [build/komi-android-banner-emu13-host-libs]
+permissions:
+  contents: read
+jobs:
+  android-emulator-evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    env:
+      CI: "1"
+      EXPO_PUBLIC_KOMI_ENTRY_V2_QA: "1"
+      EXPO_PUBLIC_KOMI_QA_MOTION_TRACE: "1"
+      QA_SOURCE_SHA: 3d61a2038c376d8e9e9d046e97ad5892149376d5
+      QA_ANDROID_PACKAGE: br.com.komafood.local.qacloud
+      ANDROID_IMAGE: system-images;android-35;google_apis;x86_64
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 3d61a2038c376d8e9e9d046e97ad5892149376d5
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Prepare a disposable Android 35 AVD
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -e /dev/kvm || { echo 'No KVM, emulator evidence unavailable.'; exit 1; }
+          sudo setfacl -m "u:$(id -u):rw" /dev/kvm
+          tools="$ANDROID_HOME/cmdline-tools/latest/bin"
+          if [ ! -x "$tools/sdkmanager" ]; then
+            manager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager | sort -V | tail -1)"
+            test -n "$manager"
+            tools="$(dirname "$manager")"
+          fi
+          test -x "$tools/avdmanager"
+          "$tools/sdkmanager" --sdk_root="$ANDROID_HOME" --install "emulator" "platform-tools" "$ANDROID_IMAGE"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
+          echo no | "$tools/avdmanager" create avd --name komi-banner-qa --package "$ANDROID_IMAGE" --force
+      - name: Install the missing QEMU host library and preflight shared dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist-emulator
+          if ! ldconfig -p | grep -F 'libpulse.so.0' >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends libpulse0
+          fi
+          qemu="$ANDROID_HOME/emulator/qemu/linux-x86_64/qemu-system-x86_64"
+          test -x "$qemu"
+          LD_LIBRARY_PATH="$ANDROID_HOME/emulator/lib64:$ANDROID_HOME/emulator/lib64/qt/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" ldd "$qemu" | tee dist-emulator/host-ldd.txt
+          if grep -F 'not found' dist-emulator/host-ldd.txt; then
+            echo 'Android emulator host libraries are still incomplete.'
+            exit 1
+          fi
+      - name: Boot, build and record on one supervised Android process
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist-emulator
+          test "$(git rev-parse HEAD)" = "$QA_SOURCE_SHA"
+          export ANDROID_SERIAL=emulator-5554
+          adb start-server
+          "$ANDROID_HOME/emulator/emulator" -version > dist-emulator/emulator-version.txt 2>&1
+          "$ANDROID_HOME/emulator/emulator" -avd komi-banner-qa -port 5554 \
+            -no-window -gpu swiftshader -feature -Vulkan -no-snapshot -noaudio -no-boot-anim \
+            -camera-back none -camera-front none -accel on -cores 2 -memory 2048 \
+            > dist-emulator/emulator-boot.txt 2>&1 < /dev/null &
+          emulator_pid=$!
+          cleanup() {
+            status=$?
+            trap - EXIT
+            adb devices -l > dist-emulator/adb-devices.txt 2>&1 || true
+            if [ "$status" -ne 0 ]; then
+              tail -120 dist-emulator/emulator-boot.txt || true
+              cat dist-emulator/adb-devices.txt || true
+            fi
+            kill "$emulator_pid" 2>/dev/null || true
+            wait "$emulator_pid" 2>/dev/null || true
+            exit "$status"
+          }
+          trap cleanup EXIT
+          booted=false
+          until [ "$SECONDS" -ge 300 ]; do
+            kill -0 "$emulator_pid" 2>/dev/null || { echo 'Emulator exited before ADB boot.'; exit 1; }
+            state="$(timeout 8 adb get-state 2>/dev/null || true)"
+            if [ "$state" = device ] && [ "$(timeout 8 adb shell getprop sys.boot_completed | tr -d '\r' || true)" = 1 ]; then
+              booted=true
+              break
+            fi
+            sleep 4
+          done
+          test "$booted" = true || { echo 'ADB did not confirm an Android boot in five minutes.'; exit 1; }
+          echo 'ADB connected to booted emulator-5554.'
+          npm ci
+          (
+            cd apps/mobile
+            node -e 'const fs = require("node:fs"); const p="app.json"; const a=JSON.parse(fs.readFileSync(p)); Object.assign(a.expo,{name:"KÔMI QA",version:"1.1.0-qa.13"}); Object.assign(a.expo.android,{package:process.env.QA_ANDROID_PACKAGE,versionCode:13}); fs.writeFileSync(p,JSON.stringify(a,null,2));'
+            npx --no-install expo prebuild --platform android --no-install --template expo-template-bare-minimum@54.0.54
+            cd android
+            ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon --max-workers=2 --console=plain
+          )
+          test "$(adb get-state)" = device
+          adb shell wm size 780x1688
+          adb shell wm density 320
+          adb shell input keyevent 82
+          for animation_scale in animator_duration_scale transition_animation_scale window_animation_scale; do
+            adb shell settings put global "$animation_scale" 1
+          done
+          adb install apps/mobile/android/app/build/outputs/apk/release/app-release.apk
+          adb logcat -c
+          adb shell screenrecord --size 780x1688 --bit-rate 3000000 --time-limit 55 /sdcard/komi-campaign-cycles.mp4 &
+          recorder=$!
+          sleep 1
+          adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "$QA_ANDROID_PACKAGE/.MainActivity" | tee dist-emulator/launch.txt
+          grep -F 'Status: ok' dist-emulator/launch.txt
+          wait "$recorder"
+          adb pull /sdcard/komi-campaign-cycles.mp4 dist-emulator/KOMI-Android-EMULATOR-ciclos.mp4
+          test -s dist-emulator/KOMI-Android-EMULATOR-ciclos.mp4
+          node <<'JS' | tee dist-emulator/video-info.json
+          const fs = require('node:fs');
+          const file = 'dist-emulator/KOMI-Android-EMULATOR-ciclos.mp4';
+          const mp4 = fs.readFileSync(file);
+          function boxes(start, end) {
+            const result = [];
+            for (let p = start; p + 8 <= end;) {
+              let size = mp4.readUInt32BE(p);
+              const type = mp4.toString('ascii', p + 4, p + 8);
+              let header = 8;
+              if (size === 1 && p + 16 <= end) { size = Number(mp4.readBigUInt64BE(p + 8)); header = 16; }
+              if (size === 0) size = end - p;
+              if (size < header || p + size > end) throw Error('Invalid MP4 box: ' + type);
+              result.push({ type, start: p + header, end: p + size });
+              p += size;
+            }
+            return result;
+          }
+          const root = boxes(0, mp4.length);
+          const moov = root.find(box => box.type === 'moov');
+          const mdat = root.find(box => box.type === 'mdat');
+          if (!moov || !mdat || mdat.end - mdat.start < 100000) throw Error('No usable Android recording payload');
+          const t = boxes(moov.start, moov.end);
+          const movie = t.find(box => box.type === 'mvhd');
+          if (!movie) throw Error('MP4 movie header missing');
+          const long = mp4[movie.start] === 1;
+          const timescale = mp4.readUInt32BE(movie.start + (long ? 20 : 12));
+          const duration = (long ? Number(mp4.readBigUInt64BE(movie.start + 24)) : mp4.readUInt32BE(movie.start + 16)) / timescale;
+          const video = t.filter(box => box.type === 'trak').map(trak => {
+            const entries = boxes(trak.start, trak.end);
+            const media = entries.find(box => box.type === 'mdia');
+            const handler = media && boxes(media.start, media.end).find(box => box.type === 'hdlr');
+            const track = entries.find(box => box.type === 'tkhd');
+            if (!handler || !track || mp4.toString('ascii', handler.start + 8, handler.start + 12) !== 'vide') return null;
+            return { width: mp4.readUInt32BE(track.end - 8) / 65536, height: mp4.readUInt32BE(track.end - 4) / 65536 };
+          }).find(Boolean);
+          const verified = video?.width === 780 && video.height === 1688 && Number.isFinite(duration) && duration >= 42;
+          console.log(JSON.stringify({ file, bytes: mp4.length, duration, video, verified }));
+          if (!verified) throw Error('Incomplete emulator recording');
+          JS
+          adb logcat -d -s 'ReactNativeJS:*' | grep -F '[komi-campaign-qa]' > dist-emulator/campaign-trace.txt || true
+          node <<'JS' | tee dist-emulator/trace-summary.txt
+          const fs = require('node:fs');
+          const lines = fs.readFileSync('dist-emulator/campaign-trace.txt', 'utf8').split('\n');
+          const burger = line => /burger-da-semana|brasa/i.test(line);
+          const guide = line => /sabores-da-terra|territorio/i.test(line);
+          const stable = line => /estável/.test(line);
+          const delays = lines.filter(line => burger(line) && /atraso/.test(line)).length;
+          let burgers = 0, guides = 0, returns = 0, guideAfterBurger = false;
+          for (const line of lines) {
+            if (!stable(line)) continue;
+            if (guide(line)) {
+              guides += 1;
+              if (burgers > 0) guideAfterBurger = true;
+            }
+            if (burger(line)) {
+              if (guideAfterBurger) returns += 1;
+              guideAfterBurger = false;
+              burgers += 1;
+            }
+          }
+          const verified = burgers >= 4 && guides >= 3 && returns >= 3 && delays === 0;
+          console.log(JSON.stringify({ burgers, guides, completeReturns: returns, delays, verified }));
+          JS
+          {
+            echo "commit=$QA_SOURCE_SHA"
+            echo 'device=Android emulator; API 35; x86_64; 390x844 dp'
+            echo 'The emulator APK is intentionally not uploaded.'
+            echo 'This video is not a Samsung or physical FPS measurement.'
+          } > dist-emulator/environment.txt
+          node -e 'const j=JSON.parse(require("node:fs").readFileSync("dist-emulator/trace-summary.txt","utf8")); if (j.verified !== true) throw Error("Three complete campaign cycles were not verified");'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: KOMI-Android-EMULATOR-host-ciclos-3d61a20
+          path: dist-emulator/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7

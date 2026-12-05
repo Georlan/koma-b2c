@@ -25,10 +25,10 @@ export const HOME_EDITORIAL_HIGHLIGHTS: readonly HomeEditorialHighlight[] = [
 
 export const HAS_TIMED_HOME_EDITORIAL = HOME_EDITORIAL_HIGHLIGHTS.some(({ window }) => Boolean(window));
 
-export function localEditorialMinute(at: Date): number | null {
+export function localEditorialMinute(at: Date, timeZone = 'America/Fortaleza'): number | null {
   if (!Number.isFinite(at.getTime())) return null;
   const parts = new Intl.DateTimeFormat('pt-BR', {
-    timeZone: 'America/Fortaleza', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', numberingSystem: 'latn',
+    timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23', numberingSystem: 'latn',
   }).formatToParts(at);
   const hour = Number(parts.find(({ type }) => type === 'hour')?.value);
   const minute = Number(parts.find(({ type }) => type === 'minute')?.value);

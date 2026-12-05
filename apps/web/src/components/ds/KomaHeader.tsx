@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import { useKomiMotion } from './KomiMotion';
 import { KomaIcon } from './KomaIcon';
 import { KomiCitySelector } from './KomiCitySelector';
+import type { BrowseLocationControls } from '@/app/app/useBrowseLocation';
 
 interface KomaHeaderProps {
   compact?: boolean;
@@ -16,7 +17,7 @@ interface KomaHeaderProps {
   searchPlaceholder?: string;
   searchLabel?: string;
   homeShortcuts?: { open: boolean; onOpen: () => void };
-  homeActions?: { address?: string; unread: number; receiptCue?: string; onAddress: () => void; onDishSearch: () => void };
+  homeActions?: { unread: number; receiptCue?: string; onDishSearch: () => void; location: BrowseLocationControls };
   onSearchChange: (query: string) => void;
   onNotifyClick: () => void;
   onProfileClick: () => void;
@@ -40,15 +41,11 @@ export function KomaHeader({
         <span className="komi-wordmark" role="img" aria-label="KÔMI" />
       </div>
 
-      {!quiet && <KomiCitySelector value={cityFilter} open={cityPickerOpen} onOpenChange={onCityPickerOpen} onSelect={onCityChange} />}
+      {!quiet && <KomiCitySelector value={cityFilter} open={cityPickerOpen} onOpenChange={onCityPickerOpen} onSelect={onCityChange} location={homeActions?.location} />}
 
       {homeActions && <button type="button" className="local-icon-button komi-home-bell" aria-label={homeActions.unread ? `Avisos, ${homeActions.unread} não lidos` : 'Avisos'} aria-haspopup="dialog" onClick={onNotifyClick}>
         <span ref={bell} aria-hidden="true" style={{ display: 'inline-flex' }}><KomaIcon name="notifications" size={20} /></span>
         {homeActions.unread > 0 && <span className="komi-unread-badge" aria-hidden="true">{homeActions.unread}</span>}
-      </button>}
-
-      {homeActions && <button type="button" className="komi-home-address" aria-haspopup="dialog" onClick={homeActions.onAddress}>
-        <KomaIcon name="pin" size={17} /><span>{homeActions.address ? `Entregar em ${homeActions.address}` : 'Endereço de entrega'}</span><KomaIcon name="chevron" size={15} />
       </button>}
 
       {!quiet && <label className="local-search">

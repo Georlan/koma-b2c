@@ -162,6 +162,7 @@ export function useConsumerCart(notify: (message: string) => void) {
       changeBag(null);
       setOrder(confirmed);
       setShowConfirmation(true);
+      return confirmed;
     } catch (cause) {
       if (cause instanceof PrototypeOrderError && cause.code === 'PRICE_CHANGED' && cause.lines?.length === current.lines.length) {
         const prices = cause.lines;

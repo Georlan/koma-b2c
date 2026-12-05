@@ -48,7 +48,6 @@ for (const colorScheme of ['light', 'dark'] as const) {
     for (const [name, panelName, closeName] of [
       [/^Cidade,/, 'Escolher cidade', /Fechar/],
       [/^Avisos/, 'Avisos', 'Fechar'],
-      [/^Endereço de entrega/, 'Endereço de entrega', 'Fechar'],
     ] as const) {
       const button = page.getByRole('button', { name }).first();
       await button.click();
@@ -58,6 +57,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await close.click();
       await expect(button).toBeFocused();
     }
+
+    await expect(page.getByRole('button', { name: 'Endereço de entrega' })).toHaveCount(0);
 
     const shortcuts = page.getByRole('button', { name: 'Abrir atalhos' });
     await shortcuts.click();
@@ -74,7 +75,18 @@ for (const colorScheme of ['light', 'dark'] as const) {
     const dish = page.getByRole('dialog', { name: 'Marmita M Frango Grelhado' });
     const closeDish = dish.getByRole('button', { name: 'Fechar', exact: true });
     await expectPanelFits(dish, closeDish);
-    await closeDish.click();
+    await dish.getByRole('radio', { name: 'Tamanho M' }).check();
+    await dish.getByRole('radio', { name: 'Baião' }).check();
+    await dish.getByRole('button', { name: /^Adicionar/ }).click();
+    await page.getByRole('button', { name: /1 item na sacola/ }).click();
+    const manageAddress = page.getByRole('button', { name: 'Selecionar endereço' });
+    await manageAddress.click();
+    const address = page.getByRole('dialog', { name: 'Endereço de entrega' });
+    const closeAddress = address.getByRole('button', { name: 'Fechar', exact: true });
+    await expectPanelFits(address, closeAddress);
+    await closeAddress.click();
+    await expect(manageAddress).toBeFocused();
+    await page.getByRole('tab', { name: 'Início' }).click();
 
     await selectKomiCity(page, 'Tabuleiro do Norte');
     await page.getByRole('button', { name: 'Quero o KÔMI na minha cidade' }).click();

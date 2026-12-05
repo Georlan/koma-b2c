@@ -16,7 +16,8 @@ import {
 } from '@koma-b2c/domain';
 
 import { LOCAL_CITIES, restoreConsumerPreferences, saveConsumerPreferences, type LocalCity } from './consumerPreferences';
-import { EMPTY_HOME_PERSONAL, recordRecent, type GuideIntent, type HomePersonal } from '@koma-b2c/domain/prototype-home-personal';
+import { cityFromCompletedOrder } from '@koma-b2c/domain/prototype-browse-location';
+import { activeDeliveryAddress, EMPTY_HOME_PERSONAL, recordRecent, type GuideIntent, type HomePersonal } from '@koma-b2c/domain/prototype-home-personal';
 
 export { LOCAL_CITIES, type LocalCity } from './consumerPreferences';
 
@@ -210,6 +211,8 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
       const confirmed = await simulatePrototypeOrder(apiBase, payload, key);
       changeBag(null);
       setOrder(confirmed);
+      const orderCity = cityFromCompletedOrder(modality, current.restaurant.city, activeDeliveryAddress(homePersonal)?.city);
+      setHomePersonal(previous => ({ ...previous, lastOrderCity: orderCity }));
     } catch (reason) {
       const code = reason instanceof PrototypeOrderError ? reason.code : undefined;
       const prices = reason instanceof PrototypeOrderError ? reason.lines : undefined;

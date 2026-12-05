@@ -14,6 +14,8 @@ export type HomePersonal = {
   recentIds: string[];
   offerNotices: boolean;
   readOffers: string[];
+  browseByLocation?: true;
+  lastOrderCity?: DeliveryCity;
 };
 
 export const EMPTY_HOME_PERSONAL: HomePersonal = {
@@ -52,6 +54,8 @@ export function readHomePersonal(value: unknown): HomePersonal {
     activeAddressId: typeof input.activeAddressId === 'string' && addresses.has(input.activeAddressId) ? input.activeAddressId : null,
     recentIds,
     offerNotices: input.offerNotices === true,
+    ...(input.browseByLocation === true ? { browseByLocation: true as const } : {}),
+    ...(DELIVERY_CITIES.includes(input.lastOrderCity as DeliveryCity) ? { lastOrderCity: input.lastOrderCity as DeliveryCity } : {}),
     readOffers: Array.isArray(input.readOffers) ? [...new Set<string>(input.readOffers.filter(id => typeof id === 'string'))].slice(0, 30) : [],
   };
 }

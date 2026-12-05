@@ -46,6 +46,7 @@ export interface PrototypeRestaurant {
   /** Optional verified data for this surface. Absent in the current synthetic catalog. */
   marketplace?: {
     storeImageUrl?: string;
+    location?: { latitude: number; longitude: number };
     deliveryEstimateMinutes?: { min: number; max: number };
     deliveryFeeCents?: number;
   };

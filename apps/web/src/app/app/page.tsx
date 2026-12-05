@@ -10,6 +10,8 @@ import { ConsumerJournal, ConsumerTaste } from '@/components/ds/ConsumerJournal'
 import { getVisitedStores } from '@koma-b2c/domain/prototype-journal';
 import { CityInterest } from '@/components/ds/CityInterest';
 import { buildPrototypeClubHome, readClubDemo, type ClubBenefitCardData } from '@koma-b2c/domain/prototype-club-home';
+import { cityFromCompletedOrder, orderNearby } from '@koma-b2c/domain/prototype-browse-location';
+import { useBrowseLocation } from './useBrowseLocation';
 import { activeDeliveryAddress, deliveryAddressLine, homeNotices, homeSections, recordRecent, type GuideIntent, type HomeNotice } from '@koma-b2c/domain/prototype-home-personal';
 import { CategoryItem } from '@/components/ds/CategoryItem';
 import { DishDetail } from '@/components/ds/DishDetail';
@@ -381,6 +383,33 @@ export default function ConsumerAppPage() {
     setSavedIds(next);
   }
 
+  function chooseBrowseCity(value: string) {
+    if (offersAfterCity && value !== 'Todas') setOffersAfterCity(true);
+    if (value === city) { setCityPickerOpen(false); return; }
+    setCity(value);
+    try { localStorage.setItem(CITY_KEY, value); } catch { /* City still applies in-session. */ }
+    setExploreCollection('todas');
+    setExploreOccasion(null);
+    setExploreQuery('');
+    clearHomeFilters();
+    setSearchQuery('');
+    tabScroll.current = {};
+    if (tab !== 'explorar') openTab('inicio');
+    window.scrollTo(0, 0);
+    setCityPickerOpen(false);
+  }
+  const browse = useBrowseLocation({ active: tab === 'inicio' && !restaurant, city,
+    enabled: personal.browseByLocation === true,
+    onUse: ({ city: detected }) => {
+      updatePersonal(previous => ({ ...previous, browseByLocation: true }));
+      chooseBrowseCity(detected);
+    },
+  });
+  function switchToManualLocation() {
+    browse.clear();
+    if (personal.browseByLocation) updatePersonal(previous => ({ ...previous, browseByLocation: undefined }));
+  }
+
   const query = normalizeExplore(searchQuery);
   const cityRestaurants = SYNTHETIC_RESTAURANTS.filter((entry) => city === 'Todas' || entry.city === city);
   const relevantCategories = getPrototypeDiscoveryCategories(cityRestaurants);
@@ -396,7 +425,9 @@ export default function ConsumerAppPage() {
   const showHomeBanner = showHomeEditorial && cityRestaurants.length > 0;
   const showSuggestions = showHomeBanner && !hasFilters;
   const clubHome = showHomeEditorial ? buildPrototypeClubHome(city, cityRestaurants, clubDemo) : null;
-  const storefront = showSuggestions ? homeMarketPreview(restaurants) : restaurants;
+  const locationPoint = browse.position?.city === city ? browse.position.point : undefined;
+  const nearby = orderNearby(restaurants, locationPoint);
+  const storefront = nearby.ordered ? nearby.stores : showSuggestions ? homeMarketPreview(restaurants) : restaurants;
   const suggestions = showSuggestions ? homeDiscover(cityRestaurants, {
     city, minute: discoveryMinute, preferences: discoveryPrefs, exclude: storefront.map(({ id }) => id),
   }) : [];
@@ -462,25 +493,14 @@ export default function ConsumerAppPage() {
         quiet={tab === 'registrar' || tab === 'pedidos' || tab === 'perfil'}
         cityFilter={city}
         cityPickerOpen={cityPickerOpen}
-        onCityPickerOpen={open => { setCityPickerOpen(open); if (!open) setOffersAfterCity(false); }}
-        onCityChange={(value) => {
-          if (offersAfterCity && value !== 'Todas') setOffersAfterCity(true);
-          setCity(value);
-          try { localStorage.setItem(CITY_KEY, value); } catch { /* City still applies in-session. */ }
-          setExploreCollection('todas');
-          setExploreOccasion(null);
-          setExploreQuery('');
-          clearHomeFilters();
-          setSearchQuery('');
-          tabScroll.current = {};
-          if (tab !== 'explorar') openTab('inicio');
-          window.scrollTo(0, 0);
-        }}
+        onCityPickerOpen={open => { setCityPickerOpen(open); if (!open) { setOffersAfterCity(false); browse.cancel(); } }}
+        onCityChange={chooseBrowseCity}
         searchQuery={tab === 'explorar' ? exploreQuery : searchQuery}
         homeShortcuts={tab === 'inicio' && !restaurant ? { open: drawerOpen, onOpen: openHomeDrawer } : undefined}
-        homeActions={tab === 'inicio' && !restaurant ? { address: address?.label, unread: notices.filter(notice => notice.unread).length,
+        homeActions={tab === 'inicio' && !restaurant ? { unread: notices.filter(notice => notice.unread).length,
           receiptCue: notices.find(notice => notice.unread && !notice.offer)?.id,
-          onAddress: () => setAddressOpen(true), onDishSearch: () => enterGuide({ query: searchQuery }) } : undefined}
+          location: { enabled: personal.browseByLocation === true, pending: browse.pending, message: browse.message, locate: browse.locate, onManual: switchToManualLocation },
+          onDishSearch: () => enterGuide({ query: searchQuery }) } : undefined}
         searchLabel={tab === 'inicio' && !restaurant ? 'Buscar restaurante' : undefined}
         searchPlaceholder={tab === 'explorar' ? 'Buscar prato ou restaurante' : tab === 'inicio' && !restaurant ? 'Buscar restaurante' : undefined}
         onSearchChange={(value) => {
@@ -598,6 +618,10 @@ export default function ConsumerAppPage() {
 
         {tab === 'inicio' && !restaurant && (
           <section className="local-home local-home--compact-filters">
+            {browse.suggestion && <div className="komi-place-suggestion" role="status">
+              Você parece estar em {browse.suggestion.city}.
+              <button type="button" className="local-text-button" onClick={browse.accept}>Ver restaurantes de {browse.suggestion.city}</button>
+            </div>}
             {showHomeBanner && <HomeEditorialBanner hideClub={!!clubHome} city={city} categories={relevantCategories.map(({ id }) => id)} onExplore={openGuide} onClub={() => takeShortcut('club')} blocked={drawerOpen || prefsOpen || cityPickerOpen || clubPreviewOpen || interestOpen || addressOpen || noticesOpen || offerOpen !== null || openingPreview !== null} />}
             {showHomeBanner && <HomeQuickActions onGuide={enterGuide} onOccasions={() => {
               if (showSuggestions && sections.occasions.length) focusHomeSection('home-occasion-title');
@@ -619,13 +643,17 @@ export default function ConsumerAppPage() {
               </div>
             </section> : <section className="local-section" aria-labelledby="local-restaurants">
               <div className="local-section-head">
-                <h1 id="local-restaurants">{query ? 'Restaurantes encontrados' : homeRestaurantHeading(city)}</h1>
+                <h1 id="local-restaurants">{query ? 'Restaurantes encontrados' : nearby.ordered ? 'Restaurantes mais próximos' : homeRestaurantHeading(city)}</h1>
                 {!query && (
                   <button className="local-text-button" type="button" onClick={openGuide}>
                     Ver todos <KomaIcon name="arrow" size={16} />
                   </button>
                 )}
               </div>
+              {nearby.ordered && <p className="komi-nearby-note">
+                Por distância em linha reta · Catálogo de demonstração
+                {personal.lastOrderCity && personal.lastOrderCity !== city && ` · Último pedido em ${personal.lastOrderCity}`}
+              </p>}
               <div className="local-home-pills" role="group" aria-label="Filtros de restaurantes">
                 
                 {HOME_FILTERS.map(({ id, label }) => (
@@ -739,7 +767,11 @@ export default function ConsumerAppPage() {
                     <strong>Total da simulação</strong><strong>{formatMoney(cart.totalCents)}</strong>
                   </div>
                   {cart.error && <p role="alert" style={{ margin: 0, color: 'var(--koma-danger-text)' }}>{cart.error}</p>}
-                  <button type="button" className="koma-btn" disabled={cart.busy} onClick={cart.checkout}>
+                  <button type="button" className="koma-btn" disabled={cart.busy} onClick={async () => {
+                    if (!cart.bag) return;
+                    const orderCity = cityFromCompletedOrder(cart.modality, cart.bag.restaurant.city, address?.city);
+                    if (await cart.checkout()) updatePersonal(previous => ({ ...previous, lastOrderCity: orderCity }));
+                  }}>
                     <KomaIcon name="checked" size={20} /> {cart.busy ? 'Validando sacola…' : 'Finalizar Pedido (Simulado)'}
                   </button>
                 </>

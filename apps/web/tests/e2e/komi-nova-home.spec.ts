@@ -156,18 +156,7 @@ test('liga oferta, endereço local e aviso do recibo sem alterar o preço nem re
   });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/app');
-  await page.getByRole('button', { name: 'Endereço de entrega' }).click();
-  const address = page.getByRole('dialog', { name: 'Endereço de entrega' });
-  await address.getByRole('button', { name: 'Novo endereço' }).click();
-  await address.getByLabel('Apelido').fill('Casa QA');
-  await address.getByLabel('Cidade do endereço').selectOption('Russas');
-  await address.getByLabel('Rua').fill('Travessa de Teste');
-  await address.getByLabel('Número', { exact: true }).fill('42');
-  await address.getByRole('button', { name: 'Salvar endereço' }).click();
-  await address.getByRole('button', { name: 'Fechar' }).click();
-
-  await page.reload();
-  await expect(page.getByRole('button', { name: 'Entregar em Casa QA' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Endereço de entrega' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Cidade, Limoeiro do Norte/ })).toBeVisible();
   await page.getByRole('button', { name: 'Avisos', exact: true }).click();
   const inbox = page.getByRole('dialog', { name: 'Avisos' });
@@ -186,6 +175,22 @@ test('liga oferta, endereço local e aviso do recibo sem alterar o preço nem re
   await dish.getByRole('button', { name: /^Adicionar/ }).click();
   await page.getByRole('button', { name: /1 item na sacola/ }).click();
 
+  await page.getByRole('button', { name: 'Selecionar endereço' }).click();
+  const address = page.getByRole('dialog', { name: 'Endereço de entrega' });
+  await address.getByRole('button', { name: 'Novo endereço' }).click();
+  await address.getByLabel('Apelido').fill('Casa QA');
+  await address.getByLabel('Cidade do endereço').selectOption('Russas');
+  await address.getByLabel('Rua').fill('Travessa de Teste');
+  await address.getByLabel('Número', { exact: true }).fill('42');
+  await address.getByRole('button', { name: 'Salvar endereço' }).click();
+  await address.getByRole('button', { name: 'Fechar' }).click();
+  await expect(page.getByText(/Travessa de Teste, 42/)).toBeVisible();
+  await page.getByRole('button', { name: 'Trocar endereço' }).click();
+  await address.getByRole('button', { name: 'Editar Casa QA' }).click();
+  await address.getByLabel('Número', { exact: true }).fill('43');
+  await address.getByRole('button', { name: 'Salvar endereço' }).click();
+  await expect(address.getByText(/Travessa de Teste, 43/)).toBeVisible();
+  await address.getByRole('button', { name: 'Fechar' }).click();
   await expect(page.getByText('Endereço de outra cidade. A entrega é simulada.')).toBeVisible();
   await page.getByRole('button', { name: 'Retirada', exact: true }).click();
   await expect(page.getByText('Travessa de Teste', { exact: false })).toHaveCount(0);
@@ -208,14 +213,7 @@ test('liga oferta, endereço local e aviso do recibo sem alterar o preço nem re
   await expect(offers).toContainText('Sem benefícios demonstrativos');
   await expect(offers.getByRole('heading')).toBeFocused();
 
-  await page.getByRole('button', { name: 'Entregar em Casa QA' }).click();
-  await address.getByRole('button', { name: 'Editar Casa QA' }).click();
-  await address.getByLabel('Número', { exact: true }).fill('43');
-  await address.getByRole('button', { name: 'Salvar endereço' }).click();
-  await expect(address.getByText(/Travessa de Teste, 43/)).toBeVisible();
-  await address.getByRole('button', { name: 'Remover Casa QA' }).click();
-  await address.getByRole('button', { name: 'Confirmar remoção' }).click();
-  await expect(address).toContainText('Nenhum endereço salvo.');
+  await expect(page.getByRole('button', { name: /Entregar em Casa QA|Selecionar endereço/ })).toHaveCount(0);
 });
 
 test('Quero Provar é global e volta à mesma vitrine sem limpar filtros', async ({ page }) => {

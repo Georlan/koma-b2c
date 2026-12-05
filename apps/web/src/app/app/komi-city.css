@@ -34,3 +34,7 @@ button.komi-city-trigger[aria-expanded="true"] { background:var(--koma-accent-so
 }
 button.komi-city-trigger, .komi-city-list > button { -webkit-tap-highlight-color: transparent; }
 button.komi-city-trigger:active, .komi-city-list > button:active { background: var(--koma-accent-soft); }
+
+.komi-location-options { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 11px; }
+.komi-location-options .koma-btn { min-height: 44px; gap: 7px; }
+.komi-location-options p { margin: 0; flex-basis: 100%; color: var(--koma-text-muted); font-size: .83rem; }

@@ -24,9 +24,11 @@ import { homeCollectionTitle, homeDiscover, homeMarketPreview, homePreferenceOpt
 import { NativeHomeRestaurantRow } from '../../src/components/NativeHomeRestaurantRow';
 import { NativeLocalMenu, formatLocalMoney, type LocalSelection } from '../../src/components/NativeLocalMenu';
 import type { ClubBenefitCardData } from '@koma-b2c/domain/prototype-club-home';
-import { activeDeliveryAddress, homeNotices, homeSections, type GuideIntent, type HomeNotice } from '@koma-b2c/domain/prototype-home-personal';
+import { homeNotices, homeSections, type GuideIntent, type HomeNotice } from '@koma-b2c/domain/prototype-home-personal';
 import { NativeFeedTitle, NativeHomeOffers, NativeHomeQuickActions, NativeHomeRecentAndOccasions, NativeHomeLastOrder, nativeFeedStyles } from '../../src/components/NativeHomeFeed';
-import { NativeAddressPanel, NativeNoticePanel, NativeOfferPanel } from '../../src/components/NativeHomePanels';
+import { orderNearby } from '@koma-b2c/domain/prototype-browse-location';
+import { useNativeBrowseLocation } from '../../src/useNativeBrowseLocation';
+import { NativeNoticePanel, NativeOfferPanel } from '../../src/components/NativeHomePanels';
 
 type Category = (typeof CATEGORIES)[number]['id'];
 type HomeMenuSection = 'discovery' | 'remaining';
@@ -120,13 +122,29 @@ export default function InicioScreen() {
   const cityRef = useRef<View>(null);
   const [choosingCity, setChoosingCity] = useState(false);
   const [selection, setSelection] = useState<LocalSelection | null>(null);
-  const [panel, setPanel] = useState<'address' | 'notices' | ClubBenefitCardData | null>(null);
+  const [panel, setPanel] = useState<'notices' | ClubBenefitCardData | null>(null);
   const [readOrderId, setReadOrderId] = useState<string>();
   const scroll = useRef<ScrollView>(null);
   const occasionY = useRef(0);
   const offersRequested = useRef(false);
   const { city, setCity, savedIds, toggleSaved, addToCart, bag, order, setJournalSelection,
     homePersonal, setHomePersonal, setGuideIntent, setViewOrderReceipt } = usePrototype();
+  const [homeFocused, setHomeFocused] = useState(true);
+  useFocusEffect(useCallback(() => {
+    setHomeFocused(true);
+    return () => setHomeFocused(false);
+  }, []));
+  const browse = useNativeBrowseLocation({ active: homeFocused && !selection, city,
+    enabled: homePersonal.browseByLocation === true,
+    onUse: ({ city: detected }) => {
+      setHomePersonal(previous => ({ ...previous, browseByLocation: true }));
+      chooseCity(detected);
+    },
+  });
+  function switchToManualLocation() {
+    browse.clear();
+    if (homePersonal.browseByLocation) setHomePersonal(previous => ({ ...previous, browseByLocation: undefined }));
+  }
   const bagQuantity = bag?.lines.reduce((total, line) => total + line.quantity, 0) ?? 0;
   const bagTotalCents = bag?.lines.reduce((total, line) => total + line.quantity * line.unitPriceCents, 0) ?? 0;
   const query = normalizeExplore(search);
@@ -145,12 +163,12 @@ export default function InicioScreen() {
   const { clube } = useLocalSearchParams<{ clube?: string }>();
   const clubHome = showHomeEditorial ? buildPrototypeClubHome(city, cityRestaurants,
     readClubDemo(typeof clube === 'string' ? clube : null, __DEV__)) : null;
-  const storefront = showSuggestions ? homeMarketPreview(restaurants) : restaurants;
+  const nearby = orderNearby(restaurants, browse.position?.city === city ? browse.position.point : undefined);
+  const storefront = nearby.ordered ? nearby.stores : showSuggestions ? homeMarketPreview(restaurants) : restaurants;
   const suggestions = showSuggestions ? homeDiscover(cityRestaurants, {
     city, minute, preferences: discoveryPrefs, exclude: storefront.map(({ id }) => id),
   }) : [];
   const sections = homeSections(city, cityRestaurants, homePersonal.recentIds, [...storefront.map(store => store.id), ...suggestions.map(entry => entry.store.id)]);
-  const address = activeDeliveryAddress(homePersonal);
   const notices = homeNotices(homePersonal, sections.offers, order?.order_id, readOrderId);
   const unread = notices.filter(notice => notice.unread).length;
 
@@ -221,9 +239,12 @@ export default function InicioScreen() {
     });
   }
   function chooseCity(value: LocalCity) {
-    setCity(value);
-    clearFilters();
-    setSearch('');
+    if (value !== city) {
+      setCity(value);
+      clearFilters();
+      setSearch('');
+      scroll.current?.scrollTo({ y: 0, animated: false });
+    }
     closeCityPicker();
   }
 
@@ -275,11 +296,12 @@ export default function InicioScreen() {
             </View>
           </Pressable>
         </View>
-        <Pressable accessibilityRole="button" onPress={() => { Keyboard.dismiss(); setPanel('address'); }} style={styles.addressAction}>
-          <KomaIcon name="pin" size={17} color={palette.accentText} />
-          <Text numberOfLines={1} style={[styles.addressLabel, { color: palette.textPrimary }]}>{address ? `Entregar em ${address.label}` : 'Endereço de entrega'}</Text>
-          <KomaIcon name="chevron" size={15} color={palette.accentText} />
-        </Pressable>
+        {browse.suggestion && <View style={[styles.suggestedLocation, { backgroundColor: palette.raised, borderColor: palette.border }]}>
+          <Text accessibilityLiveRegion="polite" style={{ color: palette.textPrimary }}>Você parece estar em {browse.suggestion.city}.</Text>
+          <Pressable onPress={browse.accept} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}>
+            <Text style={{ color: palette.accentText, fontWeight: '700' }}>Ver restaurantes de {browse.suggestion.city}</Text>
+          </Pressable>
+        </View>}
         <View style={[styles.search, { backgroundColor: palette.raised, borderColor: palette.border }]}>
           <KomaIcon name="search" size={18} color={palette.textMuted} />
           <TextInput accessibilityLabel="Buscar restaurante" placeholder="Buscar restaurante"
@@ -326,13 +348,17 @@ export default function InicioScreen() {
         {noCityRestaurants ? <NativeCityEmpty city={city} theme={theme} onInterest={() => setInterestOpen(true)} /> : <View style={styles.feedSection}>
           <View style={styles.sectionHeader}>
             <Text accessibilityRole="header" style={[styles.sectionHeading, { color: palette.textPrimary }]}>
-              {query ? 'Restaurantes encontrados' : homeRestaurantHeading(city)}
+              {query ? 'Restaurantes encontrados' : nearby.ordered ? 'Restaurantes mais próximos' : homeRestaurantHeading(city)}
             </Text>
             {!query && <Pressable accessibilityRole="button" accessibilityLabel="Ver todos os restaurantes" onPress={openExplore} style={styles.sectionLink}>
               <Text style={[styles.meta, styles.semibold, { color: palette.accentText }]}>Ver todos</Text>
               <KomaIcon name="arrow" size={16} color={palette.accentText} />
             </Pressable>}
           </View>
+          {nearby.ordered && <Text style={[styles.meta, { color: palette.textMuted }]}>
+            Por distância em linha reta · Catálogo de demonstração
+            {homePersonal.lastOrderCity && homePersonal.lastOrderCity !== city && ` · Último pedido em ${homePersonal.lastOrderCity}`}
+          </Text>}
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pills} keyboardShouldPersistTaps="handled">
             {HOME_FILTERS.map((filter) => {
               const id = filter.id;
@@ -404,13 +430,13 @@ export default function InicioScreen() {
         </View>}
       </ScrollView>
       {interestOpen && noCityRestaurants && <NativeCityInterest city={city} theme={theme} onClose={() => setInterestOpen(false)} />}
-      {choosingCity && <NativeCityPicker city={city} theme={theme} onClose={() => { offersRequested.current = false; closeCityPicker(); }} onSelect={chooseCity} />}
+      {choosingCity && <NativeCityPicker city={city} theme={theme} onClose={() => { offersRequested.current = false; browse.cancel(); closeCityPicker(); }} onSelect={chooseCity}
+        location={{ enabled: homePersonal.browseByLocation === true, pending: browse.pending, message: browse.message, locate: browse.locate, onManual: switchToManualLocation }} />}
       {prefsOpen && <NativeHomePreferenceSheet theme={theme} preferences={discoveryPrefs}
         options={homePreferenceOptions(SYNTHETIC_RESTAURANTS)} onClose={() => setPrefsOpen(false)}
         onApply={next => { setDiscoveryPrefs(next); setPrefsOpen(false); }} />}
       {bagQuantity > 0 && <FloatingBag theme={theme} quantity={bagQuantity} totalCents={bagTotalCents} onPress={() => openOrder(false)} />}
       {drawerOpen && <NativeHomeShortcuts theme={theme} onClose={closeDrawer} onSaved={() => showSaved('avatar')} onPreferences={() => { setDrawerOpen(false); setPrefsOpen(true); }} />}
-      {panel === 'address' && <NativeAddressPanel personal={homePersonal} city={city} p={palette} onUpdate={setHomePersonal} onClose={() => setPanel(null)} />}
       {panel === 'notices' && <NativeNoticePanel p={palette} enabled={homePersonal.offerNotices} notices={notices}
         onToggle={value => setHomePersonal(previous => ({ ...previous, offerNotices: value }))} onOpen={openNotice} onClose={() => setPanel(null)} />}
       {panel && typeof panel === 'object' && <NativeOfferPanel p={palette} offer={panel} onClose={() => setPanel(null)} onDish={() => {
@@ -438,6 +464,7 @@ const styles = StyleSheet.create({
   topbar: { minHeight: 44, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', columnGap: 4 },
   wordmark: { width: 80, height: 36.5 },
   brand: { fontSize: 13, fontWeight: '800' },
+  suggestedLocation: { borderWidth: 1, borderRadius: 9, paddingHorizontal: 10, paddingTop: 8 },
   cityButton: { flexShrink: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, borderRadius: 14 },
   search: { minHeight: 46, borderWidth: 1, borderRadius: 11, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 9 },
   searchInput: { flex: 1, minHeight: 44, fontSize: 15 },
@@ -446,8 +473,6 @@ const styles = StyleSheet.create({
   pillTouch: { minHeight: 44, minWidth: 44, justifyContent: 'center' },
   pill: { borderRadius: 999, minHeight: 31, paddingHorizontal: 10, borderWidth: 1, justifyContent: 'center', alignItems: 'center' },
   avatarTouch: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  addressAction: { minHeight: 44, marginVertical: -5, flexDirection: 'row', gap: 6, alignItems: 'center', alignSelf: 'flex-start' },
-  addressLabel: { flexShrink: 1, fontSize: 13, fontWeight: '700' },
   badge: { position: 'absolute', top: 2, right: 1, minWidth: 17, height: 17, paddingHorizontal: 2, textAlign: 'center', lineHeight: 17, borderRadius: 10, fontSize: 10, fontWeight: '800', fontVariant: ['tabular-nums'] },
   avatar: { width: 35, height: 35, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   feedSection: { gap: 3 },

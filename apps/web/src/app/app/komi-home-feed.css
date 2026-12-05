@@ -1,10 +1,10 @@
 .local-inicio .komi-home-header {
   grid-template-columns: max-content minmax(0, 1fr) 44px 44px;
-  grid-template-areas: "brand city bell shortcut" "address address address address" "search search search search";
+  grid-template-areas: "brand city bell shortcut" "search search search search";
   gap: 3px 4px;
   margin-bottom: 12px;
 }
-.komi-home-header:has(.komi-dish-search) { grid-template-areas: "brand city bell shortcut" "address address address address" "search search search search" "dish dish dish dish"; }
+.komi-home-header:has(.komi-dish-search) { grid-template-areas: "brand city bell shortcut" "search search search search" "dish dish dish dish"; }
 .komi-dish-search { grid-area: dish; justify-self: start; }
 .komi-home-bell { grid-area: bell; position: relative; }
 .komi-home-bell .komi-unread-badge {
@@ -12,13 +12,6 @@
   min-width: 17px; height: 17px; padding-inline: 2px; display: grid; place-items: center; border-radius: 12px;
   font-size: 10px; font-weight: 800;
 }
-.komi-home-address {
-  grid-area: address; display: flex; justify-content: flex-start; align-items: center; gap: 7px;
-  min-width: 44px; min-height: 44px; padding-inline: 2px; text-align: start; color: var(--koma-text-primary);
-  border: 0; background: transparent; cursor: pointer; font-size: .82rem; font-weight: 650;
-}
-.komi-home-address span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.komi-home-address > svg { color: var(--koma-accent-text); }
 .local-app.komi-market-home:not(:has(.local-cart-shortcut)) { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 .komi-market-home .local-home {
   --koma-home-section-space: 16px;
@@ -199,10 +192,10 @@
 @media (min-width: 700px) {
   .local-inicio .komi-home-header {
     grid-template-columns: max-content minmax(200px,1fr) max-content 44px 44px;
-    grid-template-areas: "brand search city bell shortcut" "address address address address address";
+    grid-template-areas: "brand search city bell shortcut";
     gap: 5px 12px;
   }
-  .local-inicio .komi-home-header:has(.komi-dish-search) { grid-template-areas: "brand search city bell shortcut" "address dish dish dish dish"; }
+  .local-inicio .komi-home-header:has(.komi-dish-search) { grid-template-areas: "brand search city bell shortcut" "dish dish dish dish dish"; }
   .komi-market-home .local-campaign-stage { min-height: 193px; }
   .komi-quick-actions button { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: .83rem; }
   .komi-market-home .local-home { --koma-home-section-space: 24px; --koma-home-content-space: 12px; }
@@ -221,3 +214,8 @@
   .komi-market-home .local-category:active img,
   .komi-market-home .local-home-pills button:active > span { transform: scale(.95); }
 }
+
+
+.komi-place-suggestion { margin: 0; border: 1px solid var(--koma-border-default); border-radius: 9px; padding: 8px 10px; background: var(--koma-surface-raised); color: var(--koma-text-primary); font-size: .875rem; }
+.komi-place-suggestion button { margin-inline-start: .45em; }
+.komi-nearby-note { margin: 0 0 5px; color: var(--koma-text-muted); font-size: .75rem; }

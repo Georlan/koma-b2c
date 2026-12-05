@@ -25,6 +25,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await selectKomiCity(page, 'Russas');
     const closed = catalog.locator('[data-availability=fechada]');
     await expect(closed).toContainText('Fechado');
+    await expect.poll(() => closed.locator('.home-list-art').evaluate(el => getComputedStyle(el, '::after').content)).not.toBe('none');
+    await expect(closed.locator('.home-list-art > :is(img,svg)').first()).toHaveCSS('opacity', '0.32');
+    await expect(closed.getByRole('heading')).toHaveCSS('opacity', '1');
     await expect(closed).toContainText('Horário não informado');
     await expect(closed).not.toContainText('Abre');
     const route = closed.getByRole('button', { name: 'Ver cardápio de Cozinha da Praça' });

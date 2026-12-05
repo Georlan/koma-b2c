@@ -6,7 +6,7 @@ Na captura física do aiqfome, uma loja fechada continuava abrindo o cardápio e
 
 ## Etapa 01.1
 
-Comparação em claro e escuro: A, ponto semântico + estado escrito; B, cápsula contornada + estado escrito. A mantém a leitura e o ritmo das linhas sem acrescentar um elemento parecido com botão. Aberto em verde, fechado em vermelho discreto, pausa em âmbar e Guia neutro. Horário sem fonte aparece como não informado. O nome e o avatar não perdem contraste; a posição do primeiro restaurante não depende da altura do estado. A faixa do Clube continua usando a animação existente e não voltou para cima da vitrine.
+Comparação em claro e escuro: A, ponto semântico + estado escrito; B, cápsula contornada + estado escrito. A mantém a leitura e o ritmo das linhas sem acrescentar um elemento parecido com botão. Aberto em verde, fechado em vermelho discreto, pausa em âmbar e Guia neutro. Horário sem fonte aparece como não informado. Após a revisão do fundador, lojas fechadas ganharam também um traço diagonal cinza sobre o avatar esmaecido. O nome e o acesso não perdem contraste; a posição do primeiro restaurante não depende da altura do estado. A faixa do Clube continua usando a animação existente e não voltou para cima da vitrine.
 
 ## Etapa 02
 

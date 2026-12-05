@@ -23,6 +23,7 @@ export function NativeHomeRestaurantRow({ theme, restaurant, saved, showCity = f
   const deliveryLabel = !delivery ? null : feeCents === null ? 'Entrega' : feeCents === 0 ? 'Entrega grátis' : `Entrega ${formatLocalMoney(feeCents)}`;
   const availabilityExtras = [stateDetail, ...(status === 'pedidos' ? [estimate, deliveryLabel, pickup && 'Retirada', dineIn && 'Salão'] : [])].filter((label): label is string => Boolean(label));
   const place = showCity ? restaurant.city : restaurant.neighborhood;
+  const closed = availability === 'fechada';
   const stateColor = availability === 'pedidos' ? p.orderOpen : availability === 'fechada' ? p.orderClosed : availability === 'indisponivel' ? p.orderPaused : p.textMuted;
   const details = [stateLabel, rating && `${rating} de 5 em ${restaurant.verifiedCount} avaliações verificadas`, restaurant.category, place, ...availabilityExtras].filter(Boolean).join('. ');
 
@@ -31,9 +32,16 @@ export function NativeHomeRestaurantRow({ theme, restaurant, saved, showCity = f
       <Pressable accessibilityRole="button" accessibilityLabel={`${label} de ${restaurant.name}. ${details}`}
         onPress={onOpen} style={({ pressed }) => [styles.open, pressed && { backgroundColor: p.raised }]}>
         {({ pressed }) => <>
-        <View style={[styles.thumb, { backgroundColor: restaurant.category === 'Marmitaria' ? p.raised : p.accentSoft }, pressed && !reduced && styles.pressAvatar]}>
-          {thumbnailUrl?.startsWith('https://') ? <Image source={{ uri: thumbnailUrl }} style={styles.image} accessible={false} />
-            : <KomaVitrine25d name="restaurant" size={34} palette="komi" />}
+        <View style={[styles.thumb, { backgroundColor: closed || restaurant.category === 'Marmitaria' ? p.raised : p.accentSoft }, pressed && !reduced && styles.pressAvatar]}>
+          <View style={[styles.thumbContent, closed && styles.dimmedAvatar]}>
+            {thumbnailUrl?.startsWith('https://') ? <Image source={{ uri: thumbnailUrl }} style={styles.image} accessible={false} />
+              : closed ? <KomaIcon name="restaurant" size={28} color={p.textMuted} />
+              : <KomaVitrine25d name="restaurant" size={34} palette="komi" />}
+          </View>
+          {closed && <Svg width={48} height={48} viewBox="0 0 48 48" style={StyleSheet.absoluteFill} pointerEvents="none" accessible={false}>
+            <Path d="M12 36L36 12" stroke={p.raised} strokeWidth={5} strokeLinecap="round" />
+            <Path d="M12 36L36 12" stroke={p.textMuted} strokeWidth={3} strokeLinecap="round" />
+          </Svg>}
         </View>
         <View style={styles.copy}>
           <Text style={[styles.name, { color: p.textPrimary }]}>{restaurant.name}</Text>
@@ -67,6 +75,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', borderBottomWidth: StyleSheet.hairlineWidth },
   open: { flex: 1, minWidth: 0, minHeight: 68, paddingVertical: 6, flexDirection: 'row', alignItems: 'center', gap: 9 },
   thumb: { width: 48, height: 48, borderRadius: 24, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  thumbContent: { width: '100%', height: '100%', justifyContent: 'center', alignItems: 'center' },
+  dimmedAvatar: { opacity: .28 },
   image: { width: '100%', height: '100%' },
   pressAvatar: { transform: [{ scale: .96 }] },
   copy: { flex: 1, minWidth: 0, gap: 2 },

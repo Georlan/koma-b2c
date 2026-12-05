@@ -866,3 +866,12 @@ html:has(.local-dialog[open]) { overflow: hidden; }
 .komi-store-info ul { margin:0; padding-inline-start:18px; }
 
 .komi-menu-view .local-header .local-search { display:none; }
+
+/* A marca é do avatar: o texto e o botão do cardápio mantêm o contraste. */
+.home-list-row[data-availability="fechada"] .home-list-art { background:var(--koma-surface-raised); }
+.home-list-row[data-availability="fechada"] .home-list-art > :is(img,svg) { filter:grayscale(1); opacity:.32; }
+.home-list-row[data-availability="fechada"] .home-list-art::after {
+  content:""; position:absolute; inset-inline-start:15%; top:calc(50% - 1.5px); width:70%; height:3px;
+  transform:rotate(-45deg); border-radius:99px; background:var(--koma-text-muted);
+  box-shadow:0 0 0 1px var(--koma-surface-raised); pointer-events:none;
+}

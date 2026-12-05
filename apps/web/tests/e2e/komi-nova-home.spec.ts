@@ -301,8 +301,10 @@ test('mantém marca e cidade ancoradas ao abrir o cardápio no celular', async (
   await page.evaluate(() => document.fonts.ready);
   const after = await Promise.all([logo.boundingBox(), city.boundingBox()]);
   before.forEach((box,i) => {
-    expect(Math.abs(after[i]!.x-box!.x)).toBeLessThanOrEqual(2);
-    expect(Math.abs(after[i]!.y-box!.y)).toBeLessThanOrEqual(2);
+    const next = after[i]!;
+    // The wordmark is left-anchored, the city control right-anchored.
+    expect(Math.abs(i === 0 ? next.x - box!.x : next.x + next.width - box!.x - box!.width)).toBeLessThanOrEqual(2);
+    expect(Math.abs(next.y - box!.y)).toBeLessThanOrEqual(2);
   });
   await page.getByRole('button', { name: 'Voltar', exact: true }).click();
   await expect(open).toBeFocused();

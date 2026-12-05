@@ -1,9 +1,12 @@
+import Svg, { Path } from 'react-native-svg';
+import { komaGlyph } from '@koma-b2c/design-tokens/icons';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { KOMI_TOKENS as KOMA_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
 import type { PrototypeRestaurant } from '@koma-b2c/domain';
 import { getHomeRestaurantRow } from '@koma-b2c/domain/prototype-home-restaurant-row';
 import type { LocalTheme } from './KomaNativeEditorialArt';
 import { KomaVitrine25d } from './KomaVitrine25d';
+import { NativeMotionGlyph } from './NativeKomiMotion';
 import { KomaIcon } from './KomaIcon';
 import { formatLocalMoney } from './NativeLocalMenu';
 
@@ -45,7 +48,12 @@ export function NativeHomeRestaurantRow({ theme, restaurant, saved, onOpen, onSa
       </Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel={`${saved ? 'Remover' : 'Salvar'} ${restaurant.name} em Quero Provar`}
         accessibilityState={{ selected: saved }} onPress={onSave} style={styles.save}>
-        <KomaIcon name="bookmark" size={17} color={saved ? p.accentText : p.textMuted} />
+        <NativeMotionGlyph cue={saved ? 'save' : 'remove'} signal={saved}>
+          <Svg width={17} height={17} viewBox="0 0 24 24" accessible={false}>
+            <Path d={komaGlyph('bookmark').outline} stroke={saved ? p.accentText : p.textMuted}
+              fill={saved ? p.accentSoft : 'none'} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" />
+          </Svg>
+        </NativeMotionGlyph>
       </Pressable>
     </View>
   );

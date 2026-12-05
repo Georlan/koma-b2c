@@ -4,6 +4,7 @@ import { useRef } from 'react';
 import { KOMA_CLUBE_PLANS } from '@koma-b2c/domain';
 import { CLUB_HOME_COPY, CLUB_HOME_NAME, type ClubBenefitCardData, type ClubHomeView, type MemberPrice as Price } from '@koma-b2c/domain/prototype-club-home';
 import { EditorialCollection } from './HomeDiscovery';
+import { FoldMark, MotionGlyph } from './KomiMotion';
 import { KomaIcon } from './KomaIcon';
 import { LocalDialog } from './LocalDialog';
 import { LocalSheetHandle } from './LocalSheetHandle';
@@ -40,7 +41,7 @@ export function ClubStrip({ view, city, onLearnMore }: { view: ClubHomeView; cit
   const priceVisible = view.state === 'visitor' || view.state === 'not-homologated';
   return <section className="komi-club-home" aria-labelledby="komi-club-home-title" data-club-state={view.state}>
     <div className="komi-club-strip">
-      <span className="komi-club-mark"><KomaIcon name="club-pass" treatment="outline" size={22} /></span>
+      <span className="komi-club-mark"><FoldMark /></span>
       <div className="komi-club-copy">
         <h2 id="komi-club-home-title">{CLUB_HOME_NAME}</h2>
         <div className="komi-club-state" role="status">
@@ -67,7 +68,7 @@ export function ClubHomePreview({ city, view, onClose }: { city: string; view: C
   return <LocalDialog label={CLUB_HOME_NAME} onClose={onClose} sheet dismissOnBackdrop className="komi-home-detail">
     <LocalSheetHandle onDismiss={onClose} />
     <header className="komi-detail-header">
-      <span className="komi-club-mark"><KomaIcon name="club-pass" size={22} /></span>
+      <span className="komi-club-mark"><MotionGlyph cue="fold" signal={view.state === 'member' && view.benefits.length ? 'benefits' : undefined} enter><FoldMark /></MotionGlyph></span>
       <h2>{CLUB_HOME_NAME}</h2>
       <button type="button" className="local-text-button" onClick={onClose}>Fechar</button>
     </header>

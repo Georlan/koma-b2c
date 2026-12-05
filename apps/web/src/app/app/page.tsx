@@ -22,6 +22,7 @@ import { FloatingCart } from '@/components/ds/FloatingCart';
 import { formatMoney } from '@/components/ds/formatMoney';
 import { KomaHeader } from '@/components/ds/KomaHeader';
 import { KOMI_CITIES } from '@/components/ds/KomiCitySelector';
+import { useKomiMotion } from '@/components/ds/KomiMotion';
 import { KomaIcon } from '@/components/ds/KomaIcon';
 import { KomandinhaLocal } from '@/components/ds/KomandinhaLocal';
 import { KomaTabBarWeb, type KomaTabItem } from '@/components/ds/KomaTabBarWeb';
@@ -108,7 +109,14 @@ export default function ConsumerAppPage() {
     if (query.size === 1 && !window.location.hash && (preview === 'preview' || preview === 'mobile-v2') &&
         !window.matchMedia('(prefers-reduced-motion: reduce)').matches) setOpeningPreview(preview);
   }, []);
+  const menuMotionTarget = useRef<HTMLDivElement>(null);
+  const { play: playMenu, stop: stopMenu } = useKomiMotion();
   const [restaurant, setRestaurant] = useState<PrototypeRestaurant | null>(null);
+  const restaurantId = restaurant?.id;
+  useLayoutEffect(() => {
+    if (restaurantId) playMenu(menuMotionTarget.current, 'menu');
+    return stopMenu;
+  }, [restaurantId, playMenu, stopMenu]);
   const [menuCategory, setMenuCategory] = useState('Todas');
   const [menuDensity, setMenuDensity] = useState<'grid' | 'list'>('grid');
   const [activeDish, setActiveDish] = useState<{ item: PrototypeMenuItem; restaurant: PrototypeRestaurant } | null>(null);
@@ -465,6 +473,7 @@ export default function ConsumerAppPage() {
         searchQuery={tab === 'explorar' ? exploreQuery : searchQuery}
         homeShortcuts={tab === 'inicio' && !restaurant ? { open: drawerOpen, onOpen: openHomeDrawer } : undefined}
         homeActions={tab === 'inicio' && !restaurant ? { address: address?.label, unread: notices.filter(notice => notice.unread).length,
+          receiptCue: notices.find(notice => notice.unread && !notice.offer)?.id,
           onAddress: () => setAddressOpen(true), onDishSearch: () => enterGuide({ query: searchQuery }) } : undefined}
         searchLabel={tab === 'inicio' && !restaurant ? 'Buscar restaurante' : undefined}
         searchPlaceholder={tab === 'explorar' ? 'Buscar prato ou restaurante' : tab === 'inicio' && !restaurant ? 'Buscar restaurante' : undefined}
@@ -502,7 +511,7 @@ export default function ConsumerAppPage() {
                 <KomaIcon name="back" size={22} />
               </button>
             </div>
-            <div className="local-menu-copy">
+            <div className="local-menu-copy" ref={menuMotionTarget}>
               <div className="local-menu-heading">
                 <h1 ref={menuHeading} tabIndex={-1}>{restaurant.name}</h1>
                 <button type="button" className="local-text-button" aria-pressed={savedIds.includes(restaurant.id)} onClick={() => toggleSaved(restaurant.id)}>

@@ -114,6 +114,9 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
     revision.current = epoch;
     savedIdsRef.current = next;
     setSavedIds(next);
+    if (!saved && (Platform.OS === 'android' || Platform.OS === 'ios')) {
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    }
   }
 
   function changeBag(next: Bag | null) {

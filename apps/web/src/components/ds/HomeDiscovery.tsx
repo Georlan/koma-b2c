@@ -5,6 +5,7 @@ import type { PrototypeRestaurant } from '@koma-b2c/domain';
 import { homeDiscoveryImage, homeDiscoveryStatus, type homeDiscover } from '@koma-b2c/domain/prototype-home-discovery';
 import { LocalDialog } from './LocalDialog';
 import { LocalSheetHandle } from './LocalSheetHandle';
+import { MotionGlyph } from './KomiMotion';
 import { KomaIcon } from './KomaIcon';
 
 type DiscoveryItem = ReturnType<typeof homeDiscover>[number];
@@ -69,7 +70,7 @@ export function HomeDiscovery({ title, city, scrollMemory, items, savedIds, onSa
                 }
                 onSave(store.id);
               }}>
-              <KomaIcon name="bookmark" size={19} />
+              <MotionGlyph cue={saved ? 'save' : 'remove'} signal={saved}><KomaIcon name="bookmark" size={19} /></MotionGlyph>
             </button>
           </article>;
         })}

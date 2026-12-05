@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, type ReactNode } from 'react';
 import { KOMI_FOLD, KOMI_STEAM, KOMI_MOTIONS, type KomiCue, type Pose } from '@koma-b2c/design-tokens/komi-motion';
 
 function frames(track: readonly Pose[]): Keyframe[] {
@@ -45,4 +45,19 @@ export function FoldMark({ size = 25 }: { size?: number }) {
     <path d={KOMI_FOLD} />
     <path data-motion-detail d={KOMI_STEAM} style={{ transformOrigin: 'center', transformBox: 'fill-box' }} />
   </svg>;
+}
+
+export function MotionGlyph({ cue, signal, children, enter = false, className }: {
+  cue: KomiCue; signal: string | boolean | undefined; children: ReactNode; enter?: boolean; className?: string;
+}) {
+  const target = useRef<HTMLSpanElement>(null);
+  const previous = useRef(enter ? undefined : signal);
+  const { play, stop } = useKomiMotion();
+  useEffect(() => {
+    if (previous.current === signal) return;
+    previous.current = signal;
+    if (signal !== undefined) play(target.current, cue);
+    else stop();
+  }, [cue, play, signal, stop]);
+  return <span ref={target} aria-hidden="true" data-km-glyph={cue} className={className} style={{ display: 'inline-flex', transformOrigin: '50% 55%' }}>{children}</span>;
 }

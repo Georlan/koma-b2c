@@ -1,3 +1,4 @@
+import type { Ref } from 'react';
 import { Image, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import type { PrototypeRestaurant } from '@koma-b2c/domain';
 import type { ClubBenefitCardData } from '@koma-b2c/domain/prototype-club-home';
@@ -11,8 +12,8 @@ const artwork = {
   lanche: require('../../../web/public/images/koma-campanha-burger.webp'),
 } as const;
 
-export function NativeHomeQuickActions({ p, onGuide, onOccasions, onSaved }: {
-  p: JourneyPalette; onGuide: (intent: GuideIntent) => void; onOccasions: () => void; onSaved: () => void;
+export function NativeHomeQuickActions({ p, onGuide, onOccasions, onSaved, savedRef }: {
+  p: JourneyPalette; onGuide: (intent: GuideIntent) => void; onOccasions: () => void; onSaved: () => void; savedRef?: Ref<View>;
 }) {
   const actions = [
     { icon: 'bag', label: 'Pedir agora', run: () => onGuide({ collection: 'pedidos' }) },
@@ -20,8 +21,8 @@ export function NativeHomeQuickActions({ p, onGuide, onOccasions, onSaved }: {
     { icon: 'bookmark', label: 'Quero Provar', run: onSaved },
   ] as const;
   return <View style={styles.quick}>
-    {actions.map(({ icon, label, run }, index) => <Pressable key={label} accessibilityRole="button" accessibilityLabel={label} onPress={run}
-      style={({ pressed }) => [styles.quickAction, (index === 0 || pressed) && { backgroundColor: p.raised }]}>
+    {actions.map(({ icon, label, run }, index) => <Pressable key={label} ref={label === 'Quero Provar' ? savedRef : undefined} accessibilityRole="button" accessibilityLabel={label} onPress={run}
+      style={({ pressed }) => [styles.quickAction, (index === 0 || pressed) && { backgroundColor: p.raised }, pressed && { opacity: .82 }]}>
       <KomaIcon name={icon} size={17} color={p.accentText} />
       <Text style={[styles.quickLabel, { color: p.textPrimary }]}>{label}</Text>
     </Pressable>)}

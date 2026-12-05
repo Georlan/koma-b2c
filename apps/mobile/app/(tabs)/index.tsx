@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { Tabs, useRouter, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Tabs, useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import { AccessibilityInfo, findNodeHandle, Image, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useColorScheme, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -8,6 +8,7 @@ import { CATEGORIES, getPrototypeDiscoveryCategories, SYNTHETIC_RESTAURANTS, typ
 import { restaurantMatchesMarket, MARKET_CATEGORY_LABELS, normalizeExplore } from '@koma-b2c/domain/prototype-explore';
 import { usePrototype, type LocalCity } from '../../src/PrototypeContext';
 import { KomaVitrine25d } from '../../src/components/KomaVitrine25d';
+import { NativeMotionGlyph } from '../../src/components/NativeKomiMotion';
 import { KomaIcon, komaCategoryIcon } from '../../src/components/KomaIcon';
 import { type LocalTheme } from '../../src/components/KomaNativeEditorialArt';
 import { HomeEditorialBanner } from '../../src/components/HomeEditorialBanner';
@@ -87,6 +88,18 @@ export default function InicioScreen() {
   const [homeFilters, setHomeFilters] = useState<HomeFilter[]>([]);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const avatarRef = useRef<View>(null);
+  const savedRef = useRef<View>(null);
+  const savedReturn = useRef<'quick' | 'avatar' | null>(null);
+  useFocusEffect(useCallback(() => {
+    if (!savedReturn.current) return;
+    const ref = savedReturn.current === 'avatar' ? avatarRef : savedRef;
+    savedReturn.current = null;
+    const id = requestAnimationFrame(() => {
+      const node = findNodeHandle(ref.current);
+      if (node) AccessibilityInfo.setAccessibilityFocus(node);
+    });
+    return () => cancelAnimationFrame(id);
+  }, []));
   const menuOrigin = useRef<{ section: HomeMenuSection; top: number; scrollY: number } | null>(null);
   const sectionOffsets = useRef<Partial<Record<HomeMenuSection, number>>>({});
   const campaignViewport = useRef({ top: 0, bottom: 0, y: 0, height: 0 });
@@ -177,7 +190,8 @@ export default function InicioScreen() {
     });
   }
 
-  function showSaved() {
+  function showSaved(source: 'quick' | 'avatar') {
+    savedReturn.current = source;
     setDrawerOpen(false);
     Keyboard.dismiss();
     router.navigate({ pathname: '/perfil', params: { secao: 'quero-provar', origem: 'inicio' } });
@@ -248,7 +262,9 @@ export default function InicioScreen() {
           </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel={unread ? `Avisos, ${unread} não lidos` : 'Avisos'}
             onPress={() => { Keyboard.dismiss(); setPanel('notices'); }} style={styles.avatarTouch}>
-            <KomaIcon name="notifications" size={20} color={palette.textPrimary} />
+            <NativeMotionGlyph cue="notice" signal={notices.find(notice => notice.unread && !notice.offer)?.id}>
+              <KomaIcon name="notifications" size={20} color={palette.textPrimary} />
+            </NativeMotionGlyph>
             {unread > 0 && <Text style={[styles.badge, { backgroundColor: palette.actionBg, color: palette.actionText }]}>{unread}</Text>}
           </Pressable>
           <Pressable ref={avatarRef} accessibilityRole="button" accessibilityLabel="Abrir atalhos"
@@ -282,7 +298,7 @@ export default function InicioScreen() {
         {showHomeBanner && <NativeHomeQuickActions p={palette} onGuide={enterGuide} onOccasions={() => {
           if (showSuggestions && sections.occasions.length) scroll.current?.scrollTo({ y: occasionY.current, animated: false });
           else openExplore();
-        }} onSaved={showSaved} />}
+        }} onSaved={() => showSaved('quick')} savedRef={savedRef} />}
         {relevantCategories.length > 1 && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categories}>
           {relevantCategories.map((entry) => {
@@ -393,7 +409,7 @@ export default function InicioScreen() {
         options={homePreferenceOptions(SYNTHETIC_RESTAURANTS)} onClose={() => setPrefsOpen(false)}
         onApply={next => { setDiscoveryPrefs(next); setPrefsOpen(false); }} />}
       {bagQuantity > 0 && <FloatingBag theme={theme} quantity={bagQuantity} totalCents={bagTotalCents} onPress={() => openOrder(false)} />}
-      {drawerOpen && <NativeHomeShortcuts theme={theme} onClose={closeDrawer} onSaved={showSaved} onPreferences={() => { setDrawerOpen(false); setPrefsOpen(true); }} />}
+      {drawerOpen && <NativeHomeShortcuts theme={theme} onClose={closeDrawer} onSaved={() => showSaved('avatar')} onPreferences={() => { setDrawerOpen(false); setPrefsOpen(true); }} />}
       {panel === 'address' && <NativeAddressPanel personal={homePersonal} city={city} p={palette} onUpdate={setHomePersonal} onClose={() => setPanel(null)} />}
       {panel === 'notices' && <NativeNoticePanel p={palette} enabled={homePersonal.offerNotices} notices={notices}
         onToggle={value => setHomePersonal(previous => ({ ...previous, offerNotices: value }))} onOpen={openNotice} onClose={() => setPanel(null)} />}

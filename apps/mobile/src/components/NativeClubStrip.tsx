@@ -5,6 +5,7 @@ import { KOMA_CLUBE_PLANS } from '@koma-b2c/domain';
 import { CLUB_HOME_COPY, CLUB_HOME_NAME, type ClubHomeView } from '@koma-b2c/domain/prototype-club-home';
 import { KOMI_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
 import type { LocalTheme } from './KomaNativeEditorialArt';
+import { NativeFoldMark, NativeMotionGlyph } from './NativeKomiMotion';
 import { KomaIcon } from './KomaIcon';
 import { formatLocalMoney } from './NativeLocalMenu';
 
@@ -31,6 +32,7 @@ export function NativeClubStrip({ view, theme, onLearnMore }: {
   view: ClubHomeView; theme: LocalTheme; onLearnMore: () => void;
 }) {
   const p = KOMI_TOKENS[theme], reduced = useReducedMotion(), { width } = useWindowDimensions();
+  const [motionCue, setMotionCue] = useState(0);
   const copy = CLUB_HOME_COPY[view.state];
   const priceVisible = view.state === 'visitor' || view.state === 'not-homologated';
   const text = [styles.meta, { color: p.textSecondary }];
@@ -52,7 +54,7 @@ export function NativeClubStrip({ view, theme, onLearnMore }: {
   return <Animated.View testID="komi-club-home" entering={reduced ? undefined : FadeIn.duration(180)}>
     <View style={[styles.strip, { backgroundColor: p.panel, borderColor: p.border }]}>
       <View style={[styles.mark, { backgroundColor: p.raised }]}>
-        <KomaIcon name="club-pass" treatment="outline" size={22} color={p.textPrimary} />
+        <NativeMotionGlyph cue="fold" signal={motionCue}><NativeFoldMark color={p.textPrimary} /></NativeMotionGlyph>
       </View>
       <View style={styles.copy} accessibilityLiveRegion="polite">
         <Text accessibilityRole="header" style={[styles.title, { color: p.textPrimary }]}>{CLUB_HOME_NAME}</Text>
@@ -60,6 +62,7 @@ export function NativeClubStrip({ view, theme, onLearnMore }: {
         {priceVisible && <Text style={[text, styles.num]}>{formatLocalMoney(KOMA_CLUBE_PLANS.monthlyCents)}/mês · preço previsto</Text>}
       </View>
       <Pressable accessibilityRole="button" accessibilityLabel="Ver Clube KÔMI, prévia" onPress={onLearnMore}
+        onPressIn={view.state === 'member' && view.benefits.length > 0 ? () => setMotionCue(v => v + 1) : undefined}
         style={({ pressed }) => [styles.action, pressed && { backgroundColor: p.accentSoft }]}>
         <Text style={[styles.meta, { color: p.accentText, fontWeight: '700' }]}>Ver Clube</Text>
         <KomaIcon name="arrow" size={13} color={p.accentText} />

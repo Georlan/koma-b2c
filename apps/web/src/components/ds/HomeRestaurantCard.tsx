@@ -3,6 +3,7 @@
 import { useId } from 'react';
 import type { PrototypeRestaurant } from '@koma-b2c/domain';
 import { getHomeRestaurantRow } from '@koma-b2c/domain/prototype-home-restaurant-row';
+import { MotionGlyph } from './KomiMotion';
 import { KomaIcon } from './KomaIcon';
 import { RestaurantAvatar } from './RestaurantAvatar';
 import { formatMoney } from './formatMoney';
@@ -55,7 +56,7 @@ export function HomeRestaurantCard({ restaurant, saved, showCity = false, previe
         aria-describedby={detailsId} onClick={event => onOpen(event.currentTarget)} />
       <button type="button" className="local-icon-button home-list-save"
         aria-label={saved ? `Remover ${restaurant.name} de Quero Provar` : `Salvar ${restaurant.name} em Quero Provar`} aria-pressed={saved} onClick={onToggleSave}>
-        <KomaIcon name="bookmark" size={17} />
+        <MotionGlyph cue={saved ? 'save' : 'remove'} signal={saved}><KomaIcon name="bookmark" size={17} /></MotionGlyph>
       </button>
     </article>
   );

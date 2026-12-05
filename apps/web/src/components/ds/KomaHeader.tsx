@@ -1,5 +1,7 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
+import { useKomiMotion } from './KomiMotion';
 import { KomaIcon } from './KomaIcon';
 import { KomiCitySelector } from './KomiCitySelector';
 
@@ -14,7 +16,7 @@ interface KomaHeaderProps {
   searchPlaceholder?: string;
   searchLabel?: string;
   homeShortcuts?: { open: boolean; onOpen: () => void };
-  homeActions?: { address?: string; unread: number; onAddress: () => void; onDishSearch: () => void };
+  homeActions?: { address?: string; unread: number; receiptCue?: string; onAddress: () => void; onDishSearch: () => void };
   onSearchChange: (query: string) => void;
   onNotifyClick: () => void;
   onProfileClick: () => void;
@@ -23,6 +25,15 @@ interface KomaHeaderProps {
 export function KomaHeader({
   compact = false, quiet = false, cityFilter, cityPickerOpen, onCityPickerOpen, onCityChange, searchQuery, searchPlaceholder, searchLabel, homeShortcuts, homeActions, onSearchChange, onNotifyClick, onProfileClick,
 }: KomaHeaderProps) {
+  const receiptCue = homeActions?.receiptCue;
+  const bell = useRef<HTMLSpanElement>(null);
+  const lastBellCue = useRef<string | undefined>(undefined);
+  const { play } = useKomiMotion();
+  useEffect(() => {
+    if (!receiptCue || lastBellCue.current === receiptCue || !bell.current) return;
+    lastBellCue.current = receiptCue;
+    play(bell.current, 'notice');
+  }, [receiptCue, play]);
   return (
     <header className={quiet ? 'local-header local-header--quiet' : homeActions ? 'local-header komi-home-header' : homeShortcuts ? 'local-header local-header--with-shortcuts' : 'local-header'}>
       <div className="local-brand">
@@ -32,8 +43,8 @@ export function KomaHeader({
       {!quiet && <KomiCitySelector value={cityFilter} open={cityPickerOpen} onOpenChange={onCityPickerOpen} onSelect={onCityChange} />}
 
       {homeActions && <button type="button" className="local-icon-button komi-home-bell" aria-label={homeActions.unread ? `Avisos, ${homeActions.unread} não lidos` : 'Avisos'} aria-haspopup="dialog" onClick={onNotifyClick}>
-        <KomaIcon name="notifications" size={20} />
-        {homeActions.unread > 0 && <span aria-hidden="true">{homeActions.unread}</span>}
+        <span ref={bell} aria-hidden="true" style={{ display: 'inline-flex' }}><KomaIcon name="notifications" size={20} /></span>
+        {homeActions.unread > 0 && <span className="komi-unread-badge" aria-hidden="true">{homeActions.unread}</span>}
       </button>}
 
       {homeActions && <button type="button" className="komi-home-address" aria-haspopup="dialog" onClick={homeActions.onAddress}>

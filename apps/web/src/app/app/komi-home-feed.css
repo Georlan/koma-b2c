@@ -7,7 +7,7 @@
 .komi-home-header:has(.komi-dish-search) { grid-template-areas: "brand city bell shortcut" "address address address address" "search search search search" "dish dish dish dish"; }
 .komi-dish-search { grid-area: dish; justify-self: start; }
 .komi-home-bell { grid-area: bell; position: relative; }
-.komi-home-bell span {
+.komi-home-bell .komi-unread-badge {
   position: absolute; inset: 2px 1px auto auto; background: var(--koma-action-bg); color: var(--koma-action-text);
   min-width: 17px; height: 17px; padding-inline: 2px; display: grid; place-items: center; border-radius: 12px;
   font-size: 10px; font-weight: 800;
@@ -211,4 +211,13 @@
   .komi-recent-list > :last-child:nth-child(odd) { grid-column: auto; }
   .komi-occasion-grid button { min-height: 94px; }
   .komi-offer-grid article, .komi-offer-section { padding: 16px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .komi-market-home .local-category img,
+  .komi-market-home .local-home-pills button > span {
+    transition: transform var(--koma-motion-tap, 120ms) var(--koma-ease-standard);
+  }
+  .komi-market-home .local-category:active img,
+  .komi-market-home .local-home-pills button:active > span { transform: scale(.95); }
 }

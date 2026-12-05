@@ -23,7 +23,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(input).toHaveValue('');
       await expect(clear).toHaveCount(0);
     };
-    await verifyClear('Buscar restaurante', 'Brasa');
+    await verifyClear('Buscar restaurante', 'sem-resultado-qa', 'Limpar busca de restaurantes');
     await page.getByRole('tab', { name: 'Explorar' }).click();
     await verifyClear('Buscar pratos ou restaurantes', 'Açaí');
     await page.getByRole('tab', { name: 'Início' }).click();

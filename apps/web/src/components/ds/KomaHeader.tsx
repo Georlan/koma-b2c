@@ -42,6 +42,7 @@ export function KomaHeader({
       </button>}
 
       {!quiet && <KomiSearchField value={searchQuery} onChange={onSearchChange}
+        clearLabel={homeActions && "Limpar busca de restaurantes"}
         label={searchLabel ?? "Buscar pratos ou restaurantes"}
         placeholder={searchPlaceholder ?? (compact ? "O que você quer comer hoje?" : "Buscar prato ou restaurante")} />}
       {homeActions && searchQuery.trim() && <button type="button" className="local-text-button komi-dish-search" onClick={homeActions.onDishSearch}>

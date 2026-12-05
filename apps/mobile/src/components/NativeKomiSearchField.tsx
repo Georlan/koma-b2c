@@ -24,7 +24,7 @@ export function NativeKomiSearchField({ theme, variant = 'home', value, onChange
       clearButtonMode="never" underlineColorAndroid="transparent" selectionColor={palette.accentText} cursorColor={palette.accentText}
       style={[styles.input, variant === 'home' && styles.homeInput, { color: palette.textPrimary }]} />
     {value.length > 0 && <Pressable accessibilityRole="button"
-      accessibilityLabel={variant === 'menu' ? 'Limpar busca no cardápio' : 'Limpar busca'}
+      accessibilityLabel={variant === 'menu' ? 'Limpar busca no cardápio' : variant === 'home' ? 'Limpar busca de restaurantes' : 'Limpar busca'}
       style={({ pressed }) => [styles.clear, pressed && { backgroundColor: palette.accentSoft }]}
       onPress={() => { onChange(''); input.current?.focus(); }}>
       {({ pressed }) => <KomaIcon name="close" size={18} color={pressed ? palette.accentText : palette.textSecondary} />}

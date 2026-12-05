@@ -4,7 +4,7 @@ import { NativeKomiSearchField } from '../components/NativeKomiSearchField';
 
 describe.each(['light', 'dark'] as const)('Busca KÔMI no tema %s', theme => {
   test.each(['home', 'guide', 'menu'] as const)('limpa o texto pelo botão próprio no contexto %s', async variant => {
-    const clear = variant === 'menu' ? 'Limpar busca no cardápio' : 'Limpar busca';
+    const clear = variant === 'menu' ? 'Limpar busca no cardápio' : variant === 'home' ? 'Limpar busca de restaurantes' : 'Limpar busca';
     function Search() {
       const [value, setValue] = useState('');
       return <NativeKomiSearchField theme={theme} variant={variant} value={value} onChange={setValue}

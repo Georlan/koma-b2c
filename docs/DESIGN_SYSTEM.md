@@ -45,3 +45,6 @@ Usar a [fonte de poses e as regras de movimento](design/MOTION_SYSTEM.md#4-kômi
 ### Linha de restaurante e disponibilidade (benchmark aiqfome)
 
 Avatar circular e áreas independentes para cardápio e Quero Provar. Estado operacional na última linha, sem apagar o nome. Feedback de pressão restrito à superfície/ícone, com estado estático que funciona sob redução de movimento. Só exibir previsão de abertura vinda do catálogo, válida no fuso da loja; preço, prazo e nota só quando verificáveis. [Etapa 01](design/HOME_AIQFOME_ETAPA_01.md).
+
+### Busca compacta e filtros de descoberta
+Quando a pessoa digita no Guia, use uma linha de largura integral por restaurante, com nome, sinais operacionais e ação Quero Provar independente. Preserve cartões editoriais fora da busca. Prato usa a própria miniatura (quando houver), o preço de catálogo e o vínculo com a loja; indisponibilidade não apaga a identidade do resultado. Na Home, categoria ativa é reversível sem remover banner ou controles. No Guia, o painel edita um rascunho: prévia por contagem, aplicação explícita, descarte ao fechar e indicador dos grupos aplicados. Distinga aberto, aceita pedidos e só no Guia. [Padrões e evidência](design/FILTROS_AIQFOME_ETAPA_05.md).

@@ -140,3 +140,6 @@ O benchmark observou duas lojas fechadas na sessão; não é amostra de todos os
 
 ### aiqfome · Etapas 03.1 e 04
 [Decupagem e busca de restaurantes e pratos](BUSCA_AIQFOME_ETAPA_04.md). Transferimos a troca de modo sem perder o termo, a clareza do vazio e a relação prato–loja. A Home permanece de restaurantes; o Guia e o cardápio usam a mesma normalização, com recortes diferentes. Nada de duplicar filtros avançados ou iniciar Rappi.
+
+### aiqfome · Etapas 04.1 e 05
+[Acabamento de busca e filtros do Guia](FILTROS_AIQFOME_ETAPA_05.md). Linhas de largura integral só na busca, preço e estado no resultado de prato, seleção de categoria reversível na Home e painel do Guia com rascunho e contagem. Observação de referência separada de hipóteses e de validação do KÔMI. Nenhuma mudança em compra ou em dados reais.

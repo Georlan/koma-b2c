@@ -115,9 +115,9 @@ html[data-koma-theme="light"]:has(.komi-shell) {
 .komi-market-home .home-list-art > .local-vitrine-25d { width: 34px; height: 34px; }
 .komi-market-home .home-list-art > [data-avatar-photo] { position: absolute; inset: 0; }
 .komi-market-home [data-avatar-photo]:not([data-loaded]) { opacity: 0; }
-.komi-market-home .local-campaign-play { position:relative; margin-inline-start:0; isolation:isolate; }
+.komi-market-home .local-campaign-play { isolation:isolate; }
 .komi-market-home .local-campaign-play::before {
-  position:absolute; content:""; width:27px; height:27px; border-radius:50%; z-index:-1;
+  position:absolute; content:""; width:24px; height:24px; border-radius:50%; z-index:-1;
   background:var(--koma-surface-raised);
 }
 .komi-market-home .local-section-head h1 { font-size: clamp(19px, 5.1vw, 24px); letter-spacing: -.035em; }

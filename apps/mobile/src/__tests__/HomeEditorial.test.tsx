@@ -7,6 +7,7 @@ import PerfilScreen from '../../app/(tabs)/perfil';
 import ExplorarScreen from '../../app/(tabs)/explorar';
 import { PrototypeProvider } from '../PrototypeContext';
 import { HomeEditorialBanner } from '../components/HomeEditorialBanner';
+import { BUNDLED_HOME_CAMPAIGNS, type HomeCampaignManifest } from '@koma-b2c/domain/home-campaign-manifest';
 import { saveConsumerPreferences } from '../consumerPreferences';
 
 jest.mock('../consumerPreferences', () => ({
@@ -367,7 +368,10 @@ describe('Home editorial no Expo', () => {
       await advance(550);
       expect(banner.getByRole('header', { name: 'Hambúrguer da semana' })).toBeTruthy();
       expect(banner.getByTestId('campaign-time-fill')).toBeTruthy();
-      expect(banner.queryByRole('button', { name: /pausar|retomar|reproduzir/i })).toBeNull();
+      await fireEvent.press(banner.getByRole('button', { name: 'Pausar rotação automática' }));
+      await advance(9_000);
+      expect(banner.getByRole('header', { name: 'Hambúrguer da semana' })).toBeTruthy();
+      await fireEvent.press(banner.getByRole('button', { name: 'Retomar rotação automática' }));
       await advance(3000);
       await fireEvent.press(banner.getByRole('button', { name: '1 de 2: Restaurantes em destaque' }));
       await advance(3500);
@@ -471,6 +475,30 @@ describe('Home editorial no Expo', () => {
     expect(screen.queryByRole('button', { name: /1 de 1|pausar|retomar/i })).toBeNull();
     expect(screen.queryByTestId('campaign-time-fill')).toBeNull();
     expect(mockPan.enabled).toBe(false);
+  });
+
+  it('rende manifesto sintético apenas na cidade e na vigência, sem confundir geometria e preset', async () => {
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date('2026-12-24T09:00:00Z'));
+    const onExplore = jest.fn();
+    const manifest: HomeCampaignManifest = { schemaVersion: 1, campaigns: [{
+      ...BUNDLED_HOME_CAMPAIGNS.campaigns[0], id: 'qa-natal', title: 'Natal à mesa',
+      accessibleText: 'Natal à mesa', state: 'scheduled', kind: 'seasonal', demo: true, cities: ['Russas'],
+      beginsAt: '2026-12-24T09:00:01Z', endsAt: '2026-12-24T09:00:02Z',
+      template: 'brasa', motionPreset: 'clube', layers: { product: { local: 'coffee' } },
+    }] };
+    try {
+      await render(<HomeEditorialBanner city="Russas" categories={[]} onExplore={onExplore} manifest={manifest} />);
+      expect(screen.queryByTestId('home-editorial-banner')).toBeNull();
+      await act(() => { jest.advanceTimersByTime(1_000); });
+      expect(screen.getByRole('header', { name: 'Natal à mesa' })).toBeOnTheScreen();
+      expect(screen.getByText('Demonstração')).toBeOnTheScreen();
+      expect(screen.getByTestId('campaign-brasa-matte', { includeHiddenElements: true })).toBeOnTheScreen();
+      await fireEvent.press(screen.getByRole('button', { name: 'Explorar restaurantes' }));
+      expect(onExplore).toHaveBeenCalledWith({ occasion: undefined });
+      await act(() => { jest.advanceTimersByTime(1_000); });
+      expect(screen.queryByTestId('home-editorial-banner')).toBeNull();
+    } finally { jest.useRealTimers(); }
   });
 
   it('separa a prévia do Clube das campanhas e mantém destinos válidos', async () => {

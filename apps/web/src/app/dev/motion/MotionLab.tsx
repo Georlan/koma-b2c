@@ -7,6 +7,7 @@ import { FoldMark, useKomiMotion } from '@/components/ds/KomiMotion';
 import { ClubStudies } from './ClubStudies';
 import { RestaurantStudies } from './RestaurantStudies';
 import { CampaignStudies } from './CampaignStudies';
+import { CampaignManifestStudy } from './CampaignManifestStudy';
 import { KomaIcon } from '@/components/ds/KomaIcon';
 
 export default function MotionLab() {
@@ -35,7 +36,7 @@ export default function MotionLab() {
     <p>Somente desenvolvimento. Os estados são exemplos, não ofertas ou avisos reais.</p>
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'end' }}>
       <label>Movimento <select value={cue} onChange={e => setCue(e.target.value as KomiCue)}>{Object.entries(KOMI_MOTIONS).map(([id, v]) => <option key={id} value={id}>{v.label}</option>)}</select></label>
-      <label>Tema <select value={theme} onChange={e => setTheme(e.target.value === 'dark' ? 'dark' : 'light')}><option value="light">Claro</option><option value="dark">Escuro</option></select></label>
+      <label>Tema <select aria-label="Tema" value={theme} onChange={e => setTheme(e.target.value === 'dark' ? 'dark' : 'light')}><option value="light">Claro</option><option value="dark">Escuro</option></select></label>
       <label>Largura <select value={width} onChange={e => setWidth(Number(e.target.value))}>{[320,360,390,430].map(v => <option key={v}>{v}</option>)}</select></label>
       <label>Velocidade <select value={speed} onChange={e => setSpeed(Number(e.target.value))}><option value={1}>Normal</option><option value={.5}>Metade</option></select></label>
       <label>Estado <select value={state} onChange={e => setState(e.target.value)}>{['ativo','inativo','sucesso','erro'].map(v => <option key={v}>{v}</option>)}</select></label>
@@ -53,5 +54,6 @@ export default function MotionLab() {
     <ClubStudies theme={theme} reduced={reduced} />
     <RestaurantStudies theme={theme} reduced={reduced} width={width} />
     <CampaignStudies theme={theme} reduced={reduced} width={width} />
+    <CampaignManifestStudy theme={theme} reduced={reduced} width={width} />
   </main>;
 }

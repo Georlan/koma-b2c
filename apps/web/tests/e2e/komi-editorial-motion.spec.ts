@@ -72,3 +72,34 @@ test('the Guide art moves again during its time on screen without moving text or
   expect(poses[1].slice(2)).toEqual(poses[0].slice(2));
   expect(poses[2]).toEqual(poses[0]);
 });
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`campaign compositions differ without moving the marketplace (${colorScheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    await page.goto('/app');
+    const carousel = page.getByRole('complementary', { name: 'Destaque editorial da cidade' });
+    const surface = carousel.locator(stage);
+    const row = page.getByRole('region', { name: 'Restaurantes da cidade' }).getByRole('article').first();
+    const originalY = (await row.boundingBox())!.y;
+    const originalHeight = (await surface.boundingBox())!.height;
+    for (const [control, composition, artOnLeft, action] of [
+      [/1 de 2: Restaurantes/, 'open-album', true, 'Explorar restaurantes'],
+      [/2 de 2: Hambúrguer/, 'angular-landing', false, 'Ver hamburguerias'],
+    ] as const) {
+      await carousel.getByRole('button', { name: control }).click();
+      await expect(surface).toHaveAttribute('data-composition', composition);
+      await expect(carousel.locator('[aria-current=true]')).toHaveAccessibleName(control);
+      const art = (await surface.locator('.local-campaign-art').boundingBox())!;
+      const copy = (await surface.locator('.local-campaign-copy').boundingBox())!;
+      const button = (await surface.getByRole('button', { name: action, exact: true }).boundingBox())!;
+      expect(artOnLeft ? art.x < copy.x : art.x > copy.x).toBe(true);
+      expect(button.height).toBeGreaterThanOrEqual(44);
+      expect(button.width).toBeGreaterThanOrEqual(44);
+      expect((await row.boundingBox())!.y).toBeCloseTo(originalY);
+      expect((await surface.boundingBox())!.height).toBeCloseTo(originalHeight);
+      await expect(carousel.locator('.komi-campaign-study-next')).toHaveCount(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(await page.evaluate(() => innerWidth));
+    }
+    await expect(surface.locator('[data-motion-layer="matte"]')).toHaveCount(1);
+  });
+}

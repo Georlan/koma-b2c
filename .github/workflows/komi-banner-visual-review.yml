@@ -1,0 +1,40 @@
+name: KÔMI - revisão visual das campanhas
+on:
+  push:
+    branches: [build/komi-banner-visual-review]
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 34bebf2c80492af721377d46a73d9b09bec2db86
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npx --workspace=@koma-b2c/web playwright install chromium
+      - run: npm run build:web
+      - name: Capture Home differences against the original baseline
+        shell: bash
+        run: |
+          mkdir -p review
+          set +e
+          npm run test:visual --workspace=@koma-b2c/web > review/visual.log 2>&1
+          status=$?
+          set -e
+          printf '%s\n' "$status" > review/visual-exit.txt
+          git rev-parse HEAD > review/source.txt
+          cp -r apps/web/test-results review/test-results
+          find apps/web/tests/visual -type f -name '*.png' -exec cp -t review {} +
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KOMI-banner-visual-review
+          path: review/
+          if-no-files-found: error
+          retention-days: 7

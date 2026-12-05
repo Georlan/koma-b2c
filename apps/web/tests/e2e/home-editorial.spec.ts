@@ -139,6 +139,9 @@ test('gestos nas campanhas não navegam pelo CTA', async ({ page }, testInfo) =>
 
 test('carrossel público espera seis segundos, congela durante interação e reinicia o intervalo após troca manual', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'mobile-360', 'bancada de tempo virtual em um viewport');
+  // Keep the virtual clock independent of foreground windows in parallel workers.
+  // The test sends blur/focus and checks the visible slide around each event below.
+  await page.addInitScript(() => { document.hasFocus = () => true; });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.clock.install({ time: new Date('2026-12-04T16:00:00Z') });
   await page.goto('/app');

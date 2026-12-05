@@ -6,9 +6,9 @@ export const KOMI_FOLD = 'M4 9h17l7 7v11H4z M20 9v8h8 M8 22h10';
 export const KOMI_STEAM = 'M10 6c-3-2 3-3 0-5 M16 5c-2-1 2-2 0-4';
 export const KOMI_MOTIONS = {
   fold: { label: 'Clube · Dobra', duration: 470, body: [rest,[.22,0,2,1.12,.86,-5],[.52,0,-5,.98,1.04,7],[.77,0,1,1.04,.96,-2],end], detail: [[0,0,1,1,1,0,.35],[.4,0,1,1,1,0,.35],[.68,0,-3,1.04,1.08,0,1],end] },
-  clubInvite: { label: 'Clube · Convite', duration: 1320,
-    body: [rest,[.22,0,0,1,1,0],[.34,0,2,1.14,.86,-7],[.53,0,-7,1.07,1.04,11],[.70,0,1,1.05,.94,-3],[.84,0,-2,1,1.02,1],end],
-    detail: [[0,0,0,1,1,0,1],[.46,0,0,1,1,0,1],[.65,0,-4,1.15,1.28,3,1],end] },
+  clubInvite: { label: 'Clube · Comanda em repouso', duration: 2600,
+    body: [rest,[.09,0,0,1,1,0],[.23,0,1,1.03,.96,-4],[.41,0,-3,.99,1.025,5],[.61,0,-1,1,1,-2],[.77,0,0,1,1,0],end],
+    detail: [rest,[.30,0,0,1,1,0,1],[.50,0,-1.25,1.025,1.09,1,.82],[.68,0,-.5,1,1.02,0,.90],[.82,0,0,1,1,0,1],end] },
   stamp: { label: 'Clube · Carimbo', duration: 530, body: [rest,[.25,0,-4,.96,1.02,-8],[.58,0,2,1.13,.86,3],end], detail: [[0,0,0,1,1,0,.35],[.65,0,-5,1,1,0,.8],end] },
   save: { label: 'Quero Provar · Salvar', duration: 230, body: [rest,[.22,0,1,.83,.84,-8],[.58,0,-1,1.13,1.09,4],end] },
   remove: { label: 'Quero Provar · Remover', duration: 175, body: [rest,[.42,1,1,.84,.89,7,.62],end] },

@@ -107,14 +107,27 @@ export default function InicioScreen() {
   const campaignViewport = useRef({ top: 0, bottom: 0, y: 0, height: 0 });
   const [campaignVisible, setCampaignVisible] = useState(true);
   const campaignWasVisible = useRef(true);
-  function syncCampaignVisibility() {
+  const clubViewport = useRef({ y: 0, height: 0, visible: false });
+  const [clubVisible, setClubVisible] = useState(false);
+  function syncHomeMotionVisibility() {
     const { top, bottom, y, height } = campaignViewport.current;
-    if (!height || !bottom) return;
-    const visible = Math.max(0, Math.min(y + height, bottom) - Math.max(y, top));
-    const next = visible / height >= .55;
-    if (next !== campaignWasVisible.current) {
-      campaignWasVisible.current = next;
-      setCampaignVisible(next);
+    if (!bottom) return;
+    if (height > 0) {
+      const visible = Math.max(0, Math.min(y + height, bottom) - Math.max(y, top));
+      const next = visible / height >= .55;
+      if (next !== campaignWasVisible.current) {
+        campaignWasVisible.current = next;
+        setCampaignVisible(next);
+      }
+    }
+    const club = clubViewport.current;
+    if (club.height > 0) {
+      const visible = Math.max(0, Math.min(club.y + club.height, bottom) - Math.max(club.y, top));
+      const next = visible / club.height >= .55;
+      if (next !== club.visible) {
+        club.visible = next;
+        setClubVisible(next);
+      }
     }
   }
   const [search, setSearch] = useState('');
@@ -255,15 +268,15 @@ export default function InicioScreen() {
       <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.pageContent, bagQuantity > 0 && styles.pageWithBag]}
         onLayout={({ nativeEvent }) => {
           campaignViewport.current.bottom = campaignViewport.current.top + nativeEvent.layout.height;
-          syncCampaignVisibility();
+          syncHomeMotionVisibility();
         }}
         scrollEventThrottle={64}
         onScroll={({ nativeEvent }) => {
-          if (!showHomeBanner) return;
+          if (!showHomeBanner && !(clubHome && clubAtTop)) return;
           const { y } = nativeEvent.contentOffset;
           campaignViewport.current.top = y;
           campaignViewport.current.bottom = y + nativeEvent.layoutMeasurement.height;
-          syncCampaignVisibility();
+          syncHomeMotionVisibility();
         }}>
         <View style={styles.topbar}>
           <View accessible accessibilityLabel="KÔMI" style={styles.inline}>
@@ -313,12 +326,18 @@ export default function InicioScreen() {
           <Text style={[styles.semibold, { color: palette.accentText }]}>Buscar pratos no Guia</Text><KomaIcon name="arrow" size={15} color={palette.accentText} />
         </Pressable>}
         {clubHome && clubAtTop && <NativeClubStrip theme={theme} view={clubHome} top
+          topVisible={clubVisible && homeFocused && !(drawerOpen || prefsOpen || clubPreviewOpen || interestOpen || choosingCity || selection || panel)}
+          onVisibilityLayout={(y, height) => {
+            clubViewport.current.y = y;
+            clubViewport.current.height = height;
+            syncHomeMotionVisibility();
+          }}
           onLearnMore={() => { setClubPreviewOpen(true); openNativeClubPreview(() => setClubPreviewOpen(false), clubHome); }} />}
         {showHomeBanner && <HomeEditorialBanner hideClub={!!clubHome} city={city} categories={relevantCategories.map(({ id }) => id)} onExplore={enterGuide} blocked={drawerOpen || prefsOpen || clubPreviewOpen || interestOpen || choosingCity || Boolean(selection) || panel !== null || !campaignVisible}
           onVisibilityLayout={(y, height) => {
             campaignViewport.current.y = y;
             campaignViewport.current.height = height;
-            syncCampaignVisibility();
+            syncHomeMotionVisibility();
           }} />}
         {showHomeBanner && <NativeHomeQuickActions p={palette} onGuide={enterGuide} onOccasions={() => {
           if (showSuggestions && sections.occasions.length) scroll.current?.scrollTo({ y: occasionY.current, animated: false });

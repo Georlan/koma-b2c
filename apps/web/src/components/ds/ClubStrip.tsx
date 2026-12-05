@@ -41,7 +41,7 @@ export function ClubStrip({ view, city, onLearnMore, top = false }: { view: Club
   const priceVisible = view.state === 'visitor' || view.state === 'not-homologated';
   return <section className="komi-club-home" aria-labelledby="komi-club-home-title" data-club-state={view.state} data-club-placement={top ? 'top' : 'feed'}>
     <div className="komi-club-strip">
-      <span className="komi-club-mark">{top ? <MotionGlyph cue="clubInvite" signal="club-top" enter><FoldMark size={27} /></MotionGlyph> : <FoldMark />}</span>
+      <span className="komi-club-mark">{top ? <MotionGlyph cue="clubInvite" signal={undefined} loop><FoldMark size={27} /></MotionGlyph> : <FoldMark />}</span>
       <div className="komi-club-copy">
         <div className="komi-club-titleline"><h2 id="komi-club-home-title">{CLUB_HOME_NAME}</h2>{top && <span className="komi-club-preview-tag">Prévia</span>}</div>
         <div className="komi-club-state" role="status">

@@ -28,8 +28,9 @@ function ClubPhoto({ photo }: { photo?: number }) {
     : <Image source={require('../../assets/brand/komi-app-icon.png')} accessible={false} style={styles.fallback} />;
 }
 
-export function NativeClubStrip({ view, theme, onLearnMore, top = false }: {
-  view: ClubHomeView; theme: LocalTheme; onLearnMore: () => void; top?: boolean;
+export function NativeClubStrip({ view, theme, onLearnMore, top = false, topVisible = false, onVisibilityLayout }: {
+  view: ClubHomeView; theme: LocalTheme; onLearnMore: () => void; top?: boolean; topVisible?: boolean;
+  onVisibilityLayout?: (y: number, height: number) => void;
 }) {
   const p = KOMI_TOKENS[theme], reduced = useReducedMotion(), { width } = useWindowDimensions();
   const [motionCue, setMotionCue] = useState(0);
@@ -51,10 +52,11 @@ export function NativeClubStrip({ view, theme, onLearnMore, top = false }: {
       </View>
     </View>;
   });
-  return <Animated.View testID="komi-club-home" entering={reduced ? undefined : FadeIn.duration(180)}>
+  return <Animated.View testID="komi-club-home" entering={reduced ? undefined : FadeIn.duration(180)}
+    onLayout={onVisibilityLayout ? ({ nativeEvent }) => onVisibilityLayout(nativeEvent.layout.y, nativeEvent.layout.height) : undefined}>
     <View style={[styles.strip, { backgroundColor: top ? p.accentSoft : p.panel, borderColor: p.border }, top && styles.top]}>
       <View style={[styles.mark, top && styles.topMark, { backgroundColor: top ? p.actionBg : p.raised }]}>
-        <NativeMotionGlyph cue={top ? "clubInvite" : "fold"} signal={top ? "club-top" : motionCue} enter={top}><NativeFoldMark color={top ? p.actionText : p.textPrimary} /></NativeMotionGlyph>
+        <NativeMotionGlyph cue={top ? "clubInvite" : "fold"} signal={top ? undefined : motionCue} loop={top} visible={topVisible}><NativeFoldMark color={top ? p.actionText : p.textPrimary} /></NativeMotionGlyph>
       </View>
       <View style={styles.copy} accessibilityLiveRegion="polite">
         <View style={styles.titleline}><Text accessibilityRole="header" style={[styles.title, { color: p.textPrimary }]}>{CLUB_HOME_NAME}</Text>

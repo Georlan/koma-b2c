@@ -56,29 +56,40 @@ test('renders all explicit demo states without blocking marketplace navigation',
   }
 });
 
-test('uses one compact invite above the carousel and animates only its own symbol', async ({ page }) => {
+test('uses one compact invite and loops only the visible Club glyph', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.addInitScript(() => {
-    const original = Element.prototype.animate;
-    Element.prototype.animate = function (...args) {
-      if (this.matches('[data-km-glyph="clubInvite"]')) document.documentElement.dataset.clubStampPlayed = 'yes';
-      return original.apply(this, args);
-    };
-  });
   await page.goto('/app');
   const club = page.getByRole('region', { name: 'Clube KÔMI' });
   const editorial = page.getByRole('complementary', { name: 'Destaque editorial da cidade' });
+  const glyph = club.locator('[data-km-glyph="clubInvite"]');
+  const loops = () => glyph.evaluate((el) => el.getAnimations({ subtree: true })
+    .filter(animation => animation.effect?.getTiming().iterations === Infinity && animation.playState === 'running').length);
   await expect(club).toHaveCount(1);
   await expect(club).toHaveAttribute('data-club-placement', 'top');
-  await expect(page.locator('html')).toHaveAttribute('data-club-stamp-played', 'yes');
+  await expect.poll(loops).toBe(2); // Neutral background and text; only comanda and steam.
+  expect(await club.locator('.komi-club-copy').evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0);
   expect((await club.boundingBox())!.y + (await club.boundingBox())!.height).toBeLessThan((await editorial.boundingBox())!.y + 1);
   expect((await club.boundingBox())!.height).toBeLessThanOrEqual(76);
   await expect(page.getByRole('button', { name: 'Conhecer o Clube KÔMI, prévia' })).toHaveCount(1);
 
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect.poll(loops).toBe(0);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect.poll(loops).toBe(2);
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await expect.poll(loops).toBe(0);
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value: false });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await expect.poll(loops).toBe(2);
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.reload();
+  await expect.poll(loops).toBe(0);
   await expect(club).toBeVisible();
-  await expect(page.locator('html')).not.toHaveAttribute('data-club-stamp-played');
   await selectKomiCity(page, 'Tabuleiro do Norte');
   await expect(club).toHaveAttribute('data-club-placement', 'feed');
+  await expect(glyph).toHaveCount(0);
 });

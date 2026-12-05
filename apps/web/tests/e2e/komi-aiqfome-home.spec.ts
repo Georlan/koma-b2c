@@ -53,3 +53,20 @@ for (const colorScheme of ['light', 'dark'] as const) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
   });
 }
+
+test('tocar de novo em uma categoria restaura a lista sem mover a campanha', async ({ page }) => {
+  await page.goto('/app');
+  const categories = page.getByRole('group', { name: 'Categorias gastronômicas' });
+  const bakery = categories.getByRole('button', { name: 'Hamburguerias' });
+  const catalog = page.locator('.home-restaurant-list').first();
+  const campaign = page.locator('.local-campaign-stage').first();
+  const original = await catalog.getByRole('article').count();
+  const y = await campaign.evaluate(el => el.getBoundingClientRect().top + scrollY);
+  await bakery.click();
+  await expect(bakery).toHaveAttribute('aria-pressed', 'true');
+  await expect(catalog.getByRole('article')).toHaveCount(1);
+  await bakery.click();
+  await expect(bakery).toHaveAttribute('aria-pressed', 'false');
+  await expect(catalog.getByRole('article')).toHaveCount(original);
+  expect(await campaign.evaluate(el => el.getBoundingClientRect().top + scrollY)).toBe(y);
+});

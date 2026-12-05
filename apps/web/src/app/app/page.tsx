@@ -486,6 +486,7 @@ export default function ConsumerAppPage() {
   const query = normalizeExplore(searchQuery);
   const cityRestaurants = SYNTHETIC_RESTAURANTS.filter((entry) => city === 'Todas' || entry.city === city);
   const relevantCategories = getPrototypeDiscoveryCategories(cityRestaurants);
+  const relevantHomeFilters = HOME_FILTERS.filter(({ id }) => homeFilters.includes(id) || cityRestaurants.some(store => matchesHomeFilters(store, [id])));
   const showCategories = relevantCategories.length > 1;
   const noCityRestaurants = city !== 'Todas' && cityRestaurants.length === 0;
   const restaurants = cityRestaurants.filter((entry) => (
@@ -738,7 +739,7 @@ export default function ConsumerAppPage() {
             {showCategories && (
             <div className="local-categories" role="group" aria-label="Categorias gastronômicas">
               {relevantCategories.map((entry) => (
-                <CategoryItem key={entry.id} id={entry.id} label={MARKET_CATEGORY_LABELS[entry.id] ?? entry.label} active={category === entry.id} onSelect={() => setCategory(entry.id)} />
+                <CategoryItem key={entry.id} id={entry.id} label={MARKET_CATEGORY_LABELS[entry.id] ?? entry.label} active={category === entry.id} onSelect={() => setCategory(current => current === entry.id ? 'Todas' : entry.id)} />
               ))}
             </div>
             )}
@@ -762,14 +763,14 @@ export default function ConsumerAppPage() {
                 Por distância em linha reta · Catálogo de demonstração
                 {personal.lastOrderCity && personal.lastOrderCity !== city && ` · Último pedido em ${personal.lastOrderCity}`}
               </p>}
-              <div className="local-home-pills" role="group" aria-label="Filtros de restaurantes">
-                {HOME_FILTERS.map(({ id, label }) => (
+              {(relevantHomeFilters.length > 0 || (hasFilters && storefront.length > 0)) && <div className="local-home-pills" role="group" aria-label="Filtros de restaurantes">
+                {relevantHomeFilters.map(({ id, label }) => (
                   <button type="button" key={id} aria-pressed={homeFilters.includes(id)} onClick={() => setHomeFilters((value) => toggleHomeFilter(value, id))}>
                     <span>{label}</span>
                   </button>
                 ))}
                 {hasFilters && storefront.length > 0 && <button type="button" className="local-home-clear-pills" aria-label="Limpar filtros" onClick={clearHomeFilters}>Limpar</button>}
-              </div>
+              </div>}
               {storePhotoPreview && <p className="local-demo">{storePhotoPreview === 'ia' ? 'Prévia · fachadas fictícias geradas com IA' : 'Prévia · fotos reais ilustrativas'}</p>}
               {storefront.length > 0 ? (
                 <div className="home-restaurant-list">

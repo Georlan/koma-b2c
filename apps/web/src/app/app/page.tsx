@@ -52,6 +52,7 @@ import { useHomePersonal } from './useHomePersonal';
 import { ENTRY_V1_DEFAULTS, isEntryV1Preview } from '@koma-b2c/domain/entry-v1';
 import { ENTRY_V1_WEB_FRAMES, ENTRY_V1_WEB_STILL, EntryOpeningV1 } from '@/components/ds/EntryOpeningV1';
 import { ENTRY_V2_BG, isEntryV2Preview } from '@koma-b2c/domain/entry-v2';
+import { ENTRY_V21_DEFAULTS, isEntryV21Preview } from '@koma-b2c/domain/entry-v21';
 import { ENTRY_V2_WEB_DARK, ENTRY_V2_WEB_LAYERS, EntryOpeningV2 } from '@/components/ds/EntryOpeningV2';
 import './consumer.css';
 import './komi-journey.css';
@@ -89,9 +90,10 @@ const ENTRY_V1_PREFLIGHT = `(() => {
 const ENTRY_V2_QA_ENABLED = process.env.NEXT_PUBLIC_KOMI_ENTRY_V2_QA === '1';
 const ENTRY_V2_PREFLIGHT = `(() => {
   const q = new URLSearchParams(location.search);
-  if (location.pathname !== '/app' || q.size !== 1 || q.get('abertura') !== 'v2' || location.hash) return;
+  const variant = q.get('abertura');
+  if (location.pathname !== '/app' || q.size !== 1 || !['v2','v2.1'].includes(variant) || location.hash) return;
   const root = document.documentElement;
-  root.style.setProperty('--koma-entry-v2-qa-bg', ${JSON.stringify(ENTRY_V2_BG)});
+  root.style.setProperty('--koma-entry-v2-qa-bg', variant === 'v2.1' ? ${JSON.stringify(ENTRY_V21_DEFAULTS.background)} : ${JSON.stringify(ENTRY_V2_BG)});
   root.setAttribute('data-komi-entry-v2-pending', '');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const artwork = reduced ? [${JSON.stringify(ENTRY_V2_WEB_DARK)}] : ${JSON.stringify(ENTRY_V2_WEB_LAYERS)};
@@ -139,7 +141,7 @@ function ordersAvailable(restaurant: PrototypeRestaurant) {
 export default function ConsumerAppPage() {
   const [tab, setTab] = useState<ConsumerTab>('inicio');
   const [storePhotoPreview, setStorePhotoPreview] = useState<StorePhotoPreview>(null);
-  const [openingPreview, setOpeningPreview] = useState<'preview'|'mobile-v2'|'v1'|'v2'|null>(null);
+  const [openingPreview, setOpeningPreview] = useState<'preview'|'mobile-v2'|'v1'|'v2'|'v2.1'|null>(null);
   const closeOpening = useCallback(() => {
     document.documentElement.removeAttribute('data-koma-opening-pending');
     document.documentElement.removeAttribute('data-komi-entry-v1-pending');
@@ -159,6 +161,8 @@ export default function ConsumerAppPage() {
         isEntryV1Preview(window.location.pathname, Object.fromEntries(query), ENTRY_V1_QA_ENABLED)) setOpeningPreview('v1');
     if (!root.hasAttribute('data-komi-entry-v2-expired') && query.size === 1 && !window.location.hash &&
         isEntryV2Preview(window.location.pathname, Object.fromEntries(query), ENTRY_V2_QA_ENABLED)) setOpeningPreview('v2');
+    if (!root.hasAttribute('data-komi-entry-v2-expired') && query.size === 1 && !window.location.hash &&
+        isEntryV21Preview(window.location.pathname, Object.fromEntries(query), ENTRY_V2_QA_ENABLED)) setOpeningPreview('v2.1');
     if (query.size === 1 && !window.location.hash && (preview === 'preview' || preview === 'mobile-v2') &&
         !window.matchMedia('(prefers-reduced-motion: reduce)').matches) setOpeningPreview(preview);
   }, []);
@@ -643,6 +647,7 @@ export default function ConsumerAppPage() {
       {ENTRY_V1_QA_ENABLED && <script dangerouslySetInnerHTML={{ __html: ENTRY_V1_PREFLIGHT }} />}
       {ENTRY_V2_QA_ENABLED && <script dangerouslySetInnerHTML={{ __html: ENTRY_V2_PREFLIGHT }} />}
       {ENTRY_V2_QA_ENABLED && openingPreview === 'v2' && <EntryOpeningV2 onDone={closeOpening} />}
+      {ENTRY_V2_QA_ENABLED && openingPreview === 'v2.1' && <EntryOpeningV2 settingsV21={ENTRY_V21_DEFAULTS} onDone={closeOpening} />}
       {openingPreview === 'v1' && <EntryOpeningV1 onDone={closeOpening} />}
       {openingPreview === 'preview' && <LocalOpening theme={resolvedTheme} onDone={closeOpening} />}
       {openingPreview === 'mobile-v2' && <MobileOpening theme={resolvedTheme} onDone={closeOpening} />}

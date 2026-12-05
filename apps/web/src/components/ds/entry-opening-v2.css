@@ -47,3 +47,5 @@
 .entry-v2__arrival { background: center / contain no-repeat; }
 .entry-v2[data-entry-v2-mode='static'] .entry-v2__still { opacity: 1; }
 .entry-v2[data-entry-v2-mode='static'] :is(.entry-v2__aura,.entry-v2__layer,.entry-v2__arrival) { visibility: hidden; }
+/* The Lab tints only the glyph alpha; original detached punctuation remains unchanged. */
+.entry-v2__layer--tint { mask-position: center; mask-repeat: no-repeat; mask-size: contain; }

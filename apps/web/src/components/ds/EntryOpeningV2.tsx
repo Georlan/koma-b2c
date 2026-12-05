@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { ENTRY_V2_ART, ENTRY_V2_BG, ENTRY_V2_DURATION_MS, ENTRY_V2_LAYERS, entryV2At } from '@koma-b2c/domain/entry-v2';
+import { ENTRY_V21_DEFAULTS, entryV21At, entryV21DurationMs, type EntryV21Settings } from '@koma-b2c/domain/entry-v21';
 import './entry-opening-v2.css';
 
 export const ENTRY_V2_WEB_DARK = '/brand/komi/komi-wordmark-dark.png';
@@ -11,12 +12,13 @@ export const ENTRY_V2_WEB_LAYERS = ENTRY_V2_LAYERS.map(id => '/brand/entry-v2/' 
 const DECODE_LIMIT_MS = 270;
 const STATIC_LIMIT_MS = 230;
 const HANDOFF_START_MS = 1920;
-function makeSamples() {
-  const intervalCount = Math.ceil(ENTRY_V2_DURATION_MS / 1000 * 60);
+function makeSamples(duration: number, settings: Readonly<EntryV21Settings> | undefined, hasRealAnchor: boolean) {
+  const intervalCount = Math.max(1, Math.ceil(duration / 1000 * 60));
   return Array.from({ length: intervalCount + 1 }, (_, index) => {
     const offset = index / intervalCount;
-    const time = offset * ENTRY_V2_DURATION_MS;
-    return { offset, time, ...entryV2At(time) };
+    const time = offset * duration;
+    const sample = settings ? entryV21At(time, settings, hasRealAnchor) : entryV2At(time);
+    return { offset, time, ...sample, letterMix: 'letterMix' in sample ? Number(sample.letterMix) : sample.handoff };
   });
 }
 
@@ -39,8 +41,11 @@ function translate(x: number, y: number, scale: number, rotate?: number) {
 }
 
 export function EntryOpeningV2({
-  onDone, fullScreen = true, labTheme = 'light', reduceMotion = false, speed = 1, seekMs,
-}: { onDone: () => void; fullScreen?: boolean; labTheme?: Tone; reduceMotion?: boolean; speed?: number; seekMs?: number }) {
+  onDone, fullScreen = true, labTheme = 'light', reduceMotion = false, speed = 1, seekMs, settingsV21,
+}: {
+  onDone: () => void; fullScreen?: boolean; labTheme?: Tone; reduceMotion?: boolean;
+  speed?: number; seekMs?: number; settingsV21?: Readonly<EntryV21Settings>;
+}) {
   const root = useRef<HTMLDivElement>(null);
   const hero = useRef<HTMLDivElement>(null);
   const backdrop = useRef<HTMLDivElement>(null);
@@ -48,7 +53,7 @@ export function EntryOpeningV2({
   const layers = useRef<HTMLDivElement>(null);
   const arrival = useRef<HTMLDivElement>(null);
   const fallback = useRef<HTMLImageElement>(null);
-  const imageNodes = useRef<Map<string, HTMLImageElement>>(new Map());
+  const layerNodes = useRef<Map<string, HTMLElement>>(new Map());
   const playhead = useRef<number | undefined>(seekMs);
   const seekTracks = useRef<Animation[]>([]);
   useLayoutEffect(() => {
@@ -69,7 +74,13 @@ export function EntryOpeningV2({
 
     const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
     const reduce = preference.matches || reduceMotion;
-    const actual = fullScreen ? stage.parentElement?.querySelector<HTMLElement>('.local-header .komi-wordmark') : null;
+    // Resolve only the anchor belonging to the already-mounted destination.
+    // Lab uses its labeled local target; unsupported or absent targets only fade.
+    const homeAnchorAllowed = (!settingsV21 || settingsV21.destination === 'home') && window.location.pathname === '/app';
+    const actual = fullScreen
+      ? (homeAnchorAllowed ? stage.parentElement?.querySelector<HTMLElement>('.local-header .komi-wordmark') : null)
+      : settingsV21?.destination === 'home'
+        ? stage.parentElement?.querySelector<HTMLElement>('[data-entry-v21-lab-anchor]') : null;
     let siblings: Array<[HTMLElement, boolean]> = [];
     if (fullScreen) {
       if (document.hidden) { onDone(); return; }
@@ -80,12 +91,15 @@ export function EntryOpeningV2({
       document.documentElement.removeAttribute('data-komi-entry-v2-pending');
     }
     const stageBox = stage.getBoundingClientRect();
-    const baseW = Math.min(stageBox.width * .72, 360);
+    const baseW = Math.min(stageBox.width * .72, 360) * (settingsV21?.startScale ?? 1);
     const baseH = baseW * ENTRY_V2_ART.height / ENTRY_V2_ART.width;
-    const centerX = (stageBox.width - baseW) / 2;
-    const centerY = stageBox.height * .47 - baseH / 2;
+    const centerX = (stageBox.width - baseW) / 2 + (settingsV21?.startX ?? 0) * stageBox.width;
+    const centerY = stageBox.height * .47 - baseH / 2 + (settingsV21?.startY ?? 0) * stageBox.height;
     const destination: Rect | undefined = actual?.getBoundingClientRect();
-    const exactDestination = destination && destination.width > 0 && destination.height > 0 ? destination : undefined;
+    const isInStage = destination && destination.left >= stageBox.left - 1 && destination.top >= stageBox.top - 1
+      && destination.left + destination.width <= stageBox.right + 1 && destination.top + destination.height <= stageBox.bottom + 1;
+    const exactDestination = destination && destination.width > 0 && destination.height > 0
+      && (!settingsV21 || isInStage) ? destination : undefined;
     const theme: Tone = fullScreen
       ? document.documentElement.getAttribute('data-koma-theme') === 'dark' ? 'dark' : 'light'
       : labTheme;
@@ -137,7 +151,7 @@ export function EntryOpeningV2({
     function start() {
       if (!alive || started) return;
       if (!mark || !ground || !glow || !assembly || !themed || !stage ||
-        typeof mark.animate !== 'function' || (fullScreen && !exactDestination)) {
+        typeof mark.animate !== 'function' || (fullScreen && !exactDestination && !settingsV21)) {
         showStatic(); return;
       }
       started = true;
@@ -147,8 +161,9 @@ export function EntryOpeningV2({
       const relativeTop = dock ? dock.top - stageBox.top : centerY;
       const endScale = dock ? dock.width / baseW : 1;
       const alpha = dock && theme === 'light';
-      const samples = makeSamples();
-      const options: KeyframeAnimationOptions = { duration: ENTRY_V2_DURATION_MS / speed, fill: 'both' };
+      const duration = settingsV21 ? entryV21DurationMs(settingsV21) : ENTRY_V2_DURATION_MS;
+      const samples = makeSamples(duration, settingsV21, Boolean(dock));
+      const options: KeyframeAnimationOptions = { duration: duration / speed, fill: 'both' };
       const track = (element: HTMLElement, build: (sample: typeof samples[number]) => Keyframe) => {
         const animation = element.animate(samples.map(sample => ({ offset: sample.offset, ...build(sample) })), options);
         activeTracks.push(animation);
@@ -156,15 +171,17 @@ export function EntryOpeningV2({
       };
       try {
         for (const id of ENTRY_V2_LAYERS) {
-          const element = imageNodes.current.get(id);
+          const element = layerNodes.current.get(id);
           if (!element || !element.dataset.src) throw new Error('Missing opening layer');
-          element.src = element.dataset.src;
+          if (element instanceof HTMLImageElement) element.src = element.dataset.src;
           track(element, sample => {
             const item = sample.layers[id];
             return { opacity: item.opacity, transform: translate(item.x * baseW, item.y * baseH, item.scale, item.rotate) };
           });
         }
-        const fade = (sample: typeof samples[number]) => dock ? phase(sample.time, HANDOFF_START_MS, ENTRY_V2_DURATION_MS) : sample.reveal;
+        const fade = (sample: typeof samples[number]) => dock
+          ? (settingsV21 ? sample.handoff : phase(sample.time, HANDOFF_START_MS, ENTRY_V2_DURATION_MS))
+          : sample.reveal;
         track(mark, sample => {
           const p = dock ? sample.dock : 0;
           const bend = Math.sin(Math.PI * p);
@@ -174,14 +191,18 @@ export function EntryOpeningV2({
               centerY + (relativeTop - centerY) * p - Math.min(50, stageBox.height * .075) * bend,
               1 + (endScale - 1) * p,
             ),
-            opacity: 1 - fade(sample),
+            // The aligned copy waits for the live header to become legible, so
+            // opposing alpha ramps never dim the whole logo during the handoff.
+            opacity: 1 - (settingsV21 && dock ? phase(fade(sample), .58, 1) : fade(sample)),
           };
         });
-        track(assembly, sample => ({ opacity: alpha ? 1 - sample.handoff : 1 }));
-        track(themed, sample => ({ opacity: alpha ? sample.handoff : 0 }));
+        // The opaque assembled lockup supports the light theme tint underneath.
+        // V2's opposing crossfade is kept only as the historical comparison.
+        track(assembly, sample => ({ opacity: alpha && !settingsV21 ? 1 - sample.letterMix : 1 }));
+        track(themed, sample => ({ opacity: alpha ? sample.letterMix : 0 }));
         track(glow, sample => ({ opacity: sample.glow * (1 - sample.reveal), transform: translate(0, 0, .84 + .34 * sample.glow) }));
         const veil = track(ground, sample => ({ opacity: 1 - sample.reveal }));
-        if (actual) track(actual, sample => ({ opacity: fade(sample) }));
+        if (dock && actual) track(actual, sample => ({ opacity: fade(sample) }));
         const position = playhead.current;
         if (position !== undefined) {
           // Seeking applies to the already compiled tracks instead of rebuilding keyframes.
@@ -191,7 +212,7 @@ export function EntryOpeningV2({
           const commonStart = document.timeline?.currentTime;
           if (typeof commonStart === 'number') activeTracks.forEach(animation => { animation.startTime = commonStart + 14; });
           void veil.finished.then(finish, () => {});
-          deadline = window.setTimeout(finish, ENTRY_V2_DURATION_MS / speed + 90);
+          deadline = window.setTimeout(finish, duration / speed + 90);
         }
         stage.dataset.entryV2Mode = 'motion';
       } catch {
@@ -228,22 +249,32 @@ export function EntryOpeningV2({
         document.removeEventListener('visibilitychange', changeVisibility);
       }
     };
-  }, [fullScreen, labTheme, onDone, reduceMotion, speed]);
+  }, [fullScreen, labTheme, onDone, reduceMotion, settingsV21, speed]);
 
+  const customTint = !fullScreen && settingsV21 && settingsV21.letterColor.toLowerCase() !== ENTRY_V21_DEFAULTS.letterColor.toLowerCase()
+    ? settingsV21.letterColor : undefined;
   return (
     <div ref={root} className="entry-v2" data-entry-v2-fullscreen={fullScreen || undefined}
-      data-testid="entry-v2" style={{ '--koma-entry-v2-background': ENTRY_V2_BG } as CSSProperties}
+      data-testid={settingsV21 ? "entry-v21" : "entry-v2"} data-entry-v21-treatment={settingsV21?.treatment}
+      data-entry-v21-destination={settingsV21?.destination}
+      style={{ '--koma-entry-v2-background': settingsV21?.background ?? ENTRY_V2_BG } as CSSProperties}
       onPointerDown={fullScreen ? onDone : undefined} aria-hidden="true">
       <div ref={backdrop} className="entry-v2__backdrop" />
       <div ref={aura} className="entry-v2__aura" />
       <div ref={hero} className="entry-v2__hero">
         <div ref={layers} className="entry-v2__layers">
-          {ENTRY_V2_LAYERS.map((id, index) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img key={id} ref={image => { if (image) imageNodes.current.set(id, image); else imageNodes.current.delete(id); }}
-              alt="" draggable={false} className="entry-v2__layer" data-entry-v2-layer={id}
-              data-src={ENTRY_V2_WEB_LAYERS[index]} />
-          ))}
+          {ENTRY_V2_LAYERS.map((id, index) => {
+            const src = ENTRY_V2_WEB_LAYERS[index];
+            const register = (element: HTMLElement | null) => {
+              if (element) layerNodes.current.set(id, element);
+              else layerNodes.current.delete(id);
+            };
+            return customTint && (id === 'left' || id === 'right')
+              ? <span key={id} ref={register} className="entry-v2__layer entry-v2__layer--tint" data-entry-v2-layer={id}
+                  data-src={src} style={{ backgroundColor: customTint, maskImage: `url(${src})` }} />
+              // eslint-disable-next-line @next/next/no-img-element
+              : <img key={id} ref={register} alt="" draggable={false} className="entry-v2__layer" data-entry-v2-layer={id} data-src={src} />;
+          })}
         </div>
         <div ref={arrival} className="entry-v2__arrival" />
         {/* eslint-disable-next-line @next/next/no-img-element */}

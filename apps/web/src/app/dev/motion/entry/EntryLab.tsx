@@ -6,6 +6,7 @@ import { ENTRY_V1_DEFAULTS, entryV1Timeline, type EntryV1Settings } from '@koma-
 import { ENTRY_V1_WEB_SOURCE, EntryV1Player } from '@/components/ds/EntryOpeningV1';
 import { decodeLocalEntry, releaseLocalSource } from './decode-local';
 import { ContinuousEntryLab } from './ContinuousEntryLab';
+import { HandoffEntryLab } from './HandoffEntryLab';
 import './entry-lab.css';
 
 type LocalSource = Awaited<ReturnType<typeof decodeLocalEntry>>;
@@ -54,6 +55,7 @@ export function EntryLab({ integratedEnabled, continuousEnabled }: { integratedE
     <main className="koma-container entry-lab">
       <header><Link href="/dev/motion">Voltar ao Motion Lab</Link><h1>KÔMI Entry Lab</h1>
         <p>Estudo da abertura V1. Tudo fica neste navegador; nenhum arquivo é enviado.</p>
+        <p><a href="#entry-continuous">V2</a> · <a href="#entry-handoff">V2.1 e comparativos</a></p>
       </header>
       <div className="entry-lab__grid">
         <div className="entry-lab__controls">
@@ -109,6 +111,7 @@ export function EntryLab({ integratedEnabled, continuousEnabled }: { integratedE
         </section>
       </div>
       <ContinuousEntryLab integratedEnabled={continuousEnabled} />
+      <HandoffEntryLab integratedEnabled={continuousEnabled} />
     </main>
   );
 }

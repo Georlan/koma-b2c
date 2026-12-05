@@ -16,8 +16,8 @@ export function HomeQuickActions({ onGuide, onOccasions, onSaved, onDiary }: {
     { icon: 'journal', label: 'Registrar visita', run: onDiary },
   ] as const;
   return <nav aria-label="Atalhos da experiência" className="komi-quick-actions">
-    {options.map(({ icon, label, run }) => <button key={label} type="button" onClick={run}>
-      <KomaIcon name={icon} size={17} /><span>{label}</span>
+    {options.map(({ icon, label, run }) => <button key={label} type="button" aria-label={label} onClick={run}>
+      <KomaIcon name={icon} size={17} /><span>{label === 'Registrar visita' ? 'Registrar' : label}</span>
     </button>)}
   </nav>;
 }

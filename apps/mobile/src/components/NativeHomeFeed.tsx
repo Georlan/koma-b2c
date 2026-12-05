@@ -24,7 +24,7 @@ export function NativeHomeQuickActions({ p, onGuide, onOccasions, onSaved, onDia
     {actions.map(({ icon, label, run }, index) => <Pressable key={label} accessibilityRole="button" accessibilityLabel={label} onPress={run}
       style={({ pressed }) => [styles.quickAction, (index === 0 || pressed) && { backgroundColor: p.raised }]}>
       <KomaIcon name={icon} size={17} color={p.accentText} />
-      <Text style={[styles.quickLabel, { color: p.textPrimary }]}>{label}</Text>
+      <Text style={[styles.quickLabel, { color: p.textPrimary }]}>{label === 'Registrar visita' ? 'Registrar' : label}</Text>
     </Pressable>)}
   </View>;
 }
@@ -124,7 +124,7 @@ export function NativeHomeYourKomi({ p, saved, visits, hasBag, hasOrder, onGuide
 export const nativeFeedStyles = StyleSheet.create({
   block: { marginTop: 16, gap: 10 },
   title: { fontSize: 21, lineHeight: 26, fontWeight: '800', letterSpacing: -.55 },
-  quick: { flexDirection: 'row', gap: 4 },
+  quick: { flexDirection: 'row', gap: 4, marginTop: -6 },
   quickAction: { flex: 1, minWidth: 44, minHeight: 44, gap: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 2, paddingHorizontal: 2, borderRadius: 8 },
   quickLabel: { fontSize: 11, lineHeight: 13, fontWeight: '700', textAlign: 'center' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

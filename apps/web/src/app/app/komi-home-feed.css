@@ -33,7 +33,7 @@
 .komi-market-home .local-campaign-stage { min-height: clamp(144px, 41cqi, 176px); border-radius: 13px 30px 13px 13px; }
 .komi-market-home .local-campaign h2 { font-size: clamp(1.29rem, 6.9cqi, 2.45rem); }
 /* Uma faixa de atalhos, não quatro cards concorrendo com a vitrine. */
-.komi-quick-actions { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 4px; }
+.komi-quick-actions { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 4px; margin-block-start: -6px; }
 .komi-quick-actions button {
   min-height: 44px; min-width: 44px; padding: 2px 2px; border: 0;
   border-radius: 8px; background: transparent; color: var(--koma-text-primary); font-size: .66rem;

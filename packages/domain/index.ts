@@ -53,6 +53,13 @@ export interface PrototypeRestaurant {
     location?: { latitude: number; longitude: number };
     deliveryEstimateMinutes?: { min: number; max: number };
     deliveryFeeCents?: number;
+    /** Optional verified catalog fields, never derived from browsing or delivery addresses. */
+    commercialInfo?: {
+      weeklyHours?: { day: string; summary: string }[];
+      confirmedAddress?: string;
+      minimumOrderCents?: number;
+      conditions?: string[];
+    };
   };
   clubOfferLabel?: string;
   signatureDishId?: string;

@@ -6,6 +6,7 @@ import {
   checkPrototypeConfiguration, getPrototypeQuantityLimit, getPrototypeUnitPriceCents, type PrototypeFulfillmentModality,
   type PrototypeRestaurant,
 } from '@koma-b2c/domain';
+import { getStoreStatus } from '@koma-b2c/domain/prototype-explore';
 import type { ConfiguredDish } from '@/components/ds/DishDetail';
 
 const apiBase = process.env.NEXT_PUBLIC_B2C_API_URL || 'http://127.0.0.1:8000';
@@ -72,7 +73,7 @@ export function useConsumerCart(notify: (message: string) => void) {
 
   function placeItem(restaurant: PrototypeRestaurant, data: ConfiguredDish) {
     const item = restaurant.menu.find(({ id }) => id === data.itemId);
-    if (inFlight.current || !restaurant.isPartner || !restaurant.isOpen || !item || item.available === false) return;
+    if (inFlight.current || getStoreStatus(restaurant) !== 'pedidos' || !item || item.available === false) return;
     if (!Number.isInteger(data.quantity) || data.quantity < 1 || checkPrototypeConfiguration(item, data.configuration)) return;
     const quantityLimit = getPrototypeQuantityLimit(item);
     const current = bagRef.current;
@@ -115,6 +116,11 @@ export function useConsumerCart(notify: (message: string) => void) {
 
   function acceptReplacement() {
     if (!replacement || inFlight.current) return;
+    if (getStoreStatus(replacement.restaurant) !== 'pedidos') {
+      setReplacement(null);
+      notify('Pedidos indisponíveis neste restaurante. Sua sacola continua salva.');
+      return;
+    }
     changeBag(replacement);
     setModality(deliveryModes[replacement.restaurant.modalities[0]] ?? 'retirada');
     setReplacement(null);
@@ -127,6 +133,10 @@ export function useConsumerCart(notify: (message: string) => void) {
     const current = bagRef.current;
     const line = current?.lines.find((entry) => entry.id === id);
     if (!current || !line || inFlight.current || !guardTap(`${id}:${delta}`)) return;
+    if (delta > 0 && getStoreStatus(current.restaurant) !== 'pedidos') {
+      notify('Pedidos indisponíveis neste restaurante. Sua sacola continua salva.');
+      return;
+    }
     if (delta > 0 && countItem(current.lines, line.itemId) + delta > line.quantityLimit) {
       notify(`Limite disponível para ${line.name}: ${line.quantityLimit}.`);
       return;
@@ -141,6 +151,10 @@ export function useConsumerCart(notify: (message: string) => void) {
   async function checkout() {
     const current = bagRef.current;
     if (!current || inFlight.current) return;
+    if (getStoreStatus(current.restaurant) !== 'pedidos') {
+      setError('Pedidos indisponíveis neste restaurante. Sua sacola continua salva.');
+      return;
+    }
     inFlight.current = true;
     setBusy(true);
     setError('');

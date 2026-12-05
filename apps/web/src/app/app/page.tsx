@@ -31,10 +31,13 @@ import { KomaTabBarWeb, type KomaTabItem } from '@/components/ds/KomaTabBarWeb';
 import { LocalDialog } from '@/components/ds/LocalDialog';
 import { PaymentConfirmation } from '@/components/ds/PaymentConfirmation';
 import { QuantityStepper } from '@/components/ds/QuantityStepper';
-import { RestaurantArt } from '@/components/ds/RestaurantCard';
 import { HomeDiscovery, HomePreferenceSheet } from '@/components/ds/HomeDiscovery';
 import { localEditorialMinute } from '@koma-b2c/domain/prototype-home-editorial';
 import { HOME_PREFERENCES_KEY, homeCollectionTitle, homeDiscover, homeRestaurantHeading, homeMarketPreview, homePreferenceOptions, readHomePreferences } from '@koma-b2c/domain/prototype-home-discovery';
+import { getHomeRestaurantRow } from '@koma-b2c/domain/prototype-home-restaurant-row';
+import { filterRestaurantMenu, menuCategories as listMenuCategories, restaurantCommercialInfo } from '@koma-b2c/domain/prototype-restaurant-menu';
+import { RestaurantAvatar } from '@/components/ds/RestaurantAvatar';
+import { LocalSheetHandle } from '@/components/ds/LocalSheetHandle';
 import { HomeRestaurantCard } from '@/components/ds/HomeRestaurantCard';
 import { HomeEditorialBanner } from '@/components/ds/HomeEditorialBanner';
 import { HomeOffers, HomeQuickActions, HomeRecentAndOccasions, HomeLastOrder } from '@/components/ds/HomeFeed';
@@ -120,7 +123,9 @@ export default function ConsumerAppPage() {
     return stopMenu;
   }, [restaurantId, playMenu, stopMenu]);
   const [menuCategory, setMenuCategory] = useState('Todas');
-  const [menuDensity, setMenuDensity] = useState<'grid' | 'list'>('grid');
+  const [menuSearch, setMenuSearch] = useState('');
+  const [storeInfoOpen, setStoreInfoOpen] = useState(false);
+  const [menuDensity, setMenuDensity] = useState<'grid' | 'list'>('list');
   const [activeDish, setActiveDish] = useState<{ item: PrototypeMenuItem; restaurant: PrototypeRestaurant } | null>(null);
   const [clubPreviewOpen, setClubPreviewOpen] = useState(false);
   const [addressOpen, setAddressOpen] = useState(false);
@@ -226,6 +231,8 @@ export default function ConsumerAppPage() {
         restaurantReturn.current = destination;
         scrollTarget.current = 0;
         setMenuCategory('Todas');
+    setMenuSearch('');
+    setStoreInfoOpen(false);
         setTab('inicio');
         setRestaurant(store);
         const item = store.menu.find(entry => entry.id === destination.itemId);
@@ -364,6 +371,8 @@ export default function ConsumerAppPage() {
     window.history.pushState({ ...window.history.state, komiRestaurant: toRestore }, '');
     setTab('inicio');
     setMenuCategory('Todas');
+    setMenuSearch('');
+    setStoreInfoOpen(false);
     scrollTarget.current = 0;
     setRestaurant(value);
     if (item) setActiveDish({ item, restaurant: value });
@@ -435,7 +444,10 @@ export default function ConsumerAppPage() {
   const sections = homeSections(city, cityRestaurants, personal.recentIds, [...storefront.map(store => store.id), ...suggestions.map(entry => entry.store.id)]);
   const address = activeDeliveryAddress(personal);
   const notices = homeNotices(personal, sections.offers, cart.order?.order_id, readOrderId);
-  const menuCategories = restaurant ? Array.from(new Set(restaurant.menu.map((item) => item.category))) : [];
+  const menuCategories = listMenuCategories(restaurant?.menu ?? []);
+  const menuItems = filterRestaurantMenu(restaurant?.menu ?? [], menuCategory, menuSearch);
+  const restaurantStatus = restaurant ? getHomeRestaurantRow(restaurant) : null;
+  const restaurantInfo = restaurant ? restaurantCommercialInfo(restaurant) : null;
   const cartOrderCode = cart.order?.order_id.slice(0, 8).toUpperCase();
   const lastOrderStore = SYNTHETIC_RESTAURANTS.find(entry => entry.id === cart.order?.restaurant_id);
 
@@ -541,31 +553,47 @@ export default function ConsumerAppPage() {
       <div role="tabpanel" id={`local-panel-${tab}`} aria-labelledby={`local-tab-${tab}`}>
         {tab === 'inicio' && restaurant && (
           <section className="local-menu">
-            <div className="local-menu-art">
-              <RestaurantArt restaurant={restaurant} eager />
-              <button type="button" className="local-icon-button" aria-label="Voltar" onClick={closeRestaurant}>
-                <KomaIcon name="back" size={22} />
-              </button>
-            </div>
-            <div className="local-menu-copy" ref={menuMotionTarget}>
-              <div className="local-menu-heading">
-                <h1 ref={menuHeading} tabIndex={-1}>{restaurant.name}</h1>
+            {restaurantStatus && restaurantInfo && <header className="komi-store-head" ref={menuMotionTarget}>
+              <div className="komi-store-summary">
+                <button type="button" className="local-icon-button" aria-label="Voltar" onClick={closeRestaurant}><KomaIcon name="back" size={22} /></button>
+                <RestaurantAvatar photoUrl={restaurantStatus.thumbnailUrl} warm={restaurant.category === 'Marmitaria'} />
+                <div>
+                  <h1 ref={menuHeading} tabIndex={-1}>{restaurant.name}</h1>
+                  <p>{restaurant.category} · {restaurant.neighborhood}, {restaurant.city}</p>
+                  {restaurantStatus.hasRating && <p className="koma-num"><KomaIcon name="verified" size={13} /> {restaurant.verifiedRating?.toLocaleString('pt-BR')} · {restaurant.verifiedCount} avaliações verificadas</p>}
+                </div>
+              </div>
+              <p className="komi-store-state"><span className="komi-availability" data-state={restaurantStatus.availability}><i aria-hidden="true" />{restaurantStatus.stateLabel}</span>
+                {restaurantStatus.stateDetail && <span> · {restaurantStatus.stateDetail}</span>}
+                {ordersAvailable(restaurant) && restaurantInfo.modalities.length > 0 && <span> · {restaurantInfo.modalities.map(mode => mode === 'Delivery' ? 'Entrega' : mode).join(' · ')}</span>}
+              </p>
+              <div className="komi-store-actions">
+                <button type="button" className="local-text-button" onClick={() => setStoreInfoOpen(true)}>Informações da loja <KomaIcon name="arrow" size={15} /></button>
                 <button type="button" className="local-text-button" aria-pressed={savedIds.includes(restaurant.id)} onClick={() => toggleSaved(restaurant.id)}>
-                  <KomaIcon name="bookmark" size={19} />
-                  {savedIds.includes(restaurant.id) ? 'Salvo' : 'Quero Provar'}
+                  <KomaIcon name="bookmark" size={17} />{savedIds.includes(restaurant.id) ? 'Salvo' : 'Quero Provar'}
+                </button>
+                <button type="button" className="local-text-button" onClick={() => registerVisit(restaurant)}>
+                  <KomaIcon name="journal" size={17} /> Registrar visita
                 </button>
               </div>
-              <p>{restaurant.category} · {restaurant.neighborhood}, {restaurant.city}</p>
-              <p>
-                {restaurant.menu.length > 0 && (restaurant.marketplace?.onlineOrdersPaused ? 'Pedidos temporariamente indisponíveis · ' : !restaurant.isOpen ? 'Fechado agora · ' : 'Aberto · ')}
-                {restaurant.hoursLabel}
-              </p>
-              <button type="button" className="local-text-button" onClick={() => registerVisit(restaurant)}>
-                <KomaIcon name="journal" size={18} /> Registrar visita
-              </button>
-            </div>
+            </header>}
+            {storeInfoOpen && restaurantStatus && restaurantInfo && <LocalDialog label="Informações da loja" onClose={() => setStoreInfoOpen(false)} sheet dismissOnBackdrop className="komi-home-detail">
+              <LocalSheetHandle onDismiss={() => setStoreInfoOpen(false)} />
+              <header className="komi-detail-header"><h2>Informações da loja</h2><button type="button" className="local-text-button" onClick={() => setStoreInfoOpen(false)}>Fechar</button></header>
+              <p><strong>{restaurant.name}</strong><br />{restaurantStatus.stateLabel}{restaurantStatus.stateDetail && ` · ${restaurantStatus.stateDetail}`}</p>
+              <dl className="komi-store-info">
+                <dt>Localização</dt><dd>{restaurantInfo.address ?? `${restaurant.neighborhood}, ${restaurant.city}`}</dd>
+                <dt>Horários</dt><dd>{restaurantInfo.hours.length ? <ul>{restaurantInfo.hours.map(({ day, summary }) => <li key={day}>{day}: {summary}</li>)}</ul> : 'Horários por dia não informados.'}</dd>
+                {restaurantInfo.modalities.length > 0 && <><dt>Modalidades</dt><dd>{restaurantInfo.modalities.map(mode => mode === 'Delivery' ? 'Entrega' : mode).join(' · ')}</dd></>}
+                {restaurantInfo.minimumCents !== null && restaurantInfo.minimumCents > 0 && <><dt>Pedido mínimo</dt><dd className="koma-num">{formatMoney(restaurantInfo.minimumCents)}</dd></>}
+                {restaurantStatus.estimate && <><dt>Prazo de entrega</dt><dd>{restaurantStatus.estimate}</dd></>}
+                {restaurantStatus.feeCents !== null && <><dt>Taxa de entrega</dt><dd className="koma-num">{formatMoney(restaurantStatus.feeCents)}</dd></>}
+                {restaurantInfo.conditions.length > 0 && <><dt>Condições</dt><dd><ul>{restaurantInfo.conditions.map(label => <li key={label}>{label}</li>)}</ul></dd></>}
+              </dl>
+            </LocalDialog>}
             {!!menuCategories.length ? (
               <>
+                <label className="komi-store-search"><KomaIcon name="search" size={18} /><input type="search" aria-label="Buscar no cardápio" placeholder="Buscar no cardápio" value={menuSearch} onChange={event => setMenuSearch(event.target.value)} /></label>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, minWidth: 0 }}>
                   <div style={{ display: 'flex', gap: 5, overflowX: 'auto', flex: 1, padding: 3 }}>
                     {['Todas', ...menuCategories].map((option) => (
@@ -587,13 +615,14 @@ export default function ConsumerAppPage() {
                     </button>
                   </div>
                 </div>
-                {menuCategories.filter((option) => menuCategory === 'Todas' || option === menuCategory).map((option) => (
+                {!menuItems.length && <p role="status">Nenhum item encontrado no cardápio.</p>}
+                {listMenuCategories(menuItems).map((option) => (
                   <section key={option}>
                     <h2 style={{ fontSize: 18, margin: '0 0 8px' }}>{option}</h2>
                     <div style={menuDensity === 'grid'
                       ? { display: 'flex', gap: 10, overflowX: 'auto', padding: 3 }
-                      : { display: 'grid', gap: 9 }}>
-                      {restaurant.menu.filter((item) => item.category === option).map((item) => {
+                      : { display: 'grid', gap: 0 }}>
+                      {menuItems.filter((item) => item.category === option).map((item) => {
                         const simpleLine = cart.bag?.restaurant.id === restaurant.id
                           ? cart.bag.lines.find(({ itemId, configuration }) => itemId === item.id && !configuration.sizeId && !configuration.addonIds?.length)
                           : undefined;
@@ -615,7 +644,7 @@ export default function ConsumerAppPage() {
                   </section>
                 ))}
               </>
-            ) : <p className="local-demo">Só no guia. Você pode conhecer o restaurante, mas ele não recebe pedidos pelo KÔMI.</p>}
+            ) : <p className="local-demo">{restaurant.isPartner ? 'Cardápio ainda não disponível.' : 'Só no Guia. Você pode conhecer o restaurante, mas ele não recebe pedidos pelo KÔMI.'}</p>}
           </section>
         )}
 

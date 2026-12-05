@@ -87,3 +87,17 @@ test('envia uma única simulação e atualiza estado após confirmação do serv
     lines: [expect.objectContaining({ item_id: lemonade.id, quantity: 1 })],
   }), expect.stringMatching(/^[\w-]{16,128}$/));
 });
+
+test('pause after adding blocks checkout without discarding the bag', async () => {
+  const before = brasa.marketplace;
+  try {
+    await render(<PrototypeProvider><CartProbe /></PrototypeProvider>);
+    await fireEvent.press(screen.getByText('Adicionar limonada'));
+    brasa.marketplace = { ...before, onlineOrdersPaused: true };
+    await fireEvent.press(screen.getByText('Enviar duas vezes'));
+    expect(simulate).not.toHaveBeenCalled();
+    expect(screen.getByText(lemonade.name)).toBeOnTheScreen();
+  } finally {
+    brasa.marketplace = before;
+  }
+});

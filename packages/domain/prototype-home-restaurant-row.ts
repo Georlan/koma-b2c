@@ -45,10 +45,10 @@ export function getHomeRestaurantRow(store: PrototypeRestaurant, nowMs = Date.no
     : availability === 'indisponivel' ? 'Pedidos temporariamente indisponíveis'
     : availability === 'pedidos' ? 'Aberto'
     : openings ?? 'Fechado';
-  const stateLabel = availability === 'guia' ? 'No Guia'
+  const stateLabel = availability === 'guia' ? (store.isPartner ? 'Cardápio indisponível' : 'No Guia')
     : availability === 'indisponivel' ? 'Pedidos temporariamente indisponíveis'
     : availability === 'pedidos' ? 'Aberto' : 'Fechado';
-  const stateDetail = availability === 'guia' ? 'Sem pedidos pelo app'
+  const stateDetail = availability === 'guia' ? (store.isPartner ? null : 'Sem pedidos pelo app')
     : availability === 'fechada' ? openings ?? 'Horário não informado' : null;
   const knownModalities = availability !== 'guia';
   const delivery = knownModalities && store.modalities.includes('Delivery');

@@ -164,6 +164,10 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
           { text: 'Manter sacola', style: 'cancel', onPress: () => { changingStore.current = false; } },
           { text: 'Trocar sacola', onPress: () => {
             changingStore.current = false;
+            if (getStoreStatus(restaurant) !== 'pedidos') {
+              Alert.alert('Pedidos indisponíveis', 'Sua sacola continua salva.');
+              return;
+            }
             setModality(fulfillmentOptions[restaurant.modalities[0]] ?? 'retirada');
             confirmAddition({ restaurant, lines: [line] });
           } },
@@ -192,6 +196,10 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
   async function checkout() {
     const current = bagRef.current;
     if (!current || checkoutLock.current || changingStore.current) return;
+    if (getStoreStatus(current.restaurant) !== 'pedidos') {
+      setError('Pedidos indisponíveis neste restaurante. Sua sacola continua salva.');
+      return;
+    }
     checkoutLock.current = true;
     setBusy(true);
     setError('');

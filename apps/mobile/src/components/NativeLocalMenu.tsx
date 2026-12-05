@@ -1,6 +1,9 @@
+import { getHomeRestaurantRow } from '@koma-b2c/domain/prototype-home-restaurant-row';
+import { filterRestaurantMenu, menuCategories, restaurantCommercialInfo } from '@koma-b2c/domain/prototype-restaurant-menu';
+import { NativeMotionGlyph } from './NativeKomiMotion';
 import { getStoreStatus } from '@koma-b2c/domain/prototype-explore';
 import { useEffect, useRef, useState } from 'react';
-import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, Image, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useReducedMotion } from 'react-native-reanimated';
 import { KOMI_TOKENS as KOMA_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
@@ -51,7 +54,7 @@ export function NativeDishRow({ theme, item, restaurantName, onPress }: {
         <Text style={[styles.itemName, { color: palette.textPrimary }]}>{item.name}</Text>
         {restaurantName && <Text style={{ color: palette.textMuted, fontSize: 12 }}>{restaurantName}</Text>}
         <Text style={[styles.money, { color: palette.textMuted }]}>
-          {item.available === false ? 'Indisponível' : formatLocalMoney(getPrototypeUnitPriceCents(item, {}))}
+          {getPrototypeQuantityLimit(item) <= 0 ? 'Indisponível' : formatLocalMoney(getPrototypeUnitPriceCents(item, {}))}
         </Text>
       </View>
       <KomaIcon name="arrow" size={20} color={palette.accentText} />
@@ -217,9 +220,22 @@ export function NativeLocalMenu({ theme, selection, onSelection, onClose, onAdd,
   const reducedMotion = useReducedMotion();
   const [dismissing, setDismissing] = useState(false);
   const afterDismiss = useRef<(() => void) | null>(null);
-  const { rememberRestaurant } = usePrototype();
+  const { rememberRestaurant, savedIds, toggleSaved } = usePrototype();
+  const [infoOpen, setInfoOpen] = useState(false);
+  const [category, setCategory] = useState('Todas');
+  const [query, setQuery] = useState('');
+  const menuScroll = useRef<ScrollView>(null);
+  const menuOffset = useRef(0);
+  const shouldRestore = useRef(false);
   const storeId = selection?.restaurant.id;
   useEffect(() => { if (storeId) rememberRestaurant(storeId); }, [storeId, rememberRestaurant]);
+  useEffect(() => {
+    setInfoOpen(false);
+    setCategory('Todas');
+    setQuery('');
+    menuOffset.current = 0;
+    shouldRestore.current = false;
+  }, [storeId]);
 
   function finishDismiss() {
     const addition = afterDismiss.current;
@@ -240,34 +256,60 @@ export function NativeLocalMenu({ theme, selection, onSelection, onClose, onAdd,
 
   if (!selection) return null;
   const { restaurant, item } = selection;
+  const commercial = restaurantCommercialInfo(restaurant);
+  const status = getHomeRestaurantRow(restaurant);
+  const stateColor = status.availability === 'pedidos' ? palette.orderOpen : status.availability === 'fechada' ? palette.orderClosed
+    : status.availability === 'indisponivel' ? palette.orderPaused : palette.textMuted;
+  const groups = menuCategories(restaurant.menu);
+  const visibleItems = filterRestaurantMenu(restaurant.menu, category, query);
+  const saved = savedIds.includes(restaurant.id);
+  const translateMode = (mode: string) => mode === 'Delivery' ? 'Entrega' : mode;
+
+  function backToMenu() {
+    shouldRestore.current = true;
+    if (infoOpen) setInfoOpen(false);
+    else onSelection({ restaurant });
+  }
 
   return (
     <Modal
       visible={!dismissing}
       animationType={reducedMotion ? 'none' : 'slide'}
-      onRequestClose={() => dismiss()}
+      onRequestClose={() => item || infoOpen ? backToMenu() : dismiss()}
       onDismiss={Platform.OS === 'ios' ? finishDismiss : undefined}
     >
       <SafeAreaView style={[styles.flex, { backgroundColor: palette.page }]} accessibilityViewIsModal>
         <View style={[styles.modalHeader, { borderColor: palette.border }]}>
-          {item ? (
+          {(item || infoOpen) ? (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Ver cardápio"
               style={styles.iconButton}
-              onPress={() => onSelection({ restaurant })}
+              onPress={backToMenu}
             >
               <KomaIcon name="back" size={22} color={palette.textPrimary} />
             </Pressable>
           ) : null}
           <Text numberOfLines={1} style={[styles.flex, styles.itemName, { color: palette.textPrimary }]}>
-            {item ? restaurant.name : restaurant.menu.length ? 'Cardápio' : 'Detalhes'}
+            {item ? restaurant.name : infoOpen ? 'Informações da loja' : restaurant.menu.length ? 'Cardápio' : 'Detalhes'}
           </Text>
           <Pressable accessibilityRole="button" accessibilityLabel="Fechar" style={styles.iconButton} onPress={() => dismiss()}>
             <KomaIcon name="close" size={22} color={palette.textPrimary} />
           </Pressable>
         </View>
-        <ScrollView key={item?.id ?? restaurant.id} contentContainerStyle={styles.modalBody}>
+        <ScrollView key={item?.id ?? (infoOpen ? 'info' : restaurant.id)} ref={item || infoOpen ? undefined : menuScroll}
+          keyboardShouldPersistTaps="handled" contentContainerStyle={styles.modalBody}
+          onScroll={item || infoOpen ? undefined : event => {
+            if (!shouldRestore.current) menuOffset.current = event.nativeEvent.contentOffset.y;
+          }} scrollEventThrottle={64}
+          onContentSizeChange={item || infoOpen ? undefined : () => {
+            if (!shouldRestore.current) return;
+            const offset = menuOffset.current;
+            requestAnimationFrame(() => {
+              menuScroll.current?.scrollTo({ y: offset, animated: false });
+              shouldRestore.current = false;
+            });
+          }}>
           {item ? (
             <DishForm
               theme={theme}
@@ -278,24 +320,76 @@ export function NativeLocalMenu({ theme, selection, onSelection, onClose, onAdd,
                 onAdd(restaurant, item, configuration, quantity);
               })}
             />
+          ) : infoOpen ? (
+            <>
+              <Text accessibilityRole="header" style={[styles.title, { color: palette.textPrimary }]}>{restaurant.name}</Text>
+              <Text style={{ color: stateColor }}>{status.stateLabel}{status.stateDetail ? ` · ${status.stateDetail}` : ''}</Text>
+              {[
+                ['Localização', commercial.address ?? `${restaurant.neighborhood}, ${restaurant.city}`],
+                ['Horários', commercial.hours.length ? commercial.hours.map(({ day, summary }) => `${day}: ${summary}`).join('\n') : 'Horários por dia não informados.'],
+                ['Modalidades', commercial.modalities.map(translateMode).join(' · ')],
+                ['Pedido mínimo', commercial.minimumCents ? formatLocalMoney(commercial.minimumCents) : ''],
+                ['Prazo de entrega', status.estimate],
+                ['Taxa de entrega', status.feeCents === null ? '' : formatLocalMoney(status.feeCents)],
+                ['Condições', commercial.conditions.join('\n')],
+              ].flatMap(([label, value]) => value ? [<View key={label} style={styles.infoPair}>
+                <Text style={[styles.itemName, { color: palette.textPrimary }]}>{label}</Text>
+                <Text style={[styles.money, { color: palette.textSecondary }]}>{value}</Text>
+              </View>] : [])}
+            </>
           ) : (
             <>
-              <View style={[styles.menuArt, { backgroundColor: palette.raised }]}>
-                <KomaCatalogArt theme={theme} category={restaurant.category} imageUrl={restaurant.heroImageUrl} />
+              <View style={styles.storeIdentity}>
+                <View style={[styles.storeAvatar, { backgroundColor: palette.accentSoft }]}>
+                  {status.thumbnailUrl?.startsWith('https://') ? <Image source={{ uri: status.thumbnailUrl }} style={styles.storePhoto} accessible={false} />
+                    : <KomaIcon name="restaurant" size={26} color={palette.accentText} />}
+                </View>
+                <View style={styles.flex}>
+                  <Text style={[styles.title, { color: palette.textPrimary }]} accessibilityRole="header">{restaurant.name}</Text>
+                  <Text style={[styles.money, { color: palette.textSecondary }]}>{restaurant.category} · {restaurant.neighborhood}, {restaurant.city}</Text>
+                  {status.hasRating && <Text style={[styles.money, { color: palette.textMuted }]}>{restaurant.verifiedRating?.toLocaleString('pt-BR')} · {restaurant.verifiedCount} avaliações verificadas</Text>}
+                </View>
               </View>
-              <Text style={[styles.title, { color: palette.textPrimary }]} accessibilityRole="header">{restaurant.name}</Text>
-              <Text style={{ color: palette.textSecondary }}>
-                {restaurant.neighborhood}, {restaurant.city} · {restaurant.hoursLabel}
+              <Text style={[styles.money, { color: palette.textSecondary }]}>
+                <Text style={{ fontWeight: '700', color: stateColor }}>● {status.stateLabel}</Text>
+                {status.stateDetail ? ` · ${status.stateDetail}` : ''}
+                {status.availability === 'pedidos' && commercial.modalities.length > 0 ? ` · ${commercial.modalities.map(translateMode).join(' · ')}` : ''}
               </Text>
-              {onRegister && <Pressable accessibilityRole="button" style={styles.visitAction}
-                onPress={() => dismiss(() => onRegister(restaurant))}>
-                <KomaIcon name="journal" size={18} color={palette.accentText} />
-                <Text style={[styles.itemName, { color: palette.accentText }]}>Registrar visita</Text>
-              </Pressable>}
-              {restaurant.menu.length > 0 ? restaurant.menu.map((dish) => (
-                <NativeDishRow key={dish.id} theme={theme} item={dish} onPress={() => onSelection({ restaurant, item: dish })} />
-              )) : (
-                <Text style={{ color: palette.textMuted }}>No guia para avaliações e diário.</Text>
+              <View style={styles.storeActions}>
+                <Pressable accessibilityRole="button" style={styles.visitAction} onPress={() => setInfoOpen(true)}>
+                  <Text style={[styles.actionText, { color: palette.accentText }]}>Informações da loja</Text><KomaIcon name="arrow" size={15} color={palette.accentText} />
+                </Pressable>
+                <Pressable accessibilityRole="button" accessibilityState={{ selected: saved }} style={styles.visitAction} onPress={() => toggleSaved(restaurant.id)}>
+                  <NativeMotionGlyph cue={saved ? 'save' : 'remove'} signal={saved}><KomaIcon name="bookmark" size={16} color={palette.accentText} /></NativeMotionGlyph>
+                  <Text style={[styles.actionText, { color: palette.accentText }]}>{saved ? 'Salvo' : 'Quero Provar'}</Text>
+                </Pressable>
+                {onRegister && <Pressable accessibilityRole="button" style={styles.visitAction} onPress={() => dismiss(() => onRegister(restaurant))}>
+                  <KomaIcon name="journal" size={16} color={palette.accentText} />
+                  <Text style={[styles.actionText, { color: palette.accentText }]}>Registrar visita</Text>
+                </Pressable>}
+              </View>
+              {groups.length > 0 ? (
+                <>
+                  <View style={[styles.storeSearch, { borderColor: palette.border }]}>
+                    <KomaIcon name="search" size={18} color={palette.textMuted} />
+                    <TextInput accessibilityLabel="Buscar no cardápio" placeholder="Buscar no cardápio" placeholderTextColor={palette.textMuted}
+                      value={query} onChangeText={setQuery} style={[styles.storeInput, { color: palette.textPrimary }]} />
+                  </View>
+                  <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} contentContainerStyle={styles.menuGroups}>
+                    {['Todas', ...groups].map(group => <Pressable key={group} accessibilityRole="button" accessibilityState={{ selected: category === group }}
+                      onPress={() => setCategory(group)} style={({ pressed }) => [styles.groupTouch, { backgroundColor: category === group || pressed ? palette.accentSoft : palette.raised }]}>
+                      <Text style={{ color: category === group ? palette.accentText : palette.textPrimary }}>{group}</Text>
+                    </Pressable>)}
+                  </ScrollView>
+                  {!visibleItems.length && <Text accessibilityLiveRegion="polite" style={{ color: palette.textMuted }}>Nenhum item encontrado no cardápio.</Text>}
+                  {menuCategories(visibleItems).map(group => <View key={group}>
+                    <Text accessibilityRole="header" style={[styles.itemName, { color: palette.textPrimary }]}>{group}</Text>
+                    {visibleItems.filter(dish => dish.category === group).map(dish => <NativeDishRow key={dish.id} theme={theme} item={dish}
+                      onPress={() => onSelection({ restaurant, item: dish })} />)}
+                  </View>)}
+                </>
+              ) : (
+                <Text style={{ color: palette.textMuted }}>{restaurant.isPartner ? 'Cardápio ainda não disponível.' : 'Só no Guia. Você pode conhecer o restaurante, mas ele não recebe pedidos pelo KÔMI.'}</Text>
               )}
             </>
           )}
@@ -318,6 +412,16 @@ const styles = StyleSheet.create({
   modalHeader: { paddingHorizontal: 12, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 4, borderBottomWidth: 1 },
   modalBody: { padding: 16, gap: 12 },
   menuArt: { height: 155, borderRadius: 14, overflow: 'hidden' },
+  storeIdentity: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  storeAvatar: { width: 52, height: 52, borderRadius: 26, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  storePhoto: { width: '100%', height: '100%' },
+  storeActions: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12 },
+  actionText: { fontSize: 12, fontWeight: '700' },
+  storeSearch: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 12, paddingHorizontal: 10 },
+  storeInput: { flex: 1, minHeight: 44 },
+  menuGroups: { gap: 6 },
+  groupTouch: { minHeight: 44, minWidth: 44, justifyContent: 'center', paddingHorizontal: 10, borderRadius: 9 },
+  infoPair: { gap: 4 },
   choiceGroup: { gap: 5, marginTop: 6 },
   choice: { minHeight: 44, gap: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, borderRadius: 8 },
   choiceLabel: { flexDirection: 'row', alignItems: 'center', gap: 8 },

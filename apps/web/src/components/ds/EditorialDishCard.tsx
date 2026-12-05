@@ -3,7 +3,7 @@
 import { KomaIcon } from './KomaIcon';
 import { DishArt } from './DishCard';
 import { formatMoney } from './formatMoney';
-import type { PrototypeMenuItem } from '@koma-b2c/domain';
+import { getPrototypeQuantityLimit, type PrototypeMenuItem } from '@koma-b2c/domain';
 import { QuantityStepper } from './QuantityStepper';
 
 interface EditorialDishCardProps {
@@ -27,7 +27,7 @@ export function EditorialDishCard({
   onDecrement,
   onIncrement,
 }: EditorialDishCardProps) {
-  const unavailable = item.available === false || !orderingAvailable;
+  const unavailable = getPrototypeQuantityLimit(item) <= 0 || !orderingAvailable;
   const needsConfig = Boolean(item.requiresConfiguration || item.sizes?.length || item.addons?.length);
 
   function handlePrimaryAction() {
@@ -42,11 +42,12 @@ export function EditorialDishCard({
   return (
     <article
       style={{
-        background: 'var(--koma-surface-card)',
-        border: '1px solid var(--koma-border-subtle)',
-        borderRadius: 'var(--koma-radius-lg)',
-        boxShadow: 'var(--koma-shadow-card)',
-        padding: 12,
+        background: layout === 'list' ? 'transparent' : 'var(--koma-surface-card)',
+        border: layout === 'list' ? '0' : '1px solid var(--koma-border-subtle)',
+        borderBottom: layout === 'list' ? '1px solid var(--koma-border-default)' : undefined,
+        borderRadius: layout === 'list' ? 0 : 'var(--koma-radius-lg)',
+        boxShadow: layout === 'list' ? 'none' : 'var(--koma-shadow-card)',
+        padding: layout === 'list' ? '5px 0' : 12,
         display: layout === 'list' ? 'flex' : 'grid',
         alignItems: layout === 'list' ? 'center' : undefined,
         gap: 12,
@@ -65,8 +66,8 @@ export function EditorialDishCard({
           background: 'var(--koma-surface-raised)',
           borderRadius: 12,
           overflow: 'hidden',
-          width: layout === 'list' ? 84 : '100%',
-          height: layout === 'list' ? 84 : 124,
+          width: layout === 'list' ? 66 : '100%',
+          height: layout === 'list' ? 66 : 124,
           flexShrink: 0,
           cursor: 'pointer',
           display: 'flex',
@@ -93,7 +94,7 @@ export function EditorialDishCard({
         >
           <div style={{ fontWeight: 700, fontSize: 14, lineHeight: 1.25 }}>{item.name}</div>
           {layout === 'list' && (
-            <div style={{ fontSize: 12, color: 'var(--koma-text-muted)', marginTop: 2 }}>{item.description}</div>
+            <div style={{ fontSize: 12, color: 'var(--koma-text-muted)', marginTop: 2, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{item.description}</div>
           )}
         </button>
 
@@ -106,7 +107,7 @@ export function EditorialDishCard({
           </div>
 
           {unavailable ? (
-            <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--koma-text-muted)' }}>{orderingAvailable ? 'Indisponível' : 'Pedidos fechados'}</span>
+            <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--koma-text-muted)' }}>{orderingAvailable ? 'Indisponível' : 'Sem pedidos agora'}</span>
           ) : cartQty > 0 && !needsConfig ? (
             <QuantityStepper
               compact

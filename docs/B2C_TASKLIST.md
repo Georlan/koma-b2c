@@ -95,3 +95,5 @@
 **Home, GPS e campanhas (C12.03 / C12.07 / C12.21).** [Separação entre cidade e entrega](design/HOME_LOCALIZACAO.md), ordenação opt-in por proximidade com catálogo sintético, e carrossel público manual por gesto ou indicador. Não equivale a cobertura ou homologação física.
 
 **Benchmark aiqfome, Etapa 01 (C8 / C12.02 / C12.03 / C12.07).** [Limpeza da Home e disponibilidade](design/HOME_AIQFOME_ETAPA_01.md): primeira loja adiantada, Clube abaixo da lista, feedback conservador, horários explícitos apenas na bancada quando a projeção é confiável. Implementado e testado no protótipo Web; a integração com catálogo real e a homologação do aplicativo instalado seguem abertas. Subtela do restaurante ainda não iniciada.
+
+**C8 / C12.02 / C12.03 / C12.06 / C12.07 / C12.08 · Etapas 01.1 e 02.** [Estados e subtela do restaurante](design/RESTAURANTE_AIQFOME_ETAPA_02.md): estado claro e independente de cor, cabeçalho compacto, informação comercial opcional, busca de cardápio e continuidade entre produto e cardápio. Protótipo sintético; disponibilidade de produção, catálogo real, pedidos comerciais e APK distribuível não foram homologados.

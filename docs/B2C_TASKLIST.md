@@ -116,3 +116,5 @@
 **C8 / C12.02 / C12.03 / C12.19 / C12.21 · aiqfome 07.1 e 08.** [Fechamento auditado](design/AIQFOME_FECHAMENTO.md): busca e vazio coerentes entre superfícies, Clube que distingue prévia de membro de QA, moldura refinada e arte integral em bancada. Não equivale a disponibilidade comercial, publicação remota ou homologação física.
 
 **C8 / C12.02 · Abertura animada V1.** [GIF aprovado, laboratório e integração de QA](design/KOMI_ENTRY_V1.md). Sem publicação, merge ou ativação no acesso comum.
+
+**C8 / C12.02 · Revisão da abertura V2.** [Camadas, ritmo e encaixe no cabeçalho real](design/KOMI_ENTRY_V2.md), experimental. Exportação de 60 fps não equivale a desempenho homologado no aparelho.

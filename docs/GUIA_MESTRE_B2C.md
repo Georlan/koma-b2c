@@ -95,3 +95,5 @@
 **C8 / C12.02 / C12.03 / C12.07 · Vitrine de restaurantes, Etapa 01.** [Notas e evidência](design/HOME_AIQFOME_ETAPA_01.md). A vitrine precede o Clube. Nome e cardápio seguem acessíveis mesmo quando não há compra; horário só aparece com projeção válida. Nenhuma mudança de contrato, do KÔMA PDV ou da condição comercial do Clube.
 
 **C8 / C12.02 · Abertura animada V1.** [Protocolo e fontes da abertura](design/KOMI_ENTRY_V1.md). Experimental, desligada por padrão. Não altera o destino de links/QR, a sessão ou as telas de boas-vindas, login e cadastro.
+
+**C8 / C12.02 · Abertura contínua V2.** [Movimento autoral e encaixe na Home](design/KOMI_ENTRY_V2.md). A V1 preservada em laboratório não é a candidata de integração. Nada habilitado no acesso comum.

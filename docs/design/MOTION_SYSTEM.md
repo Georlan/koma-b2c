@@ -97,3 +97,7 @@ A faixa do Clube mudou para depois da primeira lista; preserva o movimento do s�
 ### Abertura animada V1 (QA)
 
 A direção aprovada usa as seis poses reais do GIF. [Origem, temporização, reprodução e validação](KOMI_ENTRY_V1.md). Remotion é ferramenta de autoria e evidência; Web e Expo usam ativos estáticos sem engine adicional. Mantenha a prévia fora da entrada comum e não bloqueie a Home se a arte não estiver pronta.
+
+### Abertura contínua V2 (QA)
+
+[V2: decomposição e continuidade com a Home real](KOMI_ENTRY_V2.md). A V1 permanece como comparação. Movimento contínuo da arte e encaixe no alvo medido substituem a sequência de poses.

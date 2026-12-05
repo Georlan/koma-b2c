@@ -7,7 +7,7 @@ export function CampaignMotionLayer({ name, reveal, dwell, enabled, style, child
   name: CampaignMotionLayerName; reveal: SharedValue<number>; dwell: SharedValue<number>; enabled: boolean;
   style?: StyleProp<ViewStyle>; children?: ReactNode; editorialTrack?: MotionTrack; authored?: boolean; direction?: number; qaExit?: boolean;
 }) {
-  const track = editorialTrack ?? BURGER_TRACKS[name as BurgerLayer];
+  const track: MotionTrack | undefined = editorialTrack ?? BURGER_TRACKS[name as BurgerLayer];
   const exit = !qaExit || editorialTrack ? null : name === 'food' ? BURGER_EXIT_TRACKS.food : name === 'arc' ? BURGER_EXIT_TRACKS.arc : null;
   const motion = useAnimatedStyle(() => {
     if (!track) return {};

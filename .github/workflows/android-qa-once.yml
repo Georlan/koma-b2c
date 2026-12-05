@@ -1,0 +1,56 @@
+name: KÔMI Android QA APK
+on:
+  push:
+    branches: [build/komi-android-qa-v21]
+permissions:
+  contents: read
+jobs:
+  android-qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    env:
+      EXPO_PUBLIC_KOMI_ENTRY_V2_QA: "1"
+      CI: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 709afdcf3dec8a14416308a9ec59063759a8663a
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - run: npm ci
+      - name: Generate isolated Android app
+        working-directory: apps/mobile
+        run: |
+          node -e 'const fs = require("node:fs"); const p="app.json"; const a=JSON.parse(fs.readFileSync(p)); Object.assign(a.expo,{name:"KÔMI QA",version:"1.1.0-qa.12"}); Object.assign(a.expo.android,{package:"br.com.komafood.local.qacloud",versionCode:12}); fs.writeFileSync(p,JSON.stringify(a,null,2));'
+          npx --no-install expo prebuild --platform android --no-install
+      - name: Build standalone APK for ARM phones
+        working-directory: apps/mobile/android
+        run: ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a --no-daemon --max-workers=2 --console=plain
+      - name: Verify package, signature and source identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist-android
+          cp apps/mobile/android/app/build/outputs/apk/release/app-release.apk dist-android/KOMI-QA-v2.1-709afdc.apk
+          cd dist-android
+          sdk_tools="$(find "${ANDROID_HOME}/build-tools" -maxdepth 1 -mindepth 1 -type d | sort -V | tail -1)"
+          "${sdk_tools}/apksigner" verify --verbose --print-certs KOMI-QA-v2.1-709afdc.apk | tee signature.txt
+          "${sdk_tools}/aapt" dump badging KOMI-QA-v2.1-709afdc.apk > apk-info.txt
+          grep -F "package: name='br.com.komafood.local.qacloud' versionCode='12'" apk-info.txt
+          grep -E "^native-code:.*arm64-v8a" apk-info.txt
+          git rev-parse HEAD | tee source-sha.txt
+          sha256sum KOMI-QA-v2.1-709afdc.apk | tee SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KOMI-QA-v2.1-709afdc
+          path: dist-android/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7

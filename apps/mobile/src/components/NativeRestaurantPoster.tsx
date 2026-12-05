@@ -1,7 +1,8 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { KOMI_TOKENS as KOMA_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
 import type { PrototypeRestaurant } from '@koma-b2c/domain';
-import { getStoreStatus } from '@koma-b2c/domain/prototype-explore';
+import { getHomeRestaurantRow } from '@koma-b2c/domain/prototype-home-restaurant-row';
+import { restaurantStateInk } from './nativeRestaurantPresentation';
 import { KomaCatalogArt, KomaNativeEditorialArt, type LocalTheme } from './KomaNativeEditorialArt';
 import { KomaIcon } from './KomaIcon';
 
@@ -10,16 +11,17 @@ export function NativeRestaurantPoster({ theme, restaurant, saved, width, varian
   variant?: 'home' | 'guide'; onOpen: () => void; onSave: () => void;
 }) {
   const p = KOMA_TOKENS[theme];
-  const kind = getStoreStatus(restaurant);
-  const state = kind === 'guia' ? 'Só no guia' : kind === 'pedidos' ? 'Aberto' : 'Fechado';
-  const rating = restaurant.verifiedCount > 0 && restaurant.verifiedRating !== null
+  const { status, availability, stateLabel, stateDetail, hasRating } = getHomeRestaurantRow(restaurant);
+  const stateInk = restaurantStateInk(availability, p);
+  const rating = hasRating && restaurant.verifiedRating !== null
     ? restaurant.verifiedRating.toLocaleString('pt-BR', { minimumFractionDigits: 1 }) : null;
-  const action = kind === 'guia' ? 'Ver detalhes' : 'Ver cardápio';
+  const action = status === 'guia' ? 'Ver detalhes' : 'Ver cardápio';
   const home = variant === 'home';
   return (
     <View style={[styles.poster, { width, borderColor: p.border, backgroundColor: p.panel }]}>
       <Pressable accessibilityRole="button"
-        accessibilityLabel={`${action} de ${restaurant.name}. ${state}${rating ? `. ${rating} de 5 em ${restaurant.verifiedCount} avaliações verificadas` : ''}`}
+        accessibilityLabel={[`${action} de ${restaurant.name}`, stateLabel, stateDetail,
+          rating && `${rating} de 5 em ${restaurant.verifiedCount} avaliações verificadas`].filter(Boolean).join('. ')}
         onPress={onOpen} style={({ pressed }) => [pressed && styles.pressed]}>
         <View style={[styles.art, home ? styles.homeArt : styles.guideArt, { backgroundColor: home ? (restaurant.category === 'Marmitaria' ? p.warmSoft : p.accentSoft) : p.raised }]}>
           {home ? <KomaNativeEditorialArt theme={theme} variant="cover" /> : <KomaCatalogArt theme={theme} category="" imageUrl={restaurant.heroImageUrl} />}
@@ -28,7 +30,10 @@ export function NativeRestaurantPoster({ theme, restaurant, saved, width, varian
           <Text style={[styles.name, { color: p.textPrimary }]}>{restaurant.name}</Text>
           <Text style={[styles.meta, { color: p.textMuted }]}>{restaurant.category} · {restaurant.neighborhood}</Text>
           <View style={styles.status}>
-            <Text style={[styles.meta, { color: kind === 'pedidos' ? p.accentText : p.textMuted }]}>{state}</Text>
+            <View style={styles.state}>
+              <View style={[styles.stateDot, { backgroundColor: stateInk }]} />
+              <Text style={[styles.meta, styles.semibold, styles.stateText, { color: stateInk }]}>{stateLabel}</Text>
+            </View>
             {rating && <View style={styles.inline}><KomaIcon name="verified" size={14} color={p.warmAccent} />
               <Text style={[styles.meta, styles.tabular, { color: p.textSecondary }]}>{rating} ({restaurant.verifiedCount})</Text></View>}
           </View>
@@ -57,6 +62,9 @@ const styles = StyleSheet.create({
   name: { fontWeight: '800', fontSize: 15, letterSpacing: -.3 },
   meta: { fontSize: 12, lineHeight: 17 },
   status: { flexDirection: 'row', flexWrap: 'wrap', gap: 9 },
+  state: { flexDirection: 'row', gap: 4, alignItems: 'center', flexShrink: 1 },
+  stateDot: { width: 6, height: 6, borderRadius: 3 },
+  stateText: { flexShrink: 1 },
   inline: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   action: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 },
   save: { position: 'absolute', top: 5, width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 22 },

@@ -1,22 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, findNodeHandle, Image, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useColorScheme, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
+import Svg, { Circle, Path } from 'react-native-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { FadeIn, ReduceMotion, useReducedMotion } from 'react-native-reanimated';
 import { KOMI_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
 import { SYNTHETIC_RESTAURANTS } from '@koma-b2c/domain';
 import {
   CATALOG_RESULT_MODES, countGuideFilters, EMPTY_GUIDE_FILTERS, getExploreResults, getGuideFilterOptions, getStoreCollections,
-  guideFiltersFromCollection, MARKET_CATEGORY_LABELS, normalizeExplore, withGuideQuickCollection,
+  guideFiltersFromCollection, normalizeExplore, withGuideQuickCollection,
   type CatalogResultMode, type ExploreOccasion, type GuideFilters, type StoreCollection,
 } from '@koma-b2c/domain/prototype-explore';
 import { getVisitedStores } from '@koma-b2c/domain/prototype-journal';
 import { usePrototype } from '../../src/PrototypeContext';
 import { KomaIcon } from '../../src/components/KomaIcon';
 import { JourneyAction, JourneyHeading, type JourneyPalette, journeyStyles as journey } from '../../src/components/NativeJourney';
-import {
-  guideAvailabilityLabels, guideModalityLabels, guidePersonalLabels, guideSortLabels, NativeGuideFiltersSheet,
-} from '../../src/components/NativeGuideFiltersSheet';
+import { NativeGuideFiltersSheet } from '../../src/components/NativeGuideFiltersSheet';
 import { NativeHomeRestaurantRow } from '../../src/components/NativeHomeRestaurantRow';
 import { NativeRestaurantPoster } from '../../src/components/NativeRestaurantPoster';
 import { NativeDishRow, NativeLocalMenu, type LocalSelection } from '../../src/components/NativeLocalMenu';
@@ -38,12 +37,13 @@ export default function ExplorarScreen() {
   const selectionOrigin = useRef<View | null>(null);
   const [filters, setFilters] = useState<GuideFilters>(EMPTY_GUIDE_FILTERS);
   const [filterDraft, setFilterDraft] = useState<GuideFilters | null>(null);
+  const [occasionDraft, setOccasionDraft] = useState<ExploreOccasion | null>(null);
   const filterButton = useRef<View>(null);
   const [occasion, setOccasion] = useState<ExploreOccasion | null>(null);
   const [selection, setSelection] = useState<LocalSelection | null>(null);
   const { city, savedIds, toggleSaved, addToCart, journal, setJournalSelection, guideIntent, setGuideIntent } = usePrototype();
   useEffect(() => {
-    setQuery(''); setMode('restaurants'); setFilters(EMPTY_GUIDE_FILTERS); setFilterDraft(null); setOccasion(null);
+    setQuery(''); setMode('restaurants'); setFilters(EMPTY_GUIDE_FILTERS); setFilterDraft(null); setOccasion(null); setOccasionDraft(null);
   }, [city]);
   useEffect(() => {
     if (!guideIntent) return;
@@ -65,35 +65,13 @@ export default function ExplorarScreen() {
   const appliedCount = countGuideFilters(filters);
   const hasFilters = appliedCount > 0 || selectedOccasion !== null;
   const cardWidth = Math.min((width - 42) / 2, 320);
-  const draftMatches = filterDraft ? getExploreResults(stores, { ...resultParams, advanced: filterDraft }) : null;
+  const draftMatches = filterDraft ? getExploreResults(stores, { ...resultParams, occasion: occasionDraft, advanced: filterDraft }) : null;
+  const draftOccasionLabel = occasions.find(item => item.id === occasionDraft)?.label;
+  const compactRestaurants = hasTerm || matches.length === 1;
   const draftCount = draftMatches ? (showDishes ? draftMatches.dishes.length : draftMatches.matches.length) : 0;
   const countLabel = (count: number) => showDishes
     ? `${count} ${count === 1 ? 'prato' : 'pratos'}`
     : `${count} ${count === 1 ? 'restaurante' : 'restaurantes'}`;
-
-  const active: { id: string; label: string; remove: () => void }[] = [
-    ...filters.categories.map(value => ({
-      id: `category-${value}`, label: MARKET_CATEGORY_LABELS[value] ?? value,
-      remove: () => setFilters(prev => ({ ...prev, categories: prev.categories.filter(category => category !== value) })),
-    })),
-    ...filters.modalities.map(value => ({
-      id: `modality-${value}`, label: guideModalityLabels[value],
-      remove: () => setFilters(prev => ({ ...prev, modalities: prev.modalities.filter(modality => modality !== value) })),
-    })),
-  ];
-  if (filters.sort !== 'relevance') active.push({
-    id: 'sort', label: guideSortLabels[filters.sort], remove: () => setFilters(prev => ({ ...prev, sort: 'relevance' })),
-  });
-  if (filters.availability !== 'all') active.push({
-    id: 'availability', label: guideAvailabilityLabels[filters.availability], remove: () => setFilters(prev => ({ ...prev, availability: 'all' })),
-  });
-  if (filters.personal !== 'all') active.push({
-    id: 'personal', label: guidePersonalLabels[filters.personal], remove: () => setFilters(prev => ({ ...prev, personal: 'all' })),
-  });
-  const currentOccasion = occasions.find(item => item.id === selectedOccasion);
-  if (currentOccasion) active.push({
-    id: 'occasion', label: currentOccasion.label, remove: () => setOccasion(null),
-  });
 
   function isQuickSelected(id: StoreCollection) {
     if (id === 'todas') return filters.availability === 'all' && filters.personal === 'all';
@@ -187,7 +165,7 @@ export default function ExplorarScreen() {
         <View style={journey.wrap}>
           {stores.length > 0 && <Pressable ref={filterButton} accessibilityRole="button"
             accessibilityLabel={appliedCount ? `Filtros, ${appliedCount} ${appliedCount === 1 ? 'ativo' : 'ativos'}` : 'Filtros'}
-            onPress={() => { Keyboard.dismiss(); setFilterDraft(filters); }} style={({ pressed }) => [
+            onPress={() => { Keyboard.dismiss(); setOccasionDraft(selectedOccasion); setFilterDraft(filters); }} style={({ pressed }) => [
               journey.action, styles.filterButton, {
                 backgroundColor: appliedCount || pressed ? p.accentSoft : p.panel,
                 borderColor: appliedCount ? p.actionBg : p.border,
@@ -203,20 +181,13 @@ export default function ExplorarScreen() {
           <JourneyAction label={showDishes ? "Quero Provar de restaurantes" : "Quero Provar"} palette={p}
             onPress={() => router.navigate({ pathname: '/perfil', params: { secao: 'quero-provar', origem: 'explorar' } })} />
         </View>
-        {active.length > 0 && <View testID="native-guide-active-filters" style={journey.wrap}>
-          {active.map(filter => <Pressable key={filter.id} accessibilityRole="button" accessibilityLabel={`Remover filtro ${filter.label}`}
-            onPress={filter.remove} style={({ pressed }) => [styles.removeFilter, { borderColor: p.border, backgroundColor: pressed ? p.raised : p.accentSoft }]}>
-            <Text style={[journey.muted, { color: p.accentText }]}>{filter.label}</Text>
-            <KomaIcon name="close" size={15} color={p.accentText} />
-          </Pressable>)}
-        </View>}
         {showDishes && dishes.length > 0 ? (
           <View testID="guide-dish-results">
             {dishes.map(({ restaurant, item, notice }) => <NativeDishRow key={`${restaurant.id}/${item.id}`} theme={theme} item={item}
               restaurantName={restaurant.name} availabilityNotice={notice ?? 'Disponível'}
               onPress={source => openResult({ restaurant, item, returnToResults: true }, source)} />)}
           </View>
-        ) : !showDishes && matches.length > 0 ? hasTerm ? (
+        ) : !showDishes && matches.length > 0 ? compactRestaurants ? (
           <View testID="guide-compact-restaurant-results">
             {matches.map(restaurant => <NativeHomeRestaurantRow key={restaurant.id} theme={theme} restaurant={restaurant}
               showCity={city === 'Todas as cidades'} saved={savedIds.includes(restaurant.id)}
@@ -233,8 +204,9 @@ export default function ExplorarScreen() {
           onClearQuery={() => { setQuery(''); Keyboard.dismiss(); }} onHome={() => { Keyboard.dismiss(); router.navigate('/'); }} />}
       </ScrollView>
       {filterDraft && <NativeGuideFiltersSheet palette={p} draft={filterDraft} options={filterOptions} countLabel={countLabel(draftCount)}
+        dishesMode={showDishes} occasionLabel={draftOccasionLabel} onRemoveOccasion={() => setOccasionDraft(null)}
         onChange={setFilterDraft} onClear={() => setFilterDraft(EMPTY_GUIDE_FILTERS)} onCancel={closeFilters}
-        onApply={() => { setFilters(filterDraft); closeFilters(); }} />}
+        onApply={() => { setFilters(filterDraft); setOccasion(occasionDraft); closeFilters(); }} />}
       <NativeLocalMenu theme={theme} selection={selection} onSelection={setSelection} onClose={closeResult} onAdd={addToCart}
         onRegister={(restaurant, item) => { setJournalSelection({ restaurantId: restaurant.id, itemId: item?.id ?? '' }); router.navigate('/registrar'); }} />
     </SafeAreaView>
@@ -254,27 +226,38 @@ function GuideEmptyState({ palette: p, noCatalog, showDishes, hasTerm, hasFilter
 }) {
   const title = noCatalog ? 'O guia desta cidade ainda está vazio.' : showDishes
     ? 'Nenhum prato encontrado.' : 'Nenhum restaurante encontrado.';
-  const description = noCatalog ? 'Volte ao Início para escolher outra cidade.' : hasFilters
-    ? 'Remova os filtros para ampliar o recorte.' : 'Tente um nome, ingrediente ou termo mais curto.';
+  const description = noCatalog ? 'Escolha outra cidade para ver o que há no Guia.' : hasFilters
+    ? 'Experimente remover filtros para ampliar os resultados.'
+    : showDishes ? 'Tente o nome do prato ou um ingrediente.' : 'Tente o nome do restaurante, o bairro ou um tipo de comida.';
   return <View testID={noCatalog ? 'guide-empty-catalog' : 'guide-empty-search'}
     style={[styles.empty, { backgroundColor: p.panel, borderColor: p.border }]}>
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
       style={[styles.emptyArt, { backgroundColor: p.accentSoft }]}>
-      <KomaIcon name={noCatalog ? 'restaurant' : 'search'} size={22} color={p.accentText} treatment="outline" />
+      {noCatalog ? <KomaIcon name="pin" size={22} color={p.accentText} treatment="outline" /> : <GuideEmptyDishMark ink={p.accentText} />}
     </View>
     <View style={styles.emptyCopy}>
-      <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={[journey.label, { color: p.textPrimary }]}>{title}</Text>
+      <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={[styles.emptyTitle, { color: p.textPrimary }]}>{title}</Text>
       <Text style={[journey.muted, { color: p.textSecondary }]}>{description}</Text>
       <View style={journey.wrap}>
         {noCatalog ? <JourneyAction label="Voltar ao Início" palette={p} onPress={onHome} /> : <>
           {hasFilters
             ? <JourneyAction label="Remover filtros" palette={p} onPress={onClearFilters} />
             : hasTerm && <JourneyAction label="Alterar termo" palette={p} onPress={onEditQuery} />}
-          {hasTerm && <JourneyAction label="Voltar à descoberta" palette={p} onPress={onClearQuery} />}
+          {hasTerm && <JourneyAction label={hasFilters ? 'Limpar termo' : 'Voltar à descoberta'} palette={p} onPress={onClearQuery} />}
         </>}
       </View>
     </View>
   </View>;
+}
+
+function GuideEmptyDishMark({ ink }: { ink: string }) {
+  // A plate inside a magnifier borrows the angular steam gesture from KÔMI,
+  // without adding a mascot, image payload, or ambient animation.
+  return <Svg width={30} height={30} viewBox="0 0 32 32" accessible={false}>
+    <Circle cx={14} cy={15} r={8} stroke={ink} strokeWidth={1.5} fill="none" />
+    <Path d="M20 21l5 5M9 16.5h10M10.5 16.5l1.4 2h4.3l1.4-2M12.5 14l1.5-1.6-1-1.1M15.8 14l1.2-1.3"
+      stroke={ink} strokeWidth={1.45} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+  </Svg>;
 }
 
 const styles = StyleSheet.create({
@@ -289,15 +272,15 @@ const styles = StyleSheet.create({
     padding: 7, flexDirection: 'row', alignItems: 'center', gap: 5 },
   occasionCopy: { flex: 1, gap: 4 },
   occasionArt: { width: 46, height: 60 },
-  empty: { flexDirection: 'row', gap: 10, padding: 12, borderWidth: StyleSheet.hairlineWidth, borderRadius: 14 },
-  emptyArt: { height: 36, width: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 12 },
+  empty: { flexDirection: 'row', gap: 12, padding: 14, borderWidth: StyleSheet.hairlineWidth, borderRadius: 14 },
+  emptyArt: { height: 40, width: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 12 },
   emptyCopy: { flex: 1, minWidth: 0, gap: 6 },
+  emptyTitle: { fontSize: 16, fontWeight: '800', letterSpacing: -.25 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 10, rowGap: 16 },
   resultHeading: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 8, rowGap: 2 },
   resultTitle: { flexGrow: 1, flexShrink: 1 },
   resultCount: { fontVariant: ['tabular-nums'] },
   filterButton: { flexDirection: 'row', gap: 5 },
   filterBadge: { minWidth: 18, textAlign: 'center', paddingHorizontal: 4, borderRadius: 9, fontSize: 11, lineHeight: 18, fontVariant: ['tabular-nums'] },
-  removeFilter: { minWidth: 44, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4,
-    paddingHorizontal: 8, borderWidth: StyleSheet.hairlineWidth, borderRadius: 22 },
+
 });

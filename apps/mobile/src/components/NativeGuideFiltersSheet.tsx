@@ -4,21 +4,21 @@ import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-g
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { cancelAnimation, FadeIn, ReduceMotion, runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { KOMI_CAMPAIGN_INKS } from '@koma-b2c/design-tokens/komi-consumer';
-import { MARKET_CATEGORY_LABELS, type GuideFilters, type getGuideFilterOptions } from '@koma-b2c/domain/prototype-explore';
+import { getAppliedGuideFilters, MARKET_CATEGORY_LABELS, removeAppliedGuideFilter, type GuideFilters, type getGuideFilterOptions } from '@koma-b2c/domain/prototype-explore';
 import { KomaIcon } from './KomaIcon';
 import { JourneyAction, type JourneyPalette, journeyStyles } from './NativeJourney';
 
 export const guideSortLabels: Record<GuideFilters['sort'], string> = {
-  relevance: 'Relevância', rating: 'Avaliação', name: 'Nome (A–Z)',
+  relevance: 'Relevância', rating: 'Avaliação verificada', name: 'Nome (A–Z)',
 };
 export const guideAvailabilityLabels: Record<GuideFilters['availability'], string> = {
-  all: 'Qualquer estado', open: 'Restaurante aberto', orderable: 'Aceita pedidos agora', guide: 'Só no guia',
+  all: 'Todas as situações', open: 'Aberto no momento', orderable: 'Aceita pedidos agora', guide: 'Só no guia',
 };
 export const guideModalityLabels: Record<GuideFilters['modalities'][number], string> = {
   Delivery: 'Entrega', Retirada: 'Retirada',
 };
 export const guidePersonalLabels: Record<GuideFilters['personal'], string> = {
-  all: 'Todas as lojas', saved: 'Quero Provar', visited: 'Já provei',
+  all: 'Sem filtro pessoal', saved: 'Quero Provar', visited: 'Já provei',
 };
 const unique = <T extends string,>(options: readonly T[], active: readonly T[]) => [...new Set([...options, ...active])];
 const toggle = <T extends string,>(items: readonly T[], item: T) =>
@@ -29,13 +29,16 @@ type Props = {
   draft: GuideFilters;
   options: ReturnType<typeof getGuideFilterOptions>;
   countLabel: string;
+  dishesMode: boolean;
+  occasionLabel?: string;
+  onRemoveOccasion: () => void;
   onChange: (next: GuideFilters) => void;
   onApply: () => void;
   onClear: () => void;
   onCancel: () => void;
 };
 
-export function NativeGuideFiltersSheet({ palette: p, draft, options, countLabel, onChange, onApply, onClear, onCancel }: Props) {
+export function NativeGuideFiltersSheet({ palette: p, draft, options, countLabel, dishesMode, occasionLabel, onRemoveOccasion, onChange, onApply, onClear, onCancel }: Props) {
   const { top, bottom } = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const reduced = useReducedMotion();
@@ -82,6 +85,7 @@ export function NativeGuideFiltersSheet({ palette: p, draft, options, countLabel
   const modalities = unique(options.modalities, draft.modalities);
   const availability = unique(options.availability, [draft.availability]);
   const personal = unique(options.personal, [draft.personal]);
+  const draftChanges = getAppliedGuideFilters(draft);
 
   return <Modal visible transparent animationType="none" onShow={focusTitle} onRequestClose={onCancel} testID="native-guide-filters-modal">
     <GestureHandlerRootView style={styles.overlay}>
@@ -101,6 +105,14 @@ export function NativeGuideFiltersSheet({ palette: p, draft, options, countLabel
           </Pressable>
         </View>
         <ScrollView style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          {(draftChanges.length > 0 || occasionLabel) && <View style={[styles.group, { borderColor: p.border }]}>
+            <Text accessibilityRole="header" style={[journeyStyles.label, { color: p.textPrimary }]}>Recorte selecionado</Text>
+            <View style={journeyStyles.wrap} testID="native-guide-draft-filters">
+              {draftChanges.map(item => <RemoveFilter key={item.key} label={item.label} palette={p}
+                onPress={() => onChange(removeAppliedGuideFilter(draft, item.key))} />)}
+              {occasionLabel && <RemoveFilter label={occasionLabel} palette={p} onPress={onRemoveOccasion} />}
+            </View>
+          </View>}
           <FilterGroup title="Ordenação" palette={p} options={sort} labelFor={value => guideSortLabels[value]}
             has={value => draft.sort === value} onChoose={sort => onChange({ ...draft, sort })} />
           {categoryChoices.length > 0 && <FilterGroup title="Categorias gastronômicas" palette={p} options={categoryChoices}
@@ -113,7 +125,7 @@ export function NativeGuideFiltersSheet({ palette: p, draft, options, countLabel
             labelFor={value => guideModalityLabels[value]} has={value => draft.modalities.includes(value)}
             onChoose={value => onChange({ ...draft, modalities: toggle(draft.modalities, value) })} multi />}
           {personal.length > 1 && <FilterGroup title="Coleções pessoais" palette={p} options={personal}
-            labelFor={value => guidePersonalLabels[value]} has={value => draft.personal === value}
+            description={dishesMode ? 'As coleções filtram os restaurantes, não os pratos.' : undefined} labelFor={value => guidePersonalLabels[value]} has={value => draft.personal === value}
             onChoose={personal => onChange({ ...draft, personal })} />}
         </ScrollView>
         <View style={[styles.footer, { borderColor: p.border, paddingBottom: Math.max(12, bottom) }]}>
@@ -128,10 +140,21 @@ export function NativeGuideFiltersSheet({ palette: p, draft, options, countLabel
   </Modal>;
 }
 
-function FilterGroup<T extends string,>({ title, palette: p, options, labelFor, has, onChoose, multi = false }: {
+function RemoveFilter({ label, palette: p, onPress }: { label: string; palette: JourneyPalette; onPress: () => void }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={`Remover filtro ${label}`} onPress={onPress}
+    style={({ pressed }) => [styles.choice, {
+      borderColor: p.border, backgroundColor: pressed ? p.raised : p.accentSoft,
+    }]}>
+    <Text style={[journeyStyles.muted, { color: p.accentText }]}>{label}</Text>
+    <KomaIcon name="close" size={15} color={p.accentText} />
+  </Pressable>;
+}
+
+function FilterGroup<T extends string,>({ title, palette: p, options, description, labelFor, has, onChoose, multi = false }: {
   title: string;
   palette: JourneyPalette;
   options: readonly T[];
+  description?: string;
   labelFor: (option: T) => string;
   has: (option: T) => boolean;
   onChoose: (option: T) => void;
@@ -140,6 +163,7 @@ function FilterGroup<T extends string,>({ title, palette: p, options, labelFor, 
   const reduced = useReducedMotion();
   return <View style={[styles.group, { borderColor: p.border }]}>
     <Text accessibilityRole="header" style={[journeyStyles.label, { color: p.textPrimary }]}>{title}</Text>
+    {description && <Text style={[journeyStyles.muted, { color: p.textSecondary }]}>{description}</Text>}
     <View style={journeyStyles.wrap}>
       {options.map(value => {
         const checked = has(value);

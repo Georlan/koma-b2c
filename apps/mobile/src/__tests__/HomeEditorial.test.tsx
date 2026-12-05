@@ -1,5 +1,6 @@
 import React from 'react';
-import { AccessibilityInfo, Alert, AppState } from 'react-native';
+import { AccessibilityInfo, Alert, AppState, StyleSheet } from 'react-native';
+import { KOMI_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import InicioScreen from '../../app/(tabs)/index';
 import PerfilScreen from '../../app/(tabs)/perfil';
@@ -134,7 +135,7 @@ describe('Home editorial no Expo', () => {
     expect(within(screen.getByTestId('explore-local')).getByText('Russas')).toBeTruthy();
     expect(screen.queryByText('Brasa do Vale Burger')).toBeNull();
     const explore = within(screen.getByTestId('explore-local'));
-    await fireEvent.press(explore.getByRole('button', { name: /Ver detalhes de Cantina do Sertão\. Só no guia/ }));
+    await fireEvent.press(explore.getByRole('button', { name: /Ver detalhes de Cantina do Sertão\. No Guia\. Sem pedidos pelo app/ }));
     expect(explore.getByText('Detalhe aberto: Cantina do Sertão')).toBeTruthy();
     await fireEvent.changeText(screen.getByLabelText('Buscar no Explorar'), 'zz999');
     expect(screen.getByText('Nenhum restaurante encontrado.')).toBeTruthy();
@@ -215,10 +216,41 @@ describe('Home editorial no Expo', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Pratos' }));
     expect(screen.getByText('Porção do dia')).toBeOnTheScreen();
     expect(screen.getByText('1 prato')).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('button', { name: 'Remover filtro Entrega' }));
+    expect(screen.queryByRole('button', { name: 'Remover filtro Entrega' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Filtros, 2 ativos' }));
+    const appliedPanel = within(screen.getByTestId('native-guide-filters-panel'));
+    expect(appliedPanel.getByText('As coleções filtram os restaurantes, não os pratos.')).toBeOnTheScreen();
+    await fireEvent.press(appliedPanel.getByRole('button', { name: 'Remover filtro Entrega' }));
+    expect(appliedPanel.queryByRole('button', { name: 'Remover filtro Entrega' })).toBeNull();
+    expect(appliedPanel.getByRole('button', { name: 'Remover filtro Hamburguerias' })).toBeOnTheScreen();
+    await fireEvent.press(appliedPanel.getByRole('button', { name: 'Cancelar filtros' }));
+    expect(screen.getByRole('button', { name: 'Filtros, 2 ativos' })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Filtros, 2 ativos' }));
+    const confirmedPanel = within(screen.getByTestId('native-guide-filters-panel'));
+    await fireEvent.press(confirmedPanel.getByRole('button', { name: 'Remover filtro Entrega' }));
+    await fireEvent.press(confirmedPanel.getByRole('button', { name: 'Aplicar filtros' }));
     expect(screen.getByRole('button', { name: 'Filtros, 1 ativo' })).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Remover filtro Hamburguerias' })).toBeOnTheScreen();
     expect(screen.getByText('Porção do dia')).toBeOnTheScreen();
+  });
+
+  it('troca galeria por linha compacta para um único restaurante no recorte sem exigir termo', async () => {
+    await render(<PrototypeProvider><ExplorarScreen /></PrototypeProvider>);
+    const gallery = within(screen.getByTestId('guide-editorial-restaurants'));
+    const cardInk = StyleSheet.flatten(gallery.getAllByText('Aberto')[0].props.style).color;
+    expect([KOMI_TOKENS.light.orderOpen, KOMI_TOKENS.dark.orderOpen]).toContain(cardInk);
+    expect(screen.queryByTestId('guide-compact-restaurant-results')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Filtros' }));
+    const sheet = within(screen.getByTestId('native-guide-filters-panel'));
+    expect(sheet.getByRole('radio', { name: 'Aberto no momento' })).toBeOnTheScreen();
+    expect(sheet.getByRole('radio', { name: 'Aceita pedidos agora' })).toBeOnTheScreen();
+    expect(sheet.getByRole('radio', { name: 'Sem filtro pessoal' })).toBeOnTheScreen();
+    await fireEvent.press(sheet.getByRole('checkbox', { name: 'Marmitarias' }));
+    await fireEvent.press(sheet.getByRole('button', { name: 'Aplicar filtros' }));
+    expect(screen.getByLabelText('Buscar no Explorar')).toHaveDisplayValue('');
+    const compact = within(screen.getByTestId('guide-compact-restaurant-results'));
+    expect(compact.getByText('Aberto')).toHaveStyle({ color: cardInk });
+    expect(screen.getByRole('button', { name: /Ver cardápio de Marmitaria Raiz\. Aberto/ })).toBeOnTheScreen();
+    expect(screen.queryByTestId('guide-editorial-restaurants')).toBeNull();
   });
 
   it('limpa apenas o rascunho e cancela por Back ou arrasto sem aplicar o painel', async () => {
@@ -228,7 +260,7 @@ describe('Home editorial no Expo', () => {
     let panel = within(screen.getByTestId('native-guide-filters-panel'));
     expect(panel.getByRole('radio', { name: 'Aceita pedidos agora', checked: true })).toBeOnTheScreen();
     await fireEvent.press(panel.getByRole('button', { name: 'Limpar' }));
-    expect(panel.getByRole('radio', { name: 'Qualquer estado', checked: true })).toBeOnTheScreen();
+    expect(panel.getByRole('radio', { name: 'Todas as situações', checked: true })).toBeOnTheScreen();
     await fireEvent(screen.getByTestId('native-guide-filters-modal'), 'onRequestClose');
     expect(screen.queryByTestId('native-guide-filters-panel')).toBeNull();
     expect(screen.getByRole('button', { name: 'Aceita pedidos agora', selected: true })).toBeOnTheScreen();
@@ -247,7 +279,7 @@ describe('Home editorial no Expo', () => {
     await fireEvent.press(panel.getByRole('button', { name: 'Limpar' }));
     await fireEvent.press(panel.getByRole('button', { name: 'Aplicar filtros' }));
     expect(screen.getByRole('button', { name: 'Filtros' })).toBeOnTheScreen();
-    expect(screen.queryByTestId('native-guide-active-filters')).toBeNull();
+    expect(screen.queryByTestId('native-guide-draft-filters')).toBeNull();
   });
 
   it('distingue Só no guia de Fechado e não oferece pedido para nenhum deles', async () => {

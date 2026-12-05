@@ -7,6 +7,7 @@ import type { PrototypeRestaurant } from '@koma-b2c/domain';
 import { getHomeRestaurantRow } from '@koma-b2c/domain/prototype-home-restaurant-row';
 import { useReducedMotion } from 'react-native-reanimated';
 import type { LocalTheme } from './KomaNativeEditorialArt';
+import { restaurantStateInk } from './nativeRestaurantPresentation';
 import { NativeRestaurantAvatar } from './NativeRestaurantAvatar';
 import { NativeMotionGlyph } from './NativeKomiMotion';
 import { KomaIcon } from './KomaIcon';
@@ -26,7 +27,7 @@ export function NativeHomeRestaurantRow({ theme, restaurant, saved, showCity = f
   const availabilityExtras = [stateDetail, ...(status === 'pedidos' ? [estimate, deliveryLabel, pickup && 'Retirada', dineIn && 'Salão'] : [])].filter((label): label is string => Boolean(label));
   const place = showCity ? restaurant.city : restaurant.neighborhood;
   const closed = availability === 'fechada';
-  const stateColor = availability === 'pedidos' ? p.orderOpen : availability === 'fechada' ? p.orderClosed : availability === 'indisponivel' ? p.orderPaused : p.textMuted;
+  const stateColor = restaurantStateInk(availability, p);
   const details = [stateLabel, rating && `${rating} de 5 em ${restaurant.verifiedCount} avaliações verificadas`, restaurant.category, place, ...availabilityExtras].filter(Boolean).join('. ');
 
   return (

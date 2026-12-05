@@ -1,13 +1,13 @@
 import { SYNTHETIC_RESTAURANTS, type PrototypeRestaurant } from './index';
 import { buildPrototypeClubHome, type ClubBenefitCardData } from './prototype-club-home';
-import { getExploreOccasions, type ExploreOccasion, type StoreCollection } from './prototype-explore';
+import { getExploreOccasions, type CatalogResultMode, type ExploreOccasion, type StoreCollection } from './prototype-explore';
 
 export const DELIVERY_CITIES = ['Limoeiro do Norte', 'Russas', 'Tabuleiro do Norte'] as const;
 export const HOME_PERSONAL_KEY = 'komi-home-personal-v1';
 export type DeliveryCity = (typeof DELIVERY_CITIES)[number];
 export type DeliveryDraft = { label: string; city: DeliveryCity; street: string; number: string; complement: string };
 export type DeliveryAddress = DeliveryDraft & { id: string };
-export type GuideIntent = { query?: string; collection?: StoreCollection; occasion?: ExploreOccasion };
+export type GuideIntent = { query?: string; mode?: CatalogResultMode; collection?: StoreCollection; occasion?: ExploreOccasion };
 export type HomePersonal = {
   addresses: DeliveryAddress[];
   activeAddressId: string | null;

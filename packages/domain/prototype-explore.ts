@@ -1,4 +1,4 @@
-import type { PrototypeRestaurant } from './index';
+import { getPrototypeQuantityLimit, type PrototypeMenuItem, type PrototypeRestaurant } from './index';
 
 export const STORE_COLLECTIONS = [
   { id: 'todas', label: 'Todas' },
@@ -9,8 +9,20 @@ export const STORE_COLLECTIONS = [
 ] as const;
 export type StoreCollection = (typeof STORE_COLLECTIONS)[number]['id'];
 
+export const CATALOG_RESULT_MODES = [
+  { id: 'restaurants', label: 'Restaurantes' },
+  { id: 'dishes', label: 'Pratos' },
+] as const;
+export type CatalogResultMode = (typeof CATALOG_RESULT_MODES)[number]['id'];
+
 export function normalizeExplore(value: string) {
-  return value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('pt-BR').trim();
+  return value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('pt-BR').trim().replace(/\s+/g, ' ');
+}
+
+export function matchesCatalogFields(term: string, fields: readonly string[]) {
+  if (!term) return true;
+  const normalized = fields.map(normalizeExplore);
+  return term.split(' ').every(part => normalized.some(field => field.includes(part)));
 }
 
 export const MARKET_CATEGORY_LABELS: Readonly<Record<string, string>> = {
@@ -18,14 +30,27 @@ export const MARKET_CATEGORY_LABELS: Readonly<Record<string, string>> = {
   Regional: 'Cozinha regional', Cafeteria: 'Cafeterias', Pizzaria: 'Pizzarias', Doceria: 'Docerias',
 };
 
-export function restaurantMatchesMarket(store: PrototypeRestaurant, normalizedQuery: string) {
-  return !normalizedQuery || normalizeExplore(`${store.name} ${store.category} ${MARKET_CATEGORY_LABELS[store.category] ?? ''} ${store.neighborhood}`).includes(normalizedQuery);
+function storeSearchFields(store: PrototypeRestaurant) {
+  return [store.name, store.category, MARKET_CATEGORY_LABELS[store.category] ?? '', store.neighborhood];
 }
 
-export function restaurantMatches(store: PrototypeRestaurant, normalizedQuery: string) {
-  return !normalizedQuery || normalizeExplore(
-    `${store.name} ${store.category} ${store.neighborhood} ${store.menu.map(({ name }) => name).join(' ')}`,
-  ).includes(normalizedQuery);
+function itemSearchFields(item: PrototypeMenuItem) {
+  return [item.name, item.category];
+}
+
+/** Catalog only: a term may match the store or a single known dish, never disconnected items. */
+export function restaurantMatchesMarket(store: PrototypeRestaurant, term: string) {
+  const fields = storeSearchFields(store);
+  return matchesCatalogFields(term, fields)
+    || store.menu.some(item => matchesCatalogFields(term, [...fields, ...itemSearchFields(item)]));
+}
+
+export function dishSearchNotice(store: PrototypeRestaurant, item: PrototypeMenuItem): string | null {
+  if (!store.isPartner) return 'Só no Guia';
+  if (getPrototypeQuantityLimit(item) <= 0) return 'Indisponível';
+  if (store.marketplace?.onlineOrdersPaused) return 'Pedidos pausados';
+  if (!store.isOpen) return 'Restaurante fechado';
+  return null;
 }
 
 export function getStoreStatus(store: Pick<PrototypeRestaurant, 'isPartner' | 'isOpen' | 'menu' | 'marketplace'>) {
@@ -83,10 +108,13 @@ export function getExploreResults(
   const term = normalizeExplore(query);
   const occasions = getExploreOccasions(restaurants);
   const current = occasions.find(entry => entry.id === occasion);
-  const matches = filterStoreCollection(restaurants, collection, savedIds, visitedIds)
-    .filter(store => restaurantMatches(store, term) && (!current || current.stores.includes(store)));
-  const dishes = term ? matches.flatMap(restaurant => restaurant.menu
-    .filter(item => normalizeExplore(item.name).includes(term))
-    .map(item => ({ restaurant, item }))) : [];
+  const eligible = filterStoreCollection(restaurants, collection, savedIds, visitedIds)
+    .filter(store => !current || current.stores.includes(store));
+  const matches = eligible.filter(store => restaurantMatchesMarket(store, term))
+    .sort((a, b) => Number(matchesCatalogFields(term, storeSearchFields(b))) - Number(matchesCatalogFields(term, storeSearchFields(a))));
+  const dishes = term ? eligible.flatMap(restaurant => restaurant.menu
+    .filter(item => term.split(' ').some(part => matchesCatalogFields(part, itemSearchFields(item)))
+      && matchesCatalogFields(term, [...storeSearchFields(restaurant), ...itemSearchFields(item)]))
+    .map(item => ({ restaurant, item, notice: dishSearchNotice(restaurant, item) }))) : [];
   return { matches, dishes, occasions, selectedOccasion: current?.id ?? null };
 }

@@ -1,5 +1,5 @@
 import type { PrototypeMenuItem, PrototypeRestaurant } from './index';
-import { normalizeExplore } from './prototype-explore';
+import { matchesCatalogFields, normalizeExplore } from './prototype-explore';
 
 export function menuCategories(items: readonly PrototypeMenuItem[]) {
   return [...new Set(items.map(item => item.category).filter(Boolean))];
@@ -8,7 +8,7 @@ export function menuCategories(items: readonly PrototypeMenuItem[]) {
 export function filterRestaurantMenu(items: readonly PrototypeMenuItem[], category: string, search: string) {
   const query = normalizeExplore(search);
   return items.filter(item => (category === 'Todas' || item.category === category)
-    && (!query || normalizeExplore(`${item.name} ${item.description}`).includes(query)));
+    && matchesCatalogFields(query, [item.name, item.category, item.description]));
 }
 
 export function restaurantCommercialInfo(store: PrototypeRestaurant) {

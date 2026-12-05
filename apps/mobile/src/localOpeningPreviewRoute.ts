@@ -1,8 +1,11 @@
-export type LocalOpeningVariant = 'preview' | 'mobile-v2';
+import { isEntryV1Preview } from '@koma-b2c/domain/entry-v1';
+
+export type LocalOpeningVariant = 'preview' | 'mobile-v2' | 'v1';
 
 /** Admit only the isolated QA route. Real routes/QR parameters always retain priority. */
-export function getLocalOpeningVariant(path: string, query: Record<string, unknown>): LocalOpeningVariant | null {
+export function getLocalOpeningVariant(path: string, query: Record<string, unknown>, enableV1 = false): LocalOpeningVariant | null {
   if (path !== '/' || Object.keys(query).length !== 1) return null;
+  if (isEntryV1Preview(path, query, enableV1)) return 'v1';
   return query.abertura === 'preview' || query.abertura === 'mobile-v2' ? query.abertura : null;
 }
 

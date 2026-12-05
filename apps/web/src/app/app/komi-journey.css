@@ -154,3 +154,10 @@ button.komi-journey-row svg { color: var(--koma-accent-text); flex-shrink: 0; }
 @media (prefers-reduced-motion: reduce) {
   .komi-search-modes > button { transition: none; }
 }
+/* Android Chromium's default cyan tap flash obscures the selected segment. */
+.komi-search-modes > button, .komi-search-dish, .local-search[data-custom-clear] > button {
+  -webkit-tap-highlight-color: transparent;
+}
+.komi-search-modes > button:active, .komi-search-dish:active, .local-search[data-custom-clear] > button:active {
+  background-color: var(--koma-accent-soft);
+}

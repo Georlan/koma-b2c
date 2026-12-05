@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { NativeKomiSearchField } from '../../src/components/NativeKomiSearchField';
 import { AccessibilityInfo, findNodeHandle, Image, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useColorScheme, useWindowDimensions } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -31,9 +32,9 @@ export default function ExplorarScreen() {
   const { width } = useWindowDimensions();
   const router = useRouter();
   const reduced = useReducedMotion();
+  const searchInput = useRef<TextInput>(null);
   const [query, setQuery] = useState('');
   const [mode, setMode] = useState<CatalogResultMode>('restaurants');
-  const searchInput = useRef<TextInput>(null);
   const selectionOrigin = useRef<View | null>(null);
   const [focused, setFocused] = useState(false);
   const [emptyVisible, setEmptyVisible] = useState(false);
@@ -147,15 +148,8 @@ export default function ExplorarScreen() {
           if (emptySearch) syncGuideSymbolVisibility();
         }}>
         <JourneyHeading title="Guia da cidade" description={city} palette={p} />
-        <View style={[styles.search, { backgroundColor: p.raised, borderColor: p.border }]}>
-          <KomaIcon name="search" size={18} color={p.textMuted} />
-          <TextInput ref={searchInput} value={query} onChangeText={setQuery} returnKeyType="search" onSubmitEditing={Keyboard.dismiss} accessibilityLabel="Buscar no Explorar"
-            placeholder="Buscar prato ou restaurante" placeholderTextColor={p.textMuted} style={[styles.input, { color: p.textPrimary }]} />
-          {query.length > 0 && <Pressable accessibilityRole="button" accessibilityLabel="Limpar busca" style={styles.clear}
-            onPress={() => setQuery('')}>
-            <KomaIcon name="close" size={18} color={p.textPrimary} />
-          </Pressable>}
-        </View>
+        <NativeKomiSearchField theme={theme} variant="guide" inputRef={searchInput} value={query} onChange={setQuery}
+          label="Buscar no Explorar" placeholder="Buscar prato ou restaurante" />
         {occasions.length > 0 && !hasTerm && <View style={journey.section}>
           <Text accessibilityRole="header" style={[journey.sectionTitle, { color: p.textPrimary }]}>Por ocasião</Text>
           <ScrollView horizontal keyboardShouldPersistTaps="handled" contentContainerStyle={styles.occasionTrack} showsHorizontalScrollIndicator={false}>
@@ -293,9 +287,6 @@ function GuideEmptyState({ palette: p, noCatalog, showDishes, hasTerm, hasFilter
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  search: { minHeight: 44, flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, gap: 8 },
-  input: { flex: 1, minHeight: 44, minWidth: 0 },
-  clear: { width: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', marginRight: -8 },
   modes: { flexDirection: 'row', gap: 3, padding: 3, borderRadius: 14 },
   mode: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 11, borderWidth: 1 },
   occasionTrack: { gap: 8 },

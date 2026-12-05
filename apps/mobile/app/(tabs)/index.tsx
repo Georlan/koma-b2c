@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { NativeKomiSearchField } from '../../src/components/NativeKomiSearchField';
 import { Tabs, useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
-import { AccessibilityInfo, Alert, findNodeHandle, Image, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useColorScheme, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, Alert, findNodeHandle, Image, Keyboard, Pressable, ScrollView, StyleSheet, Text, View, useColorScheme, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { KOMI_TOKENS as KOMA_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
@@ -360,12 +361,8 @@ export default function InicioScreen() {
             <Text style={{ color: palette.accentText, fontWeight: '700' }}>Ver restaurantes de {browse.suggestion.city}</Text>
           </Pressable>
         </View>}
-        <View style={[styles.search, { backgroundColor: palette.raised, borderColor: palette.border }]}>
-          <KomaIcon name="search" size={18} color={palette.textMuted} />
-          <TextInput accessibilityLabel="Buscar restaurante" placeholder="Buscar restaurante"
-            placeholderTextColor={palette.textMuted} value={search} onChangeText={setSearch}
-            returnKeyType="search" style={[styles.searchInput, { color: palette.textPrimary }]} />
-        </View>
+        <NativeKomiSearchField theme={theme} value={search} onChange={setSearch}
+          label="Buscar restaurante" placeholder="Buscar restaurante" />
         {query && <Pressable accessibilityRole="button" style={styles.sectionLink} onPress={() => enterGuide({ query: search, mode: 'dishes' })}>
           <Text style={[styles.semibold, { color: palette.accentText }]}>Buscar pratos no Guia</Text><KomaIcon name="arrow" size={15} color={palette.accentText} />
         </Pressable>}
@@ -545,8 +542,6 @@ const styles = StyleSheet.create({
   brand: { fontSize: 13, fontWeight: '800' },
   suggestedLocation: { borderWidth: 1, borderRadius: 9, paddingHorizontal: 10, paddingTop: 8 },
   cityButton: { flexShrink: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, borderRadius: 14 },
-  search: { minHeight: 46, borderWidth: 1, borderRadius: 11, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 9 },
-  searchInput: { flex: 1, minHeight: 44, fontSize: 15 },
   pills: { gap: 6 },
   pressSurface: { transform: [{ scale: .96 }] },
   clearPills: { paddingHorizontal: 5 },

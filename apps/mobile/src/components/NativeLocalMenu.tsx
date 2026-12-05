@@ -1,10 +1,11 @@
 import { getHomeRestaurantRow } from '@koma-b2c/domain/prototype-home-restaurant-row';
+import { NativeKomiSearchField } from './NativeKomiSearchField';
 import { filterRestaurantMenu, menuCategories, restaurantCommercialInfo } from '@koma-b2c/domain/prototype-restaurant-menu';
 import { NativeMotionGlyph } from './NativeKomiMotion';
 import { NativeRestaurantInfoSheet } from './NativeRestaurantInfoSheet';
 import { NativeRestaurantAvatar } from './NativeRestaurantAvatar';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, findNodeHandle, Keyboard, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { AccessibilityInfo, findNodeHandle, Keyboard, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { cancelAnimation, runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { KOMI_TOKENS as KOMA_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
@@ -449,11 +450,8 @@ export function NativeLocalMenu({ theme, selection, onSelection, onClose, onAdd,
               </View>
               {groups.length > 0 ? (
                 <>
-                  <View style={[styles.storeSearch, { borderColor: palette.border }]}>
-                    <KomaIcon name="search" size={18} color={palette.textMuted} />
-                    <TextInput accessibilityLabel="Buscar no cardápio" placeholder="Buscar no cardápio" placeholderTextColor={palette.textMuted}
-                      value={query} onChangeText={setQuery} style={[styles.storeInput, { color: palette.textPrimary }]} />
-                  </View>
+                  <NativeKomiSearchField theme={theme} variant="menu" value={query} onChange={setQuery}
+                    label="Buscar no cardápio" placeholder="Buscar no cardápio" />
                   <ScrollView horizontal testID="native-menu-categories" style={styles.categoryRail} keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} contentContainerStyle={styles.menuGroups}>
                     {['Todas', ...groups].map(group => <Pressable key={group} accessibilityRole="button" accessibilityState={{ selected: category === group }}
                       onPress={() => setCategory(group)} style={({ pressed }) => [styles.groupTouch, { backgroundColor: category === group || pressed ? palette.accentSoft : palette.raised }]}>
@@ -508,8 +506,6 @@ const styles = StyleSheet.create({
   storeIdentity: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   storeActions: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12 },
   actionText: { fontSize: 12, fontWeight: '700' },
-  storeSearch: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 12, paddingHorizontal: 10 },
-  storeInput: { flex: 1, minHeight: 44 },
   categoryRail: { flexGrow: 0, maxWidth: '100%' },
   menuGroups: { gap: 6, paddingEnd: 12 },
   groupTouch: { minHeight: 44, minWidth: 44, flexShrink: 0, justifyContent: 'center', paddingHorizontal: 10, borderRadius: 9 },

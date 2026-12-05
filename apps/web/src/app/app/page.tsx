@@ -23,6 +23,7 @@ import { ExploreGallery } from '@/components/ds/ExploreGallery';
 import { FloatingCart } from '@/components/ds/FloatingCart';
 import { formatMoney } from '@/components/ds/formatMoney';
 import { KomaHeader } from '@/components/ds/KomaHeader';
+import { KomiSearchField } from '@/components/ds/KomiSearchField';
 import { KOMI_CITIES } from '@/components/ds/KomiCitySelector';
 import { useKomiMotion } from '@/components/ds/KomiMotion';
 import { KomaIcon } from '@/components/ds/KomaIcon';
@@ -616,7 +617,6 @@ export default function ConsumerAppPage() {
           onReceiptCue: () => { receiptCueSeen.current = incomingReceiptCue; },
           onDishSearch: () => enterGuide({ query: searchQuery, mode: 'dishes' }) } : undefined}
         searchLabel={tab === 'inicio' && !restaurant ? 'Buscar restaurante' : undefined}
-        showClearSearch={tab === 'explorar'}
         searchPlaceholder={tab === 'explorar' ? 'Buscar prato ou restaurante' : tab === 'inicio' && !restaurant ? 'Buscar restaurante' : undefined}
         onSearchChange={(value) => {
           if (tab === 'explorar') {
@@ -685,7 +685,7 @@ export default function ConsumerAppPage() {
             </LocalDialog>}
             {!!menuCategories.length ? (
               <>
-                <label className="komi-store-search"><KomaIcon name="search" size={18} /><input type="search" aria-label="Buscar no cardápio" placeholder="Buscar no cardápio" value={menuSearch} onChange={event => setMenuSearch(event.target.value)} /></label>
+                <KomiSearchField menu label="Buscar no cardápio" placeholder="Buscar no cardápio" value={menuSearch} onChange={setMenuSearch} />
                 <div className="komi-menu-tools">
                   <div className="komi-menu-categories" role="group" aria-label="Categorias do cardápio">
                     {['Todas', ...menuCategories].map((option) => (

@@ -149,8 +149,6 @@ button.komi-journey-row svg { color: var(--koma-accent-text); flex-shrink: 0; }
 }
 .komi-search-modes > button:focus-visible { outline: 2px solid var(--koma-focus-ring); outline-offset: -3px; }
 .komi-search-dish strong { overflow-wrap: anywhere; }
-.local-search[data-custom-clear] input::-webkit-search-cancel-button { appearance: none; }
-.local-search[data-custom-clear] > button { flex: 0 0 44px; }
 @media (prefers-reduced-motion: reduce) {
   .komi-search-modes > button { transition: none; }
 }

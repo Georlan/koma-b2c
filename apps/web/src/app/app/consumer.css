@@ -9,6 +9,7 @@
 .local-app:has(.local-cart-shortcut) { padding-bottom: calc(158px + env(safe-area-inset-bottom)); }
 .local-app svg { flex-shrink: 0; }
 .local-app :is(button, input, select) { font-family: inherit; }
+.local-app :is(input[type="checkbox"], input[type="radio"]) { accent-color: var(--koma-action-bg); }
 .local-app button:disabled { cursor: not-allowed; }
 
 .local-header {
@@ -98,8 +99,12 @@
   font-size: 14px;
 }
 .local-search input::placeholder { color: var(--koma-text-muted); opacity: 1; }
-.local-search:focus-within { outline: 2px solid var(--koma-focus-ring); outline-offset: 2px; }
-.local-search input:focus-visible { outline: 0; }
+.komi-search-field:has(input:focus) { outline: 2px solid var(--koma-focus-ring); outline-offset: 2px; }
+.komi-search-field input:focus-visible { outline: 0; }
+.komi-search-field :is(input,button) { -webkit-tap-highlight-color: transparent; }
+.komi-search-field input::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }
+.komi-search-field .komi-search-clear { flex: 0 0 44px; color: var(--koma-text-secondary); }
+.komi-search-field .komi-search-clear:is(:focus-visible,:active) { color: var(--koma-accent-text); background: var(--koma-accent-soft); }
 
 .local-home { display: grid; gap: clamp(20px, 4vw, 34px); }
 .local-hero {
@@ -857,7 +862,7 @@ html:has(.local-dialog[open]) { overflow: hidden; }
 .komi-store-summary p svg { vertical-align:middle; }
 .komi-store-actions { display:flex; align-items:center; flex-wrap:wrap; column-gap:12px; border-bottom:1px solid var(--koma-border-default); }
 .komi-store-actions button { font-size:12px; }
-.komi-store-search { display:flex; align-items:center; gap:8px; padding:0 10px; border:1px solid var(--koma-border-default); border-radius:12px; color:var(--koma-text-secondary); }
+.komi-store-search { display:flex; align-items:center; gap:8px; padding:0 3px 0 10px; border:1px solid var(--koma-border-default); border-radius:12px; color:var(--koma-text-secondary); }
 .komi-store-search input { min-width:0; width:100%; min-height:44px; color:var(--koma-text-primary); background:transparent; border:0; font:inherit; }
 /* A trilha desliza horizontalmente sem deslocar os controles de densidade. */
 .komi-menu-tools { display:flex; align-items:center; gap:6px; min-width:0; }

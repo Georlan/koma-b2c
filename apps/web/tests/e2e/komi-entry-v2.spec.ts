@@ -109,6 +109,8 @@ test.describe('V2 experimental', () => {
   });
 
   test('redução, falha de asset e botão Esc preservam o acesso', async ({ page }) => {
+    await page.goto('/app');
+    await home(page).fill('Bras');
     const requested: string[] = [];
     page.on('request', request => { if (art.test(request.url())) requested.push(request.url()); });
     await page.emulateMedia({ reducedMotion: 'reduce' });

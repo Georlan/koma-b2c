@@ -338,7 +338,7 @@ export default function InicioScreen() {
             placeholderTextColor={palette.textMuted} value={search} onChangeText={setSearch}
             returnKeyType="search" style={[styles.searchInput, { color: palette.textPrimary }]} />
         </View>
-        {query && <Pressable accessibilityRole="button" style={styles.sectionLink} onPress={() => enterGuide({ query: search })}>
+        {query && <Pressable accessibilityRole="button" style={styles.sectionLink} onPress={() => enterGuide({ query: search, mode: 'dishes' })}>
           <Text style={[styles.semibold, { color: palette.accentText }]}>Buscar pratos no Guia</Text><KomaIcon name="arrow" size={15} color={palette.accentText} />
         </Pressable>}
         {showHomeBanner && <HomeEditorialBanner hideClub={!!clubHome} city={city} categories={relevantCategories.map(({ id }) => id)} onExplore={enterGuide} blocked={drawerOpen || prefsOpen || clubPreviewOpen || interestOpen || choosingCity || Boolean(selection) || panel !== null} visible={campaignVisible}

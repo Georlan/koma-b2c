@@ -1,5 +1,5 @@
 import {
-  getExploreResults, getStoreCollections, type ExploreOccasion, type StoreCollection,
+  CATALOG_RESULT_MODES, getExploreResults, getStoreCollections, normalizeExplore, type CatalogResultMode, type ExploreOccasion, type StoreCollection,
 } from '@koma-b2c/domain/prototype-explore';
 import type { PrototypeMenuItem, PrototypeRestaurant } from '@koma-b2c/domain';
 import { KomaIcon } from './KomaIcon';
@@ -8,6 +8,8 @@ import { RestaurantCard } from './RestaurantCard';
 interface ExploreGalleryProps {
   restaurants: readonly PrototypeRestaurant[];
   query: string;
+  mode: CatalogResultMode;
+  onModeChange: (value: CatalogResultMode) => void;
   saved: readonly string[];
   visited: readonly string[];
   filter: StoreCollection;
@@ -17,21 +19,24 @@ interface ExploreGalleryProps {
   onClearSearch: () => void;
   onSave: (id: string) => void;
   onSaved: () => void;
-  onOpen: (store: PrototypeRestaurant, dish?: PrototypeMenuItem) => void;
+  onOpen: (store: PrototypeRestaurant, dish?: PrototypeMenuItem, source?: HTMLElement) => void;
 }
 
 export function ExploreGallery({
-  restaurants, query, saved, visited, filter, occasion,
+  restaurants, query, mode, onModeChange, saved, visited, filter, occasion,
   onFilterChange, onOccasionChange, onClearSearch, onSave, onOpen, onSaved,
 }: ExploreGalleryProps) {
   const options = getStoreCollections(restaurants, saved, visited, filter).filter(({ id }) => id !== 'salvas');
   const selected = filter;
+  const hasTerm = Boolean(normalizeExplore(query));
+  const showDishes = hasTerm && mode === 'dishes';
   const { matches, dishes, occasions, selectedOccasion } = getExploreResults(restaurants, {
     query, collection: selected, occasion, savedIds: saved, visitedIds: visited,
   });
 
   function reset() {
     onClearSearch();
+    onModeChange('restaurants');
     onFilterChange('todas');
     onOccasionChange(null);
   }
@@ -56,21 +61,14 @@ export function ExploreGallery({
           </div>
         </section>
       )}
-      {dishes.length > 0 && (
-        <section className="komi-dish-results" aria-label="Pratos encontrados">
-          <h2>Pratos encontrados</h2>
-          {dishes.map(({ restaurant, item }) => (
-            <button type="button" className="komi-journey-row" key={`${restaurant.id}/${item.id}`} onClick={() => onOpen(restaurant, item)}>
-              <span><strong>{item.name}</strong><small>{restaurant.name}</small></span>
-              <KomaIcon name="arrow" size={17} />
-            </button>
-          ))}
-        </section>
-      )}
-      <section aria-label="Restaurantes do guia" className="explore-gallery">
+      {hasTerm && <div className="komi-search-modes" role="group" aria-label="Tipo de resultado">
+        {CATALOG_RESULT_MODES.map(({ id, label }) => <button type="button" key={id} aria-pressed={mode === id}
+          onClick={() => onModeChange(id)}>{label}</button>)}
+      </div>}
+      <section aria-label={showDishes ? 'Pratos encontrados' : 'Restaurantes do guia'} className={'explore-gallery' + (showDishes ? ' komi-dish-results' : '')}>
         <div className="komi-journey-inline-head">
-          <h2>Restaurantes</h2>
-          {(selectedOccasion || query.trim() || selected !== 'todas') &&
+          <h2>{showDishes ? 'Pratos encontrados' : hasTerm ? 'Restaurantes encontrados' : 'Restaurantes'}</h2>
+          {(selectedOccasion || selected !== 'todas') &&
             <button type="button" className="local-text-button" onClick={reset}>Limpar seleção</button>}
         </div>
         <div className="explore-filters" role="group" aria-label="Coleções de restaurantes">
@@ -78,9 +76,18 @@ export function ExploreGallery({
               onClick={() => onFilterChange(id)}>{label}</button>)}
             <button type="button" className="explore-pill" data-guide-saved-entry onClick={onSaved}>Quero Provar</button>
           </div>
-        {matches.length > 0 ? <div className="local-restaurant-grid">
+        {showDishes ? (dishes.length ? dishes.map(({ restaurant, item, notice }) => {
+          const label = `${item.name} • ${restaurant.name}${notice ? ` • ${notice}` : ''}`;
+          return <button type="button" className="komi-journey-row komi-search-dish" key={`${restaurant.id}/${item.id}`} aria-label={label}
+            onClick={(event) => onOpen(restaurant, item, event.currentTarget)}>
+            <span><strong>{item.name}</strong><small>{restaurant.name}{notice ? ` · ${notice}` : ''}</small></span>
+            <KomaIcon name="arrow" size={17} />
+          </button>;
+        }) : <div className="explore-empty" role="status">
+          <p>{restaurants.length === 0 ? 'O guia desta cidade ainda está vazio.' : 'Nenhum prato encontrado. Tente outro termo ou ajuste os filtros.'}</p>
+        </div>) : matches.length > 0 ? <div className="local-restaurant-grid">
           {matches.map(store => <RestaurantCard key={store.id} restaurant={store} saved={saved.includes(store.id)} variant="guide"
-            onOpen={() => onOpen(store)} onToggleSave={() => onSave(store.id)} />)}
+            onOpen={source => onOpen(store, undefined, source)} onToggleSave={() => onSave(store.id)} />)}
         </div> : <div className="explore-empty" role="status">
           <p>{restaurants.length === 0 ? 'O guia desta cidade ainda está vazio.' : selected === 'salvas' ? 'Nenhum restaurante salvo neste recorte.' : selected === 'visitadas' ? 'Nenhuma visita registrada neste recorte.' : 'Nenhum restaurante encontrado.'}</p>
         </div>}

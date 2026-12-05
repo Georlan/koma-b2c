@@ -121,3 +121,36 @@ button.komi-journey-row svg { color: var(--koma-accent-text); flex-shrink: 0; }
 .komi-profile-saved .komi-journey-row > .local-text-button { flex: 1; min-width: 0; }
 .komi-profile-saved .komi-journey-row > .local-text-button > span { min-width: 0; overflow-wrap: anywhere; }
 .komi-profile-saved .komi-journey-row > .local-icon-button { flex: 0 0 44px; }
+
+/* An immediate selection cue; opening a mode never delays the results. */
+.komi-search-modes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 3px;
+  gap: 3px;
+  border-radius: 14px;
+  background: var(--koma-surface-raised);
+}
+.komi-search-modes > button {
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--koma-text-secondary);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color var(--koma-motion-tap) ease-out, color var(--koma-motion-tap) ease-out;
+}
+.komi-search-modes > button[aria-pressed="true"] {
+  color: var(--koma-accent-text);
+  background: var(--koma-surface-panel);
+  border-color: var(--koma-border-default);
+}
+.komi-search-modes > button:focus-visible { outline: 2px solid var(--koma-focus-ring); outline-offset: -3px; }
+.komi-search-dish strong { overflow-wrap: anywhere; }
+.local-search[data-custom-clear] input::-webkit-search-cancel-button { appearance: none; }
+.local-search[data-custom-clear] > button { flex: 0 0 44px; }
+@media (prefers-reduced-motion: reduce) {
+  .komi-search-modes > button { transition: none; }
+}

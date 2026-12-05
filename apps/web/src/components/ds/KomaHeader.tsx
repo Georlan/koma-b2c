@@ -16,6 +16,7 @@ interface KomaHeaderProps {
   searchQuery: string;
   searchPlaceholder?: string;
   searchLabel?: string;
+  showClearSearch?: boolean;
   homeShortcuts?: { open: boolean; onOpen: () => void };
   browseLocation: BrowseLocationControls;
   homeActions?: { unread: number; receiptCue?: string; onDishSearch: () => void };
@@ -25,9 +26,10 @@ interface KomaHeaderProps {
 }
 
 export function KomaHeader({
-  compact = false, quiet = false, cityFilter, cityPickerOpen, onCityPickerOpen, onCityChange, searchQuery, searchPlaceholder, searchLabel, homeShortcuts, homeActions, browseLocation, onSearchChange, onNotifyClick, onProfileClick,
+  compact = false, quiet = false, cityFilter, cityPickerOpen, onCityPickerOpen, onCityChange, searchQuery, searchPlaceholder, searchLabel, showClearSearch, homeShortcuts, homeActions, browseLocation, onSearchChange, onNotifyClick, onProfileClick,
 }: KomaHeaderProps) {
   const receiptCue = homeActions?.receiptCue;
+  const searchInput = useRef<HTMLInputElement>(null);
   const bell = useRef<HTMLSpanElement>(null);
   const lastBellCue = useRef<string | undefined>(undefined);
   const { play } = useKomiMotion();
@@ -49,16 +51,19 @@ export function KomaHeader({
         {homeActions.unread > 0 && <span className="komi-unread-badge" aria-hidden="true">{homeActions.unread}</span>}
       </button>}
 
-      {!quiet && <label className="local-search">
+      {!quiet && <div className="local-search" data-custom-clear={showClearSearch || undefined}>
         <KomaIcon name="search" size={20} />
         <input
+          ref={searchInput}
           type="search"
           aria-label={searchLabel ?? "Buscar pratos ou restaurantes"}
           placeholder={searchPlaceholder ?? (compact ? "O que você quer comer hoje?" : "Buscar prato ou restaurante")}
           value={searchQuery}
           onChange={(event) => onSearchChange(event.target.value)}
         />
-      </label>}
+        {showClearSearch && searchQuery.length > 0 && <button type="button" className="local-icon-button" aria-label="Limpar busca"
+          onClick={() => { onSearchChange(''); searchInput.current?.focus(); }}><KomaIcon name="close" size={18} /></button>}
+      </div>}
       {homeActions && searchQuery.trim() && <button type="button" className="local-text-button komi-dish-search" onClick={homeActions.onDishSearch}>
         Buscar pratos no Guia <KomaIcon name="arrow" size={15} />
       </button>}

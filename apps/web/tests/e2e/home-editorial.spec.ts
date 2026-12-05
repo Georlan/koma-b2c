@@ -14,11 +14,11 @@ test('home keeps restaurants in the first fold and the bar fixed', async ({ page
   await expect(page.getByRole('heading', { name: 'Guia da cidade' })).toBeVisible();
 });
 
-test('home search matches stores, not menu items', async ({ page }) => {
+test('a Home encontra lojas por pratos, sem exibir pratos avulsos', async ({ page }) => {
   await page.goto('/app');
   await page.getByRole('searchbox').fill('smash');
   const list = page.getByRole('region', { name: 'Restaurantes encontrados' });
-  await expect(list.getByRole('article')).toHaveCount(0);
+  await expect(list.getByRole('article')).toHaveCount(1);
   await expect(page.getByText('Smash Duplo da Casa', { exact: true })).toHaveCount(0);
   await page.getByRole('searchbox').fill('hamburguerias');
   await expect(list.getByRole('article')).toHaveCount(1);

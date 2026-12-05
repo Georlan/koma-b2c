@@ -50,6 +50,7 @@ test('vai do Guia ao Diário, Perfil e Pedidos sem confundir as listas nem repet
   await page.getByRole('tab', { name: 'Pedidos' }).click();
   await page.getByRole('button', { name: 'Explorar restaurantes' }).click();
   await page.getByRole('searchbox').fill('frango grelhado');
+  await page.getByRole('button', { name: 'Pratos', exact: true }).click();
   await page.getByRole('region', { name: 'Pratos encontrados' }).getByRole('button', { name: /Marmita M Frango Grelhado/ }).click();
   const dish = page.getByRole('dialog');
   await dish.getByRole('radio', { name: 'Tamanho M' }).check();
@@ -94,6 +95,7 @@ test('abre o diário pelo prato e aceita uma visita fora do catálogo', async ({
   await page.goto('/app');
   await page.getByRole('tab', { name: 'Explorar' }).click();
   await page.getByRole('searchbox').fill('smash duplo');
+  await page.getByRole('button', { name: 'Pratos', exact: true }).click();
   await page.getByRole('region', { name: 'Pratos encontrados' }).getByRole('button', { name: /Smash Duplo/ }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Registrar no diário' }).click();
   const restaurant = page.getByRole('combobox', { name: 'Restaurante', exact: true });

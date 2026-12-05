@@ -9,7 +9,7 @@ interface RestaurantCardProps {
   saved: boolean;
   variant?: 'market' | 'guide';
   onToggleSave: () => void;
-  onOpen: () => void;
+  onOpen: (source: HTMLButtonElement) => void;
 }
 
 export function RestaurantArt({ restaurant, eager }: { restaurant: PrototypeRestaurant; eager?: boolean }) {
@@ -47,7 +47,7 @@ export function RestaurantCard({ restaurant, saved, variant = 'market', onToggle
             </span>
           )}
         </div>
-        <button type="button" className="local-text-button local-restaurant-open" onClick={onOpen} aria-label={`${status === 'guia' ? 'Ver detalhes' : 'Ver cardápio'} de ${restaurant.name}`}>
+        <button type="button" className="local-text-button local-restaurant-open" onClick={event => onOpen(event.currentTarget)} aria-label={`${status === 'guia' ? 'Ver detalhes' : 'Ver cardápio'} de ${restaurant.name}`}>
           {status === 'guia' ? 'Ver detalhes' : 'Ver cardápio'}
           <KomaIcon name="arrow" size={16} />
         </button>

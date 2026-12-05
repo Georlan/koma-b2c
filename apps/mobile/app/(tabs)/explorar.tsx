@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useColorScheme, useWindowDimensions } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Image, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useColorScheme, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { KOMI_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
 import { SYNTHETIC_RESTAURANTS } from '@koma-b2c/domain';
-import { getExploreResults, getStoreCollections, type ExploreOccasion, type StoreCollection } from '@koma-b2c/domain/prototype-explore';
+import { CATALOG_RESULT_MODES, getExploreResults, getStoreCollections, normalizeExplore, type CatalogResultMode, type ExploreOccasion, type StoreCollection } from '@koma-b2c/domain/prototype-explore';
 import { getVisitedStores } from '@koma-b2c/domain/prototype-journal';
 import { usePrototype } from '../../src/PrototypeContext';
 import { KomaIcon } from '../../src/components/KomaIcon';
@@ -23,14 +23,17 @@ export default function ExplorarScreen() {
   const { width } = useWindowDimensions();
   const router = useRouter();
   const [query, setQuery] = useState('');
+  const [mode, setMode] = useState<CatalogResultMode>('restaurants');
+  const searchInput = useRef<TextInput>(null);
   const [filter, setFilter] = useState<StoreCollection>('todas');
   const [occasion, setOccasion] = useState<ExploreOccasion | null>(null);
   const [selection, setSelection] = useState<LocalSelection | null>(null);
   const { city, savedIds, toggleSaved, addToCart, journal, setJournalSelection, guideIntent, setGuideIntent } = usePrototype();
-  useEffect(() => { setQuery(''); setFilter('todas'); setOccasion(null); }, [city]);
+  useEffect(() => { setQuery(''); setMode('restaurants'); setFilter('todas'); setOccasion(null); }, [city]);
   useEffect(() => {
     if (!guideIntent) return;
     setQuery(guideIntent.query ?? '');
+    setMode(guideIntent.mode ?? 'restaurants');
     setFilter(guideIntent.collection ?? 'todas');
     setOccasion(guideIntent.occasion ?? null);
     setGuideIntent(null);
@@ -42,10 +45,13 @@ export default function ExplorarScreen() {
   const { matches, dishes, occasions, selectedOccasion } = getExploreResults(stores, {
     query, collection: selected, occasion, savedIds, visitedIds: visited,
   });
+  const hasTerm = Boolean(normalizeExplore(query));
+  const showDishes = hasTerm && mode === 'dishes';
   const cardWidth = Math.min((width - 42) / 2, 320);
 
   function reset() {
     setQuery('');
+    setMode('restaurants');
     setFilter('todas');
     setOccasion(null);
   }
@@ -56,10 +62,14 @@ export default function ExplorarScreen() {
         <JourneyHeading title="Guia da cidade" description={city} palette={p} />
         <View style={[styles.search, { backgroundColor: p.raised, borderColor: p.border }]}>
           <KomaIcon name="search" size={18} color={p.textMuted} />
-          <TextInput value={query} onChangeText={value => { setQuery(value); setOccasion(null); }} accessibilityLabel="Buscar no Explorar"
+          <TextInput ref={searchInput} value={query} onChangeText={setQuery} returnKeyType="search" accessibilityLabel="Buscar no Explorar"
             placeholder="Buscar prato ou restaurante" placeholderTextColor={p.textMuted} style={[styles.input, { color: p.textPrimary }]} />
+          {query.length > 0 && <Pressable accessibilityRole="button" accessibilityLabel="Limpar busca" style={styles.clear}
+            onPress={() => { setQuery(''); searchInput.current?.focus(); }}>
+            <KomaIcon name="close" size={18} color={p.textPrimary} />
+          </Pressable>}
         </View>
-        {occasions.length > 0 && !query.trim() && <View style={journey.section}>
+        {occasions.length > 0 && !hasTerm && <View style={journey.section}>
           <Text accessibilityRole="header" style={[journey.sectionTitle, { color: p.textPrimary }]}>Por ocasião</Text>
           <ScrollView horizontal keyboardShouldPersistTaps="handled" contentContainerStyle={styles.occasionTrack} showsHorizontalScrollIndicator={false}>
             {occasions.map(({ id, label, icon, stores: places }) => {
@@ -77,25 +87,42 @@ export default function ExplorarScreen() {
             })}
           </ScrollView>
         </View>}
-        {dishes.length > 0 && <View style={journey.section}>
-          <Text accessibilityRole="header" style={[journey.sectionTitle, { color: p.textPrimary }]}>Pratos encontrados</Text>
-          {dishes.map(({ restaurant, item }) => <NativeDishRow key={`${restaurant.id}/${item.id}`} theme={theme} item={item}
-            restaurantName={restaurant.name} onPress={() => setSelection({ restaurant, item })} />)}
+        {hasTerm && <View accessibilityLabel="Tipo de resultado" style={[styles.modes, { backgroundColor: p.raised }]}>
+          {CATALOG_RESULT_MODES.map(({ id, label }) => {
+            const selectedMode = mode === id;
+            return <Pressable key={id} accessibilityRole="button" accessibilityState={{ selected: selectedMode }}
+              onPress={() => setMode(id)} style={({ pressed }) => [styles.mode, {
+                borderColor: selectedMode ? p.border : 'transparent',
+                backgroundColor: selectedMode ? p.panel : pressed ? p.accentSoft : 'transparent',
+              }]}>
+              <Text style={[journey.label, { color: selectedMode ? p.accentText : p.textMuted }]}>{label}</Text>
+            </Pressable>;
+          })}
         </View>}
-        <Text accessibilityRole="header" style={[journey.sectionTitle, { color: p.textPrimary }]}>Restaurantes</Text>
+        <Text accessibilityRole="header" style={[journey.sectionTitle, { color: p.textPrimary }]}>
+          {showDishes ? 'Pratos encontrados' : hasTerm ? 'Restaurantes encontrados' : 'Restaurantes'}
+        </Text>
         <View style={journey.wrap}>
           {options.map(({ id, label }) => <JourneyAction key={id} label={label} palette={p}
             selected={id === selected} onPress={() => setFilter(id)} />)}
           <JourneyAction label="Quero Provar" palette={p} onPress={() => router.navigate({ pathname: '/perfil', params: { secao: 'quero-provar', origem: 'explorar' } })} />
         </View>
-        {(selected !== 'todas' || selectedOccasion || query.trim()) && <Pressable accessibilityRole="button" onPress={reset} style={styles.reset}>
+        {(selected !== 'todas' || selectedOccasion) && <Pressable accessibilityRole="button" onPress={reset} style={styles.reset}>
           <Text style={[journey.label, { color: p.accentText }]}>Limpar seleção</Text>
         </Pressable>}
-        <View style={styles.grid}>
+        {showDishes ? (
+          dishes.length ? <View style={journey.section}>
+            {dishes.map(({ restaurant, item, notice }) => <NativeDishRow key={`${restaurant.id}/${item.id}`} theme={theme} item={item}
+              restaurantName={notice ? `${restaurant.name} · ${notice}` : restaurant.name}
+              onPress={() => { Keyboard.dismiss(); setSelection({ restaurant, item }); }} />)}
+          </View> : <Text accessibilityLiveRegion="polite" style={{ color: p.textMuted }}>
+            {stores.length === 0 ? 'O guia desta cidade ainda está vazio.' : 'Nenhum prato encontrado. Tente outro termo ou ajuste os filtros.'}
+          </Text>
+        ) : matches.length ? <View style={styles.grid}>
           {matches.map(restaurant => <NativeRestaurantPoster key={restaurant.id} theme={theme} restaurant={restaurant}
-            width={cardWidth} saved={savedIds.includes(restaurant.id)} onOpen={() => setSelection({ restaurant })} onSave={() => toggleSaved(restaurant.id)} />)}
-        </View>
-        {!matches.length && <Text accessibilityLiveRegion="polite" style={{ color: p.textMuted }}>
+            width={cardWidth} saved={savedIds.includes(restaurant.id)}
+            onOpen={() => { Keyboard.dismiss(); setSelection({ restaurant }); }} onSave={() => toggleSaved(restaurant.id)} />)}
+        </View> : <Text accessibilityLiveRegion="polite" style={{ color: p.textMuted }}>
           {stores.length === 0 ? 'O guia desta cidade ainda está vazio.' : selected === 'salvas' ? 'Nenhum restaurante salvo neste recorte.' : selected === 'visitadas' ? 'Nenhuma visita registrada neste recorte.' : 'Nenhum restaurante encontrado.'}
         </Text>}
       </ScrollView>
@@ -108,7 +135,10 @@ export default function ExplorarScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   search: { minHeight: 44, flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, gap: 8 },
-  input: { flex: 1, minHeight: 44 },
+  input: { flex: 1, minHeight: 44, minWidth: 0 },
+  clear: { width: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', marginRight: -8 },
+  modes: { flexDirection: 'row', gap: 3, padding: 3, borderRadius: 14 },
+  mode: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 11, borderWidth: 1 },
   occasionTrack: { gap: 8 },
   occasion: { width: 163, minHeight: 77, borderWidth: 1, borderRadius: 10, borderBottomRightRadius: 18,
     padding: 7, flexDirection: 'row', alignItems: 'center', gap: 5 },

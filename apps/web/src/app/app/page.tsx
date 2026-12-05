@@ -16,7 +16,7 @@ import { activeDeliveryAddress, deliveryAddressLine, homeNotices, homeSections, 
 import { CategoryItem } from '@/components/ds/CategoryItem';
 import { DishDetail } from '@/components/ds/DishDetail';
 import { EditorialDishCard } from '@/components/ds/EditorialDishCard';
-import { getStoreStatus, restaurantMatchesMarket, MARKET_CATEGORY_LABELS, normalizeExplore, type ExploreOccasion, type StoreCollection } from '@koma-b2c/domain/prototype-explore';
+import { getStoreStatus, restaurantMatchesMarket, MARKET_CATEGORY_LABELS, normalizeExplore, type CatalogResultMode, type ExploreOccasion, type StoreCollection } from '@koma-b2c/domain/prototype-explore';
 import { HOME_FILTERS, matchesHomeFilters, toggleHomeFilter, type HomeFilter } from '@koma-b2c/domain/prototype-home-filters';
 import { HomeShortcuts, type HomeShortcut } from '@/components/ds/HomeShortcuts';
 import { ExploreGallery } from '@/components/ds/ExploreGallery';
@@ -139,6 +139,7 @@ export default function ConsumerAppPage() {
   const [cityPickerOpen, setCityPickerOpen] = useState(false);
   const [city, setCity] = useState('Limoeiro do Norte');
   const [exploreQuery, setExploreQuery] = useState('');
+  const [exploreMode, setExploreMode] = useState<CatalogResultMode>('restaurants');
   const [exploreOccasion, setExploreOccasion] = useState<ExploreOccasion | null>(null);
   const [exploreCollection, setExploreCollection] = useState<StoreCollection>('todas');
   const [category, setCategory] = useState('Todas');
@@ -386,7 +387,7 @@ export default function ConsumerAppPage() {
     setTab(id);
   }
 
-  function openRestaurant(value: PrototypeRestaurant, item?: PrototypeMenuItem, source?: HTMLElement) {
+  function openRestaurant(value: PrototypeRestaurant, item?: PrototypeMenuItem, source?: HTMLElement, directDish = false) {
     if (restaurantReturn.current || pendingBack.current) return;
     updatePersonal(previous => ({ ...previous, recentIds: recordRecent(previous.recentIds, value.id) }));
     const origin = tab === 'registrar' ? 'inicio' : tab;
@@ -399,14 +400,18 @@ export default function ConsumerAppPage() {
     };
     tabScroll.current[origin] = toRestore.scroll;
     restaurantReturn.current = toRestore;
-    window.history.pushState({ ...window.history.state, komiRestaurant: toRestore, komiRestaurantLayer: null }, '');
+    const directLayer: RestaurantLayer | null = directDish && item ? { type: 'dish', itemId: item.id } : null;
+    window.history.pushState({ ...window.history.state, komiRestaurant: toRestore, komiRestaurantLayer: directLayer }, '');
     setTab('inicio');
     setMenuCategory('Todas');
     setMenuSearch('');
     setStoreInfoOpen(false);
     scrollTarget.current = 0;
     setRestaurant(value);
-    if (item) openRestaurantLayer({ type: 'dish', itemId: item.id }, value, item, 0);
+    if (item && directLayer) {
+      restaurantLayer.current = directLayer;
+      setActiveDish({ item, restaurant: value });
+    } else if (item) openRestaurantLayer({ type: 'dish', itemId: item.id }, value, item, 0);
   }
 
   function openRestaurantLayer(layer: RestaurantLayer, store: PrototypeRestaurant, item?: PrototypeMenuItem, offset = window.scrollY) {
@@ -455,6 +460,7 @@ export default function ConsumerAppPage() {
     setExploreCollection('todas');
     setExploreOccasion(null);
     setExploreQuery('');
+    setExploreMode('restaurants');
     clearHomeFilters();
     setSearchQuery('');
     tabScroll.current = {};
@@ -514,6 +520,7 @@ export default function ConsumerAppPage() {
     setExploreCollection(intent.collection ?? 'todas');
     setExploreOccasion(intent.occasion ?? null);
     setExploreQuery(intent.query ?? '');
+    setExploreMode(intent.mode ?? 'restaurants');
     openTab('explorar');
     scrollTarget.current = 0;
   }
@@ -581,13 +588,13 @@ export default function ConsumerAppPage() {
         homeShortcuts={tab === 'inicio' && !restaurant ? { open: drawerOpen, onOpen: openHomeDrawer } : undefined}
         homeActions={tab === 'inicio' && !restaurant ? { unread: notices.filter(notice => notice.unread).length,
           receiptCue: notices.find(notice => notice.unread && !notice.offer)?.id,
-          onDishSearch: () => enterGuide({ query: searchQuery }) } : undefined}
+          onDishSearch: () => enterGuide({ query: searchQuery, mode: 'dishes' }) } : undefined}
         searchLabel={tab === 'inicio' && !restaurant ? 'Buscar restaurante' : undefined}
+        showClearSearch={tab === 'explorar'}
         searchPlaceholder={tab === 'explorar' ? 'Buscar prato ou restaurante' : tab === 'inicio' && !restaurant ? 'Buscar restaurante' : undefined}
         onSearchChange={(value) => {
           if (tab === 'explorar') {
             setExploreQuery(value);
-            setExploreOccasion(null);
             return;
           }
           setSearchQuery(value);
@@ -707,10 +714,10 @@ export default function ConsumerAppPage() {
         )}
 
         {tab === 'explorar' && (
-          <ExploreGallery key={city} restaurants={cityRestaurants} query={exploreQuery} saved={savedIds}
+          <ExploreGallery key={city} restaurants={cityRestaurants} query={exploreQuery} mode={exploreMode} onModeChange={setExploreMode} saved={savedIds}
             visited={visited} filter={exploreCollection} onFilterChange={setExploreCollection}
             occasion={exploreOccasion} onOccasionChange={setExploreOccasion} onClearSearch={() => setExploreQuery('')}
-            onOpen={openRestaurant} onSave={toggleSaved} onSaved={() => openSaved('explorar')} />
+            onOpen={(store, item, source) => openRestaurant(store, item, source, Boolean(item))} onSave={toggleSaved} onSaved={() => openSaved('explorar')} />
         )}
 
         {tab === 'inicio' && !restaurant && (

@@ -104,7 +104,7 @@ describe('Home editorial no Expo', () => {
     await render(<PrototypeProvider><InicioScreen /></PrototypeProvider>);
     const search = screen.getByLabelText('Buscar restaurante');
     await fireEvent.changeText(search, 'smash');
-    expect(screen.queryByText('Brasa do Vale Burger')).toBeNull();
+    expect(screen.getByText('Brasa do Vale Burger')).toBeTruthy();
     await fireEvent.changeText(search, 'hamburguerias');
     expect(screen.getByText('Brasa do Vale Burger')).toBeTruthy();
     expect(screen.queryByTestId('home-editorial-banner')).toBeNull();

@@ -28,12 +28,12 @@ test('a busca apresenta pratos à parte e a troca de cidade limpa a seleção', 
   await expect(guide.getByRole('article')).toHaveCount(1);
   await expect(guide).toContainText('Marmitaria Raiz');
   await expect(guide).not.toContainText('Frango Grelhado');
+  await page.getByRole('button', { name: 'Pratos', exact: true }).click();
   const dishes = page.getByRole('region', { name: 'Pratos encontrados' });
   await dishes.getByRole('button', { name: /Marmita M Frango Grelhado/ }).click();
   const detail = page.getByRole('dialog', { name: 'Marmita M Frango Grelhado' });
   await expect(detail).toBeVisible();
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Voltar', exact: true }).click();
   await expect(dishes).toBeVisible();
   await selectKomiCity(page, 'Russas');
   await expect(page.getByRole('searchbox')).toHaveValue('');

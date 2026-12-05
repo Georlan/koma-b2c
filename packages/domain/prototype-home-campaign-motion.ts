@@ -13,6 +13,9 @@ export const BURGER_TRACKS = {
   backdrop: { anchor: '100% 50%', beats: [[0, [11, 0, 1.07, 0, .72], 'out'], [380, REST]] },
   arc: { anchor: '100% 76%', beats: [[0, [16, 4, .77, 2, .78], 'out'], [420, [0, 0, 1.015, 0, 1], 'soft'], [620, REST]] },
   rule: { anchor: '100% 100%', beats: [[0, [5, 8, .84, 0, 0]], [220, [5, 8, .84, 0, 0], 'out'], [610, REST]] },
+  matte: { anchor: '90% 60%', beats: [
+    [0, [23, 0, .79, 0, .6]], [110, [23, 0, .79, 0, .6], 'out'], [370, [-2, 0, 1.018, 0, 1], 'soft'], [570, REST],
+  ] },
   accent: { anchor: '19% 55%', beats: [
     [0, [-5, 3, .65, -14, 0]], [320, [-5, 3, .65, -14, 0], 'out'],
     [535, [0, -2, 1.12, 3, .88], 'soft'], [710, [0, 0, 1, 0, .67]],
@@ -39,7 +42,7 @@ export type BurgerLayer = keyof typeof BURGER_TRACKS;
 
 export const GUIDE_REVEAL_MS = 3200;
 export const CLUB_REVEAL_MS = 1440;
-type EditorialLayer = Exclude<BurgerLayer, 'progress'>;
+type EditorialLayer = Exclude<BurgerLayer, 'progress' | 'matte'>;
 
 // A different opening silhouette per campaign, followed by a still reading period.
 export const GUIDE_TRACKS = {

@@ -118,6 +118,6 @@ button.komi-journey-row svg { color: var(--koma-accent-text); flex-shrink: 0; }
 .komi-bag-empty button { grid-column: 2; }
 
 /* Long saved restaurant names must yield to the independent 44 px remove action. */
-#local-saved .komi-journey-row > .local-text-button { flex: 1; min-width: 0; }
-#local-saved .komi-journey-row > .local-text-button > span { min-width: 0; overflow-wrap: anywhere; }
-#local-saved .komi-journey-row > .local-icon-button { flex: 0 0 44px; }
+.komi-profile-saved .komi-journey-row > .local-text-button { flex: 1; min-width: 0; }
+.komi-profile-saved .komi-journey-row > .local-text-button > span { min-width: 0; overflow-wrap: anywhere; }
+.komi-profile-saved .komi-journey-row > .local-icon-button { flex: 0 0 44px; }

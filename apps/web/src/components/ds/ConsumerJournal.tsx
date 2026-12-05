@@ -155,7 +155,7 @@ export function ConsumerTaste({
         </div>;
       })}
     </section>
-    <section className="komi-profile-group" aria-label="Quero Provar">
+    <section className="komi-profile-group komi-profile-saved" aria-label="Quero Provar">
       <h2 id="local-saved" tabIndex={-1}>Quero Provar ({savedIds.length})</h2>
       {savedBack && <button type="button" className="local-text-button" onClick={savedBack.run}>{savedBack.label}</button>}
       {savedIds.length === 0 && <p className="komi-journey-muted" role="status">Nenhum restaurante salvo.</p>}

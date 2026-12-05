@@ -18,16 +18,13 @@ interface RestaurantCardProps {
 }
 
 export function HomeRestaurantCard({ restaurant, saved, showCity = false, previewPhotoUrl, onToggleSave, onOpen }: RestaurantCardProps) {
-  const { status, hasRating, delivery, estimate, feeCents, thumbnailUrl } = getHomeRestaurantRow(restaurant);
+  const { status, availability, label, hasRating, delivery, pickup, dineIn, estimate, feeCents, thumbnailUrl } = getHomeRestaurantRow(restaurant);
   const photoUrl = previewPhotoUrl ?? thumbnailUrl;
   const detailsId = useId();
-  const availability = status === 'guia' ? 'No guia · Não aceita pedidos pelo app' : status === 'pedidos' ? 'Aberto' : 'Fechado';
-  const pickup = status === 'pedidos' && restaurant.modalities.includes('Retirada');
-  const dineIn = status === 'pedidos' && !delivery && !pickup && restaurant.modalities.includes('Salão');
   const deliveryLabel = feeCents === null ? 'Entrega' : feeCents === 0 ? 'Entrega grátis' : `Entrega ${formatMoney(feeCents)}`;
 
   return (
-    <article className="local-restaurant home-list-row" data-availability={status}>
+    <article className="local-restaurant home-list-row" data-availability={availability}>
       <RestaurantAvatar photoUrl={photoUrl} warm={restaurant.category === 'Marmitaria'} />
       <div className="home-list-copy">
         <h3>{restaurant.name}</h3>
@@ -43,7 +40,7 @@ export function HomeRestaurantCard({ restaurant, saved, showCity = false, previe
             <span>{restaurant.category} · {showCity ? restaurant.city : restaurant.neighborhood}</span>
           </p>
           <p className="home-list-meta home-list-availability">
-            <span className={status === 'pedidos' ? 'local-open' : undefined}>{availability}</span>
+            <span className={status === 'pedidos' ? 'local-open' : undefined}>{label}</span>
             {estimate && <span className="koma-num">{estimate}</span>}
             {delivery && <span className="koma-num">{deliveryLabel}</span>}
             {pickup && <span>Retirada</span>}

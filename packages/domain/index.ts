@@ -46,6 +46,10 @@ export interface PrototypeRestaurant {
   /** Optional verified data for this surface. Absent in the current synthetic catalog. */
   marketplace?: {
     storeImageUrl?: string;
+    /** Independent operational pause. An open dining room does not override it. */
+    onlineOrdersPaused?: boolean;
+    /** Catalog projection after regular hours, breaks and dated exceptions are resolved. */
+    nextOpening?: { atMs: number; validUntilMs: number; timeZone: string };
     location?: { latitude: number; longitude: number };
     deliveryEstimateMinutes?: { min: number; max: number };
     deliveryFeeCents?: number;

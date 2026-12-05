@@ -397,6 +397,7 @@ export default function InicioScreen() {
                   key={restaurant.id}
                   theme={theme}
                   restaurant={restaurant}
+                  showCity={city === 'Todas as cidades'}
                   saved={savedIds.includes(restaurant.id)}
                   onOpen={() => setSelection({ restaurant })}
                   onSave={() => toggleSaved(restaurant.id)}
@@ -442,7 +443,7 @@ export default function InicioScreen() {
           onLayout={event => { sectionOffsets.current.remaining = event.nativeEvent.layout.y; }}>
           <NativeFeedTitle title="Mais restaurantes" p={palette} />
           <View>
-            {sections.remaining.map(restaurant => <NativeHomeRestaurantRow key={restaurant.id} theme={theme} restaurant={restaurant} saved={savedIds.includes(restaurant.id)}
+            {sections.remaining.map(restaurant => <NativeHomeRestaurantRow key={restaurant.id} theme={theme} restaurant={restaurant} showCity={city === 'Todas as cidades'} saved={savedIds.includes(restaurant.id)}
               onOpen={() => openHomeRestaurant(restaurant, 'remaining')} onSave={() => toggleSaved(restaurant.id)} />)}
           </View>
         </View>}

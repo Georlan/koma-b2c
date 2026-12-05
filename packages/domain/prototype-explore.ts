@@ -28,9 +28,9 @@ export function restaurantMatches(store: PrototypeRestaurant, normalizedQuery: s
   ).includes(normalizedQuery);
 }
 
-export function getStoreStatus(store: Pick<PrototypeRestaurant, 'isPartner' | 'isOpen' | 'menu'>) {
+export function getStoreStatus(store: Pick<PrototypeRestaurant, 'isPartner' | 'isOpen' | 'menu' | 'marketplace'>) {
   if (!store.isPartner || !store.menu.length) return 'guia';
-  return store.isOpen ? 'pedidos' : 'fechada';
+  return store.isOpen && !store.marketplace?.onlineOrdersPaused ? 'pedidos' : 'fechada';
 }
 
 export function getStoreCollections(

@@ -164,3 +164,12 @@ def test_routes_disable_simulation_in_production(monkeypatch):
         "item_id": "item-04",
         "expected_price_cents": 950,
     }).status_code == 404
+
+
+def test_online_pause_blocks_checkout_even_when_the_restaurant_is_open(monkeypatch):
+    store = next(store for store in prototype_router.CATALOG if store["id"] == "rest-01")
+    monkeypatch.setitem(store, "marketplace", {"onlineOrdersPaused": True})
+    assert store["isOpen"]
+    result = post_order(order_payload())
+    assert result.status_code == 409
+    assert result.json()["detail"]["error"] == "STORE_CLOSED"

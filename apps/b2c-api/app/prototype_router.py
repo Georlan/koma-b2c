@@ -109,7 +109,7 @@ def checkout_restaurant(restaurant_id: str) -> dict:
     restaurant = next((entry for entry in CATALOG if entry["id"] == restaurant_id), None)
     if not restaurant or not restaurant["isPartner"]:
         raise HTTPException(status_code=400, detail={"error": "RESTAURANT_NOT_ORDERABLE"})
-    if not restaurant["isOpen"]:
+    if not restaurant["isOpen"] or (restaurant.get("marketplace") or {}).get("onlineOrdersPaused") is True:
         conflict("STORE_CLOSED")
     return restaurant
 

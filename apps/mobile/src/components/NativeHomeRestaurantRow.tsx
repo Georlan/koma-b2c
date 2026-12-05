@@ -10,18 +10,18 @@ import { NativeMotionGlyph } from './NativeKomiMotion';
 import { KomaIcon } from './KomaIcon';
 import { formatLocalMoney } from './NativeLocalMenu';
 
-export function NativeHomeRestaurantRow({ theme, restaurant, saved, onOpen, onSave }: {
-  theme: LocalTheme; restaurant: PrototypeRestaurant; saved: boolean; onOpen: () => void; onSave: () => void;
+export function NativeHomeRestaurantRow({ theme, restaurant, saved, showCity = false, onOpen, onSave }: {
+  theme: LocalTheme; restaurant: PrototypeRestaurant; saved: boolean; showCity?: boolean; onOpen: () => void; onSave: () => void;
 }) {
   const p = KOMA_TOKENS[theme];
-  const { status, hasRating, delivery, estimate, feeCents, thumbnailUrl } = getHomeRestaurantRow(restaurant);
+  const { status, label: availability, hasRating, delivery, pickup, dineIn, estimate, feeCents, thumbnailUrl } = getHomeRestaurantRow(restaurant);
   const label = status === 'guia' ? 'Ver detalhes' : 'Ver cardápio';
-  const availability = status === 'guia' ? 'No guia · Não aceita pedidos pelo app' : status === 'pedidos' ? 'Aberto' : 'Fechado';
   const rating = hasRating && restaurant.verifiedRating !== null
     ? restaurant.verifiedRating.toLocaleString('pt-BR', { minimumFractionDigits: 1 }) : null;
   const deliveryLabel = !delivery ? null : feeCents === null ? 'Entrega' : feeCents === 0 ? 'Entrega grátis' : `Entrega ${formatLocalMoney(feeCents)}`;
-  const availabilityExtras = [estimate, deliveryLabel].filter((label): label is string => Boolean(label));
-  const details = [availability, rating && `${rating} de 5 em ${restaurant.verifiedCount} avaliações verificadas`, restaurant.category, restaurant.neighborhood, estimate, deliveryLabel].filter(Boolean).join('. ');
+  const availabilityExtras = [estimate, deliveryLabel, pickup && 'Retirada', dineIn && 'Salão'].filter((label): label is string => Boolean(label));
+  const place = showCity ? restaurant.city : restaurant.neighborhood;
+  const details = [availability, rating && `${rating} de 5 em ${restaurant.verifiedCount} avaliações verificadas`, restaurant.category, place, ...availabilityExtras].filter(Boolean).join('. ');
 
   return (
     <View style={[styles.row, { borderColor: p.border }]}>
@@ -36,7 +36,7 @@ export function NativeHomeRestaurantRow({ theme, restaurant, saved, onOpen, onSa
           <View style={styles.metaRow}>
             {rating && <View style={styles.rating}><KomaIcon name="verified" size={13} color={p.warmAccent} />
               <Text style={[styles.meta, styles.tabular, { color: p.textPrimary }]}>{rating}</Text></View>}
-            <Text style={[styles.meta, styles.category, { color: p.textMuted }]}>{restaurant.category} · {restaurant.neighborhood}</Text>
+            <Text style={[styles.meta, styles.category, { color: p.textMuted }]}>{restaurant.category} · {place}</Text>
           </View>
           <View style={styles.metaRow}>
             <Text style={[styles.meta, { color: status === 'pedidos' ? p.available : p.textMuted }]}>{availability}</Text>

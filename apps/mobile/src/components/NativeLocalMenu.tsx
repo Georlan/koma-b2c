@@ -1,3 +1,4 @@
+import { getStoreStatus } from '@koma-b2c/domain/prototype-explore';
 import { useEffect, useRef, useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -24,7 +25,7 @@ export function formatLocalMoney(cents: number) {
 }
 
 export function canOrderLocally(restaurant: PrototypeRestaurant) {
-  return restaurant.isPartner && restaurant.isOpen && restaurant.menu.length > 0;
+  return getStoreStatus(restaurant) === 'pedidos';
 }
 
 export function NativeDishRow({ theme, item, restaurantName, onPress }: {
@@ -197,7 +198,7 @@ function DishForm({ theme, restaurant, item, onAdd, onRegister }: {
         </>
       ) : (
         <Text style={{ color: palette.textMuted }}>
-          {restaurant.isOpen ? 'Item indisponível.' : 'Restaurante fechado.'}
+          {restaurant.marketplace?.onlineOrdersPaused ? 'Pedidos temporariamente indisponíveis.' : restaurant.isOpen ? 'Item indisponível.' : 'Restaurante fechado.'}
         </Text>
       )}
     </>

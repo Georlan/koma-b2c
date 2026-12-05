@@ -1,3 +1,4 @@
+import { getStoreStatus } from '@koma-b2c/domain/prototype-explore';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { Alert, Platform } from 'react-native';
 import {
@@ -136,7 +137,7 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
   }
 
   function addToCart(restaurant: PrototypeRestaurant, item: PrototypeMenuItem, config: PrototypeConfiguration, quantity = 1) {
-    if (checkoutLock.current || changingStore.current || !restaurant.isPartner || !restaurant.isOpen) return false;
+    if (checkoutLock.current || changingStore.current || getStoreStatus(restaurant) !== 'pedidos') return false;
     if (!restaurant.menu.some((entry) => entry.id === item.id) || checkPrototypeConfiguration(item, config)) return false;
     if (!Number.isInteger(quantity) || quantity < 1) return false;
     const current = bagRef.current;

@@ -16,7 +16,7 @@ import { activeDeliveryAddress, deliveryAddressLine, homeNotices, homeSections, 
 import { CategoryItem } from '@/components/ds/CategoryItem';
 import { DishDetail } from '@/components/ds/DishDetail';
 import { EditorialDishCard } from '@/components/ds/EditorialDishCard';
-import { restaurantMatchesMarket, MARKET_CATEGORY_LABELS, normalizeExplore, type ExploreOccasion, type StoreCollection } from '@koma-b2c/domain/prototype-explore';
+import { getStoreStatus, restaurantMatchesMarket, MARKET_CATEGORY_LABELS, normalizeExplore, type ExploreOccasion, type StoreCollection } from '@koma-b2c/domain/prototype-explore';
 import { HOME_FILTERS, matchesHomeFilters, toggleHomeFilter, type HomeFilter } from '@koma-b2c/domain/prototype-home-filters';
 import { HomeShortcuts, type HomeShortcut } from '@/components/ds/HomeShortcuts';
 import { ExploreGallery } from '@/components/ds/ExploreGallery';
@@ -90,7 +90,7 @@ const STORE_PHOTO_PREVIEW: Readonly<Partial<Record<string, string>>> = {
 };
 
 function ordersAvailable(restaurant: PrototypeRestaurant) {
-  return restaurant.isOpen && restaurant.isPartner && restaurant.menu.length > 0;
+  return getStoreStatus(restaurant) === 'pedidos';
 }
 
 export default function ConsumerAppPage() {
@@ -553,7 +553,7 @@ export default function ConsumerAppPage() {
               </div>
               <p>{restaurant.category} · {restaurant.neighborhood}, {restaurant.city}</p>
               <p>
-                {restaurant.menu.length > 0 && (!restaurant.isOpen ? 'Fechado agora · ' : 'Aberto · ')}
+                {restaurant.menu.length > 0 && (restaurant.marketplace?.onlineOrdersPaused ? 'Pedidos temporariamente indisponíveis · ' : !restaurant.isOpen ? 'Fechado agora · ' : 'Aberto · ')}
                 {restaurant.hoursLabel}
               </p>
               <button type="button" className="local-text-button" onClick={() => registerVisit(restaurant)}>

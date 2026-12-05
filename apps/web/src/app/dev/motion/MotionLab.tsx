@@ -8,6 +8,7 @@ import { FoldMark, useKomiMotion } from '@/components/ds/KomiMotion';
 import { ClubStudies } from './ClubStudies';
 import { RestaurantStudies } from './RestaurantStudies';
 import { CampaignStudies } from './CampaignStudies';
+import { GuideCampaignStudies } from './GuideCampaignStudies';
 import { CampaignManifestStudy } from './CampaignManifestStudy';
 import { KomaIcon } from '@/components/ds/KomaIcon';
 
@@ -57,6 +58,7 @@ export default function MotionLab() {
     <ClubStudies theme={theme} reduced={reduced} />
     <RestaurantStudies theme={theme} reduced={reduced} width={width} />
     <CampaignStudies theme={theme} reduced={reduced} width={width} />
+    <GuideCampaignStudies theme={theme} reduced={reduced} width={width} speed={speed} />
     <CampaignManifestStudy theme={theme} reduced={reduced} width={width} />
   </main>;
 }

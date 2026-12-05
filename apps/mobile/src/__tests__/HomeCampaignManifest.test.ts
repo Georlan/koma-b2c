@@ -84,3 +84,15 @@ it('preserva v1 legado e aceita arte inteira somente como mídia local demonstra
     url: 'https://images.example.test/campaign-media/feira-demo.webp', mime: 'image/webp', width: 864, height: 288, bytes: 16000,
   } } }), ['https://images.example.test'])).toBeNull();
 });
+
+it('mantém as campanhas padrão e permite apenas coreografias locais conhecidas em templates', () => {
+  expect(BUNDLED_HOME_CAMPAIGNS.campaigns.every(row => row.choreography === undefined)).toBe(true);
+  const study: HomeCampaign = { ...natal, choreography: 'camadas-natal' };
+  const validated = parseHomeCampaignManifest(pack(study));
+  if (!validated) throw new Error('Preset local foi rejeitado');
+  expect(resolveHomeCampaigns(validated, live)[0]?.choreography).toBe('camadas-natal');
+  expect(resolveHomeCampaigns(validated, { ...live, city: 'Limoeiro do Norte' })).toHaveLength(0);
+  expect(resolveHomeCampaigns(validated, context('2026-12-27T03:00:00Z'))).toHaveLength(0);
+  expect(parseHomeCampaignManifest(pack({ ...study, presentation: 'full-art' }))).toBeNull();
+  expect(parseHomeCampaignManifest({ schemaVersion: 1, campaigns: [{ ...study, choreography: 'https://exemplo.test/script' }] })).toBeNull();
+});

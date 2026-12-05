@@ -8,9 +8,9 @@ import { KOMI_TOKENS as KOMA_TOKENS } from '@koma-b2c/design-tokens/komi-consume
 import { KOMI_CAMPAIGN_INKS as KOMA_CAMPAIGN_INKS } from '@koma-b2c/design-tokens/komi-consumer';
 import { BUNDLED_HOME_CAMPAIGNS, nextHomeCampaignBoundary, resolveHomeCampaigns, type CampaignArtwork, type HomeCampaignManifest } from '@koma-b2c/domain/home-campaign-manifest';
 import type { GuideIntent } from '@koma-b2c/domain/prototype-home-personal';
-import { KOMI_CAMPAIGN_COMPOSITION, KOMI_CAMPAIGN_GEOMETRY, HOME_EDITORIAL_VIEWBOX, KOMI_GUIDE_CAMPAIGN_FRAME } from '@koma-b2c/domain/prototype-home-editorial-geometry';
+import { KOMI_CAMPAIGN_COMPOSITION, KOMI_CAMPAIGN_GEOMETRY, HOME_EDITORIAL_VIEWBOX, KOMI_GUIDE_CAMPAIGN_FRAME, KOMI_NATAL_CAMPAIGN_GEOMETRY, KOMI_NATAL_CAMPAIGN_FRAME } from '@koma-b2c/domain/prototype-home-editorial-geometry';
 import { campaignIndex, campaignProgressRatio, nativeCampaignSwipeDirection, HOME_CAMPAIGN_HOLD_MS, HOME_PUBLIC_CAMPAIGN_HOLD_MS } from '@koma-b2c/domain/prototype-home-carousel';
-import { BURGER_MOTION_MS, BURGER_REVEAL_MS, EDITORIAL_MOTION } from '@koma-b2c/domain/prototype-home-campaign-motion';
+import { BURGER_MOTION_MS, BURGER_REVEAL_MS, EDITORIAL_MOTION, resolveCampaignChoreography, type CampaignMotionLayerName } from '@koma-b2c/domain/prototype-home-campaign-motion';
 import { CampaignMotionLayer } from './CampaignMotionLayer';
 import { openNativeClubPreview } from './NativeClubStrip';
 import { KomaIcon } from './KomaIcon';
@@ -110,12 +110,15 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
   const nextId = slides[campaignIndex(index, 1, slides.length)]?.id;
   const fullArt = slide?.presentation === 'full-art';
   const preset = fullArt ? undefined : slide?.motionPreset;
-  const revision = slide && slide.id + ':' + slide.contentVersion;
+  const authored = fullArt ? undefined : resolveCampaignChoreography(slide?.choreography);
+  const natal = Boolean(authored && slide?.choreography === 'camadas-natal');
+  const revision = slide && slide.id + ':' + slide.contentVersion + (slide.choreography ? ':' + slide.choreography : '');
   const isPilot = preset === 'brasa';
   const editorial = preset && preset !== 'brasa' ? EDITORIAL_MOTION[preset] : null;
-  const revealDuration = editorial?.duration ?? BURGER_REVEAL_MS;
+  const revealDuration = authored?.duration ?? editorial?.duration ?? BURGER_REVEAL_MS;
+  const layer = (name: CampaignMotionLayerName) => authored?.tracks[name] ?? (name !== 'progress' && name !== 'matte' && name !== 'subtitle' && name !== 'lettering' && name !== 'foreground' ? editorial?.tracks[name] : undefined);
   const rotationAvailable = !reduced && screenReader === false;
-  const holdDuration = QA_CAMPAIGNS && !fullArt ? (isPilot ? BURGER_MOTION_MS : HOME_CAMPAIGN_HOLD_MS) : (slide?.holdMs ?? HOME_PUBLIC_CAMPAIGN_HOLD_MS);
+  const holdDuration = QA_CAMPAIGNS && !fullArt ? (isPilot && !authored ? BURGER_MOTION_MS : HOME_CAMPAIGN_HOLD_MS) : (slide?.holdMs ?? HOME_PUBLIC_CAMPAIGN_HOLD_MS);
   const progressStyle = useAnimatedStyle(() => ({
     transformOrigin: '0% 50%',
     transform: [{ scaleX: campaignProgressRatio(dwell.value, holdDuration) }],
@@ -200,11 +203,11 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
     }), [swipeEnabled, gestureInFlight, touchOrigin, holdForInteraction, finishSwipe]);
   if (!slide) return null;
 
-  const inks = KOMA_CAMPAIGN_INKS.tiles[slide.tone];
-  const geometry = KOMI_CAMPAIGN_GEOMETRY[slide.tone];
+  const inks = KOMA_CAMPAIGN_INKS.tiles[natal ? 'clube' : slide.tone];
+  const geometry = natal ? KOMI_NATAL_CAMPAIGN_GEOMETRY : KOMI_CAMPAIGN_GEOMETRY[slide.tone];
   const composition = KOMI_CAMPAIGN_COMPOSITION[slide.tone];
   const guide = composition === 'open-album';
-  const guideFrame = guide ? KOMI_GUIDE_CAMPAIGN_FRAME : null;
+  const guideFrame = natal ? KOMI_NATAL_CAMPAIGN_FRAME : guide ? KOMI_GUIDE_CAMPAIGN_FRAME : null;
   const club = composition === 'member-card';
   const brasa = slide.tone === 'brasa';
   const fontSize = Math.min(guide ? 34 : 38, Math.max(22, width * (guide ? .064 : .068)));
@@ -221,10 +224,11 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
     </RadialGradient></Defs>
     <Ellipse cx={103} cy={140} rx={60} ry={11} fill="url(#komi-campaign-shadow)" />
   </Svg>;
-  const motionProps = { reveal, dwell, qaExit: QA_CAMPAIGNS && isPilot, enabled: !reduced, direction: selected?.direction ?? 1 };
+  const motionProps = { reveal, dwell, qaExit: QA_CAMPAIGNS && isPilot && !authored, authored: Boolean(authored), enabled: !reduced, direction: selected?.direction ?? 1 };
   const label = badge && <Text numberOfLines={1} style={[styles.badge, club && styles.centeredText, { color: inks.mint }]}>{badge}</Text>;
   const title = <Text numberOfLines={2} accessibilityRole="header" accessibilityLabel={slide.accessibleText}
     style={[styles.title, club && styles.centeredText, { fontSize, lineHeight: Math.ceil(fontSize * 1.06), color: inks.paper }]}>{slide.title}</Text>;
+  const subtitle = slide.subtitle && <Text numberOfLines={1} style={[styles.subtitle, club && styles.centeredText, { color: inks.paper }]}>{slide.subtitle}</Text>;
   const product = slide.product;
   const productKey = revision + ':' + ('url' in product ? product.url : product.local);
   const source = failedSource === productKey ? artwork[slide.fallback] : 'url' in product ? { uri: product.url } : artwork[product.local];
@@ -270,38 +274,39 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
               </View>
             </> : <>
             <View testID="campaign-copy" style={[styles.copy, guide ? styles.guideCopy : club ? styles.clubCopy : styles.promoCopy]}>
-              <CampaignMotionLayer name="benefit" editorialTrack={editorial?.tracks.benefit} {...motionProps}>{label}</CampaignMotionLayer>
-              <CampaignMotionLayer name="title" editorialTrack={editorial?.tracks.title} {...motionProps}>
+              <CampaignMotionLayer name="benefit" editorialTrack={layer('benefit')} {...motionProps}>{label}</CampaignMotionLayer>
+              <CampaignMotionLayer name="title" editorialTrack={layer('title')} {...motionProps}>
                 {title}
-                {slide.subtitle && <Text numberOfLines={1} style={[styles.subtitle, club && styles.centeredText, { color: inks.paper }]}>{slide.subtitle}</Text>}
+                {!authored && subtitle}
               </CampaignMotionLayer>
-              <CampaignMotionLayer name="cta" editorialTrack={editorial?.tracks.cta} {...motionProps}>{press}</CampaignMotionLayer>
+              {authored && subtitle && <CampaignMotionLayer name="subtitle" editorialTrack={layer('subtitle')} {...motionProps}>{subtitle}</CampaignMotionLayer>}
+              <CampaignMotionLayer name="cta" editorialTrack={layer('cta')} {...motionProps}>{press}</CampaignMotionLayer>
             </View>
             <View testID="campaign-product" style={[styles.art, guide ? styles.guideArt : club ? styles.clubArt : styles.promoArt]}
               accessibilityElementsHidden importantForAccessibility="no-hide-descendants" pointerEvents="none">
-              <CampaignMotionLayer name="backdrop" editorialTrack={editorial?.tracks.backdrop} {...motionProps} style={StyleSheet.absoluteFill}>
+              <CampaignMotionLayer name="backdrop" editorialTrack={layer('backdrop')} {...motionProps} style={StyleSheet.absoluteFill}>
                 <Svg width="100%" height="100%" viewBox={HOME_EDITORIAL_VIEWBOX} preserveAspectRatio="none">
                   <Path d={geometry.block} fill={inks.panel} fillOpacity={guideFrame?.panelOpacity} />
                 </Svg>
               </CampaignMotionLayer>
-              <CampaignMotionLayer name="arc" editorialTrack={editorial?.tracks.arc} {...motionProps} style={StyleSheet.absoluteFill}>
+              <CampaignMotionLayer name="arc" editorialTrack={layer('arc')} {...motionProps} style={StyleSheet.absoluteFill}>
                 <Svg width="100%" height="100%" viewBox={HOME_EDITORIAL_VIEWBOX} preserveAspectRatio="none">
                   <Path d={geometry.arc} fill={inks.arc} fillOpacity={guideFrame?.arcOpacity} />
                 </Svg>
               </CampaignMotionLayer>
-              {brasa && <CampaignMotionLayer name="matte" {...motionProps} enabled={!reduced && isPilot} style={StyleSheet.absoluteFill}>
+              {brasa && <CampaignMotionLayer name="matte" editorialTrack={layer('matte')} {...motionProps} enabled={!reduced && isPilot} style={StyleSheet.absoluteFill}>
                 <Svg testID="campaign-brasa-matte" width="100%" height="100%" viewBox={HOME_EDITORIAL_VIEWBOX} preserveAspectRatio="none">
                   <Path d={KOMI_CAMPAIGN_GEOMETRY.brasa.matte} fill={inks.edge} fillOpacity={.38} />
                 </Svg>
               </CampaignMotionLayer>}
-              <CampaignMotionLayer name="rule" editorialTrack={editorial?.tracks.rule} {...motionProps} style={StyleSheet.absoluteFill}>
+              <CampaignMotionLayer name="rule" editorialTrack={layer('rule')} {...motionProps} style={StyleSheet.absoluteFill}>
                 <Svg width="100%" height="100%" viewBox={HOME_EDITORIAL_VIEWBOX} preserveAspectRatio="none">
                   <Path d={geometry.edge} stroke={inks.edge} fill="none" strokeOpacity={guideFrame?.lineOpacity ?? (brasa ? .7 : .68)} strokeWidth={guideFrame?.lineWidth ?? 1.2} />
                 </Svg>
               </CampaignMotionLayer>
-              {contactShadow}
-              <CampaignMotionLayer name="food" editorialTrack={editorial?.tracks.food} {...motionProps} style={photoStyle}>{photo}</CampaignMotionLayer>
-              <CampaignMotionLayer name="accent" editorialTrack={editorial?.tracks.accent} {...motionProps}
+              {authored ? <CampaignMotionLayer name="foreground" editorialTrack={layer('foreground')} {...motionProps} style={StyleSheet.absoluteFill}>{contactShadow}</CampaignMotionLayer> : contactShadow}
+              <CampaignMotionLayer name="food" editorialTrack={layer('food')} {...motionProps} style={photoStyle}>{photo}</CampaignMotionLayer>
+              <CampaignMotionLayer name="accent" editorialTrack={layer('accent')} {...motionProps}
                 style={club ? styles.clubSeal : [StyleSheet.absoluteFill, styles.artAccent]}>
                 {club ? (
                   <Image testID="campaign-clube-seal" accessible={false} source={require('../../../web/public/brand/komi/komi-icon-dark.png')} style={styles.image} />

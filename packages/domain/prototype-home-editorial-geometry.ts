@@ -55,6 +55,20 @@ export const KOMI_GUIDE_CAMPAIGN_STUDIES = {
 export const KOMI_GUIDE_CAMPAIGN_DESIGN = 'angular' as const;
 export const KOMI_GUIDE_CAMPAIGN_FRAME = KOMI_GUIDE_CAMPAIGN_STUDIES[KOMI_GUIDE_CAMPAIGN_DESIGN].frame;
 
+/** Seasonal lab artwork: folds from the KÔMI lettering, not a plate border.
+ * Consumers only select this art through the explicit seasonal choreography.
+ */
+export const KOMI_NATAL_CAMPAIGN_GEOMETRY = {
+  block: 'M0 51L69 8H160L180 28V136L146 160H0Z',
+  arc: 'M0 115L42 82H163L127 156H0Z',
+  edge: 'M10 42L68 9H92M168 36V25L155 12H130M7 141H48',
+  accent: 'M149 19L153 28L162 32L153 36L149 45L145 36L136 32L145 28Z M166 53v9m-4-4h8',
+} as const;
+
+export const KOMI_NATAL_CAMPAIGN_FRAME = {
+  panelOpacity: .35, arcOpacity: .65, lineOpacity: .63, lineWidth: 1.2,
+} as const;
+
 /** Angular family derived from the cuts of the KÔMI wordmark.
  * Panel, foreground, and marks are independently animated.
  */

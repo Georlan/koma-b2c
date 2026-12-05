@@ -1,9 +1,9 @@
 import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { AppState } from 'react-native';
+import { AppState, Linking } from 'react-native';
 import { ENTRY_V2_DURATION_MS, ENTRY_V2_LAYERS, entryV2At } from '@koma-b2c/domain/entry-v2';
 import RootLayout from '../../app/_layout';
-import { getLocalOpeningVariant } from '../localOpeningPreviewRoute';
+import { canApplyWarmEntryV2, getLocalOpeningVariant, isExplicitEntryV2Link } from '../localOpeningPreviewRoute';
 import { measureNativeEntryBrand, relativeEntryBrand } from '../nativeEntryV2Handoff';
 
 let mockPath = '/';
@@ -91,6 +91,12 @@ test('libera apenas V2 explicitamente habilitada e preserva as aberturas anterio
   expect(getLocalOpeningVariant('/', { abertura: ['v2', 'v2'] }, false, true)).toBeNull();
   expect(getLocalOpeningVariant('/', { abertura: 'v1' }, true, true)).toBe('v1');
   expect(getLocalOpeningVariant('/', { abertura: 'mobile-v2' }, false, true)).toBe('mobile-v2');
+  expect(isExplicitEntryV2Link('komalocal:///?abertura=v2')).toBe(true);
+  expect(isExplicitEntryV2Link('komalocal:///?abertura=v2&qr=loja')).toBe(false);
+  const warmQuery = { abertura: 'v2', pop: true, initial: true, path: '?abertura=v2' };
+  expect(canApplyWarmEntryV2('/', warmQuery)).toBe(true);
+  expect(getLocalOpeningVariant('/', warmQuery, false, true)).toBeNull();
+  expect(canApplyWarmEntryV2('/', { ...warmQuery, qr: 'loja' })).toBe(false);
 });
 
 test('mede o lettering visível no mesmo espaço da abertura, sem usar âncora fora da janela', () => {
@@ -100,7 +106,8 @@ test('mede o lettering visível no mesmo espaço da abertura, sem usar âncora f
   expect(relativeEntryBrand(viewport, { x: 18, y: 53, width: 0, height: 36.5 })).toBeNull();
 });
 
-test('prepara sobre a Home viva e dispara um só relógio depois da medição e do decode', async () => {
+test('prepara sobre a Home viva, dispara um só relógio na centelha e mede o destino enquanto revela', async () => {
+  mockMeasureReady = false;
   const ui = await render(<RootLayout />);
   await fireEvent.press(screen.getByText('Limoeiro do Norte'));
   mockQuery = { abertura: 'v2' };
@@ -110,10 +117,17 @@ test('prepara sobre a Home viva e dispara um só relógio depois da medição e 
   expect(measureNativeEntryBrand).toHaveBeenCalled();
   expect(jest.mocked(measureNativeEntryBrand).mock.calls[0].slice(0, 2)).not.toEqual([null, null]);
 
-  for (const id of ENTRY_V2_LAYERS) await load(`entry-v2-layer-${id}`);
-  expect(mockTiming).not.toHaveBeenCalled();
+  await advance(700); // A cold renderer can take longer to decode than a warm one.
+  expect(element('local-entry-v2-prepare')).toBeTruthy();
   await load('entry-v2-themed-lockup');
+  expect(mockTiming).not.toHaveBeenCalled();
+  await load('entry-v2-layer-spark');
   expect(element('local-entry-v2-motion')).toBeTruthy();
+  const priorMeasures = jest.mocked(measureNativeEntryBrand).mock.calls.length;
+  mockMeasureReady = true;
+  await advance(40);
+  expect(jest.mocked(measureNativeEntryBrand).mock.calls.length).toBeGreaterThan(priorMeasures);
+  for (const id of ENTRY_V2_LAYERS.filter(id => id !== 'spark')) await load(`entry-v2-layer-${id}`);
   expect(mockTiming).toHaveBeenCalledTimes(1);
   expect(mockTiming).toHaveBeenCalledWith(ENTRY_V2_DURATION_MS, ENTRY_V2_DURATION_MS);
   await advance(ENTRY_V2_DURATION_MS);
@@ -131,7 +145,7 @@ test('não segura a Home se a marca ainda não tiver posição e respeita movime
   mockMeasureReady = false;
   mockQuery = { abertura: 'v2' };
   const ui = await render(<RootLayout />);
-  await advance(260);
+  await advance(1080);
   expect(element('local-entry-v2-fallback')).toBeTruthy();
   expect(element('entry-v2-fallback-lockup')).toBeTruthy();
   await advance(400);
@@ -145,6 +159,18 @@ test('não segura a Home se a marca ainda não tiver posição e respeita movime
   expect(screen.getByText('Limoeiro do Norte')).toBeTruthy();
   expect(screen.queryByTestId('local-entry-v2-prepare', { includeHiddenElements: true })).toBeNull();
   expect(mockTiming).not.toHaveBeenCalled();
+});
+
+test('aceita metadados do roteador quente somente após URI nativa exata', async () => {
+  const listener = jest.spyOn(Linking, 'addEventListener');
+  mockQuery = { abertura: 'v2', pop: true, initial: true, path: '?abertura=v2' };
+  await render(<RootLayout />);
+  expect(screen.queryByTestId('local-entry-v2-prepare', { includeHiddenElements: true })).toBeNull();
+  const receive = listener.mock.calls.at(-1)![1];
+  await act(async () => { receive({ url: 'komalocal:///?abertura=v2&qr=x' }); });
+  expect(screen.queryByTestId('local-entry-v2-prepare', { includeHiddenElements: true })).toBeNull();
+  await act(async () => { receive({ url: 'komalocal:///?abertura=v2' }); });
+  expect(element('local-entry-v2-prepare')).toBeTruthy();
 });
 
 test('encerra ao sair do aplicativo sem reproduzir automaticamente no retorno', async () => {

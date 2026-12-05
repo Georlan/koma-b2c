@@ -15,3 +15,16 @@ export function getLocalOpeningVariant(path: string, query: Record<string, unkno
 export function isRepeatMobileOpeningLink(url: string) {
   return /^komalocal:\/{0,3}\?abertura=mobile-v2$/.test(url);
 }
+
+export function isExplicitEntryV2Link(url: string) {
+  return url === 'komalocal:///?abertura=v2';
+}
+
+/** Only called with a verified, exact native Linking event. Expo adds these fields on warm routing. */
+export function canApplyWarmEntryV2(path: string, query: Record<string, unknown>) {
+  if (path !== '/') return false;
+  const keys = Object.keys(query);
+  return keys.length === 0 || isEntryV2Preview(path, query, true) ||
+    (keys.length === 4 && query.abertura === 'v2' && query.pop === true &&
+      query.initial === true && query.path === '?abertura=v2');
+}

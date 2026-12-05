@@ -6,16 +6,19 @@ import { Stack, useGlobalSearchParams, usePathname } from 'expo-router';
 import { useSharedValue } from 'react-native-reanimated';
 import { NativeEntryV2HandoffContext, type NativeEntryV2Handoff } from '../src/nativeEntryV2Handoff';
 import { PrototypeProvider } from '../src/PrototypeContext';
-import { getLocalOpeningVariant, isRepeatMobileOpeningLink, type LocalOpeningVariant } from '../src/localOpeningPreviewRoute';
+import { canApplyWarmEntryV2, getLocalOpeningVariant, isExplicitEntryV2Link, isRepeatMobileOpeningLink, type LocalOpeningVariant } from '../src/localOpeningPreviewRoute';
 
 function NavigationWithOpening() {
   const light = useColorScheme() === 'light';
   const palette = KOMI_TOKENS[light ? 'light' : 'dark'];
   const query = useGlobalSearchParams();
   const path = usePathname();
-  const requested = getLocalOpeningVariant(path, query,
-    process.env.EXPO_PUBLIC_KOMI_ENTRY_V1_QA === '1',
-    process.env.EXPO_PUBLIC_KOMI_ENTRY_V2_QA === '1');
+  const v2Gate = process.env.EXPO_PUBLIC_KOMI_ENTRY_V2_QA === '1';
+  const [v2Link, setV2Link] = useState<number | null>(null);
+  const v2Sequence = useRef(0);
+  const v2Handled = useRef(0);
+  const requested = getLocalOpeningVariant(path, query, process.env.EXPO_PUBLIC_KOMI_ENTRY_V1_QA === '1', v2Gate)
+    ?? (v2Gate && v2Link != null && canApplyWarmEntryV2(path, query) ? 'v2' : null);
   const seen = useRef({ preview: false, 'mobile-v2': false, v1: false, v2: false });
   const [opening, setOpening] = useState<{ version: LocalOpeningVariant; quick: boolean } | null>(null);
   const [explicitReplay, setExplicitReplay] = useState(0);
@@ -34,12 +37,19 @@ function NavigationWithOpening() {
 
   useEffect(() => {
     const subscription = Linking.addEventListener('url', ({ url }) => {
+      if (v2Gate) setV2Link(isExplicitEntryV2Link(url) ? ++v2Sequence.current : null);
       if (seen.current['mobile-v2'] && isRepeatMobileOpeningLink(url)) setExplicitReplay(Date.now());
     });
     return () => subscription.remove();
-  }, []);
+  }, [v2Gate]);
   useLayoutEffect(() => {
     if (!requested) { done(); return; }
+    if (requested === 'v2' && v2Link != null && v2Handled.current !== v2Link) {
+      v2Handled.current = v2Link;
+      seen.current.v2 = true;
+      setOpening(previous => previous?.version === 'v2' ? previous : { version: 'v2', quick: false });
+      return;
+    }
     if (!seen.current[requested]) {
       seen.current[requested] = true;
       setOpening({ version: requested, quick: false });
@@ -50,7 +60,7 @@ function NavigationWithOpening() {
       handledReplay.current = explicitReplay;
       setOpening((previous) => previous?.version === 'mobile-v2' ? previous : { version: requested, quick: true });
     }
-  }, [requested, explicitReplay, done]);
+  }, [requested, explicitReplay, v2Link, done]);
 
   const active = opening?.version === requested ? opening : null;
   const activeV2 = active?.version === 'mobile-v2';

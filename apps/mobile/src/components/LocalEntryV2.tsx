@@ -26,15 +26,17 @@ const SOURCES: Record<EntryV2Layer, ImageSourcePropType> = {
 };
 const LIGHT_WORDMARK = require('../../assets/brand/komi-wordmark-light.png');
 const DARK_WORDMARK = require('../../assets/brand/komi-wordmark-dark.png');
-const PREPARE_MS = 260;
+// Only explicit QA waits for the first local artwork. Real entry routes never mount this layer.
+const PREPARE_MS = 1080;
+const MEASURE_WHILE_REVEALING_MS = 1140;
 const STATIC_HOLD_MS = 140;
 const STATIC_EXIT_MS = 160;
 
 type EntryScene = ReturnType<typeof entryV2At>;
 type Mode = 'prepare' | 'motion' | 'fallback';
 
-function LogoLayer({ id, scene, width, height, onLoad }: {
-  id: EntryV2Layer; scene: DerivedValue<EntryScene>; width: number; height: number; onLoad: (id: EntryV2Layer) => void;
+function LogoLayer({ id, scene, width, height, onLoad, onAssetError }: {
+  id: EntryV2Layer; scene: DerivedValue<EntryScene>; width: number; height: number; onLoad: (id: EntryV2Layer) => void; onAssetError: () => void;
 }) {
   const style = useAnimatedStyle(() => {
     const pose = scene.value.layers[id];
@@ -49,7 +51,7 @@ function LogoLayer({ id, scene, width, height, onLoad }: {
   return (
     <Animated.View style={[StyleSheet.absoluteFill, style]}>
       <Image testID={`entry-v2-layer-${id}`} source={SOURCES[id]} resizeMode="contain" fadeDuration={0}
-        style={styles.artwork} onLoad={() => onLoad(id)} />
+        style={styles.artwork} onError={onAssetError} onLoad={() => onLoad(id)} />
     </Animated.View>
   );
 }
@@ -66,13 +68,14 @@ export default function LocalEntryV2({ onDone, onShow, handoff }: {
   const finished = useRef(false);
   const phase = useRef<Mode>('prepare');
   const decoded = useRef(new Set<EntryV2Layer>());
-  const themedLogoReady = useRef(false);
+  const startTime = useRef<number | null>(null);
   const measured = useRef<NativeEntryBox | null>(null);
   const [mode, setMode] = useState<Mode>('prepare');
   const [anchor, setAnchor] = useState<NativeEntryBox | null>(null);
   const { brand, headerOpacity } = handoff;
   const clock = useSharedValue(0);
   const fallback = useSharedValue(1);
+  const themedLogoReady = useSharedValue(false);
 
   const finish = useCallback(() => {
     if (finished.current) return;
@@ -82,10 +85,9 @@ export default function LocalEntryV2({ onDone, onShow, handoff }: {
   }, [headerOpacity, onDone]);
 
   const begin = useCallback(() => {
-    if (finished.current || phase.current !== 'prepare' ||
-        decoded.current.size !== ENTRY_V2_LAYERS.length || !themedLogoReady.current || !measured.current) return;
+    if (finished.current || phase.current !== 'prepare' || !decoded.current.has('spark')) return;
+    startTime.current = Date.now();
     phase.current = 'motion';
-    setAnchor(measured.current);
     setMode('motion');
   }, []);
 
@@ -94,9 +96,19 @@ export default function LocalEntryV2({ onDone, onShow, handoff }: {
     begin();
   }, [begin]);
   const markThemedLogoReady = useCallback(() => {
-    themedLogoReady.current = true;
-    begin();
-  }, [begin]);
+    themedLogoReady.value = true;
+  }, [themedLogoReady]);
+
+  const fallbackOnce = useCallback(() => {
+    if (finished.current || phase.current === 'fallback') return;
+    // Don't obscure a Home that's already being revealed if a very late error arrives.
+    if (startTime.current != null && Date.now() - startTime.current > MEASURE_WHILE_REVEALING_MS) {
+      finish();
+      return;
+    }
+    phase.current = 'fallback';
+    setMode('fallback');
+  }, [finish]);
 
   useLayoutEffect(() => {
     if (reduced || (AppState.currentState && AppState.currentState !== 'active')) { finish(); return; }
@@ -110,13 +122,14 @@ export default function LocalEntryV2({ onDone, onShow, handoff }: {
     if (reduced || finished.current) return;
     let frame = 0;
     let active = true;
-    const canMeasure = () => active && !finished.current && phase.current === 'prepare';
+    const canMeasure = () => active && !finished.current && phase.current !== 'fallback'
+      && (startTime.current == null || Date.now() - startTime.current < MEASURE_WHILE_REVEALING_MS);
     function poll() {
       if (!canMeasure() || measured.current) return;
       measureNativeEntryBrand(bounds.current, brand.current, box => {
-        if (!canMeasure() || !box) return;
+        if (!canMeasure() || !box || measured.current) return;
         measured.current = box;
-        begin();
+        setAnchor(box);
       });
       // Recheck only during the actual load window, not while the animation runs.
       if (canMeasure() && !measured.current) frame = requestAnimationFrame(poll);
@@ -124,10 +137,7 @@ export default function LocalEntryV2({ onDone, onShow, handoff }: {
 
     poll();
     const deadline = setTimeout(() => {
-      if (!canMeasure()) return;
-      // Failed media or missing layout cannot trap visitors behind the cover.
-      phase.current = 'fallback';
-      setMode('fallback');
+      if (phase.current === 'prepare') fallbackOnce();
     }, PREPARE_MS);
     const foreground = AppState.addEventListener('change', value => { if (value !== 'active') finish(); });
     const back = BackHandler.addEventListener('hardwareBackPress', () => { finish(); return true; });
@@ -138,7 +148,7 @@ export default function LocalEntryV2({ onDone, onShow, handoff }: {
       cancelAnimationFrame(frame);
       foreground.remove(); back.remove(); motion.remove();
     };
-  }, [begin, brand, finish, reduced]);
+  }, [brand, fallbackOnce, finish, reduced]);
 
   useEffect(() => {
     if (mode === 'prepare' || finished.current) return;
@@ -191,11 +201,11 @@ export default function LocalEntryV2({ onDone, onShow, handoff }: {
   }), [mode]);
   // Merge into the actual themed Header asset, then crossfade that duplicate into its real node.
   const darkArt = useAnimatedStyle(() => {
-    const swap = Math.max(0, Math.min(1, (scene.value.dock - .22) / .49));
-    return { opacity: mode === 'motion' ? 1 - swap : 0 };
+    const swap = themedLogoReady.value ? Math.max(0, Math.min(1, (scene.value.reveal - .30) / .34)) : 0;
+    return { opacity: mode === 'motion' ? (1 - swap) * (1 - scene.value.handoff) : 0 };
   }, [mode]);
   const realCopy = useAnimatedStyle(() => {
-    const swap = Math.max(0, Math.min(1, (scene.value.dock - .22) / .49));
+    const swap = themedLogoReady.value ? Math.max(0, Math.min(1, (scene.value.reveal - .30) / .34)) : 0;
     return { opacity: mode === 'motion' ? swap * (1 - scene.value.handoff) : 0 };
   }, [mode]);
   const fallbackStyle = useAnimatedStyle(() => ({ opacity: mode === 'fallback' ? fallback.value : 0 }), [mode]);
@@ -220,7 +230,7 @@ export default function LocalEntryV2({ onDone, onShow, handoff }: {
         </Animated.View>
         <Animated.View style={[StyleSheet.absoluteFill, landing]}>
           <Animated.View style={[StyleSheet.absoluteFill, darkArt]}>
-            {ENTRY_V2_LAYERS.map(id => <LogoLayer key={id} id={id} scene={scene} width={width} height={height} onLoad={markLayerReady} />)}
+            {ENTRY_V2_LAYERS.map(id => <LogoLayer key={id} id={id} scene={scene} width={width} height={height} onLoad={markLayerReady} onAssetError={fallbackOnce} />)}
           </Animated.View>
           <Animated.View style={[StyleSheet.absoluteFill, realCopy]}>
             <Image testID="entry-v2-themed-lockup" source={light ? LIGHT_WORDMARK : DARK_WORDMARK}

@@ -1,5 +1,5 @@
 export const HOME_CAMPAIGN_HOLD_MS = 5500;
-export const HOME_PUBLIC_CAMPAIGN_HOLD_MS = 6000;
+export const HOME_PUBLIC_CAMPAIGN_HOLD_MS = 4000;
 
 /** Reject vertical scrolling, taps and short diagonal gestures. */
 export function campaignSwipeDirection(dx: number, dy: number): -1 | 0 | 1 {
@@ -8,4 +8,10 @@ export function campaignSwipeDirection(dx: number, dy: number): -1 | 0 | 1 {
 
 export function campaignIndex(index: number, offset: number, count: number): number {
   return count > 0 ? ((index + offset) % count + count) % count : 0;
+}
+
+/** Same ratio for the marker and the timed switch, without frame renders. */
+export function campaignProgressRatio(elapsedMs: number, holdMs: number) {
+  'worklet';
+  return holdMs > 0 ? Math.max(0, Math.min(1, elapsedMs / holdMs)) : 0;
 }

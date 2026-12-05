@@ -137,7 +137,7 @@ test('gestos nas campanhas não navegam pelo CTA', async ({ page }, testInfo) =>
   await expect(page.getByRole('heading', { name: 'Guia da cidade' })).toBeVisible();
 });
 
-test('carrossel público espera seis segundos, congela durante interação e reinicia o intervalo após troca manual', async ({ page }, testInfo) => {
+test('carrossel público espera quatro segundos, congela durante interação e reinicia o intervalo após troca manual', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'mobile-360', 'bancada de tempo virtual em um viewport');
   // Keep the virtual clock independent of foreground windows in parallel workers.
   // The test sends blur/focus and checks the visible slide around each event below.
@@ -152,16 +152,29 @@ test('carrossel público espera seis segundos, congela durante interação e rei
   const second = banner.getByRole('button', { name: '2 de 2: Hambúrguer da semana', exact: true });
   const rotationControls = banner.getByRole('button', { name: /pausar|retomar|reproduzir/i });
   await expect(first).toHaveAttribute('aria-current', 'true');
+  const fill = first.locator('[data-motion-layer="progress"]');
+  await expect.poll(() => fill.evaluate(el => el.getAnimations()[0]?.effect?.getTiming().duration ?? 0)).toBe(4000);
+  const partial = await fill.evaluate(el => {
+    const bar = el.getAnimations()[0]!;
+    const at = bar.currentTime;
+    bar.currentTime = 2000;
+    const scale = new DOMMatrixReadOnly(getComputedStyle(el).transform).a;
+    bar.currentTime = at;
+    return scale;
+  });
+  expect(partial).toBeCloseTo(.5);
+
   await expect(rotationControls).toHaveCount(0);
   // Static markers render before hydration. Wait until visibility and focus have started the real campaign.
   await expect.poll(() => banner.locator('.local-campaign-stage').evaluate((stage) =>
     stage.getAnimations({ subtree: true }).some(animation =>
       animation.id.startsWith('komi-campaign:') && ['running', 'finished'].includes(animation.playState)),
   )).toBe(true);
-  await page.clock.runFor(5500);
+  await page.clock.runFor(3400);
   await expect(title).toHaveText('Restaurantes em destaque');
-  await page.clock.runFor(750);
+  await page.clock.runFor(850);
   await expect(title).toHaveText('Hambúrguer da semana');
+  await expect(second.locator('[data-motion-layer="progress"]')).toHaveCount(1);
 
   await second.focus();
   await page.clock.runFor(6500);
@@ -181,16 +194,17 @@ test('carrossel público espera seis segundos, congela durante interação e rei
   await page.clock.runFor(6500);
   await expect(title).toHaveText('Hambúrguer da semana');
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-  await page.clock.runFor(5000);
+  await page.clock.runFor(3000);
   await expect(title).toHaveText('Hambúrguer da semana');
   await first.tap();
   await expect(title).toHaveText('Restaurantes em destaque');
-  await page.clock.runFor(5500);
+  await page.clock.runFor(3400);
   await expect(title).toHaveText('Restaurantes em destaque');
-  await page.clock.runFor(750);
+  await page.clock.runFor(850);
   await expect(title).toHaveText('Hambúrguer da semana');
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(banner.locator('[data-motion-layer="progress"]')).toHaveCount(0);
   await expect(rotationControls).toHaveCount(0);
   await page.clock.runFor(6500);
   await expect(title).toHaveText('Hambúrguer da semana');

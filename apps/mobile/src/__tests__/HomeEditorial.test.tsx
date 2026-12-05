@@ -202,7 +202,7 @@ describe('Home editorial no Expo', () => {
     expect(mockNavigate).toHaveBeenCalledWith('/explorar');
   });
 
-  it('gira após seis segundos, reinicia o intervalo ao escolher um marcador e fica manual com leitor de tela', async () => {
+  it('gira após quatro segundos, reinicia o intervalo ao escolher um marcador e fica manual com leitor de tela', async () => {
     jest.useFakeTimers();
     mockReduceMotion = false;
     const oldState = AppState.currentState;
@@ -213,14 +213,15 @@ describe('Home editorial no Expo', () => {
       const view = await render(<HomeEditorialBanner {...props} />);
       const banner = within(screen.getByTestId('home-editorial-banner'));
       const advance = async (ms: number) => { await act(() => { jest.advanceTimersByTime(ms); }); };
-      await advance(5500);
+      await advance(3500);
       expect(banner.getByRole('header', { name: 'Restaurantes em destaque' })).toBeTruthy();
       await advance(550);
       expect(banner.getByRole('header', { name: 'Hambúrguer da semana' })).toBeTruthy();
+      expect(banner.getByTestId('campaign-time-fill')).toBeTruthy();
       expect(banner.queryByRole('button', { name: /pausar|retomar|reproduzir/i })).toBeNull();
-      await advance(5000);
+      await advance(3000);
       await fireEvent.press(banner.getByRole('button', { name: '1 de 2: Restaurantes em destaque' }));
-      await advance(5500);
+      await advance(3500);
       expect(banner.getByRole('header', { name: 'Restaurantes em destaque' })).toBeTruthy();
       await advance(550);
       expect(banner.getByRole('header', { name: 'Hambúrguer da semana' })).toBeTruthy();

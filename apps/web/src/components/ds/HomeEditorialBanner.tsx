@@ -116,12 +116,15 @@ export function HomeEditorialBanner({ city, categories, onExplore, onClub, block
   useEffect(() => {
     if (!autoplay || !nextId) return;
     const duration = qaMode ? (isPilot ? BURGER_MOTION_MS : HOME_CAMPAIGN_HOLD_MS) : HOME_PUBLIC_CAMPAIGN_HOLD_MS;
-    const players = qaMode && isPilot && root.current ? [
-      ...playCampaignTracks(root.current, { progress: BURGER_TRACKS.progress }, duration),
-      ...playCampaignTracks(root.current, BURGER_EXIT_TRACKS, BURGER_OUT_MS, duration - BURGER_OUT_MS),
-    ] : [];
+    const marker = root.current?.querySelector('[data-motion-layer="progress"]');
+    const progress = marker?.animate?.([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }],
+      { duration, fill: 'forwards', easing: 'linear' });
+    if (progress) progress.id = 'komi-campaign:progress';
+    const exit = qaMode && isPilot && root.current
+      ? playCampaignTracks(root.current, BURGER_EXIT_TRACKS, BURGER_OUT_MS, duration - BURGER_OUT_MS)
+      : [];
     const timer = window.setTimeout(() => setSelection({ id: nextId, direction: 1 }), duration);
-    return () => { window.clearTimeout(timer); players.forEach((player) => player.cancel()); };
+    return () => { window.clearTimeout(timer); progress?.cancel(); exit.forEach(player => player.cancel()); };
   }, [autoplay, nextId, selection, isPilot, qaMode]);
   if (!slide) return null;
 
@@ -257,7 +260,7 @@ export function HomeEditorialBanner({ city, categories, onExplore, onClub, block
           {slides.map((entry, i) => (
             <button type="button" data-page key={entry.id} aria-label={`${i + 1} de ${slides.length}: ${entry.title}`}
               aria-current={index === i ? 'true' : undefined} onClick={() => select(i, i > index ? 1 : -1)}>
-              <span>{index === i && isPilot && qaMode && !reduced && <i data-motion-layer="progress" />}</span>
+              <span>{index === i && autoplay && <i data-motion-layer="progress" aria-hidden="true" />}</span>
             </button>
           ))}
           {qaMode && !reduced && <button type="button" className="local-campaign-play" aria-label={paused ? 'Retomar rotação' : 'Pausar rotação'}

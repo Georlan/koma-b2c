@@ -49,6 +49,8 @@ jobs:
         run: npm ci
       - name: Typecheck & build web
         run: npm run lint:web && npm run build:web
+      - name: Verify opening V1 timeline and explicit QA gate
+        run: node --experimental-strip-types --test tests/entry-v1.test.mjs
 
   mobile-typecheck:
     runs-on: ubuntu-latest
@@ -83,6 +85,7 @@ jobs:
       NEXT_PUBLIC_KOMI_CLUB_DEMO: "1"
       PLAYWRIGHT_KOMI_CLUB_DEMO: "1"
       NEXT_PUBLIC_KOMI_QA_CAMPAIGNS: "1"
+      NEXT_PUBLIC_KOMI_ENTRY_V1_QA: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

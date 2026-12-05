@@ -93,3 +93,7 @@ A faixa do Clube mudou para depois da primeira lista; preserva o movimento do s�
 ### Símbolos por evento · aiqfome, Etapa 07
 
 [Estudos, gatilhos e provas de movimento](SIMBOLOS_AIQFOME_ETAPA_07.md). Servir à mesa usa três camadas independentes e um recorte angular da identidade KÔMI. A prévia do Clube fica em pose estática, sem loop; o movimento de membro exige benefício elegível. Guardar e remover em Quero Provar respondem somente à escrita confirmada na representação acionada. O sino não é disparado por ofertas em demonstração. A lupa gastronômica reage uma vez à descoberta sem resultado. Formas e poses continuam editáveis e usadas com WAAPI/Reanimated; o material de demonstração não faz parte do runtime.
+
+### Abertura animada V1 (QA)
+
+A direção aprovada usa as seis poses reais do GIF. [Origem, temporização, reprodução e validação](KOMI_ENTRY_V1.md). Remotion é ferramenta de autoria e evidência; Web e Expo usam ativos estáticos sem engine adicional. Mantenha a prévia fora da entrada comum e não bloqueie a Home se a arte não estiver pronta.

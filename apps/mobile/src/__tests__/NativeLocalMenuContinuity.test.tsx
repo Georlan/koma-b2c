@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { Keyboard, Platform } from 'react-native';
+import { State } from 'react-native-gesture-handler';
+import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { getPrototypeQuantityLimit, SYNTHETIC_RESTAURANTS } from '@koma-b2c/domain';
@@ -10,10 +12,11 @@ let mockReduced = true;
 let mockFinish: ((finished: boolean) => void) | undefined;
 jest.mock('react-native-reanimated', () => ({
   __esModule: true,
-  default: { View: require('react-native').View },
+  default: { View: require('react-native').View, createAnimatedComponent: (component: unknown) => component },
   cancelAnimation: jest.fn(),
   runOnJS: (fn: unknown) => fn,
   useAnimatedStyle: () => ({}),
+  useEvent: () => jest.fn(),
   useReducedMotion: () => mockReduced,
   useSharedValue: (value: unknown) => require('react').useRef({ value }).current,
   withTiming: (value: unknown, _: unknown, callback?: (finished: boolean) => void) => {
@@ -136,4 +139,33 @@ it('volta direto do prato de busca para os resultados somente quando autorizado 
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(onSelection).not.toHaveBeenCalled();
   } finally { platform.restore(); }
+});
+
+
+it('fecha informações pelo arrasto longo e mantém o cardápio, mesmo com redução de movimento', async () => {
+  const onClose = jest.fn();
+  await render(<Journey onClose={onClose} onSelection={jest.fn()} />);
+  const originalList = list();
+  await fireEvent.press(screen.getByRole('button', { name: 'Informações da loja' }));
+  const detector = getByGestureTestId('native-restaurant-info-drag');
+  await act(() => fireGestureHandler(detector, [
+    { state: State.BEGAN, translationY: 0, velocityY: 0 },
+    { state: State.ACTIVE, translationY: 16, velocityY: 120 },
+    { state: State.END, translationY: 27, velocityY: 120 },
+  ]));
+  expect(screen.getByTestId('native-restaurant-info-sheet')).toBeVisible();
+  await act(() => fireGestureHandler(detector, [
+    { state: State.BEGAN, translationY: 0, velocityY: 0 },
+    { state: State.ACTIVE, translationY: 110, velocityY: 400 },
+    { state: State.CANCELLED, translationY: 140, velocityY: 400 },
+  ]));
+  expect(screen.getByTestId('native-restaurant-info-sheet')).toBeVisible();
+  await act(() => fireGestureHandler(detector, [
+    { state: State.BEGAN, translationY: 0, velocityY: 0 },
+    { state: State.ACTIVE, translationY: 64, velocityY: 400 },
+    { state: State.END, translationY: 140, velocityY: 400 },
+  ]));
+  expect(screen.queryByTestId('native-restaurant-info-sheet')).toBeNull();
+  expect(list()).toBe(originalList);
+  expect(onClose).not.toHaveBeenCalled();
 });

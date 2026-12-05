@@ -1,0 +1,48 @@
+.komi-club-studies {
+  margin-block: 2rem;
+  padding-block-start: 1rem;
+  border-block-start: 1px solid var(--koma-study-border);
+  color: var(--koma-study-ink);
+  background: var(--koma-study-panel);
+  padding-inline: 0.75rem;
+}
+.komi-club-studies :is(h2, h3, p) { margin-block: 0 .5rem; }
+.komi-club-studies p { color: var(--koma-study-muted); }
+.komi-study-controls { display: flex; align-items: end; flex-wrap: wrap; gap: .6rem; margin-block: .8rem; }
+.komi-study-controls label { display: grid; gap: .25rem; font-size: .875rem; }
+.komi-study-controls :is(select, button) {
+  min-height: 44px;
+  min-width: 44px;
+  border: 1px solid var(--koma-study-border);
+  border-radius: .5rem;
+  padding-inline: .55rem;
+  color: var(--koma-study-ink);
+  background: var(--koma-study-panel);
+}
+.komi-study-controls :is(select, button):focus-visible, .komi-study-scrub input:focus-visible {
+  outline: 2px solid var(--koma-study-accent);
+  outline-offset: 3px;
+}
+.komi-study-controls button:first-child {
+  color: var(--koma-study-accent);
+  background: var(--koma-study-spot);
+}
+.komi-study-controls button:disabled { opacity: .6; }
+.komi-study-scrub { display: grid; grid-template-columns: minmax(0, 1fr) 5ch; align-items: center; gap: .25rem .5rem; }
+.komi-study-scrub label { grid-column: 1 / -1; font-size: .875rem; }
+.komi-study-scrub input { inline-size: 100%; min-block-size: 44px; accent-color: var(--koma-study-accent); margin: 0; }
+.komi-study-scrub output { font-size: .75rem; font-variant-numeric: tabular-nums; text-align: end; }
+.komi-study-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+.komi-study-tile {
+  min-width: 0;
+  border: 1px solid var(--koma-study-border);
+  border-radius: .75rem;
+  padding: .4rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.komi-study-tile h3 { font-size: .9rem; line-height: 1.2; }
+.komi-study-tile p { max-width: 27ch; margin-inline: auto; font-size: .77rem; line-height: 1.4; }
+.komi-study-stage { display: grid; place-items: center; min-height: 104px; }
+.komi-study-icon { display: block; max-width: 100%; height: auto; overflow: visible; }
+.komi-study-icon [data-club-layer] { transform-box: fill-box; }

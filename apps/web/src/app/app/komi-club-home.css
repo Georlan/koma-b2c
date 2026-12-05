@@ -94,3 +94,18 @@
   .komi-home-detail.koma-sheet-in { animation:komi-detail-slide 180ms cubic-bezier(.22,1,.36,1) both; }
 }
 @keyframes komi-detail-slide { from { transform:translateY(12px); } to { transform:none; } }
+
+.komi-market-home .local-home > .komi-club-home[data-club-placement="top"] { margin-block-start:0; }
+.komi-club-home[data-club-placement="top"] .komi-club-strip {
+  position:relative; padding:4px 8px; min-height:54px; gap:8px;
+  background:var(--koma-accent-soft); border-color:var(--koma-border-default); border-radius:12px;
+}
+.komi-club-home[data-club-placement="top"] .komi-club-copy h2 { margin:0; font-size:15px; }
+.komi-club-home[data-club-placement="top"] .komi-club-state p { font-size:11px; }
+.komi-club-home[data-club-placement="top"] .komi-club-mark {
+  border-radius:11px; color:var(--koma-action-text); background:var(--koma-action-bg);
+}
+.komi-club-home[data-club-placement="top"] .komi-club-action {
+  padding-inline:6px; white-space:nowrap; font-size:11px;
+}
+.komi-club-home[data-club-placement="top"] .komi-club-action::after { content:""; position:absolute; inset:0; border-radius:inherit; }

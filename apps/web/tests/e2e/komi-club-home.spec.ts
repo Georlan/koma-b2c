@@ -53,3 +53,30 @@ test('renders all explicit demo states without blocking marketplace navigation',
     } else await expect(club.getByRole('article')).toHaveCount(0);
   }
 });
+
+test('uses one compact invite above the carousel and animates only its own symbol', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.addInitScript(() => {
+    const original = Element.prototype.animate;
+    Element.prototype.animate = function (...args) {
+      if (this.matches('[data-km-glyph="stamp"]')) document.documentElement.dataset.clubStampPlayed = 'yes';
+      return original.apply(this, args);
+    };
+  });
+  await page.goto('/app');
+  const club = page.getByRole('region', { name: 'Clube KÔMI' });
+  const editorial = page.getByRole('complementary', { name: 'Destaque editorial da cidade' });
+  await expect(club).toHaveCount(1);
+  await expect(club).toHaveAttribute('data-club-placement', 'top');
+  await expect(page.locator('html')).toHaveAttribute('data-club-stamp-played', 'yes');
+  expect((await club.boundingBox())!.y + (await club.boundingBox())!.height).toBeLessThan((await editorial.boundingBox())!.y + 1);
+  expect((await club.boundingBox())!.height).toBeLessThanOrEqual(76);
+  await expect(page.getByRole('button', { name: 'Ver Clube KÔMI, prévia' })).toHaveCount(1);
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.reload();
+  await expect(club).toBeVisible();
+  await expect(page.locator('html')).not.toHaveAttribute('data-club-stamp-played');
+  await selectKomiCity(page, 'Tabuleiro do Norte');
+  await expect(club).toHaveAttribute('data-club-placement', 'feed');
+});

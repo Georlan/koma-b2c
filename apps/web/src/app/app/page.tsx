@@ -9,7 +9,7 @@ import { ClubHomePreview, ClubStrip } from '@/components/ds/ClubStrip';
 import { ConsumerJournal, ConsumerTaste } from '@/components/ds/ConsumerJournal';
 import { getVisitedStores } from '@koma-b2c/domain/prototype-journal';
 import { CityInterest } from '@/components/ds/CityInterest';
-import { buildPrototypeClubHome, readClubDemo, type ClubBenefitCardData } from '@koma-b2c/domain/prototype-club-home';
+import { buildPrototypeClubHome, showClubTopInvite, readClubDemo, type ClubBenefitCardData } from '@koma-b2c/domain/prototype-club-home';
 import { cityFromCompletedOrder, orderNearby } from '@koma-b2c/domain/prototype-browse-location';
 import { useBrowseLocation } from './useBrowseLocation';
 import { activeDeliveryAddress, deliveryAddressLine, homeNotices, homeSections, recordRecent, type GuideIntent, type HomeNotice } from '@koma-b2c/domain/prototype-home-personal';
@@ -425,6 +425,7 @@ export default function ConsumerAppPage() {
   const showHomeBanner = showHomeEditorial && cityRestaurants.length > 0;
   const showSuggestions = showHomeBanner && !hasFilters;
   const clubHome = showHomeEditorial ? buildPrototypeClubHome(city, cityRestaurants, clubDemo) : null;
+  const clubAtTop = showClubTopInvite(clubHome, showHomeBanner);
   const locationPoint = browse.position?.city === city ? browse.position.point : undefined;
   const nearby = orderNearby(restaurants, locationPoint);
   const storefront = showSuggestions ? homeMarketPreview(nearby.stores) : nearby.stores;
@@ -627,6 +628,7 @@ export default function ConsumerAppPage() {
               Você parece estar em {browse.suggestion.city}.
               <button type="button" className="local-text-button" onClick={browse.accept}>Ver restaurantes de {browse.suggestion.city}</button>
             </div>}
+            {clubHome && clubAtTop && <ClubStrip city={city} view={clubHome} top onLearnMore={() => setClubPreviewOpen(true)} />}
             {showHomeBanner && <HomeEditorialBanner hideClub={!!clubHome} city={city} categories={relevantCategories.map(({ id }) => id)} onExplore={enterGuide} onClub={() => takeShortcut('club')} blocked={drawerOpen || prefsOpen || cityPickerOpen || clubPreviewOpen || interestOpen || addressOpen || noticesOpen || offerOpen !== null || openingPreview !== null} />}
             {showHomeBanner && <HomeQuickActions onGuide={enterGuide} onOccasions={() => {
               if (showSuggestions && sections.occasions.length) focusHomeSection('home-occasion-title');
@@ -693,7 +695,7 @@ export default function ConsumerAppPage() {
               onOpen={(store, source) => openRestaurant(store, undefined, source)} />}
             {showHomeEditorial && !hasFilters && <HomeOffers offers={sections.offers} allCities={city === 'Todas'}
               onChooseCity={() => { setOffersAfterCity(true); setCityPickerOpen(true); }} onOffer={setOfferOpen} />}
-            {clubHome && <ClubStrip key={clubHome.state} city={city} view={clubHome} onLearnMore={() => setClubPreviewOpen(true)} />}
+            {clubHome && !clubAtTop && <ClubStrip key={clubHome.state} city={city} view={clubHome} onLearnMore={() => setClubPreviewOpen(true)} />}
             {showHomeEditorial && !hasFilters && cart.order && !cart.bag && <HomeLastOrder onOpen={() => openOrder(true)} />}
             {showSuggestions && sections.remaining.length > 0 && <section className="komi-feed-block" aria-labelledby="home-more-title">
               <h2 id="home-more-title">Mais restaurantes</h2>

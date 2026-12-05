@@ -33,15 +33,15 @@ export function ClubBenefitCard({ item }: { item: ClubBenefitCardData }) {
   </article>;
 }
 
-export function ClubStrip({ view, city, onLearnMore }: { view: ClubHomeView; city: string; onLearnMore: () => void }) {
+export function ClubStrip({ view, city, onLearnMore, top = false }: { view: ClubHomeView; city: string; onLearnMore: () => void; top?: boolean }) {
   const scrollMemory = useRef(new Map<string, number>());
   const copy = CLUB_HOME_COPY[view.state];
   const scopedCity = city !== 'Todas' && city !== 'Todas as cidades';
   const coverageOnly = view.state === 'uncovered';
   const priceVisible = view.state === 'visitor' || view.state === 'not-homologated';
-  return <section className="komi-club-home" aria-labelledby="komi-club-home-title" data-club-state={view.state}>
+  return <section className="komi-club-home" aria-labelledby="komi-club-home-title" data-club-state={view.state} data-club-placement={top ? 'top' : 'feed'}>
     <div className="komi-club-strip">
-      <span className="komi-club-mark"><FoldMark /></span>
+      <span className="komi-club-mark">{top ? <MotionGlyph cue="stamp" signal="club-top" enter><FoldMark size={27} /></MotionGlyph> : <FoldMark />}</span>
       <div className="komi-club-copy">
         <h2 id="komi-club-home-title">{CLUB_HOME_NAME}</h2>
         <div className="komi-club-state" role="status">

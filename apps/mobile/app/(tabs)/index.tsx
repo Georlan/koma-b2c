@@ -16,7 +16,7 @@ import { HOME_FILTERS, matchesHomeFilters, toggleHomeFilter, type HomeFilter } f
 import { NativeHomeShortcuts } from '../../src/components/NativeHomeShortcuts';
 import { NativeCityEmpty, NativeCityInterest } from '../../src/components/NativeCityInterest';
 import { NativeClubStrip, openNativeClubPreview } from '../../src/components/NativeClubStrip';
-import { buildPrototypeClubHome, readClubDemo } from '@koma-b2c/domain/prototype-club-home';
+import { buildPrototypeClubHome, showClubTopInvite, readClubDemo } from '@koma-b2c/domain/prototype-club-home';
 import { NativeCityPicker } from '../../src/components/NativeCityPicker';
 import { NativeHomeDiscovery, NativeHomePreferenceSheet } from '../../src/components/NativeHomeDiscovery';
 import { localEditorialMinute } from '@koma-b2c/domain/prototype-home-editorial';
@@ -163,6 +163,7 @@ export default function InicioScreen() {
   const { clube } = useLocalSearchParams<{ clube?: string }>();
   const clubHome = showHomeEditorial ? buildPrototypeClubHome(city, cityRestaurants,
     readClubDemo(typeof clube === 'string' ? clube : null, __DEV__)) : null;
+  const clubAtTop = showClubTopInvite(clubHome, showHomeBanner);
   const nearby = orderNearby(restaurants, browse.position?.city === city ? browse.position.point : undefined);
   const storefront = showSuggestions ? homeMarketPreview(nearby.stores) : nearby.stores;
   const suggestions = showSuggestions ? homeDiscover(cityRestaurants, {
@@ -311,6 +312,8 @@ export default function InicioScreen() {
         {query && <Pressable accessibilityRole="button" style={styles.sectionLink} onPress={() => enterGuide({ query: search })}>
           <Text style={[styles.semibold, { color: palette.accentText }]}>Buscar pratos no Guia</Text><KomaIcon name="arrow" size={15} color={palette.accentText} />
         </Pressable>}
+        {clubHome && clubAtTop && <NativeClubStrip theme={theme} view={clubHome} top
+          onLearnMore={() => { setClubPreviewOpen(true); openNativeClubPreview(() => setClubPreviewOpen(false), clubHome); }} />}
         {showHomeBanner && <HomeEditorialBanner hideClub={!!clubHome} city={city} categories={relevantCategories.map(({ id }) => id)} onExplore={enterGuide} blocked={drawerOpen || prefsOpen || clubPreviewOpen || interestOpen || choosingCity || Boolean(selection) || panel !== null || !campaignVisible}
           onVisibilityLayout={(y, height) => {
             campaignViewport.current.y = y;
@@ -415,7 +418,7 @@ export default function InicioScreen() {
             offersRequested.current = false;
             scroll.current?.scrollTo({ y: event.nativeEvent.layout.y, animated: false });
           }} />}
-        {clubHome && <View style={hasFilters ? nativeFeedStyles.block : undefined}>
+        {clubHome && !clubAtTop && <View style={hasFilters ? nativeFeedStyles.block : undefined}>
           <NativeClubStrip key={clubHome.state} theme={theme} view={clubHome}
             onLearnMore={() => { setClubPreviewOpen(true); openNativeClubPreview(() => setClubPreviewOpen(false), clubHome); }} />
         </View>}

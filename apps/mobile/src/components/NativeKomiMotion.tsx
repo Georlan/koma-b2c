@@ -15,9 +15,9 @@ const tracks = Object.fromEntries(Object.entries(KOMI_MOTIONS).map(([key, cue]) 
   key, { body: values(cue.body), detail: 'detail' in cue ? values(cue.detail) : undefined },
 ])) as Record<KomiCue, { body: ReturnType<typeof values>; detail?: ReturnType<typeof values> }>;
 
-export function NativeMotionGlyph({ cue, signal, children }: { cue: KomiCue; signal: Signal; children: ReactNode }) {
+export function NativeMotionGlyph({ cue, signal, children, enter = false }: { cue: KomiCue; signal: Signal; children: ReactNode; enter?: boolean }) {
   const progress = useSharedValue(1);
-  const prior = useRef(signal);
+  const prior = useRef(enter ? undefined : signal);
   const reduced = useReducedMotion();
   const track = tracks[cue].body;
   useEffect(() => {

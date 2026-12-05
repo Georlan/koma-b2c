@@ -28,8 +28,8 @@ function ClubPhoto({ photo }: { photo?: number }) {
     : <Image source={require('../../assets/brand/komi-app-icon.png')} accessible={false} style={styles.fallback} />;
 }
 
-export function NativeClubStrip({ view, theme, onLearnMore }: {
-  view: ClubHomeView; theme: LocalTheme; onLearnMore: () => void;
+export function NativeClubStrip({ view, theme, onLearnMore, top = false }: {
+  view: ClubHomeView; theme: LocalTheme; onLearnMore: () => void; top?: boolean;
 }) {
   const p = KOMI_TOKENS[theme], reduced = useReducedMotion(), { width } = useWindowDimensions();
   const [motionCue, setMotionCue] = useState(0);
@@ -52,9 +52,9 @@ export function NativeClubStrip({ view, theme, onLearnMore }: {
     </View>;
   });
   return <Animated.View testID="komi-club-home" entering={reduced ? undefined : FadeIn.duration(180)}>
-    <View style={[styles.strip, { backgroundColor: p.panel, borderColor: p.border }]}>
-      <View style={[styles.mark, { backgroundColor: p.raised }]}>
-        <NativeMotionGlyph cue="fold" signal={motionCue}><NativeFoldMark color={p.textPrimary} /></NativeMotionGlyph>
+    <View style={[styles.strip, { backgroundColor: top ? p.accentSoft : p.panel, borderColor: p.border }, top && styles.top]}>
+      <View style={[styles.mark, top && styles.topMark, { backgroundColor: top ? p.actionBg : p.raised }]}>
+        <NativeMotionGlyph cue={top ? "stamp" : "fold"} signal={top ? "club-top" : motionCue} enter={top}><NativeFoldMark color={top ? p.actionText : p.textPrimary} /></NativeMotionGlyph>
       </View>
       <View style={styles.copy} accessibilityLiveRegion="polite">
         <Text accessibilityRole="header" style={[styles.title, { color: p.textPrimary }]}>{CLUB_HOME_NAME}</Text>
@@ -78,6 +78,8 @@ export function NativeClubStrip({ view, theme, onLearnMore }: {
 
 const styles = StyleSheet.create({
   strip: { flexDirection: 'row', alignItems: 'center', gap: 9, padding: 9, borderWidth: 1, borderRadius: 12 },
+  top: { paddingVertical: 5 },
+  topMark: { borderRadius: 12 },
   mark: { width: 34, height: 34, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   copy: { flex: 1, minWidth: 0, gap: 2 },
   title: { fontSize: 15, fontWeight: '700', letterSpacing: -.2 },

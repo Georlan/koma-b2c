@@ -13,6 +13,7 @@ import { isKomiSymbolInView, NativeKomiSymbol } from '../../src/components/Nativ
 import { KomaIcon, komaCategoryIcon } from '../../src/components/KomaIcon';
 import { type LocalTheme } from '../../src/components/KomaNativeEditorialArt';
 import { restoreCampaignRotation, saveCampaignRotation } from '../../src/consumerPreferences';
+import { DOCK } from '@koma-b2c/domain/prototype-dock-motion';
 import { HomeEditorialBanner } from '../../src/components/HomeEditorialBanner';
 import { HOME_FILTERS, matchesHomeFilters, toggleHomeFilter, type HomeFilter } from '@koma-b2c/domain/prototype-home-filters';
 import { NativeHomeShortcuts } from '../../src/components/NativeHomeShortcuts';
@@ -545,7 +546,7 @@ export default function InicioScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  pageContent: { width: '100%', maxWidth: 700, alignSelf: 'center', paddingHorizontal: 16, paddingBottom: 24, gap: 8 },
+  pageContent: { width: '100%', maxWidth: 700, alignSelf: 'center', paddingHorizontal: 16, paddingBottom: Math.ceil(DOCK.size / 2) + 16, gap: 8 },
   pageWithBag: { paddingBottom: 94 },
   topbar: { minHeight: 44, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', columnGap: 4 },
   wordmark: { width: 80, height: 36.5 },

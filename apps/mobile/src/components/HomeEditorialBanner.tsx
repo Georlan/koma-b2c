@@ -60,7 +60,10 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
   const reveal = useSharedValue(0);
   const scene = useSharedValue('');
   const [trace, setTrace] = useState<{ scene: string; phase: string } | null>(null);
-  const reportTrace = useCallback((key: string, phase: string) => setTrace({ scene: key, phase }), []);
+  const reportTrace = useCallback((key: string, phase: string, revealMs: number, dwellMs: number) => {
+    if (__DEV__ || QA_MOTION_TRACE) console.info('[komi-campaign-qa]', key, phase, 'revealMs', revealMs, 'dwellMs', dwellMs);
+    setTrace({ scene: key, phase });
+  }, []);
   const dwell = useSharedValue(0);
   const pressMotion = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   useFocusEffect(useCallback(() => {
@@ -143,14 +146,17 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
   useAnimatedReaction(
     () => {
       if (!QA_MOTION_TRACE || !scene.value) return null;
-      return { key: scene.value, phase: reveal.value >= revealDuration ? 'estável' : reveal.value <= 0 ? 'início' : 'entrada' };
+      const revealMs = Math.round(reveal.value), dwellMs = Math.round(dwell.value);
+      const phase = revealMs >= revealDuration ? 'estável' : dwellMs >= 1250 && revealMs < 735 && preset === 'brasa'
+        ? 'atraso' : revealMs <= 0 ? 'início' : 'entrada';
+      return { key: scene.value, phase, revealMs, dwellMs };
     },
     (current, previous) => {
       if (current && (current.key !== previous?.key || current.phase !== previous?.phase)) {
-        runOnJS(reportTrace)(current.key, current.phase);
+        runOnJS(reportTrace)(current.key, current.phase, current.revealMs, current.dwellMs);
       }
     },
-    [revealDuration, reportTrace],
+    [revealDuration, reportTrace, preset],
   );
   useLayoutEffect(() => {
     if (!autoplay || !nextId) return;

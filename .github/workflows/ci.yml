@@ -103,6 +103,8 @@ jobs:
         env:
           B2C_DATABASE_URL: sqlite:///${{ runner.temp }}/koma-b2c-e2e.sqlite3
           KOMA_ENV: development
+          # Only the isolated Playwright server may open the internal Motion Lab.
+          KOMA_ALLOW_DEV_HUB: 'true'
         run: |
           python3 -m uvicorn app.main:app --app-dir apps/b2c-api --host 127.0.0.1 --port 8000 &
           api_pid=$!

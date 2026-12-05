@@ -1,0 +1,119 @@
+name: KÔMI QA Android - evidência no emulador
+on:
+  push:
+    branches: [build/komi-android-banner-emu13]
+permissions:
+  contents: read
+jobs:
+  android-emulator-evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    env:
+      CI: "1"
+      EXPO_PUBLIC_KOMI_ENTRY_V2_QA: "1"
+      EXPO_PUBLIC_KOMI_QA_MOTION_TRACE: "1"
+      QA_SOURCE_SHA: 3d61a2038c376d8e9e9d046e97ad5892149376d5
+      QA_ANDROID_PACKAGE: br.com.komafood.local.qacloud
+      ANDROID_IMAGE: system-images;android-35;google_apis;x86_64
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 3d61a2038c376d8e9e9d046e97ad5892149376d5
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Start isolated x86 Android emulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -e /dev/kvm || { echo 'No KVM, emulator evidence unavailable.'; exit 1; }
+          sudo setfacl -m "u:$(id -u):rw" /dev/kvm
+          tools="$ANDROID_HOME/cmdline-tools/latest/bin"
+          if [ ! -x "$tools/sdkmanager" ]; then
+            manager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager | sort -V | tail -1)"
+            test -n "$manager"
+            tools="$(dirname "$manager")"
+          fi
+          test -x "$tools/avdmanager"
+          "$tools/sdkmanager" --sdk_root="$ANDROID_HOME" --install "emulator" "platform-tools" "$ANDROID_IMAGE"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
+          echo no | "$tools/avdmanager" create avd --name komi-banner-qa --package "$ANDROID_IMAGE" --force
+          nohup "$ANDROID_HOME/emulator/emulator" -avd komi-banner-qa -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none -accel on > "$RUNNER_TEMP/komi-emulator.log" 2>&1 < /dev/null &
+          echo "EMULATOR_PID=$!" >> "$GITHUB_ENV"
+      - run: npm ci
+      - name: Make disposable emulator-only APK
+        working-directory: apps/mobile
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$QA_SOURCE_SHA"
+          node -e 'const fs = require("node:fs"); const p="app.json"; const a=JSON.parse(fs.readFileSync(p)); Object.assign(a.expo,{name:"KÔMI QA",version:"1.1.0-qa.13"}); Object.assign(a.expo.android,{package:process.env.QA_ANDROID_PACKAGE,versionCode:13}); fs.writeFileSync(p,JSON.stringify(a,null,2));'
+          npx --no-install expo prebuild --platform android --no-install --template expo-template-bare-minimum@54.0.54
+          cd android
+          ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon --max-workers=2 --console=plain
+      - name: Record three complete cycles in the Android emulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist-emulator
+          timeout 180 adb wait-for-device
+          timeout 180 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
+          adb shell wm size 780x1688
+          adb shell wm density 320
+          adb shell input keyevent 82
+          for animation_scale in animator_duration_scale transition_animation_scale window_animation_scale; do
+            adb shell settings put global "$animation_scale" 1
+          done
+          adb install apps/mobile/android/app/build/outputs/apk/release/app-release.apk
+          adb logcat -c
+          adb shell screenrecord --size 780x1688 --bit-rate 3000000 --time-limit 55 /sdcard/komi-campaign-cycles.mp4 &
+          recorder=$!
+          sleep 1
+          adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "$QA_ANDROID_PACKAGE/.MainActivity" | tee dist-emulator/launch.txt
+          grep -F 'Status: ok' dist-emulator/launch.txt
+          wait "$recorder"
+          adb pull /sdcard/komi-campaign-cycles.mp4 dist-emulator/KOMI-Android-EMULATOR-ciclos.mp4
+          test -s dist-emulator/KOMI-Android-EMULATOR-ciclos.mp4
+          adb logcat -d -s 'ReactNativeJS:*' | grep -F '[komi-campaign-qa]' > dist-emulator/campaign-trace.txt || true
+          node <<'JS' | tee dist-emulator/trace-summary.txt
+          const fs = require('node:fs');
+          const lines = fs.readFileSync('dist-emulator/campaign-trace.txt', 'utf8').split('\n');
+          const burger = line => /burger-da-semana|brasa/i.test(line);
+          const guide = line => /sabores-da-terra|territorio/i.test(line);
+          const stable = line => /estável/.test(line);
+          const delays = lines.filter(line => burger(line) && /atraso/.test(line)).length;
+          let burgers = 0, guides = 0, returns = 0, guideAfterBurger = false;
+          for (const line of lines) {
+            if (!stable(line)) continue;
+            if (guide(line)) {
+              guides += 1;
+              if (burgers > 0) guideAfterBurger = true;
+            }
+            if (burger(line)) {
+              if (guideAfterBurger) returns += 1;
+              guideAfterBurger = false;
+              burgers += 1;
+            }
+          }
+          const verified = burgers >= 4 && guides >= 3 && returns >= 3 && delays === 0;
+          console.log(JSON.stringify({ burgers, guides, completeReturns: returns, delays, verified }));
+          JS
+          {
+            echo "commit=$QA_SOURCE_SHA"
+            echo 'device=Android emulator; API 35; x86_64; 390x844 dp'
+            echo 'The emulator APK is intentionally not uploaded.'
+            echo 'This video is not a Samsung or physical FPS measurement.'
+          } > dist-emulator/environment.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KOMI-Android-EMULATOR-ciclos-3d61a20
+          path: dist-emulator/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7

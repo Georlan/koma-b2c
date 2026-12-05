@@ -89,3 +89,7 @@ A faixa do Clube mudou para depois da primeira lista; preserva o movimento do s�
 ### aiqfome, Etapa 06 · direção de campanhas
 
 [Decupagem, duas geometrias e evidências](CAMPANHAS_AIQFOME_ETAPA_06.md). O Lab mantém os dois estudos; a Home usa largura integral. A moldura Brasa, o álbum do Guia e o cartão do Clube compartilham slots e controles, não a mesma grade ou trajetória. As poses são editáveis e as imagens não têm filtro na camada animada. Não criar outra engine ou componente de carrossel para cada campanha.
+
+### Símbolos por evento · aiqfome, Etapa 07
+
+[Estudos, gatilhos e provas de movimento](SIMBOLOS_AIQFOME_ETAPA_07.md). Servir à mesa usa três camadas independentes e um recorte angular da identidade KÔMI. A prévia do Clube fica em pose estática, sem loop; o movimento de membro exige benefício elegível. Guardar e remover em Quero Provar respondem somente à escrita confirmada na representação acionada. O sino não é disparado por ofertas em demonstração. A lupa gastronômica reage uma vez à descoberta sem resultado. Formas e poses continuam editáveis e usadas com WAAPI/Reanimated; o material de demonstração não faz parte do runtime.

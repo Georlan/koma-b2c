@@ -5,7 +5,7 @@ import type { PrototypeRestaurant } from '@koma-b2c/domain';
 import { homeDiscoveryImage, homeDiscoveryStatus, type homeDiscover } from '@koma-b2c/domain/prototype-home-discovery';
 import { LocalDialog } from './LocalDialog';
 import { LocalSheetHandle } from './LocalSheetHandle';
-import { MotionGlyph } from './KomiMotion';
+import { KomiSymbolGlyph } from './KomiSymbol';
 import { KomaIcon } from './KomaIcon';
 
 type DiscoveryItem = ReturnType<typeof homeDiscover>[number];
@@ -26,9 +26,10 @@ export function EditorialCollection({ children, id, scrollMemory, rail, label = 
 
 export function HomeDiscovery({ title, city, scrollMemory, items, savedIds, onSave, onOpen }: {
   title: string; city: string; scrollMemory: ScrollMemory;
-  items: DiscoveryItem[]; savedIds: string[]; onSave: (id: string) => void;
+  items: DiscoveryItem[]; savedIds: string[]; onSave: (id: string) => boolean | void;
   onOpen: (store: PrototypeRestaurant, source: HTMLButtonElement) => void;
 }) {
+  const [feedback, setFeedback] = useState<{ id: string; n: number }>();
   const [failedPhotos, setFailedPhotos] = useState<string[]>([]);
   if (!items.length) return null;
   const rail = items.length > 1;
@@ -61,8 +62,8 @@ export function HomeDiscovery({ title, city, scrollMemory, items, savedIds, onSa
               </span>
             </button>
             <button type="button" className="komi-discovery-save" aria-label={`${saved ? 'Remover' : 'Salvar'} ${store.name} ${saved ? 'de' : 'em'} Quero Provar`}
-              aria-pressed={saved} onClick={() => onSave(store.id)}>
-              <MotionGlyph cue={saved ? 'save' : 'remove'} signal={saved}><KomaIcon name="bookmark" size={19} /></MotionGlyph>
+              aria-pressed={saved} onClick={() => { if (onSave(store.id) === true) setFeedback(old => ({ id: store.id, n: (old?.n ?? 0) + 1 })); }}>
+              <KomiSymbolGlyph name={saved ? 'guardar' : 'desmarcar'} signal={feedback?.id === store.id ? feedback.n : undefined} size={19} detail="var(--koma-accent-soft)" />
             </button>
           </article>;
         })}

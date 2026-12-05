@@ -1,5 +1,6 @@
 import type { Ref } from 'react';
 import { Image, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 import type { PrototypeRestaurant } from '@koma-b2c/domain';
 import type { ClubBenefitCardData } from '@koma-b2c/domain/prototype-club-home';
 import type { GuideIntent, homeSections } from '@koma-b2c/domain/prototype-home-personal';
@@ -15,6 +16,7 @@ const artwork = {
 export function NativeHomeQuickActions({ p, onGuide, onOccasions, onSaved, savedRef }: {
   p: JourneyPalette; onGuide: (intent: GuideIntent) => void; onOccasions: () => void; onSaved: () => void; savedRef?: Ref<View>;
 }) {
+  const reduced = useReducedMotion();
   const actions = [
     { icon: 'bag', label: 'Pedir agora', run: () => onGuide({ collection: 'pedidos' }) },
     { icon: 'explore', label: 'Por ocasião', run: onOccasions },
@@ -23,8 +25,12 @@ export function NativeHomeQuickActions({ p, onGuide, onOccasions, onSaved, saved
   return <View style={styles.quick}>
     {actions.map(({ icon, label, run }, index) => <Pressable key={label} ref={label === 'Quero Provar' ? savedRef : undefined} accessibilityRole="button" accessibilityLabel={label} onPress={run}
       style={({ pressed }) => [styles.quickAction, (index === 0 || pressed) && { backgroundColor: p.raised }, pressed && { opacity: .82 }]}>
-      <KomaIcon name={icon} size={17} color={p.accentText} />
+      {({ pressed }) => <>
+      <View style={pressed && !reduced ? { transform: [{ translateY: 1 }, { scale: .94 }] } : undefined}>
+        <KomaIcon name={icon} size={17} color={p.accentText} />
+      </View>
       <Text style={[styles.quickLabel, { color: p.textPrimary }]}>{label}</Text>
+    </>}
     </Pressable>)}
   </View>;
 }

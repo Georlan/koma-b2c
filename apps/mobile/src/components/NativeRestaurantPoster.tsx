@@ -4,13 +4,15 @@ import type { PrototypeRestaurant } from '@koma-b2c/domain';
 import { getHomeRestaurantRow } from '@koma-b2c/domain/prototype-home-restaurant-row';
 import { restaurantStateInk } from './nativeRestaurantPresentation';
 import { KomaCatalogArt, KomaNativeEditorialArt, type LocalTheme } from './KomaNativeEditorialArt';
+import { NativeKomiSymbol, useConfirmedSymbolFeedback } from './NativeKomiSymbol';
 import { KomaIcon } from './KomaIcon';
 
 export function NativeRestaurantPoster({ theme, restaurant, saved, width, variant = 'guide', onOpen, onSave }: {
   theme: LocalTheme; restaurant: PrototypeRestaurant; saved: boolean; width: number;
-  variant?: 'home' | 'guide'; onOpen: () => void; onSave: () => void;
+  variant?: 'home' | 'guide'; onOpen: () => void; onSave: () => boolean | void;
 }) {
   const p = KOMA_TOKENS[theme];
+  const saveFeedback = useConfirmedSymbolFeedback(onSave);
   const { status, availability, stateLabel, stateDetail, hasRating } = getHomeRestaurantRow(restaurant);
   const stateInk = restaurantStateInk(availability, p);
   const rating = hasRating && restaurant.verifiedRating !== null
@@ -44,9 +46,10 @@ export function NativeRestaurantPoster({ theme, restaurant, saved, width, varian
         </View>
       </Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel={`${saved ? 'Remover' : 'Salvar'} ${restaurant.name} em Quero Provar`}
-        accessibilityState={{ selected: saved }} onPress={onSave}
+        accessibilityState={{ selected: saved }} onPress={saveFeedback.trigger}
         style={[styles.save, styles.saveRight, { backgroundColor: saved ? p.accentSoft : p.card }]}>
-        <KomaIcon name="bookmark" size={18} color={saved ? p.accentText : p.textPrimary} />
+        <NativeKomiSymbol name={saved ? 'guardar' : 'desmarcar'} signal={saveFeedback.signal}
+          color={saved ? p.accentText : p.textPrimary} detail={saved ? p.actionBg : p.accentSoft} size={18} />
       </Pressable>
     </View>
   );

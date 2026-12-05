@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Tabs, useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import { AccessibilityInfo, Alert, findNodeHandle, Image, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useColorScheme, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -8,7 +8,7 @@ import { CATEGORIES, getPrototypeDiscoveryCategories, SYNTHETIC_RESTAURANTS, typ
 import { restaurantMatchesMarket, MARKET_CATEGORY_LABELS, normalizeExplore } from '@koma-b2c/domain/prototype-explore';
 import { usePrototype, type LocalCity } from '../../src/PrototypeContext';
 import { KomaVitrine25d } from '../../src/components/KomaVitrine25d';
-import { NativeMotionGlyph } from '../../src/components/NativeKomiMotion';
+import { isKomiSymbolInView, NativeKomiSymbol } from '../../src/components/NativeKomiSymbol';
 import { KomaIcon, komaCategoryIcon } from '../../src/components/KomaIcon';
 import { type LocalTheme } from '../../src/components/KomaNativeEditorialArt';
 import { HomeEditorialBanner } from '../../src/components/HomeEditorialBanner';
@@ -110,6 +110,10 @@ export default function InicioScreen() {
   const campaignWasVisible = useRef(true);
   const clubViewport = useRef({ y: 0, height: 0, visible: false });
   const [clubVisible, setClubVisible] = useState(false);
+  const noticeViewport = useRef({ y: 0, height: 0, visible: false });
+  const emptyViewport = useRef({ feedY: 0, localY: 0, height: 0, visible: false });
+  const [noticeVisible, setNoticeVisible] = useState(false);
+  const [emptySymbolVisible, setEmptySymbolVisible] = useState(false);
   function syncHomeMotionVisibility() {
     const { top, bottom, y, height } = campaignViewport.current;
     if (!bottom) return;
@@ -129,6 +133,18 @@ export default function InicioScreen() {
         club.visible = next;
         setClubVisible(next);
       }
+    }
+    const notice = noticeViewport.current;
+    const noticeNow = isKomiSymbolInView(top, bottom, notice.y, notice.height);
+    if (noticeNow !== notice.visible) {
+      notice.visible = noticeNow;
+      setNoticeVisible(noticeNow);
+    }
+    const empty = emptyViewport.current;
+    const emptyNow = isKomiSymbolInView(top, bottom, empty.feedY + empty.localY, empty.height);
+    if (emptyNow !== empty.visible) {
+      empty.visible = emptyNow;
+      setEmptySymbolVisible(emptyNow);
     }
   }
   const [search, setSearch] = useState('');
@@ -181,6 +197,13 @@ export default function InicioScreen() {
   const compactClubInvite = showCompactClubInvite(clubHome, showHomeBanner);
   const nearby = orderNearby(restaurants, browse.position?.city === city ? browse.position.point : undefined);
   const storefront = showSuggestions ? homeMarketPreview(nearby.stores) : nearby.stores;
+  useLayoutEffect(() => {
+    if (storefront.length > 0 || noCityRestaurants) {
+      emptyViewport.current.height = 0;
+      emptyViewport.current.visible = false;
+      setEmptySymbolVisible(false);
+    }
+  }, [storefront.length, noCityRestaurants]);
   const suggestions = showSuggestions ? homeDiscover(cityRestaurants, {
     city, minute, preferences: discoveryPrefs, exclude: storefront.map(({ id }) => id),
   }) : [];
@@ -278,6 +301,8 @@ export default function InicioScreen() {
     closeCityPicker();
   }
 
+  const symbolSurfaceVisible = homeFocused && !(drawerOpen || prefsOpen || clubPreviewOpen || interestOpen || choosingCity || selection || panel);
+
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={[styles.screen, { backgroundColor: palette.page }]}>
       <Tabs.Screen options={{ headerShown: false }} />
@@ -288,13 +313,16 @@ export default function InicioScreen() {
         }}
         scrollEventThrottle={64}
         onScroll={({ nativeEvent }) => {
-          if (!showHomeBanner && !(clubHome && compactClubInvite)) return;
           const { y } = nativeEvent.contentOffset;
           campaignViewport.current.top = y;
           campaignViewport.current.bottom = y + nativeEvent.layoutMeasurement.height;
           syncHomeMotionVisibility();
         }}>
-        <View style={styles.topbar}>
+        <View style={styles.topbar} onLayout={({ nativeEvent: { layout } }) => {
+          noticeViewport.current.y = layout.y;
+          noticeViewport.current.height = layout.height;
+          syncHomeMotionVisibility();
+        }}>
           <View accessible accessibilityLabel="KÔMI" style={styles.inline}>
             <Image accessible={false} resizeMode="contain" style={styles.wordmark}
               source={theme === 'dark' ? require('../../assets/brand/komi-wordmark-dark.png') : require('../../assets/brand/komi-wordmark-light.png')} />
@@ -313,9 +341,9 @@ export default function InicioScreen() {
           </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel={unread ? `Avisos, ${unread} não lidos` : 'Avisos'}
             onPress={() => { Keyboard.dismiss(); setPanel('notices'); }} style={styles.avatarTouch}>
-            <NativeMotionGlyph cue="notice" signal={notices.find(notice => notice.unread && !notice.offer)?.id}>
-              <KomaIcon name="notifications" size={20} color={palette.textPrimary} />
-            </NativeMotionGlyph>
+            <NativeKomiSymbol name="aviso" size={20} color={palette.textPrimary} detail={palette.accentText}
+              signal={symbolSurfaceVisible && noticeVisible ? notices.find(notice => notice.unread && !notice.offer)?.id : undefined}
+              enter visible={symbolSurfaceVisible && noticeVisible} />
             {unread > 0 && <Text style={[styles.badge, { backgroundColor: palette.actionBg, color: palette.actionText }]}>{unread}</Text>}
           </Pressable>
           <Pressable ref={avatarRef} accessibilityRole="button" accessibilityLabel="Abrir atalhos"
@@ -377,7 +405,11 @@ export default function InicioScreen() {
           })}
         </ScrollView>
         )}
-        {noCityRestaurants ? <NativeCityEmpty city={city} theme={theme} onInterest={() => setInterestOpen(true)} /> : <View style={styles.feedSection}>
+        {noCityRestaurants ? <NativeCityEmpty city={city} theme={theme} onInterest={() => setInterestOpen(true)} /> : <View style={styles.feedSection}
+          onLayout={({ nativeEvent: { layout } }) => {
+            emptyViewport.current.feedY = layout.y;
+            syncHomeMotionVisibility();
+          }}>
           <View style={styles.sectionHeader}>
             <Text accessibilityRole="header" style={[styles.sectionHeading, { color: palette.textPrimary }]}>
               {query ? 'Restaurantes encontrados' : nearby.ordered ? 'Restaurantes mais próximos' : homeRestaurantHeading(city)}
@@ -423,9 +455,15 @@ export default function InicioScreen() {
               ))}
             </View>
           ) : (
-            <View>
+            <View onLayout={({ nativeEvent: { layout } }) => {
+              emptyViewport.current.localY = layout.y;
+              emptyViewport.current.height = layout.height;
+              syncHomeMotionVisibility();
+            }}>
               <View style={styles.inline}>
-                <KomaIcon name="empty-search" size={22} color={palette.accentText} />
+                <NativeKomiSymbol name="busca" size={22} color={palette.accentText}
+                  signal={symbolSurfaceVisible && emptySymbolVisible && (query || hasFilters) ? 'search-empty' : undefined}
+                  enter visible={symbolSurfaceVisible && emptySymbolVisible} />
                 <Text accessibilityLiveRegion="polite" style={[styles.body, styles.emptyMessage, { color: palette.textMuted }]}>
                   {query ? 'Nenhum restaurante encontrado para essa busca.' : hasFilters ? 'Nenhum restaurante com esses filtros.' : 'Nenhum restaurante com pedidos pelo KÔMI nesta cidade.'}
                 </Text>
@@ -438,7 +476,7 @@ export default function InicioScreen() {
           )}
         </View>}
         {clubHome && <NativeClubStrip theme={theme} view={clubHome} compact={compactClubInvite}
-          compactVisible={clubVisible && homeFocused && !(drawerOpen || prefsOpen || clubPreviewOpen || interestOpen || choosingCity || selection || panel)}
+          compactVisible={clubVisible && symbolSurfaceVisible}
           onVisibilityLayout={!compactClubInvite ? undefined : (y, height) => {
             clubViewport.current.y = y;
             clubViewport.current.height = height;

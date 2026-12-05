@@ -133,6 +133,7 @@ export default function ConsumerAppPage() {
   const [noticesOpen, setNoticesOpen] = useState(false);
   const [offerOpen, setOfferOpen] = useState<ClubBenefitCardData | null>(null);
   const [readOrderId, setReadOrderId] = useState<string>();
+  const receiptCueSeen = useRef<string | undefined>(undefined);
   const [offersAfterCity, setOffersAfterCity] = useState(false);
   const { personal, updatePersonal } = useHomePersonal();
   const [interestOpen, setInterestOpen] = useState(false);
@@ -467,9 +468,10 @@ export default function ConsumerAppPage() {
     const previous = savedIdsRef.current;
     const next = previous.includes(id) ? previous.filter(saved => saved !== id) : [...previous, id];
     try { localStorage.setItem(SAVED_KEY, JSON.stringify(next)); }
-    catch { showToast('Não foi possível atualizar Quero Provar. Tente novamente.'); return; }
+    catch { showToast('Não foi possível atualizar Quero Provar. Tente novamente.'); return false; }
     savedIdsRef.current = next;
     setSavedIds(next);
+    return true;
   }
 
   function chooseBrowseCity(value: string) {
@@ -526,6 +528,7 @@ export default function ConsumerAppPage() {
   const sections = homeSections(city, cityRestaurants, personal.recentIds, [...storefront.map(store => store.id), ...suggestions.map(entry => entry.store.id)]);
   const address = activeDeliveryAddress(personal);
   const notices = homeNotices(personal, sections.offers, cart.order?.order_id, readOrderId);
+  const incomingReceiptCue = notices.find(notice => notice.unread && !notice.offer)?.id;
   const menuCategories = listMenuCategories(restaurant?.menu ?? []);
   const menuItems = filterRestaurantMenu(restaurant?.menu ?? [], menuCategory, menuSearch);
   const restaurantStatus = restaurant ? getHomeRestaurantRow(restaurant) : null;
@@ -608,7 +611,8 @@ export default function ConsumerAppPage() {
         searchQuery={tab === 'explorar' ? exploreQuery : searchQuery}
         homeShortcuts={tab === 'inicio' && !restaurant ? { open: drawerOpen, onOpen: openHomeDrawer } : undefined}
         homeActions={tab === 'inicio' && !restaurant ? { unread: notices.filter(notice => notice.unread).length,
-          receiptCue: notices.find(notice => notice.unread && !notice.offer)?.id,
+          receiptCue: incomingReceiptCue !== receiptCueSeen.current ? incomingReceiptCue : undefined,
+          onReceiptCue: () => { receiptCueSeen.current = incomingReceiptCue; },
           onDishSearch: () => enterGuide({ query: searchQuery, mode: 'dishes' }) } : undefined}
         searchLabel={tab === 'inicio' && !restaurant ? 'Buscar restaurante' : undefined}
         showClearSearch={tab === 'explorar'}

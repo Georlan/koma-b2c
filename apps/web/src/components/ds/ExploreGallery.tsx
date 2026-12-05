@@ -6,6 +6,7 @@ import {
   normalizeExplore, withGuideQuickCollection, type CatalogResultMode, type ExploreOccasion, type GuideFilters, type StoreCollection,
 } from '@koma-b2c/domain/prototype-explore';
 import { getPrototypeMenuPriceFrom, type PrototypeMenuItem, type PrototypeRestaurant } from '@koma-b2c/domain';
+import { KomiSymbolGlyph } from './KomiSymbol';
 import { KomaIcon } from './KomaIcon';
 import { RestaurantCard } from './RestaurantCard';
 import { HomeRestaurantCard } from './HomeRestaurantCard';
@@ -30,17 +31,9 @@ interface ExploreGalleryProps {
   onOccasionChange: (value: ExploreOccasion | null) => void;
   onClearSearch: () => void;
   onChooseCity: () => void;
-  onSave: (id: string) => void;
+  onSave: (id: string) => boolean | void;
   onSaved: () => void;
   onOpen: (store: PrototypeRestaurant, dish?: PrototypeMenuItem, source?: HTMLElement) => void;
-}
-
-function GuideEmptyMark() {
-  return <svg className="komi-guide-empty-mark" viewBox="0 0 44 44" width={44} height={44} aria-hidden="true" focusable="false">
-    <path className="komi-guide-empty-cut" d="M13 2H42L33 42H2Z" fill="currentColor" />
-    <path d="M10 29h24m-21-4a9 9 0 0 1 18 0M11 25h22M22 16v-2m-4-5 2-3m5 4 3-3"
-      fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="1.65" />
-  </svg>;
 }
 
 function GuideDishPhoto({ url }: { url: string }) {
@@ -150,7 +143,9 @@ export function ExploreGallery({
               : <RestaurantCard key={store.id} {...props} variant="guide" />;
           })}
         </div> : <div className="explore-empty komi-guide-empty">
-          <GuideEmptyMark />
+          <span className="komi-guide-empty-mark">
+            {isEmpty ? <KomaIcon name="pin" size={26} /> : <KomiSymbolGlyph name="busca" signal="no-results" enter onSight size={32} />}
+          </span>
           <div>
             <p role="status"><strong>{emptyMessage}</strong><small>{isEmpty
               ? 'Escolha outra cidade para explorar o catálogo.'

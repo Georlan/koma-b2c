@@ -1,6 +1,4 @@
 import { useRef } from 'react';
-import Svg, { Path } from 'react-native-svg';
-import { komaGlyph } from '@koma-b2c/design-tokens/icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { KOMI_TOKENS as KOMA_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
 import type { PrototypeRestaurant } from '@koma-b2c/domain';
@@ -9,15 +7,16 @@ import { useReducedMotion } from 'react-native-reanimated';
 import type { LocalTheme } from './KomaNativeEditorialArt';
 import { restaurantStateInk } from './nativeRestaurantPresentation';
 import { NativeRestaurantAvatar } from './NativeRestaurantAvatar';
-import { NativeMotionGlyph } from './NativeKomiMotion';
+import { NativeKomiSymbol, useConfirmedSymbolFeedback } from './NativeKomiSymbol';
 import { KomaIcon } from './KomaIcon';
 import { formatLocalMoney } from './NativeLocalMenu';
 
 export function NativeHomeRestaurantRow({ theme, restaurant, saved, showCity = false, onOpen, onSave }: {
-  theme: LocalTheme; restaurant: PrototypeRestaurant; saved: boolean; showCity?: boolean; onOpen: (source: View | null) => void; onSave: () => void;
+  theme: LocalTheme; restaurant: PrototypeRestaurant; saved: boolean; showCity?: boolean; onOpen: (source: View | null) => void; onSave: () => boolean | void;
 }) {
   const p = KOMA_TOKENS[theme];
   const reduced = useReducedMotion();
+  const saveFeedback = useConfirmedSymbolFeedback(onSave);
   const source = useRef<View>(null);
   const { status, availability, stateLabel, stateDetail, hasRating, delivery, pickup, dineIn, estimate, feeCents, thumbnailUrl } = getHomeRestaurantRow(restaurant);
   const label = status === 'guia' ? 'Ver detalhes' : 'Ver cardápio';
@@ -53,13 +52,9 @@ export function NativeHomeRestaurantRow({ theme, restaurant, saved, showCity = f
         </>}
       </Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel={`${saved ? 'Remover' : 'Salvar'} ${restaurant.name} em Quero Provar`}
-        accessibilityState={{ selected: saved }} onPress={onSave} style={styles.save}>
-        <NativeMotionGlyph cue={saved ? 'save' : 'remove'} signal={saved}>
-          <Svg width={17} height={17} viewBox="0 0 24 24" accessible={false}>
-            <Path d={komaGlyph('bookmark').outline} stroke={saved ? p.accentText : p.textMuted}
-              fill={saved ? p.accentSoft : 'none'} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" />
-          </Svg>
-        </NativeMotionGlyph>
+        accessibilityState={{ selected: saved }} onPress={saveFeedback.trigger} style={styles.save}>
+        <NativeKomiSymbol name={saved ? 'guardar' : 'desmarcar'} signal={saveFeedback.signal}
+          color={saved ? p.accentText : p.textMuted} detail={p.accentSoft} size={17} />
       </Pressable>
     </View>
   );

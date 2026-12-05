@@ -1,7 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, findNodeHandle, Image, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useColorScheme, useWindowDimensions } from 'react-native';
-import { useRouter } from 'expo-router';
-import Svg, { Circle, Path } from 'react-native-svg';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { FadeIn, ReduceMotion, useReducedMotion } from 'react-native-reanimated';
 import { KOMI_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
@@ -15,6 +14,7 @@ import { getVisitedStores } from '@koma-b2c/domain/prototype-journal';
 import { usePrototype } from '../../src/PrototypeContext';
 import { KomaIcon } from '../../src/components/KomaIcon';
 import { JourneyAction, JourneyHeading, type JourneyPalette, journeyStyles as journey } from '../../src/components/NativeJourney';
+import { isKomiSymbolInView, NativeKomiSymbol } from '../../src/components/NativeKomiSymbol';
 import { NativeGuideFiltersSheet } from '../../src/components/NativeGuideFiltersSheet';
 import { NativeHomeRestaurantRow } from '../../src/components/NativeHomeRestaurantRow';
 import { NativeRestaurantPoster } from '../../src/components/NativeRestaurantPoster';
@@ -35,6 +35,13 @@ export default function ExplorarScreen() {
   const [mode, setMode] = useState<CatalogResultMode>('restaurants');
   const searchInput = useRef<TextInput>(null);
   const selectionOrigin = useRef<View | null>(null);
+  const [focused, setFocused] = useState(false);
+  const [emptyVisible, setEmptyVisible] = useState(false);
+  const viewport = useRef({ top: 0, bottom: 0, y: 0, height: 0, visible: false });
+  useFocusEffect(useCallback(() => {
+    setFocused(true);
+    return () => setFocused(false);
+  }, []));
   const [filters, setFilters] = useState<GuideFilters>(EMPTY_GUIDE_FILTERS);
   const [filterDraft, setFilterDraft] = useState<GuideFilters | null>(null);
   const [occasionDraft, setOccasionDraft] = useState<ExploreOccasion | null>(null);
@@ -62,6 +69,23 @@ export default function ExplorarScreen() {
   const { matches, dishes, occasions, selectedOccasion } = getExploreResults(stores, { ...resultParams, advanced: filters });
   const hasTerm = Boolean(normalizeExplore(query));
   const showDishes = hasTerm && mode === 'dishes';
+  const emptySearch = stores.length > 0 && (showDishes ? dishes.length === 0 : matches.length === 0);
+  useLayoutEffect(() => {
+    if (!emptySearch) {
+      viewport.current.height = 0;
+      viewport.current.visible = false;
+      setEmptyVisible(false);
+    }
+  }, [emptySearch]);
+
+  function syncGuideSymbolVisibility() {
+    const box = viewport.current;
+    const next = isKomiSymbolInView(box.top, box.bottom, box.y, box.height);
+    if (next === box.visible) return;
+    box.visible = next;
+    setEmptyVisible(next);
+  }
+
   const appliedCount = countGuideFilters(filters);
   const hasFilters = appliedCount > 0 || selectedOccasion !== null;
   const cardWidth = Math.min((width - 42) / 2, 320);
@@ -113,7 +137,15 @@ export default function ExplorarScreen() {
   return (
     <SafeAreaView edges={['top', 'left', 'right']} testID="explore-local" style={[styles.screen, { backgroundColor: p.page }]}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={journey.content}
-        accessibilityElementsHidden={Boolean(filterDraft)} importantForAccessibility={filterDraft ? 'no-hide-descendants' : 'auto'}>
+        accessibilityElementsHidden={Boolean(filterDraft)} importantForAccessibility={filterDraft ? 'no-hide-descendants' : 'auto'}
+        scrollEventThrottle={64} onLayout={({ nativeEvent: { layout } }) => {
+          viewport.current.bottom = viewport.current.top + layout.height;
+          syncGuideSymbolVisibility();
+        }} onScroll={({ nativeEvent }) => {
+          viewport.current.top = nativeEvent.contentOffset.y;
+          viewport.current.bottom = viewport.current.top + nativeEvent.layoutMeasurement.height;
+          if (emptySearch) syncGuideSymbolVisibility();
+        }}>
         <JourneyHeading title="Guia da cidade" description={city} palette={p} />
         <View style={[styles.search, { backgroundColor: p.raised, borderColor: p.border }]}>
           <KomaIcon name="search" size={18} color={p.textMuted} />
@@ -201,6 +233,12 @@ export default function ExplorarScreen() {
           </View>
         ) : <GuideEmptyState palette={p} noCatalog={stores.length === 0} showDishes={showDishes} hasTerm={hasTerm} hasFilters={hasFilters}
           onClearFilters={clearFilters} onEditQuery={() => searchInput.current?.focus()}
+          visible={focused && emptyVisible && !filterDraft && !selection}
+          onLayout={(y, height) => {
+            viewport.current.y = y;
+            viewport.current.height = height;
+            syncGuideSymbolVisibility();
+          }}
           onClearQuery={() => { setQuery(''); Keyboard.dismiss(); }} onHome={() => { Keyboard.dismiss(); router.navigate('/'); }} />}
       </ScrollView>
       {filterDraft && <NativeGuideFiltersSheet palette={p} draft={filterDraft} options={filterOptions} countLabel={countLabel(draftCount)}
@@ -213,12 +251,14 @@ export default function ExplorarScreen() {
   );
 }
 
-function GuideEmptyState({ palette: p, noCatalog, showDishes, hasTerm, hasFilters, onClearFilters, onEditQuery, onClearQuery, onHome }: {
+function GuideEmptyState({ palette: p, noCatalog, showDishes, hasTerm, hasFilters, visible, onLayout, onClearFilters, onEditQuery, onClearQuery, onHome }: {
   palette: JourneyPalette;
   noCatalog: boolean;
   showDishes: boolean;
   hasTerm: boolean;
   hasFilters: boolean;
+  visible: boolean;
+  onLayout: (y: number, height: number) => void;
   onClearFilters: () => void;
   onEditQuery: () => void;
   onClearQuery: () => void;
@@ -230,10 +270,11 @@ function GuideEmptyState({ palette: p, noCatalog, showDishes, hasTerm, hasFilter
     ? 'Experimente remover filtros para ampliar os resultados.'
     : showDishes ? 'Tente o nome do prato ou um ingrediente.' : 'Tente o nome do restaurante, o bairro ou um tipo de comida.';
   return <View testID={noCatalog ? 'guide-empty-catalog' : 'guide-empty-search'}
+    onLayout={noCatalog ? undefined : ({ nativeEvent: { layout } }) => onLayout(layout.y, layout.height)}
     style={[styles.empty, { backgroundColor: p.panel, borderColor: p.border }]}>
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
       style={[styles.emptyArt, { backgroundColor: p.accentSoft }]}>
-      {noCatalog ? <KomaIcon name="pin" size={22} color={p.accentText} treatment="outline" /> : <GuideEmptyDishMark ink={p.accentText} />}
+      {noCatalog ? <KomaIcon name="pin" size={22} color={p.accentText} treatment="outline" /> : <NativeKomiSymbol name="busca" color={p.accentText} size={30} signal={visible ? "no-results" : undefined} visible={visible} enter />}
     </View>
     <View style={styles.emptyCopy}>
       <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={[styles.emptyTitle, { color: p.textPrimary }]}>{title}</Text>
@@ -248,16 +289,6 @@ function GuideEmptyState({ palette: p, noCatalog, showDishes, hasTerm, hasFilter
       </View>
     </View>
   </View>;
-}
-
-function GuideEmptyDishMark({ ink }: { ink: string }) {
-  // A plate inside a magnifier borrows the angular steam gesture from KÔMI,
-  // without adding a mascot, image payload, or ambient animation.
-  return <Svg width={30} height={30} viewBox="0 0 32 32" accessible={false}>
-    <Circle cx={14} cy={15} r={8} stroke={ink} strokeWidth={1.5} fill="none" />
-    <Path d="M20 21l5 5M9 16.5h10M10.5 16.5l1.4 2h4.3l1.4-2M12.5 14l1.5-1.6-1-1.1M15.8 14l1.2-1.3"
-      stroke={ink} strokeWidth={1.45} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-  </Svg>;
 }
 
 const styles = StyleSheet.create({

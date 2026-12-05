@@ -153,7 +153,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expect(results.locator('.local-restaurant--guide')).toHaveCount(2);
     await page.getByRole('searchbox').fill('pizza inexistente');
     await expect(results.getByRole('status')).toHaveText(/Nenhum restaurante encontrado.*Tente outro termo ou ajuste os filtros/);
-    await expect(results.locator('svg.komi-guide-empty-mark')).toBeVisible();
+    await expect(results.locator('.komi-guide-empty-mark [data-komi-symbol="busca"]')).toBeVisible();
     await results.getByRole('button', { name: 'Remover filtros' }).click();
     await expect(page.getByRole('searchbox')).toHaveValue('pizza inexistente');
     await expect(open).toHaveAccessibleName('Filtros');

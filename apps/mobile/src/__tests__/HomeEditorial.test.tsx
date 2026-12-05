@@ -1,5 +1,6 @@
 import React from 'react';
 import { AccessibilityInfo, Alert, AppState, StyleSheet } from 'react-native';
+import { withTiming } from 'react-native-reanimated';
 import { KOMI_CAMPAIGN_INKS, KOMI_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import InicioScreen from '../../app/(tabs)/index';
@@ -37,7 +38,7 @@ jest.mock('react-native-reanimated', () => {
     runOnJS: (callback: unknown) => callback,
     Easing: { linear: (value: number) => value },
     useAnimatedStyle: () => ({}),
-    withTiming: (value: unknown) => value,
+    withTiming: jest.fn((value: unknown) => value),
     FadeIn: { duration: () => ({ reduceMotion: () => undefined }) },
     ReduceMotion: { System: 0 },
     SlideInRight: { duration: () => undefined },
@@ -306,15 +307,35 @@ describe('Home editorial no Expo', () => {
     expect(screen.getByRole('button', { name: 'Salvar Marmitaria Raiz em Quero Provar' })).toBeTruthy();
   });
 
-  it('mantém o marcador quando a gravação local falha', async () => {
+  it('confirma o marcador só após persistir salvar/remover e ignora falha na escrita', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    const oldState = AppState.currentState;
+    AppState.currentState = 'active';
+    mockReduceMotion = false;
+    const markerRuns = () => jest.mocked(withTiming).mock.calls.filter(([, options]) => options?.duration === 260 || options?.duration === 190).map(([, options]) => options?.duration);
+    const savedButton = () => screen.getByRole('button', { name: 'Remover Marmitaria Raiz em Quero Provar' });
+    const unsavedButton = () => screen.getByRole('button', { name: 'Salvar Marmitaria Raiz em Quero Provar' });
     try {
+      jest.mocked(withTiming).mockClear();
       await render(<PrototypeProvider><InicioScreen /></PrototypeProvider>);
+      expect(markerRuns()).toEqual([]);
       jest.mocked(saveConsumerPreferences).mockReturnValueOnce(false);
-      await fireEvent.press(screen.getByRole('button', { name: 'Salvar Marmitaria Raiz em Quero Provar' }));
-      expect(screen.getByRole('button', { name: 'Salvar Marmitaria Raiz em Quero Provar' })).toBeTruthy();
+      await fireEvent.press(unsavedButton());
+      expect(unsavedButton()).toBeOnTheScreen();
+      expect(markerRuns()).toEqual([]);
       expect(alert).toHaveBeenCalledWith('Quero Provar', expect.stringContaining('Tente novamente'));
-    } finally { alert.mockRestore(); }
+
+      await fireEvent.press(unsavedButton());
+      expect(savedButton()).toBeOnTheScreen();
+      expect(markerRuns()).toEqual([260]);
+      jest.mocked(saveConsumerPreferences).mockReturnValueOnce(false);
+      await fireEvent.press(savedButton());
+      expect(savedButton()).toBeOnTheScreen();
+      expect(markerRuns()).toEqual([260]);
+      await fireEvent.press(savedButton());
+      expect(unsavedButton()).toBeOnTheScreen();
+      expect(markerRuns()).toEqual([260, 190]);
+    } finally { alert.mockRestore(); AppState.currentState = oldState; mockReduceMotion = true; }
   });
 
   it('abre a lista global do avatar sem alterar o filtro da Home', async () => {

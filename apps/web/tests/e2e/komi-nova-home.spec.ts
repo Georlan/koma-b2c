@@ -148,6 +148,16 @@ test('liga atalhos, ocasiões, busca de pratos e histórico da cidade', async ({
 });
 
 test('liga oferta, endereço local e aviso do recibo sem alterar o preço nem reenviar o pedido', async ({ page }) => {
+  await page.addInitScript(() => {
+    const probe = window as Window & { __bellRuns?: number };
+    probe.__bellRuns = 0;
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (...args) {
+      if (this.closest('[data-komi-symbol="aviso"]')) probe.__bellRuns = (probe.__bellRuns ?? 0) + 1;
+      return animate.apply(this, args);
+    };
+  });
+  const bellRuns = () => page.evaluate(() => (window as Window & { __bellRuns?: number }).__bellRuns ?? 0);
   let submissions = 0;
   page.on('request', request => {
     if (request.method() === 'POST' && new URL(request.url()).pathname === '/api/prototype/orders/simulate') {
@@ -155,7 +165,7 @@ test('liga oferta, endereço local e aviso do recibo sem alterar o preço nem re
       expect(request.postData()).not.toContain('Travessa de Teste');
     }
   });
-  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/app');
   await expect(page.getByRole('button', { name: 'Endereço de entrega' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Cidade, Limoeiro do Norte/ })).toBeVisible();
@@ -163,6 +173,7 @@ test('liga oferta, endereço local e aviso do recibo sem alterar o preço nem re
   const inbox = page.getByRole('dialog', { name: 'Avisos' });
   await expect(inbox).toContainText('Nenhum aviso');
   await inbox.getByRole('checkbox', { name: 'Avisos de ofertas' }).check();
+  expect(await bellRuns()).toBe(0); // uma oferta demonstrativa não toca o sino
   await inbox.getByRole('button', { name: /Marmita M Frango Grelhado/ }).click();
 
   const offer = page.getByRole('dialog', { name: 'Condições da oferta' });
@@ -200,10 +211,12 @@ test('liga oferta, endereço local e aviso do recibo sem alterar o preço nem re
   await expect(receipt).toContainText(/22,00/);
   const orderHeading = await receipt.getByRole('heading').innerText();
   await receipt.getByRole('button', { name: 'Voltar ao início' }).click();
+  await expect.poll(bellRuns).toBe(3); // confirmação simulada, três camadas simultâneas em um único evento
   await page.getByRole('button', { name: /^Avisos/ }).click();
   await inbox.getByRole('button', { name: /Pedido simulado confirmado/ }).click();
   await expect(receipt.getByRole('heading')).toHaveText(orderHeading);
   expect(submissions).toBe(1);
+  expect(await bellRuns()).toBe(3);
 
   await receipt.getByRole('button', { name: 'Voltar ao início' }).click();
   await selectKomiCity(page, 'Todas as cidades');

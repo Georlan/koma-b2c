@@ -3,7 +3,7 @@
 import { useId } from 'react';
 import type { PrototypeRestaurant } from '@koma-b2c/domain';
 import { getHomeRestaurantRow } from '@koma-b2c/domain/prototype-home-restaurant-row';
-import { MotionGlyph } from './KomiMotion';
+import { KomiSymbolGlyph, useConfirmedSymbolFeedback } from './KomiSymbol';
 import { KomaIcon } from './KomaIcon';
 import { RestaurantAvatar } from './RestaurantAvatar';
 import { formatMoney } from './formatMoney';
@@ -15,11 +15,12 @@ interface RestaurantCardProps {
   showCity?: boolean;
   showCatalogModalities?: boolean;
   previewPhotoUrl?: string;
-  onToggleSave: () => void;
+  onToggleSave: () => boolean | void;
   onOpen: (source: HTMLButtonElement) => void;
 }
 
 export function HomeRestaurantCard({ restaurant, saved, showCity = false, showCatalogModalities = false, previewPhotoUrl, onToggleSave, onOpen }: RestaurantCardProps) {
+  const saveFeedback = useConfirmedSymbolFeedback(onToggleSave);
   const { status, availability, stateLabel, stateDetail, hasRating, delivery, pickup, dineIn, estimate, feeCents, thumbnailUrl } = getHomeRestaurantRow(restaurant);
   const photoUrl = previewPhotoUrl ?? thumbnailUrl;
   const detailsId = useId();
@@ -56,8 +57,8 @@ export function HomeRestaurantCard({ restaurant, saved, showCity = false, showCa
         aria-label={`${status === 'guia' ? 'Ver detalhes' : 'Ver cardápio'} de ${restaurant.name}`}
         aria-describedby={detailsId} onClick={event => onOpen(event.currentTarget)} />
       <button type="button" className="local-icon-button home-list-save"
-        aria-label={saved ? `Remover ${restaurant.name} de Quero Provar` : `Salvar ${restaurant.name} em Quero Provar`} aria-pressed={saved} onClick={onToggleSave}>
-        <MotionGlyph cue={saved ? 'save' : 'remove'} signal={saved}><KomaIcon name="bookmark" size={17} /></MotionGlyph>
+        aria-label={saved ? `Remover ${restaurant.name} de Quero Provar` : `Salvar ${restaurant.name} em Quero Provar`} aria-pressed={saved} onClick={saveFeedback.trigger}>
+        <KomiSymbolGlyph name={saved ? 'guardar' : 'desmarcar'} signal={saveFeedback.signal} size={17} detail="var(--koma-accent-soft)" />
       </button>
     </article>
   );

@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Image, Modal, PanResponder, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
-import Animated, { cancelAnimation, FadeIn, runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
+import Animated, { cancelAnimation, FadeIn, runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KOMI_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
 import type { PrototypeRestaurant } from '@koma-b2c/domain';
 import { homeDiscoveryImage, homeDiscoveryStatus, type homeDiscover } from '@koma-b2c/domain/prototype-home-discovery';
+import { NativeKomiSymbol, useConfirmedSymbolFeedback } from './NativeKomiSymbol';
 import { KomaIcon } from './KomaIcon';
 import type { LocalTheme } from './KomaNativeEditorialArt';
 import { NativeFeedTitle, nativeFeedStyles } from './NativeHomeFeed';
@@ -18,11 +19,10 @@ const photos = {
 
 function NativeDiscoveryCard({ item, theme, saved, open, toggle, width, city, title }: {
   item: Item; theme: LocalTheme; saved: boolean; city: string; width?: number; title: string;
-  open: () => void; toggle: () => void;
+  open: () => void; toggle: () => boolean | void;
 }) {
   const p = KOMI_TOKENS[theme], reduced = useReducedMotion();
-  const scale = useSharedValue(1);
-  const motion = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+  const saveFeedback = useConfirmedSymbolFeedback(toggle);
   const photo = homeDiscoveryImage(item.store, { prototypeIllustrations: true });
   const showReason = !width || item.reason.startsWith('Você gosta de') ||
     (title !== 'Hora do almoço' && item.reason.startsWith('Ideia para'));
@@ -45,13 +45,11 @@ function NativeDiscoveryCard({ item, theme, saved, open, toggle, width, city, ti
       </View>
     </Pressable>
     <Pressable accessibilityRole="button" accessibilityLabel={`${saved ? 'Remover' : 'Salvar'} ${item.store.name} ${saved ? 'de' : 'em'} Quero Provar`}
-      accessibilityState={{ selected: saved }} style={styles.save} onPress={() => {
-        if (!reduced) { cancelAnimation(scale); scale.value = withSequence(withTiming(1.17, { duration: 95 }), withTiming(1, { duration: 130 })); }
-        toggle();
-      }}>
-      <Animated.View style={[styles.saveDisk, { backgroundColor: p.panel }, motion]}>
-        <KomaIcon name="bookmark" size={18} color={saved ? p.accentText : p.textPrimary} />
-      </Animated.View>
+      accessibilityState={{ selected: saved }} style={styles.save} onPress={saveFeedback.trigger}>
+      <View style={[styles.saveDisk, { backgroundColor: p.panel }]}>
+        <NativeKomiSymbol name={saved ? 'guardar' : 'desmarcar'} signal={saveFeedback.signal}
+          color={saved ? p.accentText : p.textPrimary} detail={p.accentSoft} size={18} />
+      </View>
     </Pressable>
   </View>;
 }
@@ -74,7 +72,7 @@ function NativeCollectionRail({ children, city, width, scrollMemory }: {
 export function NativeHomeDiscovery({ title, city, scrollMemory, items, theme, savedIds, onOpen, onSave, onLayout }: {
   title: string; city: string; scrollMemory: ScrollMemory;
   items: Item[]; theme: LocalTheme; savedIds: string[]; onOpen: (value: PrototypeRestaurant) => void;
-  onSave: (id: string) => void;
+  onSave: (id: string) => boolean | void;
   onLayout: (event: LayoutChangeEvent) => void;
 }) {
   const p = KOMI_TOKENS[theme], viewport = useWindowDimensions();

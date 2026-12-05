@@ -39,7 +39,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .komi-quick-actions button svg { transition: transform 120ms ease-out; }
-  .komi-quick-actions button:active svg { transform: translateY(1px); }
+  .komi-quick-actions button:active svg { transform: translateY(1px) scale(.94); }
 }
 .komi-market-home .local-categories {
   display: flex;

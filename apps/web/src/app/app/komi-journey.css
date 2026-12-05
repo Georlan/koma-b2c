@@ -176,8 +176,7 @@ button.komi-journey-row svg { color: var(--koma-accent-text); flex-shrink: 0; }
 }
 .komi-search-dish-price svg { position: absolute; inset-inline-end: 0; inset-block-start: 50%; translate: 0 -50%; }
 .komi-guide-empty { display: grid; grid-template-columns: 44px minmax(0,1fr); gap: 12px; padding: 12px 0 0; }
-.komi-guide-empty-mark { color: var(--koma-accent-text); }
-.komi-guide-empty-cut { color: var(--koma-accent-soft); }
+.komi-guide-empty-mark { display: inline-grid; inline-size: 44px; block-size: 44px; place-items: center; color: var(--koma-accent-text); }
 .komi-guide-empty strong { color: var(--koma-text-primary); font: 700 16px/1.25 var(--koma-font-display); }
 .komi-guide-empty small { display: block; margin-top: 4px; font-size: 13px; }
 .komi-guide-empty-actions { display: flex; flex-wrap: wrap; gap: 0 14px; }

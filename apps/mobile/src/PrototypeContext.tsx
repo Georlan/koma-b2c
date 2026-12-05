@@ -43,7 +43,7 @@ interface PrototypeState {
   city: LocalCity;
   setCity: (city: LocalCity) => void;
   savedIds: string[];
-  toggleSaved: (id: string) => void;
+  toggleSaved: (id: string) => boolean;
   bag: Bag | null;
   addToCart: (restaurant: PrototypeRestaurant, item: PrototypeMenuItem, configuration: PrototypeConfiguration, quantity?: number) => boolean;
   removeLine: (id: string) => void;
@@ -111,7 +111,7 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
     const epoch = revision.current + 1;
     if (!saveConsumerPreferences({ revision: epoch, city, savedIds: next, journal, homePersonal })) {
       Alert.alert('Quero Provar', 'Não foi possível atualizar a lista. Tente novamente.');
-      return;
+      return false;
     }
     revision.current = epoch;
     savedIdsRef.current = next;
@@ -119,6 +119,7 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
     if (!saved && (Platform.OS === 'android' || Platform.OS === 'ios')) {
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     }
+    return true;
   }
 
   function changeBag(next: Bag | null) {

@@ -4,7 +4,7 @@ import { useRef } from 'react';
 import { KOMA_CLUBE_PLANS } from '@koma-b2c/domain';
 import { CLUB_HOME_COPY, CLUB_HOME_NAME, type ClubBenefitCardData, type ClubHomeView, type MemberPrice as Price } from '@koma-b2c/domain/prototype-club-home';
 import { EditorialCollection } from './HomeDiscovery';
-import { FoldMark, MotionGlyph } from './KomiMotion';
+import { KomiSymbolGlyph } from './KomiSymbol';
 import { KomaIcon } from './KomaIcon';
 import { LocalDialog } from './LocalDialog';
 import { LocalSheetHandle } from './LocalSheetHandle';
@@ -33,6 +33,11 @@ export function ClubBenefitCard({ item }: { item: ClubBenefitCardData }) {
   </article>;
 }
 
+function eligibleBenefitSignal(view: ClubHomeView) {
+  if (view.demonstration || view.state !== 'member' || !view.benefits.length) return;
+  return view.benefits.map(({ id }) => id).sort().join('|');
+}
+
 export function ClubStrip({ view, city, onLearnMore, compact = false }: { view: ClubHomeView; city: string; onLearnMore: () => void; compact?: boolean }) {
   const scrollMemory = useRef(new Map<string, number>());
   const copy = CLUB_HOME_COPY[view.state];
@@ -41,7 +46,7 @@ export function ClubStrip({ view, city, onLearnMore, compact = false }: { view: 
   const priceVisible = view.state === 'visitor' || view.state === 'not-homologated';
   return <section className="komi-club-home" aria-labelledby="komi-club-home-title" data-club-state={view.state} data-club-placement={compact ? 'after-restaurants' : 'feed'}>
     <div className="komi-club-strip">
-      <span className="komi-club-mark">{compact ? <MotionGlyph cue="clubInvite" signal={undefined} loop><FoldMark size={27} /></MotionGlyph> : <FoldMark />}</span>
+      <span className="komi-club-mark"><KomiSymbolGlyph name="servir-pouso" signal={eligibleBenefitSignal(view)} enter onSight size={27} /></span>
       <div className="komi-club-copy">
         <div className="komi-club-titleline"><h2 id="komi-club-home-title">{CLUB_HOME_NAME}</h2>{compact && <span className="komi-club-preview-tag">Prévia</span>}</div>
         <div className="komi-club-state" role="status">
@@ -68,7 +73,7 @@ export function ClubHomePreview({ city, view, onClose }: { city: string; view: C
   return <LocalDialog label={CLUB_HOME_NAME} onClose={onClose} sheet dismissOnBackdrop className="komi-home-detail">
     <LocalSheetHandle onDismiss={onClose} />
     <header className="komi-detail-header">
-      <span className="komi-club-mark"><MotionGlyph cue="fold" signal={view.state === 'member' && view.benefits.length ? 'benefits' : undefined} enter><FoldMark /></MotionGlyph></span>
+      <span className="komi-club-mark"><KomiSymbolGlyph name="servir-pouso" signal={eligibleBenefitSignal(view)} enter onSight size={25} /></span>
       <h2>{CLUB_HOME_NAME}</h2>
       <button type="button" className="local-text-button" onClick={onClose}>Fechar</button>
     </header>

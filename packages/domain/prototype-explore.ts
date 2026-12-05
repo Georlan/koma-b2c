@@ -240,5 +240,9 @@ export function getExploreResults(
     .filter(item => term.split(' ').some(part => matchesCatalogFields(part, itemSearchFields(item)))
       && matchesCatalogFields(term, [...storeSearchFields(restaurant), ...itemSearchFields(item)]))
     .map(item => ({ restaurant, item, notice: dishSearchNotice(restaurant, item) }))) : [];
+  if (explicitSort === 'name') {
+    dishes.sort((a, b) => compareCatalogLabels(a.item.name, b.item.name)
+      || compareCatalogLabels(a.restaurant.name, b.restaurant.name));
+  }
   return { matches, dishes, occasions, selectedOccasion: current?.id ?? null };
 }

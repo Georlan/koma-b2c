@@ -36,6 +36,17 @@ it('preserva a busca de pratos e aplica os mesmos filtros do estabelecimento aos
   expect(results.dishes[0].notice).toBe('Pedidos pausados');
 });
 
+it('ordena o nome do resultado ativo, inclusive pratos de lojas em ordem diferente', () => {
+  const item = prototype.menu[0];
+  const a = { ...paused, menu: [{ ...item, name: 'Prato Zeta' }, { ...item, name: 'Prato Gama' }] };
+  const z = { ...delivery, menu: [{ ...item, name: 'Prato Âmbar' }] };
+  const results = getExploreResults([z, a], {
+    ...input, query: 'prato', advanced: { ...EMPTY_GUIDE_FILTERS, sort: 'name' },
+  });
+  expect(ids(results.matches)).toEqual(ids([a, z]));
+  expect(results.dishes.map(({ item: dish }) => dish.name)).toEqual(['Prato Âmbar', 'Prato Gama', 'Prato Zeta']);
+});
+
 it('ordena somente por nota verificada, deixando inválidas ou ausentes no fim', () => {
   const advanced = { ...EMPTY_GUIDE_FILTERS, sort: 'rating' } as const;
   expect(ids(getExploreResults(stores, { ...input, advanced }).matches)).toEqual(ids([paused, delivery, guide, closed]));

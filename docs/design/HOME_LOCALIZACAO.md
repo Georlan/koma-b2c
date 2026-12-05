@@ -1,0 +1,15 @@
+# Home KÔMI: posição para explorar, endereço para entregar
+
+- Tocar na cidade abre um único seletor: **Usar minha localização** ou buscar um endereço confirmado, sem uma lista de cidades favoritas automáticas. Não há pedido de permissão ao abrir o app. Se o navegador ou Android já estiver autorizado e a pessoa tiver optado pelo recurso, a Home pode atualizar a posição ao voltar ao primeiro plano.
+- A cidade selecionada não muda sozinha. Se a leitura apontar outra cidade atendida, mostramos uma sugestão para confirmar. Dentro da mesma cidade, lojas com coordenadas são ordenadas por distância em linha reta, não tempo de entrega. Lojas sem coordenadas vêm depois; negar a permissão, não obter precisão de até 100 m ou estar fora da cobertura mantém o recorte anterior.
+- O endereço completo só aparece na sacola, ao escolher **Entrega**. A Home não pede endereço e a sugestão de cidade não sobrescreve endereços salvos ou muda o destino de um pedido. Persistem a preferência pelo recurso e a cidade da última compra simulada, não a latitude/longitude. Não se usa localização em segundo plano.
+- As malhas são as do [IBGE](https://servicodados.ibge.gov.br/api/docs/malhas?versao=3) para Limoeiro do Norte, Russas e Tabuleiro do Norte. Coordenadas das lojas de demonstração são sintéticas; o catálogo ainda precisa fornecer pontos reais para validar ordenação comercial. Integração em [Web](https://developer.mozilla.org/en-US/docs/Web/API/Geolocation/getCurrentPosition) e [Expo SDK 54](https://docs.expo.dev/versions/v54.0.0/sdk/location/) usa permissão somente em primeiro plano.
+- O carrossel público aceita gesto horizontal e seleção por indicador, preservando o toque no CTA e a rolagem vertical. O gesto e GPS deste candidato ainda precisam de aceite físico em um APK atualizado.
+
+Busca textual: nesta prévia, só há resolução exata de endereços fictícios do catálogo de testes. Busca que não bate com rua, número e cidade não ativa GPS, não altera localidade e não é aproximada pelo centro da cidade. Não existe integração de geocodificação de pessoas na Web ou no Expo. Não se envia texto nem coordenadas a provedores. A pesquisa real deve validar endereço e precisão no provedor aprovado antes de virar funcionalidade publicada.
+
+### Referência observada no iFood em Android físico
+
+A busca por rua e número é a primeira opção no seletor, seguida de GPS e dos endereços já usados. A ação de busca abre um estado vazio até haver entrada. O endereço atual tem marcação clara e os recentes são identificados por ícone próprio. Não foram feitas consultas, alterações ou registros de endereços no iFood.
+
+No KÔMI, o painel é de **localização para explorar**. Busca e GPS aparecem primeiro; **Em uso** indica ponto confirmado ou região exibida, sem misturar essa região com endereço validado. **Recentes** só aparece depois de escolhas distintas, limita-se à sessão e pode ser limpo. Os itens reaplicam o ponto sem preencher a entrega; a entrega continua na sacola. Nenhum texto ou ponto exato é persistido para navegação.

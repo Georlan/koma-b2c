@@ -26,3 +26,6 @@
 5. **Entrega:**
    - Trabalhar em branches e PRs revisáveis; nunca fazer push direto em `main`.
    - Diferenciar `DIRETRIZ DEFINIDA`, `ESPECIFICADO`, `IMPLEMENTADO`, `TESTADO`, `HOMOLOGADO` e `PUBLICADO`.
+6. **Separação dos Ambientes & Hierarquia de Ferramentas:**
+   - Manter `/app` (Consumidor), `/gestor` (Restaurante), `/admin` (Super Admin), `/admin/campaigns` (Marketing) e `/dev` (somente dev) estritamente isolados na UI e protegidos no servidor.
+   - Seguir a hierarquia de skills em `docs/design/TOOLING.md` (não carregar todas simultaneamente; preservar `lockfile` e orçamento).

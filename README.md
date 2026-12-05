@@ -13,3 +13,15 @@ Ecossistema B2B2C do KÔMA: marketplace gastronômico, comunidade e **KÔMA Club
 - `apps/`: `mobile/` (Expo RN), `web/` (Next.js/`vinext`), `b2c-api/` (FastAPI).
 - `packages/`: `api-client/`, `domain/`, `design-tokens/`.
 - `tests/`: validação automatizada de contratos e invariantes comerciais.
+
+## Simulação local de pedido
+
+A API e os dois clientes usam o catálogo B2C sintético versionado no monorepo. Na raiz do repositório, inicie o FastAPI com ambiente de desenvolvimento e um arquivo SQLite B2C local:
+
+```sh
+KOMA_ENV=development B2C_DATABASE_URL=sqlite:///./koma_b2c_local.db python -m uvicorn app.main:app --app-dir apps/b2c-api --port 8000
+```
+
+No navegador, rode `npm run dev:web` e abra `http://localhost:3100/app`. No Expo, use `npm run start --workspace=@koma-b2c/mobile`. Configure `NEXT_PUBLIC_B2C_API_URL` ou `EXPO_PUBLIC_B2C_API_URL` quando a API estiver em outro endereço. Em aparelho físico, use o IP local do host e inicie o FastAPI com `--host 0.0.0.0` na rede de testes. O emulador Android usa `10.0.2.2:8000` por padrão.
+
+A rota de pedido é `POST /api/prototype/orders/simulate`, com chave de idempotência e validação antes de gravar a simulação. O status financeiro é simulado, e o operacional fica aguardando aceite. A rota de simulação fica indisponível com `KOMA_ENV=production`. Para o fluxo visual, Brasa e Marmitaria aceitam pedidos de demonstração. A Marmitaria exige acompanhamento. Em Russas há uma loja fechada para testar o bloqueio.

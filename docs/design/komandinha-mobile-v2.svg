@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-90 -82 180 174" role="img" aria-labelledby="title desc">
+<title id="title">Komandinha Mobile</title><desc id="desc">Comanda creme com dobra menta, braços independentes e borda serrilhada.</desc>
+<g fill="none" stroke="#163d32" stroke-linejoin="round" stroke-linecap="round">
+<path id="braco-esquerdo" d="M-49 17 Q-57 22 -68 24" stroke-width="5"/>
+<path id="corpo" d="M-29 -60 Q-37 -60 -43 -54 L-52 -45 Q-57 -39 -57 -31 L-57 30 Q-57 49 -65 60 Q-68 65 -61 65 L-46 60 Q-42 58 -41 62 L-39 70 Q-38 74 -33 71 L-20 62 Q-17 60 -15 64 L-13 70 Q-12 74 -7 70 L4 60 Q7 57 10 61 L14 65 Q17 68 21 63 L31 51 Q33 48 36 51 L40 55 Q44 58 47 52 Q55 40 55 23 L55 -29 Q55 -34 51 -38 L28 -58 Q25 -60 20 -60 Z" fill="#fffaf0" stroke-width="4.75"/>
+<g id="dobra"><path id="menta" d="M23 -60 Q26 -60 29 -57 L52 -36 Q55 -33 55 -29 L32 -29 Q23 -29 23 -37 Z" fill="#8bd7b7" stroke="none"/><path id="vinco" d="M23 -58 V-37 Q23 -29 32 -29 H53" stroke-width="4.1"/></g>
+<g id="rosto" fill="#163d32">
+<ellipse id="olho-esquerdo" cx="-18" cy="-7" rx="4.3" ry="5.15" stroke="none"/>
+<ellipse id="olho-direito" cx="22" cy="-7" rx="4.3" ry="6" stroke="none"/>
+<path id="sorriso" d="M-9 9 Q1 20 11 9" stroke-width="3.55" fill="none"/>
+</g>
+<path id="linhas" d="M-36 32 H-3 M-40 44 H-17" stroke="#8bd7b7" stroke-width="4"/>
+<path id="mao-esquerda" d="M-75 29 Q-79 25 -76 20 Q-74 15 -68 15 Q-61 15 -61 21 Q-61 27 -66 30 Q-72 32 -75 29 Z" stroke-width="4.4" fill="#fffaf0"/>
+<g id="braco-direito"><path id="haste-direita" d="M51 19 Q61 23 68 13" stroke-width="5"/><path id="mao-direita" d="M63 12 Q61 6 65 2 Q70 -2 75 2 Q80 6 77 12 Q75 18 69 18 Q65 18 63 12 Z" stroke-width="4.4" fill="#fffaf0"/></g>
+</g></svg>

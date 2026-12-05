@@ -1,0 +1,240 @@
+.local-header.local-header--quiet { grid-template-columns: minmax(0, 1fr); grid-template-areas: "brand"; }
+.komi-journey,
+.komi-explore { display: grid; gap: 18px; min-width: 0; }
+.komi-journey { width: min(100%, 680px); margin-inline: auto; }
+.komi-journey-heading {
+  padding: 5px 0 14px;
+  border-bottom: 1px solid var(--koma-border-default);
+}
+.komi-journey-heading h1 {
+  margin: 0;
+  font-size: clamp(28px, 7vw, 42px);
+  line-height: 1.07;
+  letter-spacing: -.045em;
+}
+.komi-journey-heading p, .komi-journey-muted {
+  margin: 6px 0 0;
+  color: var(--koma-text-muted);
+  font-size: .875rem;
+  line-height: 1.45;
+}
+.komi-journey-heading p { display: flex; gap: 5px; align-items: center; }
+.komi-journey-heading p svg { color: var(--koma-accent-text); }
+.komi-journey h2, .komi-explore h2 {
+  margin: 0;
+  font-size: clamp(18px, 4.75vw, 24px);
+  line-height: 1.18;
+  letter-spacing: -.025em;
+}
+
+.komi-occasion-list {
+  display: flex;
+  gap: 8px;
+  margin: 7px -3px 0;
+  padding: 3px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+}
+.komi-occasion {
+  display: flex;
+  flex: 0 0 clamp(145px, 49%, 238px);
+  justify-content: space-between;
+  align-items: center;
+  gap: 3px;
+  min-height: 76px;
+  padding: 8px;
+  border: 1px solid var(--koma-border-default);
+  border-radius: 10px 10px 19px 10px;
+  background: var(--koma-surface-raised);
+  color: var(--koma-text-primary);
+  text-align: start;
+  cursor: pointer;
+  scroll-snap-align: start;
+}
+.komi-occasion[aria-pressed='true'] { background: var(--koma-accent-soft); border-color: var(--koma-action-bg); }
+.komi-occasion-copy, .komi-journey-row > span { display: grid; gap: 3px; min-width: 0; }
+.komi-occasion strong { font-family: var(--koma-font-display); font-size: 1rem; line-height: 1.06; }
+.komi-occasion small, .komi-journey-row small, .komi-journey h2 small, .komi-journal-form small {
+  font-family: var(--koma-font-body);
+  color: var(--koma-text-muted);
+  font-size: .75rem;
+  line-height: 1.35;
+  font-weight: 500;
+}
+.komi-occasion img { width: clamp(41px, 13vw, 66px); height: 60px; object-fit: contain; }
+.komi-occasion svg { flex-shrink: 0; color: var(--koma-accent-text); }
+
+.komi-journey-inline-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.komi-explore .explore-filters { display: flex; flex-wrap: wrap; margin-top: 6px; }
+.komi-explore .explore-gallery .local-restaurant-grid { margin-top: 8px; }
+.komi-explore .local-restaurant--guide .local-restaurant-art { aspect-ratio: 4 / 3; }
+.komi-journey-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  gap: 8px;
+  min-height: 48px;
+  padding: 4px 0;
+  border: 0;
+  border-bottom: 1px solid var(--koma-border-default);
+  background: transparent;
+  text-align: start;
+  color: var(--koma-text-primary);
+  font: inherit;
+}
+button.komi-journey-row { cursor: pointer; }
+button.komi-journey-row svg { color: var(--koma-accent-text); flex-shrink: 0; }
+.komi-dish-results { display: grid; gap: 3px; }
+.komi-dish-results .komi-journey-row:last-child { border-bottom: 0; }
+
+.komi-journal-form { display: grid; gap: 12px; padding: clamp(13px, 4vw, 20px); }
+.komi-journal-form label { display: grid; gap: 4px; font-size: .875rem; font-weight: 650; }
+.komi-journal-form select { padding-inline: 9px; }
+.komi-journal-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.komi-journal-fields input { padding-inline: 8px; min-width: 0; }
+.komi-journal-form textarea { font-family: inherit; resize: vertical; }
+.komi-journal-form button:disabled { opacity: .65; cursor: default; }
+.komi-journal-form [role='alert'] { margin: 0; color: var(--koma-danger-text); }
+.komi-journal-list { list-style: none; padding: 0; margin: 5px 0 0; }
+.komi-journal-entry { padding: 10px 0; border-bottom: 1px solid var(--koma-border-default); overflow-wrap: anywhere; }
+.komi-journal-entry p { margin: 5px 0; color: var(--koma-text-secondary); }
+.komi-journal-entry time { font-size: .75rem; color: var(--koma-text-muted); }
+.komi-journey-rating { display: inline-flex; align-items: center; gap: 4px; color: var(--koma-accent-text); }
+.komi-profile-stats { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; }
+.komi-profile-stats > div { display: grid; gap: 1px; }
+.komi-profile-stats strong { font-family: var(--koma-font-display); font-size: 1.55rem; line-height: 1; }
+.komi-profile-stats span { color: var(--koma-text-muted); font-size: .75rem; }
+.komi-profile-stats button { margin-inline-start: auto; }
+.komi-profile-group h2 { display: flex; gap: 8px; justify-content: space-between; align-items: baseline; }
+.komi-profile-favorite { flex-shrink: 0; }
+.komi-profile-favorite[aria-pressed='true'] { color: var(--koma-accent-text); background: var(--koma-accent-soft); }
+.komi-profile-favorite[aria-pressed='true'] svg path { fill: currentColor; }
+.komi-profile-favorite:disabled { opacity: .6; cursor: default; }
+.komi-bag { gap: 12px; }
+.komi-bag-modes, .komi-confirm-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.komi-confirm-actions { justify-content: center; }
+.komi-bag-empty { display: grid; grid-template-columns: auto 1fr; justify-items: start; padding-inline: 0; }
+.komi-bag-empty button { grid-column: 2; }
+
+/* Long saved restaurant names must yield to the independent 44 px remove action. */
+.komi-profile-saved .komi-journey-row > .local-text-button { flex: 1; min-width: 0; }
+.komi-profile-saved .komi-journey-row > .local-text-button > span { min-width: 0; overflow-wrap: anywhere; }
+.komi-profile-saved .komi-journey-row > .local-icon-button { flex: 0 0 44px; }
+
+/* An immediate selection cue; opening a mode never delays the results. */
+.komi-search-modes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 3px;
+  gap: 3px;
+  border-radius: 14px;
+  background: var(--koma-surface-raised);
+}
+.komi-search-modes > button {
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--koma-text-secondary);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color var(--koma-motion-tap) ease-out, color var(--koma-motion-tap) ease-out;
+}
+.komi-search-modes > button[aria-pressed="true"] {
+  color: var(--koma-accent-text);
+  background: var(--koma-surface-panel);
+  border-color: var(--koma-border-default);
+}
+.komi-search-modes > button:focus-visible { outline: 2px solid var(--koma-focus-ring); outline-offset: -3px; }
+.komi-search-dish strong { overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) {
+  .komi-search-modes > button { transition: none; }
+}
+/* Android Chromium's default cyan tap flash obscures the selected segment. */
+.komi-search-modes > button, .komi-search-dish, .local-search[data-custom-clear] > button {
+  -webkit-tap-highlight-color: transparent;
+}
+.komi-search-modes > button:active, .komi-search-dish:active, .local-search[data-custom-clear] > button:active {
+  background-color: var(--koma-accent-soft);
+}
+
+/* Search is a scan-first list; the editorial catalogue only owns the no-query layout. */
+.komi-explore .home-restaurant-list { display: grid; }
+.komi-explore .home-list-row { margin: 0; }
+.komi-search-dish { min-height: 64px; gap: 8px; }
+.komi-search-dish-photo { flex: 0 0 48px; width: 48px; height: 48px; object-fit: cover; border-radius: 10px; }
+.komi-search-dish > .komi-search-dish-copy { flex: 1; gap: 2px; }
+.komi-search-dish-copy > strong { font-size: 14px; line-height: 1.2; }
+.komi-search-dish-copy > small { font-size: 12px; }
+.komi-search-dish > .komi-search-dish-price {
+  position: relative; padding-inline-end: 18px; justify-items: end;
+  white-space: nowrap; font-size: 13px;
+}
+.komi-search-dish-price svg { position: absolute; inset-inline-end: 0; inset-block-start: 50%; translate: 0 -50%; }
+.komi-guide-empty { display: grid; grid-template-columns: 44px minmax(0,1fr); gap: 12px; padding: 12px 0 0; }
+.komi-guide-empty-mark { display: inline-grid; inline-size: 44px; block-size: 44px; place-items: center; color: var(--koma-accent-text); }
+.komi-guide-empty strong { color: var(--koma-text-primary); font: 700 16px/1.25 var(--koma-font-display); }
+.komi-guide-empty small { display: block; margin-top: 4px; font-size: 13px; }
+.komi-guide-empty-actions { display: flex; flex-wrap: wrap; gap: 0 14px; }
+
+.komi-guide-filter-trigger {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  flex: 0 0 auto; -webkit-tap-highlight-color: transparent;
+}
+.komi-guide-filter-count {
+  display: grid; place-items: center; min-width: 20px; height: 20px; border-radius: 50%;
+  background: var(--koma-action-bg); color: var(--koma-action-text);
+}
+.komi-guide-filter-sheet[open] {
+  display: grid; grid-template-rows: auto minmax(0,1fr) auto; overflow: hidden;
+  max-height: min(90dvh, 720px);
+}
+.komi-guide-filter-head { padding: 0 16px 4px; border-bottom: 1px solid var(--koma-border-default); }
+.komi-guide-filter-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.komi-guide-filter-title h2 { margin: 0; font: 730 22px/1.15 var(--koma-font-display); }
+.komi-guide-filter-body {
+  overflow-y: auto; overscroll-behavior: contain; padding-inline: 16px;
+}
+.komi-guide-filter-body fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.komi-guide-filter-body fieldset + fieldset { border-top: 1px solid var(--koma-border-default); }
+.komi-guide-filter-body legend { float: left; width: 100%; padding: 10px 0 6px; font-weight: 720; font-size: 14px; }
+.komi-guide-filter-options { display: flex; flex-wrap: wrap; gap: 5px; clear: both; margin-bottom: 10px; }
+.komi-guide-filter-choice { position: relative; -webkit-tap-highlight-color: transparent; }
+.komi-guide-filter-choice input { position: absolute; opacity: 0; inset: 0; margin: 0; width: 100%; height: 100%; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.komi-guide-filter-choice span {
+  display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; padding: 4px 10px; border-radius: 11px;
+  border: 1px solid var(--koma-border-default); background: var(--koma-surface-raised); color: var(--koma-text-primary);
+  font-size: 12px; font-weight: 650;
+}
+.komi-guide-filter-choice input:checked + span {
+  border-color: var(--koma-action-bg); background: var(--koma-accent-soft); color: var(--koma-accent-text);
+}
+.komi-guide-filter-choice input:active + span {
+  border-color: var(--koma-action-bg); background: var(--koma-accent-soft); color: var(--koma-accent-text);
+}
+.komi-guide-filter-choice input:focus-visible + span { outline: 2px solid var(--koma-focus-ring); outline-offset: 1px; }
+.komi-guide-filter-footer {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px;
+  padding: 8px 16px max(8px, env(safe-area-inset-bottom));
+}
+.komi-guide-filter-footer > p { flex: 1; margin: 0; color: var(--koma-text-secondary); font-size: 12px; }
+.komi-guide-filter-footer > button { flex-shrink: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .komi-guide-filter-choice span { transition: border-color var(--koma-motion-tap) ease-out, background-color var(--koma-motion-tap) ease-out; }
+  .komi-guide-filter-count { animation: komi-guide-count-in var(--koma-motion-tap) ease-out both; }
+}
+@keyframes komi-guide-count-in { from { opacity: .55; scale: .85; } }
+.komi-guide-result-count { margin: 0 0 4px; color: var(--koma-text-secondary); font-size: 12px; }
+.komi-guide-filter-bottom { min-width: 0; border-top: 1px solid var(--koma-border-default); }
+.komi-guide-filter-summary h3 { margin: 6px 16px 1px; font-size: 12px; color: var(--koma-text-secondary); }
+.komi-guide-filter-summary-rail {
+  display: flex; gap: 5px; overflow-x: auto; padding: 3px 16px;
+  scrollbar-width: thin; overscroll-behavior-inline: contain;
+}
+.komi-guide-remove-filter {
+  display: inline-flex; flex: 0 0 auto; align-items: center; gap: 5px; border-color: var(--koma-border-strong);
+  color: var(--koma-accent-text); background: var(--koma-accent-soft); -webkit-tap-highlight-color: transparent;
+}
+.komi-guide-remove-filter:active { background: var(--koma-surface-panel); }

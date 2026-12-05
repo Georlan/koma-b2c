@@ -1,0 +1,17 @@
+.local-opening-cover { position: fixed; inset: 0; z-index: 200; isolation: isolate; }
+.local-opening-scene {
+  position: absolute; inset: 0; background: var(--opening-bg); overflow: hidden;
+  clip-path: polygon(0 0,100% 0,100% var(--opening-cover),90% calc(var(--opening-cover) + 2px),
+    80% var(--opening-cover),70% calc(var(--opening-cover) + 2px),60% var(--opening-cover),50% calc(var(--opening-cover) + 2px),
+    40% var(--opening-cover),30% calc(var(--opening-cover) + 2px),20% var(--opening-cover),10% calc(var(--opening-cover) + 2px),0 var(--opening-cover));
+}
+.local-opening-stage { position: absolute; inset: 0; width: 100%; height: 100%; }
+.local-opening-sprite { image-rendering: pixelated; }
+.local-opening-skip {
+  position: absolute; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%);
+  min-height: 44px; min-width: 44px; padding: 0 14px; border: 1px solid var(--opening-border);
+  border-radius: 999px; background: var(--opening-skip); color: var(--opening-ink); cursor: pointer;
+  font: 600 12px/1 var(--koma-font-body);
+}
+.local-opening-skip:focus-visible { outline: 2px solid var(--opening-skip); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .local-opening-cover { display: none; } }

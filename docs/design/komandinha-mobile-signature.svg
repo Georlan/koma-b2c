@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-96 -86 192 178" role="img" aria-labelledby="title desc">
+<title id="title">Komandinha Mobile, assinatura R10</title><desc id="desc">Comanda com dobra menta, expressão em piscadela, bochechas coral e base recortada.</desc>
+<g stroke="#123c31" stroke-width="4.85" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<g id="braco-esquerdo"><path id="haste-esquerda" d="M-55 21 Q-65 26 -74 22" /><path id="mao-esquerda" d="M-75 28 C-81 28 -84 23 -81 18 C-79 14 -73 13 -69 17 C-64 22 -68 27 -75 28 Z" fill="#fdf4df"/></g>
+<path id="corpo" d="M-22 -61 C-36 -61 -49 -55 -55 -45 C-60 -37 -61 -28 -61 -18 L-60 33 C-60 44 -64 54 -70 62 Q-73 67 -65 66 L-50 62 Q-45 60 -44 67 L-43 72 Q-42 76 -37 73 L-24 65 Q-21 63 -19 67 L-16 73 Q-14 77 -10 73 L1 63 Q4 59 8 64 L12 70 Q15 73 19 69 L29 57 Q33 53 36 57 L40 61 Q44 65 48 59 Q56 46 57 31 L58 -20 Q59 -30 52 -35 L24 -59 Q21 -61 15 -61 Z" fill="#fdf4df"/>
+<g id="dobra"><path id="menta" d="M18 -61 Q22 -61 26 -57 L53 -34 Q57 -31 58 -28 L30 -28 Q19 -28 19 -39 Z" fill="#91cfb4" stroke="none"/><path id="vinco" d="M19 -60 L19 -40 Q19 -28 30 -28 H56" /></g>
+<g id="bochechas" fill="#efaa92" stroke="none" opacity=".92"><ellipse cx="-27" cy="12" rx="6.8" ry="3.6"/><ellipse cx="32" cy="11" rx="6.3" ry="3.5"/></g>
+<g id="olhos"><path id="piscadela" d="M-26 -7 Q-19 -17 -11 -7" stroke-width="5.4"/><path id="olho-direito" d="M20 -14V-4" stroke-width="6.2"/></g>
+<path id="boca" d="M-10 4 Q0 17.8 11 4" stroke-width="5.6"/><path id="linhas" d="M-41 29 Q-27 28 -12 29 M-45 42 Q-32 41 -23 42" stroke="#91cfb4" stroke-width="4.9"/>
+<g id="braco-direito"><path id="haste-direita" d="M51 18 Q63 21 70 11 Q75 4 77 0" /><path id="mao-direita" d="M75 -6 Q79 -12 85 -7 Q89 -3 85 3 Q82 8 77 6 Q71 2 75 -6 Z" fill="#fdf4df"/></g>
+</g></svg>

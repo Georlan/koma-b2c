@@ -20,3 +20,6 @@ __pycache__/
 !.env.example
 *.pem
 *.key
+
+apps/web/test-results/
+apps/web/playwright-report/

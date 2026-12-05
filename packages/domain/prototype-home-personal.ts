@@ -1,0 +1,111 @@
+import { SYNTHETIC_RESTAURANTS, type PrototypeRestaurant } from './index';
+import { buildPrototypeClubHome, type ClubBenefitCardData } from './prototype-club-home';
+import { getExploreOccasions, type CatalogResultMode, type ExploreOccasion, type StoreCollection } from './prototype-explore';
+
+export const DELIVERY_CITIES = ['Limoeiro do Norte', 'Russas', 'Tabuleiro do Norte'] as const;
+export const HOME_PERSONAL_KEY = 'komi-home-personal-v1';
+export type DeliveryCity = (typeof DELIVERY_CITIES)[number];
+export type DeliveryDraft = { label: string; city: DeliveryCity; street: string; number: string; complement: string };
+export type DeliveryAddress = DeliveryDraft & { id: string };
+export type GuideIntent = { query?: string; mode?: CatalogResultMode; collection?: StoreCollection; occasion?: ExploreOccasion };
+export type HomePersonal = {
+  addresses: DeliveryAddress[];
+  activeAddressId: string | null;
+  recentIds: string[];
+  offerNotices: boolean;
+  readOffers: string[];
+  browseByLocation?: true;
+  lastOrderCity?: DeliveryCity;
+};
+
+export const EMPTY_HOME_PERSONAL: HomePersonal = {
+  addresses: [], activeAddressId: null, recentIds: [], offerNotices: false, readOffers: [],
+};
+export const EMPTY_DELIVERY_DRAFT: DeliveryDraft = {
+  label: '', city: DELIVERY_CITIES[0], street: '', number: '', complement: '',
+};
+
+export function readDeliveryAddress(value: unknown): DeliveryAddress | null {
+  if (!value || typeof value !== 'object') return null;
+  const { id, label, city, street, number, complement } = value as Partial<Record<keyof DeliveryAddress, unknown>>;
+  if (typeof id !== 'string' || !id || typeof city !== 'string' || !DELIVERY_CITIES.includes(city as DeliveryCity)) return null;
+  if (typeof label !== 'string' || !label.trim() || typeof street !== 'string' || !street.trim() || typeof number !== 'string' || !number.trim()) return null;
+  return {
+    id, city: city as DeliveryCity, label: label.trim().slice(0, 32), street: street.trim().slice(0, 100),
+    number: number.trim().slice(0, 16), complement: typeof complement === 'string' ? complement.trim().slice(0, 100) : '',
+  };
+}
+
+export function readHomePersonal(value: unknown): HomePersonal {
+  if (!value || typeof value !== 'object') return EMPTY_HOME_PERSONAL;
+  const input = value as Partial<Record<keyof HomePersonal, unknown>>;
+  const addresses = new Map<string, DeliveryAddress>();
+  if (Array.isArray(input.addresses)) {
+    for (const value of input.addresses) {
+      const address = readDeliveryAddress(value);
+      if (address && !addresses.has(address.id)) addresses.set(address.id, address);
+    }
+  }
+  const listed = [...addresses.values()];
+  const recentIds = Array.isArray(input.recentIds)
+    ? [...new Set<string>(input.recentIds.filter((id): id is string => SYNTHETIC_RESTAURANTS.some(store => store.id === id)))].slice(0, 6) : [];
+  return {
+    addresses: listed,
+    activeAddressId: typeof input.activeAddressId === 'string' && addresses.has(input.activeAddressId) ? input.activeAddressId : null,
+    recentIds,
+    offerNotices: input.offerNotices === true,
+    ...(input.browseByLocation === true ? { browseByLocation: true as const } : {}),
+    ...(DELIVERY_CITIES.includes(input.lastOrderCity as DeliveryCity) ? { lastOrderCity: input.lastOrderCity as DeliveryCity } : {}),
+    readOffers: Array.isArray(input.readOffers) ? [...new Set<string>(input.readOffers.filter(id => typeof id === 'string'))].slice(0, 30) : [],
+  };
+}
+
+export function recordRecent(existing: string[], id: string) {
+  return existing[0] === id ? existing : [id, ...existing.filter(item => item !== id)].slice(0, 6);
+}
+
+export function activeDeliveryAddress(personal: HomePersonal) {
+  return personal.addresses.find(address => address.id === personal.activeAddressId);
+}
+
+export function deliveryAddressLine(address: DeliveryAddress) {
+  return [address.street + ', ' + address.number, address.complement, address.city].filter(Boolean).join(' · ');
+}
+
+export function saveDeliveryAddress(personal: HomePersonal, address: DeliveryAddress) {
+  const exists = personal.addresses.some(item => item.id === address.id);
+  return {
+    ...personal,
+    addresses: exists ? personal.addresses.map(item => item.id === address.id ? address : item) : [...personal.addresses, address],
+    activeAddressId: address.id,
+  };
+}
+
+export function removeDeliveryAddress(personal: HomePersonal, id: string) {
+  return {
+    ...personal, addresses: personal.addresses.filter(address => address.id !== id),
+    activeAddressId: personal.activeAddressId === id ? null : personal.activeAddressId,
+  };
+}
+
+export function homeSections(city: string, stores: readonly PrototypeRestaurant[], recentIds: string[], displayedCatalogIds: string[]) {
+  const byId = new Map(stores.map(store => [store.id, store]));
+  const displayed = new Set(displayedCatalogIds);
+  return {
+    recents: recentIds.flatMap(id => { const store = byId.get(id); return store ? [store] : []; }),
+    occasions: getExploreOccasions(stores),
+    offers: buildPrototypeClubHome(city, stores, 'member').benefits,
+    remaining: stores.filter(store => !displayed.has(store.id)),
+  };
+}
+
+export type HomeNotice = { id: string; title: string; detail: string; unread: boolean; offer?: ClubBenefitCardData };
+
+export function homeNotices(personal: HomePersonal, offers: readonly ClubBenefitCardData[], orderId?: string, readOrderId?: string) {
+  const notices: HomeNotice[] = [];
+  if (orderId) notices.push({ id: orderId, title: 'Pedido simulado confirmado', detail: 'Aguardando aceite do restaurante.', unread: readOrderId !== orderId });
+  if (personal.offerNotices) for (const offer of offers) notices.push({
+    id: offer.id, title: offer.dish, detail: `${offer.restaurant} · Benefício em demonstração`, unread: !personal.readOffers.includes(offer.id), offer,
+  });
+  return notices;
+}

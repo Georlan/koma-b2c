@@ -7,6 +7,9 @@
 4. Contratos e minutas LGPD/CDC aprovados juridicamente; busca oficial no **INPI** concluída.
 5. Isolamento físico Supabase #2 testado; backup + **teste de restauração** executado.
 6. Builds **Android**, **iOS (TestFlight/App Store)** e **Web SSR/SEO** homologados em aparelhos reais.
+   - **Homologação Web automatizada:** `npm run test:e2e --workspace=@koma-b2c/web` (Playwright + `@axe-core/playwright` em `320/360/390/430/1366px`) + `npm run test:visual --workspace=@koma-b2c/web` (sem auto-update de baseline).
+   - **Homologação Mobile por componente:** `npm test --workspace=@koma-b2c/mobile` (`jest-expo` + RNTL) + `npm run doctor --workspace=@koma-b2c/mobile`.
+   - **Homologação Nativa Android/iOS (bloqueada em host sem SDK/Xcode):** executar `.maestro/consumer-tabs.yaml` em development build conectado via `adb devices` ou simulador iOS autorizado validando `KomaTabBar`, safe area, teclado, botão voltar e aparelhos modestos.
 7. Zero regressões no **KÔMA PDV** e preservação integral do restaurante **ID 6**.
 
 ## 2. Operação Primeiros 90 Dias (Piloto Fechado → Aberto)

@@ -860,6 +860,17 @@ html:has(.local-dialog[open]) { overflow: hidden; }
 .komi-store-actions button { font-size:12px; }
 .komi-store-search { display:flex; align-items:center; gap:8px; padding:0 10px; border:1px solid var(--koma-border-default); border-radius:12px; color:var(--koma-text-secondary); }
 .komi-store-search input { min-width:0; width:100%; min-height:44px; color:var(--koma-text-primary); background:transparent; border:0; font:inherit; }
+/* A trilha desliza horizontalmente sem deslocar os controles de densidade. */
+.komi-menu-tools { display:flex; align-items:center; gap:6px; min-width:0; }
+.komi-menu-categories {
+  display:flex; align-items:center; gap:5px; flex:1; min-width:0;
+  padding:4px; overflow-x:auto; overscroll-behavior-inline:contain;
+  scroll-padding-inline:4px; scrollbar-width:thin;
+}
+.komi-menu-categories button {
+  flex:none; min-height:44px; white-space:nowrap; padding-inline:10px; font-size:12px;
+}
+.komi-menu-layout { display:flex; gap:2px; flex:none; }
 .komi-store-info { display:grid; gap:3px; margin:0; }
 .komi-store-info dt { font-weight:700; }
 .komi-store-info dd { margin:0 0 9px; }

@@ -653,19 +653,18 @@ export default function ConsumerAppPage() {
             {!!menuCategories.length ? (
               <>
                 <label className="komi-store-search"><KomaIcon name="search" size={18} /><input type="search" aria-label="Buscar no cardápio" placeholder="Buscar no cardápio" value={menuSearch} onChange={event => setMenuSearch(event.target.value)} /></label>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, minWidth: 0 }}>
-                  <div style={{ display: 'flex', gap: 5, overflowX: 'auto', flex: 1, padding: 3 }}>
+                <div className="komi-menu-tools">
+                  <div className="komi-menu-categories" role="group" aria-label="Categorias do cardápio">
                     {['Todas', ...menuCategories].map((option) => (
                       <button
                         key={option} type="button" aria-pressed={menuCategory === option} onClick={() => setMenuCategory(option)}
                         className={menuCategory === option ? 'koma-btn' : 'koma-btn-secondary'}
-                        style={{ flexShrink: 0, paddingInline: 10, fontSize: 12 }}
                       >
                         {option}
                       </button>
                     ))}
                   </div>
-                  <div style={{ display: 'flex', gap: 2, flexShrink: 0 }}>
+                  <div className="komi-menu-layout" role="group" aria-label="Visualização do cardápio">
                     <button type="button" aria-label="Visualização em grade horizontal" aria-pressed={menuDensity === 'grid'} className="local-icon-button" onClick={() => setMenuDensity('grid')}>
                       <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><rect x="3" y="4" width="7" height="16" rx="2" /><rect x="14" y="4" width="7" height="16" rx="2" /></svg>
                     </button>

@@ -108,3 +108,5 @@
 **C8 / C12.02 / C12.03 / C12.07 · aiqfome 05.1.** [Acabamento incremental](design/FILTROS_AIQFOME_ETAPA_05.md#etapa-051--correções-verificáveis): remoção individual no rascunho, realce de toque da marca e resultado único em largura integral. Sem homologação física, catálogo comercial ou mudança de produto.
 
 **C8 / C12.02 / C12.03 / C12.21 · aiqfome 06.** [Campanhas e Motion Lab](design/CAMPANHAS_AIQFOME_ETAPA_06.md): duas geometrias na bancada, três composições compartilhadas entre Web e Expo, altura e controle preservados. Protótipo verificado em Web e testes Expo; física, desempenho de Android/iOS e publicação permanecem pendentes.
+
+**C8 / C12.02 / C12.03 / C12.19 / C12.21 · aiqfome 06.1.** [Campanhas configuráveis](design/CAMPANHAS_AIQFOME_ETAPA_06.md): contrato v1 compartilhado, importação local de arte, janela, cidade, fallback e pausa. Home Web sem banner manteve a entrada no cardápio; 14 cenários Web focados/visuais e 110 testes Expo passaram. C12.19 permanece pendente: nenhuma gestão remota, publicação de campanha, cobrança ou homologação física.

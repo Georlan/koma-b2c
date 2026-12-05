@@ -317,6 +317,11 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
 
 const styles = StyleSheet.create({
   stage: { position: 'relative', flexDirection: 'row', alignItems: 'center', paddingVertical: 4, borderRadius: 13, overflow: 'hidden' },
+  fullImage: { position: 'absolute', left: 0, top: 0, right: 0, bottom: 44, justifyContent: 'center', alignItems: 'center' },
+  fullFooter: { position: 'absolute', bottom: 0, left: 0, right: 0, height: 44, paddingHorizontal: 10,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  fullBadge: { marginBottom: 0, flexShrink: 1 },
+  fullCta: { marginTop: 0 },
   copy: { width: '56%', minWidth: 0, paddingLeft: 14, paddingRight: 4, zIndex: 1, alignItems: 'flex-start' },
   title: { fontWeight: '700', letterSpacing: -.5, includeFontPadding: false },
   badge: { fontSize: 10, fontWeight: '700', marginBottom: 5 },

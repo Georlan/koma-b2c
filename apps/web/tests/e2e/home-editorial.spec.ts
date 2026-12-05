@@ -219,7 +219,7 @@ test('bancada: rotação espera 5,5 s e pausa em toque, perda de foco e no contr
   await page.bringToFront();
   const banner = page.getByRole('complementary', { name: 'Destaque editorial da cidade' });
   const title = banner.getByRole('heading');
-  await expect(banner.getByRole('button', { name: 'Pausar rotação', exact: true })).toBeVisible();
+  await expect(banner.getByRole('button', { name: /Pausar|Retomar rotação/ })).toHaveCount(0);
   await page.clock.runFor(5200);
   await expect(title).toHaveText('Restaurantes em destaque');
   await page.clock.runFor(500);
@@ -240,14 +240,19 @@ test('bancada: rotação espera 5,5 s e pausa em toque, perda de foco e no contr
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await expect(title).toHaveText('Restaurantes em destaque');
 
-  await banner.getByRole('button', { name: 'Pausar rotação', exact: true }).click();
+  await page.getByRole('button', { name: /atalhos/i }).click();
+  const rotation = page.getByRole('switch', { name: /Rotação automática dos banners/ });
+  await expect(rotation).toHaveAttribute('aria-checked', 'true');
+  await rotation.click();
+  await expect(rotation).toHaveAttribute('aria-checked', 'false');
+  await page.getByRole('button', { name: 'Fechar atalhos' }).click();
   await page.mouse.move(8, 8);
-  await expect(banner.getByRole('button', { name: 'Retomar rotação', exact: true })).toBeVisible();
   await page.clock.runFor(6500);
   await expect(title).toHaveText('Restaurantes em destaque');
-  await banner.getByRole('button', { name: 'Retomar rotação', exact: true }).click();
+  await page.getByRole('button', { name: /atalhos/i }).click();
+  await rotation.click();
+  await page.getByRole('button', { name: 'Fechar atalhos' }).click();
   await page.mouse.move(8, 8);
-  await expect(banner.getByRole('button', { name: 'Pausar rotação', exact: true })).toBeVisible();
   await page.clock.runFor(5800);
   await expect(title).toHaveText('Hambúrguer da semana');
 });

@@ -10,8 +10,8 @@ import { KomaIcon } from './KomaIcon';
 
 const QA_CAMPAIGNS = process.env.NEXT_PUBLIC_KOMI_QA_CAMPAIGNS === '1';
 
-export function HomeEditorialBanner({ city, categories, onExplore, onClub, blocked = false, hideClub = false, manifest = BUNDLED_HOME_CAMPAIGNS, study }: {
-  city: string; categories: readonly string[]; onExplore: (intent: GuideIntent) => void; onClub: () => void; blocked?: boolean; hideClub?: boolean;
+export function HomeEditorialBanner({ city, categories, onExplore, onClub, blocked = false, hideClub = false, autoRotate = true, manifest = BUNDLED_HOME_CAMPAIGNS, study }: {
+  city: string; categories: readonly string[]; onExplore: (intent: GuideIntent) => void; onClub: () => void; blocked?: boolean; hideClub?: boolean; autoRotate?: boolean;
   manifest?: HomeCampaignManifest;
   study?: { layout: 'full' | 'peek'; reduced: boolean; autoplay: boolean; at?: Date; previewArt?: { campaignId: string; url: string } };
 }) {
@@ -26,20 +26,18 @@ export function HomeEditorialBanner({ city, categories, onExplore, onClub, block
   const [qaMode, setQaMode] = useState(false);
   const [qaEmpty, setQaEmpty] = useState(false);
   const source = qaEmpty && !study ? EMPTY_HOME_CAMPAIGNS : manifest;
-  const [paused, setPaused] = useState(false);
   const [hover, setHover] = useState(false);
   const [keyboard, setKeyboard] = useState(false);
   const [touching, setTouching] = useState(false);
   const root = useRef<HTMLElement>(null);
   const revealPlayers = useRef<Animation[]>([]);
   const canReveal = useRef(false);
-  const settleReveal = useRef(false);
   const gesture = useRef<{ id: number; x: number; y: number; swipe: boolean; axis: 'horizontal' | 'vertical' | null } | null>(null);
   const suppressClick = useRef(false);
   const slides = resolveHomeCampaigns(source, { city, categories, at: study?.at ?? clock, hideClub });
   const index = Math.max(0, slides.findIndex(({ id }) => id === selection?.id));
   const slide = slides[index];
-  const autoplay = study?.autoplay !== false && !blocked && focused && inView && !reduced && !paused && !hover && !keyboard && !touching && slides.length > 1;
+  const autoplay = study?.autoplay !== false && !blocked && focused && inView && !reduced && autoRotate && !hover && !keyboard && !touching && slides.length > 1;
   const next = slides[campaignIndex(index, 1, slides.length)];
   const nextId = next?.id;
   const nextProduct = next?.product;
@@ -59,7 +57,7 @@ export function HomeEditorialBanner({ city, categories, onExplore, onClub, block
   const tone = slide?.tone;
   const direction = selection?.direction ?? 1;
   const isPilot = tone === 'brasa';
-  const allowReveal = !blocked && focused && inView && !reduced && !paused && !touching;
+  const allowReveal = !blocked && focused && inView && !reduced;
 
   useEffect(() => {
     if (QA_CAMPAIGNS || process.env.NODE_ENV === 'development') {
@@ -115,22 +113,18 @@ export function HomeEditorialBanner({ city, categories, onExplore, onClub, block
   }, [hasSlide]);
   useLayoutEffect(() => {
     canReveal.current = allowReveal;
-    settleReveal.current = paused;
     for (const player of revealPlayers.current) {
-      if (paused) player.finish();
-      else if (!allowReveal && player.playState === 'running') player.pause();
+      if (!allowReveal && player.playState === 'running') player.pause();
       else if (allowReveal && player.playState === 'paused') player.play();
     }
-  }, [allowReveal, paused]);
+  }, [allowReveal]);
   useLayoutEffect(() => {
     if (!preset || reduced || !root.current) return;
     const { progress: _progress, ...burgerReveal } = BURGER_TRACKS;
     const motion = preset === 'brasa' ? { tracks: burgerReveal, duration: BURGER_REVEAL_MS } : EDITORIAL_MOTION[preset];
     const players = playCampaignTracks(root.current, motion.tracks, motion.duration, 0, direction);
     revealPlayers.current = players;
-    // A manually paused campaign remains readable when selecting another slide.
-    if (settleReveal.current) players.forEach((player) => player.finish());
-    else if (!canReveal.current) players.forEach((player) => player.pause());
+    if (!canReveal.current) players.forEach((player) => player.pause());
     return () => {
       revealPlayers.current = [];
       players.forEach((player) => player.cancel());
@@ -325,16 +319,6 @@ export function HomeEditorialBanner({ city, categories, onExplore, onClub, block
               <span>{index === i && autoplay && <i data-motion-layer="progress" aria-hidden="true" />}</span>
             </button>
           ))}
-          {!reduced && study?.autoplay !== false && <button type="button" className="local-campaign-play"
-            aria-label={paused ? (qaMode ? 'Retomar rotação' : 'Retomar rotação automática') : (qaMode ? 'Pausar rotação' : 'Pausar rotação automática')}
-            onClick={() => {
-              if (paused) setKeyboard(false); // Explicit resume wins over focus on this control.
-              setPaused(!paused);
-            }}>
-            <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor">
-              {paused ? <path d="M6 3.5 13 8l-7 4.5z" /> : <path d="M5 4h2v8H5zm4 0h2v8H9z" />}
-            </svg>
-          </button>}
         </div>
       )}
     </aside>

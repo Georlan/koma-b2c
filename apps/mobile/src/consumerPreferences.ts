@@ -54,3 +54,26 @@ export function saveConsumerPreferences(value: ConsumerPreferences) {
     return false;
   }
 }
+
+function campaignRotationFile() {
+  return new File(Paths.document, 'komi-campaign-rotation-v1.txt');
+}
+
+export function restoreCampaignRotation(): boolean {
+  try {
+    const file = campaignRotationFile();
+    return !file.exists || file.textSync() !== 'off';
+  } catch {
+    return true;
+  }
+}
+
+export function saveCampaignRotation(enabled: boolean) {
+  try {
+    const file = campaignRotationFile();
+    if (!file.exists) file.create();
+    file.write(enabled ? 'on' : 'off');
+  } catch {
+    // If storage is unavailable, the preference still applies until restart.
+  }
+}

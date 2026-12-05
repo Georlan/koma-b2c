@@ -198,6 +198,14 @@ export default function ConsumerAppPage() {
   const [category, setCategory] = useState('Todas');
   const [homeFilters, setHomeFilters] = useState<HomeFilter[]>([]);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [autoRotateCampaigns, setAutoRotateCampaigns] = useState(true);
+  useEffect(() => {
+    try { setAutoRotateCampaigns(localStorage.getItem('komi-campaign-rotation-v1') !== 'off'); } catch { /* local storage may be disabled */ }
+  }, []);
+  function changeCampaignRotation(enabled: boolean) {
+    setAutoRotateCampaigns(enabled);
+    try { localStorage.setItem('komi-campaign-rotation-v1', enabled ? 'on' : 'off'); } catch { /* apply until reload */ }
+  }
   const [profileTarget, setProfileTarget] = useState<'koma-clube' | 'local-appearance' | 'local-saved' | null>(null);
   const [savedOrigin, setSavedOrigin] = useState<'inicio' | 'explorar' | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -683,7 +691,7 @@ export default function ConsumerAppPage() {
         onNotifyClick={() => setNoticesOpen(true)}
         onProfileClick={() => openTab('perfil')}
       />
-      {drawerOpen && tab === 'inicio' && !restaurant && <HomeShortcuts onClose={closeHomeDrawer} onSelect={takeShortcut} />}
+      {drawerOpen && tab === 'inicio' && !restaurant && <HomeShortcuts autoRotate={autoRotateCampaigns} onRotationChange={changeCampaignRotation} onClose={closeHomeDrawer} onSelect={takeShortcut} />}
       {addressOpen && <HomeAddressPanel personal={personal} city={city} onUpdate={updatePersonal} onClose={() => setAddressOpen(false)} />}
       {noticesOpen && <HomeNoticePanel notices={notices} enabled={personal.offerNotices}
         onToggle={value => updatePersonal(previous => ({ ...previous, offerNotices: value }))}
@@ -808,7 +816,7 @@ export default function ConsumerAppPage() {
               Você parece estar em {browse.suggestion.city}.
               <button type="button" className="local-text-button" onClick={browse.accept}>Ver restaurantes de {browse.suggestion.city}</button>
             </div>}
-            {showHomeBanner && <HomeEditorialBanner hideClub={!!clubHome} city={city} categories={relevantCategories.map(({ id }) => id)} onExplore={enterGuide} onClub={() => takeShortcut('club')} blocked={drawerOpen || prefsOpen || cityPickerOpen || clubPreviewOpen || interestOpen || addressOpen || noticesOpen || offerOpen !== null || openingPreview !== null} />}
+            {showHomeBanner && <HomeEditorialBanner autoRotate={autoRotateCampaigns} hideClub={!!clubHome} city={city} categories={relevantCategories.map(({ id }) => id)} onExplore={enterGuide} onClub={() => takeShortcut('club')} blocked={drawerOpen || prefsOpen || cityPickerOpen || clubPreviewOpen || interestOpen || addressOpen || noticesOpen || offerOpen !== null || openingPreview !== null} />}
             {showHomeBanner && <HomeQuickActions onGuide={enterGuide} onOccasions={() => {
               if (showSuggestions && sections.occasions.length) focusHomeSection('home-occasion-title');
               else openGuide();

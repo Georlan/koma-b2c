@@ -3,7 +3,7 @@ import { useFocusEffect } from 'expo-router';
 import { AccessibilityInfo, AppState, Image, Pressable, StyleSheet, Text, View, useColorScheme, type ImageSourcePropType } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Svg, { Defs, Ellipse, Path, RadialGradient, Stop } from 'react-native-svg';
-import Animated, { cancelAnimation, runOnJS, Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { cancelAnimation, runOnJS, runOnUI, Easing, useAnimatedReaction, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { KOMI_TOKENS as KOMA_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
 import { KOMI_CAMPAIGN_INKS as KOMA_CAMPAIGN_INKS } from '@koma-b2c/design-tokens/komi-consumer';
 import { BUNDLED_HOME_CAMPAIGNS, nextHomeCampaignBoundary, resolveHomeCampaigns, type CampaignArtwork, type HomeCampaignManifest } from '@koma-b2c/domain/home-campaign-manifest';
@@ -15,6 +15,7 @@ import { CampaignMotionLayer } from './CampaignMotionLayer';
 import { openNativeClubPreview } from './NativeClubStrip';
 import { KomaIcon } from './KomaIcon';
 
+const QA_MOTION_TRACE = process.env.EXPO_PUBLIC_KOMI_QA_MOTION_TRACE === '1';
 const QA_CAMPAIGNS = process.env.EXPO_PUBLIC_KOMI_QA_CAMPAIGNS === '1';
 
 const artwork: Record<CampaignArtwork, ImageSourcePropType> = {
@@ -26,8 +27,8 @@ const artwork: Record<CampaignArtwork, ImageSourcePropType> = {
   fullDemo: require('../../../web/public/images/komi-campanha-arte-inteira-demo.webp'),
 };
 
-export function HomeEditorialBanner({ city, categories, onExplore, blocked = false, visible = true, hideClub = false, manifest = BUNDLED_HOME_CAMPAIGNS, onVisibilityLayout }: {
-  city: string; categories: readonly string[]; onExplore: (intent: GuideIntent) => void; blocked?: boolean; visible?: boolean; hideClub?: boolean; manifest?: HomeCampaignManifest; onVisibilityLayout?: (y: number, height: number) => void;
+export function HomeEditorialBanner({ city, categories, onExplore, blocked = false, visible = true, hideClub = false, autoRotate = true, manifest = BUNDLED_HOME_CAMPAIGNS, onVisibilityLayout }: {
+  city: string; categories: readonly string[]; onExplore: (intent: GuideIntent) => void; blocked?: boolean; visible?: boolean; hideClub?: boolean; autoRotate?: boolean; manifest?: HomeCampaignManifest; onVisibilityLayout?: (y: number, height: number) => void;
 }) {
   const reduced = useReducedMotion();
   const mode = useColorScheme() === 'light' ? 'light' : 'dark';
@@ -38,8 +39,7 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
   const [failedFallback, setFailedFallback] = useState<string | null>(null);
   const [selected, setSelected] = useState<{ id: string; direction: number } | null>(null);
   const [focused, setFocused] = useState(false);
-  const [foreground, setForeground] = useState(AppState.currentState === 'active');
-  const [paused, setPaused] = useState(false);
+  const [foreground, setForeground] = useState(AppState.currentState === null || AppState.currentState === 'active');
   const [screenReader, setScreenReader] = useState<boolean | null>(null);
   const [controlFocused, setControlFocused] = useState(false);
   const [interaction, setInteraction] = useState({ touching: false });
@@ -58,6 +58,9 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
   const [showingInfo, setShowingInfo] = useState(false);
   const scale = useSharedValue(1);
   const reveal = useSharedValue(0);
+  const scene = useSharedValue('');
+  const [trace, setTrace] = useState<{ scene: string; phase: string } | null>(null);
+  const reportTrace = useCallback((key: string, phase: string) => setTrace({ scene: key, phase }), []);
   const dwell = useSharedValue(0);
   const pressMotion = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   useFocusEffect(useCallback(() => {
@@ -114,20 +117,41 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
     transformOrigin: '0% 50%',
     transform: [{ scaleX: campaignProgressRatio(dwell.value, holdDuration) }],
   }), [holdDuration, dwell]);
-  const autoplay = rotationAvailable && focused && foreground && visible && !paused && !controlFocused && !interaction.touching && !blocked && !showingInfo && slides.length > 1;
-  const allowReveal = focused && foreground && visible && !paused && !reduced && !interaction.touching && !blocked && !showingInfo;
-  useEffect(() => {
-    if (!preset || reduced) return;
-    return () => { cancelAnimation(reveal); reveal.value = 0; };
-  }, [preset, revision, reduced, reveal]);
-  useEffect(() => {
-    if (!preset) return;
-    if (paused) { reveal.value = revealDuration; return; }
-    if (!allowReveal) return;
-    const left = revealDuration - reveal.value;
-    if (left > 0) reveal.value = withTiming(revealDuration, { duration: left, easing: Easing.linear });
-    return () => cancelAnimation(reveal);
-  }, [preset, revision, revealDuration, allowReveal, paused, reveal]);
+  const autoplay = rotationAvailable && autoRotate && focused && foreground && visible && !controlFocused && !interaction.touching && !blocked && !showingInfo && slides.length > 1;
+  // A finger holds rotation, not the entrance. This avoids pinning a photo in its travel pose.
+  const allowReveal = focused && foreground && visible && !blocked && !showingInfo && !reduced;
+  const sceneKey = preset && revision ? revision : '';
+  useLayoutEffect(() => {
+    // Reset, resume and read the elapsed time on the same thread. A JS read taken
+    // immediately after a queued reset can otherwise see the previous slide's end.
+    runOnUI((key: string, duration: number, play: boolean, settle: boolean) => {
+      'worklet';
+      cancelAnimation(reveal);
+      if (scene.value !== key) {
+        scene.value = key;
+        reveal.value = 0;
+      }
+      if (!key) return;
+      if (settle) { reveal.value = duration; return; }
+      const remaining = Math.max(0, duration - reveal.value);
+      if (play && remaining > 0) {
+        reveal.value = withTiming(duration, { duration: remaining, easing: Easing.linear });
+      }
+    })(sceneKey, revealDuration, allowReveal, reduced);
+  }, [sceneKey, revealDuration, allowReveal, reduced, reveal, scene]);
+  useEffect(() => () => cancelAnimation(reveal), [reveal]);
+  useAnimatedReaction(
+    () => {
+      if (!QA_MOTION_TRACE || !scene.value) return null;
+      return { key: scene.value, phase: reveal.value >= revealDuration ? 'estável' : reveal.value <= 0 ? 'início' : 'entrada' };
+    },
+    (current, previous) => {
+      if (current && (current.key !== previous?.key || current.phase !== previous?.phase)) {
+        runOnJS(reportTrace)(current.key, current.phase);
+      }
+    },
+    [revealDuration, reportTrace],
+  );
   useLayoutEffect(() => {
     if (!autoplay || !nextId) return;
     dwell.value = 0;
@@ -286,7 +310,7 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
           </View>
         </View>
       </GestureDetector>
-      {slides.length > 1 && <View style={[styles.pages, rotationAvailable && { paddingLeft: 44 }]}>
+      {slides.length > 1 && <View style={styles.pages}>
         {slides.map((entry, i) => (
           <Pressable key={entry.id} accessibilityRole="button" accessibilityLabel={`${i + 1} de ${slides.length}: ${entry.title}`}
             accessibilityState={{ selected: i === index }} onPressIn={() => holdForInteraction(true)} onPressOut={() => holdForInteraction(false)}
@@ -301,16 +325,8 @@ export function HomeEditorialBanner({ city, categories, onExplore, blocked = fal
             )}
           </Pressable>
         ))}
-        {rotationAvailable && <Pressable accessibilityRole="button"
-          accessibilityLabel={paused ? (QA_CAMPAIGNS ? 'Retomar rotação' : 'Retomar rotação automática') : (QA_CAMPAIGNS ? 'Pausar rotação' : 'Pausar rotação automática')}
-          onPressIn={() => holdForInteraction(true)} onPressOut={() => holdForInteraction(false)}
-          onPress={() => { if (paused) setControlFocused(false); setPaused(!paused); }}
-          style={({ pressed }) => [styles.dotButton, { opacity: pressed ? .65 : 1 }]}>
-          <View style={[styles.pauseMark, { backgroundColor: theme.raised }]}><Svg width={14} height={14} viewBox="0 0 16 16">
-            <Path fill={theme.textSecondary} d={paused ? 'M6 3.5 13 8l-7 4.5z' : 'M5 4h2v8H5zm4 0h2v8H9z'} />
-          </Svg></View>
-        </Pressable>}
       </View>}
+      {QA_MOTION_TRACE && trace?.scene === sceneKey && <Text testID="campaign-motion-trace" style={{ color: theme.textMuted, fontSize: 10 }}>{slide.tone} · {trace.phase}</Text>}
     </View>
   );
 }
@@ -337,15 +353,14 @@ const styles = StyleSheet.create({
   ctaText: { fontSize: 10, fontWeight: '700', flexShrink: 1 },
   art: { position: 'absolute', top: 0, bottom: 0, overflow: 'hidden' },
   guideArt: { left: 0, width: '40%' },
-  promoArt: { right: 0, width: '46%' },
+  promoArt: { right: 0, width: '49%', overflow: 'visible' },
   clubArt: { right: 0, width: '45%' },
   photo: { position: 'absolute' },
   guideDish: { width: '84%', height: '78%', top: '12%', left: '8%' },
-  burger: { width: '84%', height: '82%', top: '8%', right: '9%' },
+  burger: { width: '84%', height: '82%', top: '8%', right: '12%' },
   clubCard: { width: '85%', height: '82%', right: '8%', top: '11%' },
   image: { width: '100%', height: '100%' },
-  pages: { position: 'relative', zIndex: 2, flexDirection: 'row', alignSelf: 'center', marginTop: -6 },
+  pages: { position: 'relative', zIndex: 2, flexDirection: 'row', alignSelf: 'center', marginTop: -9, marginBottom: -4 },
   dotButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  pauseMark: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   dot: { height: 3, borderRadius: 999, overflow: 'hidden' },
 });

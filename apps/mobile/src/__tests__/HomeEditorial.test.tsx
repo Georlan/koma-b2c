@@ -36,6 +36,8 @@ jest.mock('react-native-reanimated', () => {
     useSharedValue: (value: unknown) => require('react').useRef({ value }).current,
     cancelAnimation: () => undefined,
     runOnJS: (callback: unknown) => callback,
+    runOnUI: (callback: unknown) => callback,
+    useAnimatedReaction: () => undefined,
     Easing: { linear: (value: number) => value },
     useAnimatedStyle: () => ({}),
     withTiming: jest.fn((value: unknown) => value),
@@ -389,10 +391,11 @@ describe('Home editorial no Expo', () => {
       await advance(550);
       expect(banner.getByRole('header', { name: 'Hambúrguer da semana' })).toBeTruthy();
       expect(banner.getByTestId('campaign-time-fill')).toBeTruthy();
-      await fireEvent.press(banner.getByRole('button', { name: 'Pausar rotação automática' }));
+      expect(banner.queryByRole('button', { name: /Pausar|Retomar/ })).toBeNull();
+      await view.rerender(<HomeEditorialBanner {...props} autoRotate={false} />);
       await advance(9_000);
       expect(banner.getByRole('header', { name: 'Hambúrguer da semana' })).toBeTruthy();
-      await fireEvent.press(banner.getByRole('button', { name: 'Retomar rotação automática' }));
+      await view.rerender(<HomeEditorialBanner {...props} autoRotate />);
       await advance(3000);
       await fireEvent.press(banner.getByRole('button', { name: '1 de 2: Restaurantes em destaque' }));
       await advance(3500);

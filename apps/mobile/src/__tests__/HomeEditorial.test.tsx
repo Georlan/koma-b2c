@@ -49,14 +49,21 @@ const mockPan = {
   finalize: (_: PanOrigin & { velocityX: number; translationX?: number }, _success: boolean) => {},
 };
 const panOrigin = { absoluteX: 150, absoluteY: 120 };
+const mockFilterDrag = { end: (_event: { translationY: number; velocityY: number }, _success: boolean) => {} };
 jest.mock('react-native-gesture-handler', () => ({
   GestureDetector: ({ children }: { children: React.ReactNode }) => children,
+  GestureHandlerRootView: require('react-native').View,
   Gesture: { Pan: () => {
+    let sheet = false;
     const builder = {
+      withTestId(id: string) { sheet = id === 'native-guide-filters-drag'; return builder; },
       enabled(value: boolean) { mockPan.enabled = value; return builder; },
       maxPointers() { return builder; }, activeOffsetX() { return builder; }, failOffsetY() { return builder; },
+      activeOffsetY() { return builder; }, failOffsetX() { return builder; },
+      onStart() { return builder; }, onUpdate() { return builder; },
+      onEnd(fn: typeof mockFilterDrag.end) { if (sheet) mockFilterDrag.end = fn; return builder; },
       onBegin(fn: typeof mockPan.begin) { mockPan.begin = fn; return builder; },
-      onFinalize(fn: typeof mockPan.finalize) { mockPan.finalize = fn; return builder; },
+      onFinalize(fn: typeof mockPan.finalize) { if (!sheet) mockPan.finalize = fn; return builder; },
     };
     return builder;
   } },
@@ -173,6 +180,74 @@ describe('Home editorial no Expo', () => {
     expect(emptyCatalog.queryByRole('button', { name: 'Alterar termo' })).toBeNull();
     await fireEvent.press(emptyCatalog.getByRole('button', { name: 'Voltar ao Início' }));
     expect(mockNavigate).toHaveBeenLastCalledWith('/');
+  });
+
+  it('toca na categoria ativa da Home para desfazer sem deslocar campanha ou controles', async () => {
+    await render(<PrototypeProvider><InicioScreen /></PrototypeProvider>);
+    const banner = screen.getByTestId('home-editorial-banner');
+    await fireEvent.press(screen.getByRole('button', { name: 'Hamburguerias' }));
+    expect(screen.getByRole('button', { name: 'Hamburguerias', selected: true })).toBeOnTheScreen();
+    expect(screen.queryByText('Marmitaria Raiz')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Hamburguerias', selected: true }));
+    expect(screen.getByRole('button', { name: 'Todas', selected: true })).toBeOnTheScreen();
+    expect(screen.getAllByText('Marmitaria Raiz').length).toBeGreaterThan(0);
+    expect(screen.getByTestId('home-editorial-banner')).toBe(banner);
+  });
+
+  it('aplica categorias e modalidades no Guia, preserva o termo ao mudar tipo e remove só o filtro tocado', async () => {
+    await render(<PrototypeProvider><ExplorarScreen /></PrototypeProvider>);
+    const search = screen.getByLabelText('Buscar no Explorar');
+    await fireEvent.changeText(search, 'porcao');
+    await fireEvent.press(screen.getByRole('button', { name: 'Filtros' }));
+    const panel = within(screen.getByTestId('native-guide-filters-panel'));
+    expect(panel.getByText('1 restaurante')).toBeOnTheScreen();
+    expect(panel.getByRole('header', { name: 'Ordenação' })).toBeOnTheScreen();
+    expect(panel.getByRole('header', { name: 'Categorias gastronômicas' })).toBeOnTheScreen();
+    expect(panel.getByRole('header', { name: 'Disponibilidade' })).toBeOnTheScreen();
+    expect(panel.getByRole('header', { name: 'Modalidades' })).toBeOnTheScreen();
+    expect(panel.getByRole('header', { name: 'Coleções pessoais' })).toBeOnTheScreen();
+    await fireEvent.press(panel.getByRole('checkbox', { name: 'Hamburguerias' }));
+    await fireEvent.press(panel.getByRole('checkbox', { name: 'Entrega' }));
+    expect(panel.getByText('1 restaurante')).toBeOnTheScreen();
+    await fireEvent.press(panel.getByRole('button', { name: 'Aplicar filtros' }));
+    expect(screen.getByRole('button', { name: 'Filtros, 2 ativos' })).toBeOnTheScreen();
+    expect(search).toHaveDisplayValue('porcao');
+    await fireEvent.press(screen.getByRole('button', { name: 'Pratos' }));
+    expect(screen.getByText('Porção do dia')).toBeOnTheScreen();
+    expect(screen.getByText('1 prato')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Remover filtro Entrega' }));
+    expect(screen.getByRole('button', { name: 'Filtros, 1 ativo' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Remover filtro Hamburguerias' })).toBeOnTheScreen();
+    expect(screen.getByText('Porção do dia')).toBeOnTheScreen();
+  });
+
+  it('limpa apenas o rascunho e cancela por Back ou arrasto sem aplicar o painel', async () => {
+    await render(<PrototypeProvider><ExplorarScreen /></PrototypeProvider>);
+    await fireEvent.press(screen.getByRole('button', { name: 'Aceita pedidos agora' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Filtros, 1 ativo' }));
+    let panel = within(screen.getByTestId('native-guide-filters-panel'));
+    expect(panel.getByRole('radio', { name: 'Aceita pedidos agora', checked: true })).toBeOnTheScreen();
+    await fireEvent.press(panel.getByRole('button', { name: 'Limpar' }));
+    expect(panel.getByRole('radio', { name: 'Qualquer estado', checked: true })).toBeOnTheScreen();
+    await fireEvent(screen.getByTestId('native-guide-filters-modal'), 'onRequestClose');
+    expect(screen.queryByTestId('native-guide-filters-panel')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Aceita pedidos agora', selected: true })).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Filtros, 1 ativo' }));
+    panel = within(screen.getByTestId('native-guide-filters-panel'));
+    await fireEvent.press(panel.getByRole('button', { name: 'Limpar' }));
+    await act(() => mockFilterDrag.end({ translationY: 100, velocityY: 500 }, false));
+    expect(screen.getByTestId('native-guide-filters-panel')).toBeOnTheScreen();
+    await act(() => mockFilterDrag.end({ translationY: 100, velocityY: 500 }, true));
+    expect(screen.queryByTestId('native-guide-filters-panel')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Filtros, 1 ativo' })).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Filtros, 1 ativo' }));
+    panel = within(screen.getByTestId('native-guide-filters-panel'));
+    await fireEvent.press(panel.getByRole('button', { name: 'Limpar' }));
+    await fireEvent.press(panel.getByRole('button', { name: 'Aplicar filtros' }));
+    expect(screen.getByRole('button', { name: 'Filtros' })).toBeOnTheScreen();
+    expect(screen.queryByTestId('native-guide-active-filters')).toBeNull();
   });
 
   it('distingue Só no guia de Fechado e não oferece pedido para nenhum deles', async () => {

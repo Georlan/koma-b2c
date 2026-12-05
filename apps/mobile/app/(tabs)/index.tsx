@@ -360,7 +360,7 @@ export default function InicioScreen() {
                 key={entry.id}
                 accessibilityRole="button"
                 accessibilityState={{ selected }}
-                onPress={() => setCategory(entry.id)}
+                onPress={() => setCategory(current => current === entry.id ? 'Todas' : entry.id)}
                 style={({ pressed }) => [styles.category, compactCategories && styles.categoryCompact, {
                   backgroundColor: selected || pressed ? palette.accentSoft : palette.panel,
                   borderColor: selected ? palette.actionBg : palette.border,

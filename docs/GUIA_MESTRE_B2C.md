@@ -81,3 +81,8 @@
 - **C12 (Tasklist):** [`B2C_TASKLIST.md`](B2C_TASKLIST.md).
 - **C13 (Lançamento & Operação 90 dias):** [`PLANO_HOMOLOGACAO.md`](PLANO_HOMOLOGACAO.md).
 - **C14 (Roadmap por Gatilhos):** [`ROADMAP.md`](ROADMAP.md).
+
+### Complemento C3/C8 — Home comercial e Quero Provar (Etapa 02)
+- A primeira dobra é comercial: lojas e cardápio a um toque. Pedir agora mantém Guia → Aceita pedidos agora; Por ocasião antecipa coleções reais do Guia. Registrar e Pedidos continuam na dock. Clube e preferências mantêm as entradas existentes.
+- Quero Provar é intenção global, separada de favoritos e Diário. Home, menu e Guia levam à seção do Perfil, que mostra a cidade e permite remover; todos usam a persistência existente de cada plataforma, sem sincronização entre dispositivos nesta etapa. O retorno não deve alterar cidade, filtros ou rolagem.
+- Evidências, limites e acessos: [Etapa 02](design/HOME_ETAPA_02.md). Não representa homologação comercial, publicação ou nova decisão de preço.

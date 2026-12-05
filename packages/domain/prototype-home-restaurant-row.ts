@@ -1,5 +1,5 @@
 import type { PrototypeRestaurant } from './index';
-import { getStoreStatus } from './prototype-explore';
+import { getStoreStatus, hasVerifiedCatalogRating } from './prototype-explore';
 
 const DAY_MS = 86_400_000;
 
@@ -64,6 +64,5 @@ export function getHomeRestaurantRow(store: PrototypeRestaurant, nowMs = Date.no
   // A menu hero can be a photo of an item. Only use a purpose-specific restaurant asset.
   const thumbnailUrl = asset && /^(?:https:\/\/|\/(?!\/))/.test(asset) ? asset : null;
   return { status, availability, label, stateLabel, stateDetail, delivery, pickup, dineIn, estimate, feeCents, thumbnailUrl,
-    hasRating: store.verifiedRating !== null && Number.isFinite(store.verifiedRating) &&
-      store.verifiedRating > 0 && store.verifiedRating <= 5 && Number.isInteger(store.verifiedCount) && store.verifiedCount > 0 };
+    hasRating: hasVerifiedCatalogRating(store) };
 }

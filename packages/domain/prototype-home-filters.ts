@@ -1,5 +1,5 @@
 import type { PrototypeRestaurant } from './index';
-import { getStoreStatus } from './prototype-explore';
+import { getStoreStatus, isCatalogStoreOpen } from './prototype-explore';
 
 export const HOME_FILTERS = [
   { id: 'abertos', label: 'Abertos' },
@@ -14,8 +14,8 @@ export function toggleHomeFilter(selection: readonly HomeFilter[], value: HomeFi
 
 export function matchesHomeFilters(store: PrototypeRestaurant, filters: readonly HomeFilter[]) {
   return filters.every((filter) => {
-    const status = getStoreStatus(store);
-    if (filter === 'abertos') return status === 'pedidos';
-    return status !== 'guia' && store.modalities.includes(filter === 'entrega' ? 'Delivery' : 'Retirada');
+    if (filter === 'abertos') return isCatalogStoreOpen(store);
+    // Home toggle chips remain all-of, unlike the Guide sheet's modality group.
+    return getStoreStatus(store) !== 'guia' && store.modalities.includes(filter === 'entrega' ? 'Delivery' : 'Retirada');
   });
 }

@@ -9,6 +9,52 @@ export const STORE_COLLECTIONS = [
 ] as const;
 export type StoreCollection = (typeof STORE_COLLECTIONS)[number]['id'];
 
+const GUIDE_MODALITIES = ['Delivery', 'Retirada'] as const;
+type GuideModality = (typeof GUIDE_MODALITIES)[number];
+type GuideAvailability = 'all' | 'open' | 'orderable' | 'guide';
+type GuidePersonal = 'all' | 'saved' | 'visited';
+
+export type GuideFilters = {
+  sort: 'relevance' | 'rating' | 'name';
+  categories: string[];
+  availability: GuideAvailability;
+  modalities: GuideModality[];
+  personal: GuidePersonal;
+};
+
+export const EMPTY_GUIDE_FILTERS: GuideFilters = {
+  sort: 'relevance', categories: [], availability: 'all', modalities: [], personal: 'all',
+};
+
+export function guideFiltersFromCollection(collection: StoreCollection): GuideFilters {
+  return withGuideQuickCollection({ ...EMPTY_GUIDE_FILTERS, categories: [], modalities: [] }, collection);
+}
+
+/** The quick row is a summary. A personal selection takes precedence if the panel combined both groups. */
+export function getGuideQuickCollection(filters: GuideFilters): StoreCollection {
+  if (filters.personal === 'saved') return 'salvas';
+  if (filters.personal === 'visited') return 'visitadas';
+  if (filters.availability === 'orderable') return 'pedidos';
+  if (filters.availability === 'guide') return 'guia';
+  return 'todas';
+}
+
+/** Edit the quick chip's own group without replacing the other applied filters. */
+export function withGuideQuickCollection(current: GuideFilters, collection: StoreCollection): GuideFilters {
+  switch (collection) {
+    case 'salvas': return { ...current, personal: current.personal === 'saved' ? 'all' : 'saved' };
+    case 'visitadas': return { ...current, personal: current.personal === 'visited' ? 'all' : 'visited' };
+    case 'pedidos': return { ...current, availability: current.availability === 'orderable' ? 'all' : 'orderable' };
+    case 'guia': return { ...current, availability: current.availability === 'guide' ? 'all' : 'guide' };
+    case 'todas': return { ...current, availability: 'all', personal: 'all' };
+  }
+}
+
+export function countGuideFilters(filters: GuideFilters) {
+  return Number(filters.sort !== 'relevance') + new Set(filters.categories).size + Number(filters.availability !== 'all')
+    + new Set(filters.modalities).size + Number(filters.personal !== 'all');
+}
+
 export const CATALOG_RESULT_MODES = [
   { id: 'restaurants', label: 'Restaurantes' },
   { id: 'dishes', label: 'Pratos' },
@@ -53,9 +99,79 @@ export function dishSearchNotice(store: PrototypeRestaurant, item: PrototypeMenu
   return null;
 }
 
-export function getStoreStatus(store: Pick<PrototypeRestaurant, 'isPartner' | 'isOpen' | 'menu' | 'marketplace'>) {
-  if (!store.isPartner || !store.menu.length) return 'guia';
-  return store.isOpen && !store.marketplace?.onlineOrdersPaused ? 'pedidos' : 'fechada';
+type CatalogAvailability = Pick<PrototypeRestaurant, 'isPartner' | 'isOpen' | 'menu' | 'marketplace'>;
+
+function hasOrderCatalog(store: Pick<CatalogAvailability, 'isPartner' | 'menu'>) {
+  return store.isPartner && store.menu.length > 0;
+}
+
+/** Physical opening and online order acceptance are different. Guide-only hours are not verified live. */
+export function isCatalogStoreOpen(store: Pick<CatalogAvailability, 'isPartner' | 'isOpen' | 'menu'>) {
+  return hasOrderCatalog(store) && store.isOpen;
+}
+
+export function getStoreStatus(store: CatalogAvailability) {
+  if (!hasOrderCatalog(store)) return 'guia';
+  return isCatalogStoreOpen(store) && !store.marketplace?.onlineOrdersPaused ? 'pedidos' : 'fechada';
+}
+
+export function hasVerifiedCatalogRating(store: PrototypeRestaurant): store is PrototypeRestaurant & { verifiedRating: number } {
+  return store.verifiedRating !== null && Number.isFinite(store.verifiedRating) &&
+    store.verifiedRating > 0 && store.verifiedRating <= 5 && Number.isInteger(store.verifiedCount) && store.verifiedCount > 0;
+}
+
+function matchesGuideAvailability(store: PrototypeRestaurant, value: GuideAvailability) {
+  if (value === 'all') return true;
+  if (value === 'open') return isCatalogStoreOpen(store);
+  return getStoreStatus(store) === (value === 'orderable' ? 'pedidos' : 'guia');
+}
+
+function hasGuideModality(store: PrototypeRestaurant, modality: GuideModality) {
+  return hasOrderCatalog(store) && store.modalities.includes(modality);
+}
+
+export function getGuideFilterOptions(
+  stores: readonly PrototypeRestaurant[], savedIds: readonly string[], visitedIds: readonly string[] = [],
+) {
+  const availability: GuideAvailability[] = ['all'];
+  for (const option of ['open', 'orderable', 'guide'] as const) {
+    if (stores.some(store => matchesGuideAvailability(store, option))) availability.push(option);
+  }
+  const personal: GuidePersonal[] = ['all'];
+  if (stores.some(store => savedIds.includes(store.id))) personal.push('saved');
+  if (stores.some(store => visitedIds.includes(store.id))) personal.push('visited');
+  return {
+    categories: [...new Set(stores.map(store => store.category).filter(Boolean))].sort(compareCatalogLabels),
+    modalities: GUIDE_MODALITIES.filter(modality => stores.some(store => hasGuideModality(store, modality))),
+    // Even a single verified rating supports placing that store ahead of unknown ratings.
+    canSortByRating: stores.some(hasVerifiedCatalogRating),
+    availability,
+    personal,
+  };
+}
+
+function matchesGuidePersonal(store: PrototypeRestaurant, value: GuidePersonal, savedIds: readonly string[], visitedIds: readonly string[]) {
+  return value === 'all' || (value === 'saved' ? savedIds : visitedIds).includes(store.id);
+}
+
+function matchesGuideFilters(store: PrototypeRestaurant, filters: GuideFilters, savedIds: readonly string[], visitedIds: readonly string[]) {
+  return (!filters.categories.length || filters.categories.includes(store.category))
+    && matchesGuideAvailability(store, filters.availability)
+    && (!filters.modalities.length || filters.modalities.some(modality => hasGuideModality(store, modality)))
+    && matchesGuidePersonal(store, filters.personal, savedIds, visitedIds);
+}
+
+function compareCatalogLabels(a: string, b: string) {
+  return a.localeCompare(b, 'pt-BR', { sensitivity: 'base' });
+}
+
+function compareGuideStores(a: PrototypeRestaurant, b: PrototypeRestaurant, sort: GuideFilters['sort']) {
+  if (sort === 'rating') {
+    const ratingA = hasVerifiedCatalogRating(a) ? a.verifiedRating : 0;
+    const ratingB = hasVerifiedCatalogRating(b) ? b.verifiedRating : 0;
+    if (ratingA !== ratingB) return ratingB - ratingA;
+  }
+  return compareCatalogLabels(a.name, b.name);
 }
 
 export function getStoreCollections(
@@ -68,9 +184,10 @@ function matchesCollection(
   store: PrototypeRestaurant, id: StoreCollection, savedIds: readonly string[], visitedIds: readonly string[],
 ) {
   if (id === 'todas') return true;
-  if (id === 'salvas') return savedIds.includes(store.id);
-  if (id === 'visitadas') return visitedIds.includes(store.id);
-  return getStoreStatus(store) === id;
+  if (id === 'salvas' || id === 'visitadas') {
+    return matchesGuidePersonal(store, id === 'salvas' ? 'saved' : 'visited', savedIds, visitedIds);
+  }
+  return matchesGuideAvailability(store, id === 'pedidos' ? 'orderable' : 'guide');
 }
 
 export function filterStoreCollection(
@@ -97,21 +214,28 @@ export function getExploreOccasions(restaurants: readonly PrototypeRestaurant[])
 
 export function getExploreResults(
   restaurants: readonly PrototypeRestaurant[],
-  { query, collection, occasion, savedIds, visitedIds }: {
+  { query, collection, occasion, savedIds, visitedIds, advanced }: {
     query: string;
     collection: StoreCollection;
     occasion: ExploreOccasion | null;
     savedIds: readonly string[];
     visitedIds: readonly string[];
+    advanced?: GuideFilters;
   },
 ) {
   const term = normalizeExplore(query);
   const occasions = getExploreOccasions(restaurants);
   const current = occasions.find(entry => entry.id === occasion);
   const eligible = filterStoreCollection(restaurants, collection, savedIds, visitedIds)
-    .filter(store => !current || current.stores.includes(store));
-  const matches = eligible.filter(store => restaurantMatchesMarket(store, term))
-    .sort((a, b) => Number(matchesCatalogFields(term, storeSearchFields(b))) - Number(matchesCatalogFields(term, storeSearchFields(a))));
+    .filter(store => (!current || current.stores.includes(store))
+      && (!advanced || matchesGuideFilters(store, advanced, savedIds, visitedIds)));
+  const sort = advanced?.sort;
+  const explicitSort = sort && sort !== 'relevance' ? sort : null;
+  if (explicitSort) eligible.sort((a, b) => compareGuideStores(a, b, explicitSort));
+  const matches = eligible.filter(store => restaurantMatchesMarket(store, term));
+  if (!explicitSort) {
+    matches.sort((a, b) => Number(matchesCatalogFields(term, storeSearchFields(b))) - Number(matchesCatalogFields(term, storeSearchFields(a))));
+  }
   const dishes = term ? eligible.flatMap(restaurant => restaurant.menu
     .filter(item => term.split(' ').some(part => matchesCatalogFields(part, itemSearchFields(item)))
       && matchesCatalogFields(term, [...storeSearchFields(restaurant), ...itemSearchFields(item)]))

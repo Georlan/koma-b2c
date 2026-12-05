@@ -5,12 +5,13 @@ import { useCallback, useEffect, useRef, useState, type ChangeEvent, type CSSPro
 import { ENTRY_V1_DEFAULTS, entryV1Timeline, type EntryV1Settings } from '@koma-b2c/domain/entry-v1';
 import { ENTRY_V1_WEB_SOURCE, EntryV1Player } from '@/components/ds/EntryOpeningV1';
 import { decodeLocalEntry, releaseLocalSource } from './decode-local';
+import { ContinuousEntryLab } from './ContinuousEntryLab';
 import './entry-lab.css';
 
 type LocalSource = Awaited<ReturnType<typeof decodeLocalEntry>>;
 type Run = { tick: number; settings: EntryV1Settings; source: typeof ENTRY_V1_WEB_SOURCE };
 
-export function EntryLab({ integratedEnabled }: { integratedEnabled: boolean }) {
+export function EntryLab({ integratedEnabled, continuousEnabled }: { integratedEnabled: boolean; continuousEnabled: boolean }) {
   const [settings, setSettings] = useState<EntryV1Settings>(ENTRY_V1_DEFAULTS);
   const [width, setWidth] = useState(390);
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
@@ -107,6 +108,7 @@ export function EntryLab({ integratedEnabled }: { integratedEnabled: boolean }) 
           {run && <EntryV1Player key={run.tick} settings={run.settings} source={run.source} onDone={finish} />}
         </section>
       </div>
+      <ContinuousEntryLab integratedEnabled={continuousEnabled} />
     </main>
   );
 }

@@ -54,3 +54,9 @@
   .entry-lab__grid { grid-template-columns: 1fr; }
   .entry-lab__stage { grid-row: 1; justify-self: center; }
 }
+
+.entry-lab__continuous {
+  border-top: 1px solid var(--koma-border-default);
+  margin-top: 32px;
+  padding-top: 20px;
+}

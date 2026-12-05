@@ -14,3 +14,12 @@ html[data-komi-entry-v1-pending]::before {
   background: var(--koma-entry-v1-qa-bg);
   pointer-events: none;
 }
+
+html[data-komi-entry-v2-pending]::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 249;
+  background: var(--koma-entry-v2-qa-bg);
+  pointer-events: none;
+}

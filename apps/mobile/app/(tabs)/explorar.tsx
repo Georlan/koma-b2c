@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Image, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useColorScheme, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, findNodeHandle, Image, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useColorScheme, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { KOMI_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
@@ -8,7 +8,8 @@ import { CATALOG_RESULT_MODES, getExploreResults, getStoreCollections, normalize
 import { getVisitedStores } from '@koma-b2c/domain/prototype-journal';
 import { usePrototype } from '../../src/PrototypeContext';
 import { KomaIcon } from '../../src/components/KomaIcon';
-import { JourneyAction, JourneyHeading, journeyStyles as journey } from '../../src/components/NativeJourney';
+import { JourneyAction, JourneyHeading, type JourneyPalette, journeyStyles as journey } from '../../src/components/NativeJourney';
+import { NativeHomeRestaurantRow } from '../../src/components/NativeHomeRestaurantRow';
 import { NativeRestaurantPoster } from '../../src/components/NativeRestaurantPoster';
 import { NativeDishRow, NativeLocalMenu, type LocalSelection } from '../../src/components/NativeLocalMenu';
 
@@ -25,6 +26,7 @@ export default function ExplorarScreen() {
   const [query, setQuery] = useState('');
   const [mode, setMode] = useState<CatalogResultMode>('restaurants');
   const searchInput = useRef<TextInput>(null);
+  const selectionOrigin = useRef<View | null>(null);
   const [filter, setFilter] = useState<StoreCollection>('todas');
   const [occasion, setOccasion] = useState<ExploreOccasion | null>(null);
   const [selection, setSelection] = useState<LocalSelection | null>(null);
@@ -47,13 +49,28 @@ export default function ExplorarScreen() {
   });
   const hasTerm = Boolean(normalizeExplore(query));
   const showDishes = hasTerm && mode === 'dishes';
+  const hasFilters = selected !== 'todas' || selectedOccasion !== null;
   const cardWidth = Math.min((width - 42) / 2, 320);
 
-  function reset() {
-    setQuery('');
-    setMode('restaurants');
+  function clearFilters() {
     setFilter('todas');
     setOccasion(null);
+  }
+
+  function openResult(next: LocalSelection, source: View | null = null) {
+    Keyboard.dismiss();
+    selectionOrigin.current = source;
+    setSelection(next);
+  }
+
+  function closeResult() {
+    setSelection(null);
+    const source = selectionOrigin.current;
+    selectionOrigin.current = null;
+    if (source) requestAnimationFrame(() => {
+      const node = findNodeHandle(source);
+      if (node) AccessibilityInfo.setAccessibilityFocus(node);
+    });
   }
 
   return (
@@ -62,10 +79,10 @@ export default function ExplorarScreen() {
         <JourneyHeading title="Guia da cidade" description={city} palette={p} />
         <View style={[styles.search, { backgroundColor: p.raised, borderColor: p.border }]}>
           <KomaIcon name="search" size={18} color={p.textMuted} />
-          <TextInput ref={searchInput} value={query} onChangeText={setQuery} returnKeyType="search" accessibilityLabel="Buscar no Explorar"
+          <TextInput ref={searchInput} value={query} onChangeText={setQuery} returnKeyType="search" onSubmitEditing={Keyboard.dismiss} accessibilityLabel="Buscar no Explorar"
             placeholder="Buscar prato ou restaurante" placeholderTextColor={p.textMuted} style={[styles.input, { color: p.textPrimary }]} />
           {query.length > 0 && <Pressable accessibilityRole="button" accessibilityLabel="Limpar busca" style={styles.clear}
-            onPress={() => { setQuery(''); searchInput.current?.focus(); }}>
+            onPress={() => setQuery('')}>
             <KomaIcon name="close" size={18} color={p.textPrimary} />
           </Pressable>}
         </View>
@@ -105,31 +122,74 @@ export default function ExplorarScreen() {
         <View style={journey.wrap}>
           {options.map(({ id, label }) => <JourneyAction key={id} label={label} palette={p}
             selected={id === selected} onPress={() => setFilter(id)} />)}
-          <JourneyAction label="Quero Provar" palette={p} onPress={() => router.navigate({ pathname: '/perfil', params: { secao: 'quero-provar', origem: 'explorar' } })} />
+          <JourneyAction label={showDishes ? "Quero Provar de restaurantes" : "Quero Provar"} palette={p} onPress={() => router.navigate({ pathname: '/perfil', params: { secao: 'quero-provar', origem: 'explorar' } })} />
         </View>
-        {(selected !== 'todas' || selectedOccasion) && <Pressable accessibilityRole="button" onPress={reset} style={styles.reset}>
-          <Text style={[journey.label, { color: p.accentText }]}>Limpar seleção</Text>
-        </Pressable>}
-        {showDishes ? (
-          dishes.length ? <View style={journey.section}>
+        {hasFilters && (showDishes ? dishes.length > 0 : matches.length > 0) &&
+          <Pressable accessibilityRole="button" onPress={clearFilters} style={styles.reset}>
+            <Text style={[journey.label, { color: p.accentText }]}>Remover filtros</Text>
+          </Pressable>}
+        {showDishes && dishes.length > 0 ? (
+          <View testID="guide-dish-results">
             {dishes.map(({ restaurant, item, notice }) => <NativeDishRow key={`${restaurant.id}/${item.id}`} theme={theme} item={item}
-              restaurantName={notice && notice !== 'Indisponível' ? `${restaurant.name} · ${notice}` : restaurant.name}
-              onPress={() => { Keyboard.dismiss(); setSelection({ restaurant, item, returnToResults: true }); }} />)}
-          </View> : <Text accessibilityLiveRegion="polite" style={{ color: p.textMuted }}>
-            {stores.length === 0 ? 'O guia desta cidade ainda está vazio.' : 'Nenhum prato encontrado. Tente outro termo ou ajuste os filtros.'}
-          </Text>
-        ) : matches.length ? <View style={styles.grid}>
-          {matches.map(restaurant => <NativeRestaurantPoster key={restaurant.id} theme={theme} restaurant={restaurant}
-            width={cardWidth} saved={savedIds.includes(restaurant.id)}
-            onOpen={() => { Keyboard.dismiss(); setSelection({ restaurant }); }} onSave={() => toggleSaved(restaurant.id)} />)}
-        </View> : <Text accessibilityLiveRegion="polite" style={{ color: p.textMuted }}>
-          {stores.length === 0 ? 'O guia desta cidade ainda está vazio.' : selected === 'salvas' ? 'Nenhum restaurante salvo neste recorte.' : selected === 'visitadas' ? 'Nenhuma visita registrada neste recorte.' : 'Nenhum restaurante encontrado.'}
-        </Text>}
+              restaurantName={restaurant.name} availabilityNotice={notice ?? 'Disponível'}
+              onPress={source => openResult({ restaurant, item, returnToResults: true }, source)} />)}
+          </View>
+        ) : !showDishes && matches.length > 0 ? hasTerm ? (
+          <View testID="guide-compact-restaurant-results">
+            {matches.map(restaurant => <NativeHomeRestaurantRow key={restaurant.id} theme={theme} restaurant={restaurant}
+              showCity={city === 'Todas as cidades'} saved={savedIds.includes(restaurant.id)}
+              onOpen={source => openResult({ restaurant }, source)} onSave={() => toggleSaved(restaurant.id)} />)}
+          </View>
+        ) : (
+          <View testID="guide-editorial-restaurants" style={styles.grid}>
+            {matches.map(restaurant => <NativeRestaurantPoster key={restaurant.id} theme={theme} restaurant={restaurant}
+              width={cardWidth} saved={savedIds.includes(restaurant.id)}
+              onOpen={() => openResult({ restaurant })} onSave={() => toggleSaved(restaurant.id)} />)}
+          </View>
+        ) : <GuideEmptyState palette={p} noCatalog={stores.length === 0} showDishes={showDishes} hasTerm={hasTerm} hasFilters={hasFilters}
+          onClearFilters={clearFilters} onEditQuery={() => searchInput.current?.focus()}
+          onClearQuery={() => { setQuery(''); Keyboard.dismiss(); }} onHome={() => { Keyboard.dismiss(); router.navigate('/'); }} />}
       </ScrollView>
-      <NativeLocalMenu theme={theme} selection={selection} onSelection={setSelection} onClose={() => setSelection(null)} onAdd={addToCart}
+      <NativeLocalMenu theme={theme} selection={selection} onSelection={setSelection} onClose={closeResult} onAdd={addToCart}
         onRegister={(restaurant, item) => { setJournalSelection({ restaurantId: restaurant.id, itemId: item?.id ?? '' }); router.navigate('/registrar'); }} />
     </SafeAreaView>
   );
+}
+
+function GuideEmptyState({ palette: p, noCatalog, showDishes, hasTerm, hasFilters, onClearFilters, onEditQuery, onClearQuery, onHome }: {
+  palette: JourneyPalette;
+  noCatalog: boolean;
+  showDishes: boolean;
+  hasTerm: boolean;
+  hasFilters: boolean;
+  onClearFilters: () => void;
+  onEditQuery: () => void;
+  onClearQuery: () => void;
+  onHome: () => void;
+}) {
+  const title = noCatalog ? 'O guia desta cidade ainda está vazio.' : showDishes
+    ? 'Nenhum prato encontrado.' : 'Nenhum restaurante encontrado.';
+  const description = noCatalog ? 'Volte ao Início para escolher outra cidade.' : hasFilters
+    ? 'Remova os filtros para ampliar o recorte.' : 'Tente um nome, ingrediente ou termo mais curto.';
+  return <View testID={noCatalog ? 'guide-empty-catalog' : 'guide-empty-search'}
+    style={[styles.empty, { backgroundColor: p.panel, borderColor: p.border }]}>
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+      style={[styles.emptyArt, { backgroundColor: p.accentSoft }]}>
+      <KomaIcon name={noCatalog ? 'restaurant' : 'search'} size={22} color={p.accentText} treatment="outline" />
+    </View>
+    <View style={styles.emptyCopy}>
+      <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={[journey.label, { color: p.textPrimary }]}>{title}</Text>
+      <Text style={[journey.muted, { color: p.textSecondary }]}>{description}</Text>
+      <View style={journey.wrap}>
+        {noCatalog ? <JourneyAction label="Voltar ao Início" palette={p} onPress={onHome} /> : <>
+          {hasFilters
+            ? <JourneyAction label="Remover filtros" palette={p} onPress={onClearFilters} />
+            : hasTerm && <JourneyAction label="Alterar termo" palette={p} onPress={onEditQuery} />}
+          {hasTerm && <JourneyAction label="Voltar à descoberta" palette={p} onPress={onClearQuery} />}
+        </>}
+      </View>
+    </View>
+  </View>;
 }
 
 const styles = StyleSheet.create({
@@ -144,6 +204,9 @@ const styles = StyleSheet.create({
     padding: 7, flexDirection: 'row', alignItems: 'center', gap: 5 },
   occasionCopy: { flex: 1, gap: 4 },
   occasionArt: { width: 46, height: 60 },
+  empty: { flexDirection: 'row', gap: 10, padding: 12, borderWidth: StyleSheet.hairlineWidth, borderRadius: 14 },
+  emptyArt: { height: 36, width: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 12 },
+  emptyCopy: { flex: 1, minWidth: 0, gap: 6 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 10, rowGap: 16 },
   reset: { minWidth: 44, minHeight: 44, alignSelf: 'flex-start', justifyContent: 'center' },
 });

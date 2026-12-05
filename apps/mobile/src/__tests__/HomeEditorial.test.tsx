@@ -135,19 +135,44 @@ describe('Home editorial no Expo', () => {
 
   it('alterna a busca do Guia mantendo o termo e identifica um prato sem estoque', async () => {
     await render(<PrototypeProvider><ExplorarScreen /></PrototypeProvider>);
+    expect(screen.getByTestId('guide-editorial-restaurants')).toBeOnTheScreen();
     const term = screen.getByLabelText('Buscar no Explorar');
     await fireEvent.changeText(term, ' PORCÂ   diA ');
     expect(screen.getByRole('button', { name: 'Restaurantes', selected: true })).toBeTruthy();
-    expect(screen.getByText('Brasa do Vale Burger')).toBeTruthy();
+    expect(screen.getByTestId('guide-compact-restaurant-results')).toBeOnTheScreen();
+    expect(screen.queryByTestId('guide-editorial-restaurants')).toBeNull();
+    expect(screen.getByRole('button', { name: /Ver cardápio de Brasa do Vale Burger.*Entrega/ })).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Pratos' }));
     expect(term).toHaveDisplayValue(' PORCÂ   diA ');
     expect(screen.getByText('Porção do dia')).toBeTruthy();
     expect(screen.getByText('Brasa do Vale Burger')).toBeTruthy();
     expect(screen.getByText('Indisponível')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Porção do dia\. Brasa do Vale Burger\. R\$\s*18,00\. Indisponível para pedido/ })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Quero Provar de restaurantes' })).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Restaurantes' }));
     expect(screen.queryByText('Porção do dia')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Limpar busca' }));
     expect(term).toHaveDisplayValue('');
+    expect(screen.getByTestId('guide-editorial-restaurants')).toBeOnTheScreen();
+  });
+
+  it('oferece recuperação diferente para termo sem resultado e cidade sem catálogo', async () => {
+    await render(<PrototypeProvider><InicioScreen /><ExplorarScreen /></PrototypeProvider>);
+    const term = screen.getByLabelText('Buscar no Explorar');
+    await fireEvent.changeText(term, 'zzzz999');
+    const emptySearch = within(screen.getByTestId('guide-empty-search'));
+    expect(emptySearch.getByRole('button', { name: 'Alterar termo' })).toBeOnTheScreen();
+    await fireEvent.press(emptySearch.getByRole('button', { name: 'Voltar à descoberta' }));
+    expect(term).toHaveDisplayValue('');
+    expect(screen.getByTestId('guide-editorial-restaurants')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Cidade, Limoeiro do Norte' }));
+    await selectDemoAddress('Tabuleiro do Norte');
+    const emptyCatalog = within(screen.getByTestId('guide-empty-catalog'));
+    expect(emptyCatalog.getByText('O guia desta cidade ainda está vazio.')).toBeOnTheScreen();
+    expect(emptyCatalog.queryByRole('button', { name: 'Alterar termo' })).toBeNull();
+    await fireEvent.press(emptyCatalog.getByRole('button', { name: 'Voltar ao Início' }));
+    expect(mockNavigate).toHaveBeenLastCalledWith('/');
   });
 
   it('distingue Só no guia de Fechado e não oferece pedido para nenhum deles', async () => {

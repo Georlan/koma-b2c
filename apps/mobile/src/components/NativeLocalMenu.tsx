@@ -10,6 +10,7 @@ import Animated, { cancelAnimation, runOnJS, useAnimatedStyle, useReducedMotion,
 import { KOMI_TOKENS as KOMA_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
 import {
   checkPrototypeConfiguration,
+  getPrototypeMenuPriceFrom,
   getPrototypeQuantityLimit,
   getPrototypeUnitPriceCents,
   type DishOption,
@@ -33,23 +34,29 @@ export function formatLocalMoney(cents: number) {
   return brl.format(cents / 100);
 }
 
-export function NativeDishRow({ theme, item, restaurantName, menuContext = false, onPress }: {
+export function NativeDishRow({ theme, item, restaurantName, availabilityNotice, menuContext = false, onPress }: {
   theme: LocalTheme;
   item: PrototypeMenuItem;
   restaurantName?: string;
+  availabilityNotice?: string;
   menuContext?: boolean;
   onPress: (source: View | null) => void;
 }) {
   const palette = KOMA_TOKENS[theme];
   const source = useRef<View>(null);
   const unavailable = getPrototypeQuantityLimit(item) <= 0;
-  const price = formatLocalMoney(getPrototypeUnitPriceCents(item, {}));
+  const guidePrice = !menuContext ? getPrototypeMenuPriceFrom(item) : null;
+  const price = menuContext ? formatLocalMoney(getPrototypeUnitPriceCents(item, {})) :
+    guidePrice?.priceCents != null ? `${guidePrice.adjustable ? 'A partir de ' : ''}${formatLocalMoney(guidePrice.priceCents)}` : null;
+  const status = unavailable ? 'Indisponível' : availabilityNotice;
+  const unavailableForOrder = Boolean(status && status !== 'Disponível');
 
   return (
     <Pressable
       ref={source}
       accessibilityRole="button"
-      accessibilityLabel={menuContext ? `${item.name}. ${price}.${unavailable ? ' Indisponível para pedido.' : ''} Ver detalhes.` : undefined}
+      accessibilityLabel={[item.name, restaurantName, price,
+        unavailable ? 'Indisponível para pedido' : status, 'Ver detalhes'].filter(Boolean).join('. ')}
       onPress={() => onPress(source.current)}
       style={({ pressed }) => [styles.dishRow, { borderColor: palette.border, opacity: pressed ? 0.78 : 1 }]}
     >
@@ -63,11 +70,13 @@ export function NativeDishRow({ theme, item, restaurantName, menuContext = false
         {restaurantName && <Text style={{ color: palette.textMuted, fontSize: 12 }}>{restaurantName}</Text>}
         {!!(menuContext && item.description) && <Text numberOfLines={2} style={[styles.dishDescription, { color: palette.textSecondary }]}>{item.description}</Text>}
         <View style={styles.dishMeta}>
-          {(menuContext || !unavailable) && <Text style={[styles.money, menuContext && styles.dishPrice, { color: menuContext ? palette.textPrimary : palette.textMuted }]}>{price}</Text>}
-          {unavailable && <Text style={[styles.money, menuContext && styles.dishStatus, { color: menuContext ? palette.orderPaused : palette.textMuted }]}>Indisponível</Text>}
+          {price && <Text style={[styles.money, styles.dishPrice, { color: palette.textPrimary }]}>{price}</Text>}
+          {status && <Text style={[styles.money, styles.dishStatus, {
+            color: status === 'Disponível' ? palette.orderOpen : status === 'Só no Guia' ? palette.textMuted : palette.orderPaused,
+          }]}>{status}</Text>}
         </View>
       </View>
-      <KomaIcon name="arrow" size={menuContext ? 17 : 20} color={menuContext && unavailable ? palette.textMuted : palette.accentText} />
+      <KomaIcon name="arrow" size={menuContext ? 17 : 20} color={unavailableForOrder ? palette.textMuted : palette.accentText} />
     </Pressable>
   );
 }

@@ -2,8 +2,9 @@ import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { AppState, Linking } from 'react-native';
 import { ENTRY_V2_DURATION_MS, ENTRY_V2_LAYERS, entryV2At } from '@koma-b2c/domain/entry-v2';
+import { ENTRY_V21_DEFAULTS, entryV21At, entryV21DurationMs } from '@koma-b2c/domain/entry-v21';
 import RootLayout from '../../app/_layout';
-import { canApplyWarmEntryV2, getLocalOpeningVariant, isExplicitEntryV2Link } from '../localOpeningPreviewRoute';
+import { canApplyWarmEntryV2, getLocalOpeningVariant, nativeEntryV2LinkVariant, readNativeEntryV2Link, rememberNativeEntryV2Link } from '../localOpeningPreviewRoute';
 import { measureNativeEntryBrand, relativeEntryBrand } from '../nativeEntryV2Handoff';
 
 let mockPath = '/';
@@ -61,6 +62,7 @@ beforeEach(() => {
   jest.useFakeTimers();
   mockPath = '/';
   mockQuery = {};
+  rememberNativeEntryV2Link('other');
   mockReduced = false;
   mockMeasureReady = true;
   mockMounts.mockReset();
@@ -91,12 +93,15 @@ test('libera apenas V2 explicitamente habilitada e preserva as aberturas anterio
   expect(getLocalOpeningVariant('/', { abertura: ['v2', 'v2'] }, false, true)).toBeNull();
   expect(getLocalOpeningVariant('/', { abertura: 'v1' }, true, true)).toBe('v1');
   expect(getLocalOpeningVariant('/', { abertura: 'mobile-v2' }, false, true)).toBe('mobile-v2');
-  expect(isExplicitEntryV2Link('komalocal:///?abertura=v2')).toBe(true);
-  expect(isExplicitEntryV2Link('komalocal:///?abertura=v2&qr=loja')).toBe(false);
+  expect(nativeEntryV2LinkVariant('komalocal:///?abertura=v2')).toBe('v2');
+  expect(nativeEntryV2LinkVariant('komalocal:///?abertura=v2.1')).toBe('v2.1');
+  expect(getLocalOpeningVariant('/', { abertura: 'v2.1' }, false, true)).toBe('v2.1');
+  expect(getLocalOpeningVariant('/', { abertura: 'v2.1', qr: 'x' }, false, true)).toBeNull();
+  expect(nativeEntryV2LinkVariant('komalocal:///?abertura=v2&qr=loja')).toBeNull();
   const warmQuery = { abertura: 'v2', pop: true, initial: true, path: '?abertura=v2' };
-  expect(canApplyWarmEntryV2('/', warmQuery)).toBe(true);
+  expect(canApplyWarmEntryV2('/', warmQuery, 'v2')).toBe(true);
   expect(getLocalOpeningVariant('/', warmQuery, false, true)).toBeNull();
-  expect(canApplyWarmEntryV2('/', { ...warmQuery, qr: 'loja' })).toBe(false);
+  expect(canApplyWarmEntryV2('/', { ...warmQuery, qr: 'loja' }, 'v2')).toBe(false);
 });
 
 test('mede o lettering visível no mesmo espaço da abertura, sem usar âncora fora da janela', () => {
@@ -125,7 +130,7 @@ test('prepara sobre a Home viva, dispara um só relógio na centelha e mede o de
   expect(element('local-entry-v2-motion')).toBeTruthy();
   const priorMeasures = jest.mocked(measureNativeEntryBrand).mock.calls.length;
   mockMeasureReady = true;
-  await advance(40);
+  await advance(75);
   expect(jest.mocked(measureNativeEntryBrand).mock.calls.length).toBeGreaterThan(priorMeasures);
   for (const id of ENTRY_V2_LAYERS.filter(id => id !== 'spark')) await load(`entry-v2-layer-${id}`);
   expect(mockTiming).toHaveBeenCalledTimes(1);
@@ -173,6 +178,25 @@ test('aceita metadados do roteador quente somente após URI nativa exata', async
   expect(element('local-entry-v2-prepare')).toBeTruthy();
 });
 
+test('preserva o evento QA curto durante o remount real do roteador, sem replay futuro', async () => {
+  const link = 'komalocal:///?abertura=v2.1';
+  const listener = jest.spyOn(Linking, 'addEventListener');
+  const previous = await render(<RootLayout />);
+  await act(async () => { listener.mock.calls.at(-1)![1]({ url: link }); });
+  expect(screen.queryByTestId('local-entry-v2.1-prepare', { includeHiddenElements: true })).toBeNull();
+  await previous.unmount();
+
+  mockQuery = { abertura: 'v2.1', pop: true, initial: true, path: '?abertura=v2.1' };
+  const next = await render(<RootLayout />);
+  expect(element('local-entry-v2.1-prepare')).toBeTruthy();
+  expect(readNativeEntryV2Link()).toBeNull();
+  await next.unmount();
+
+  rememberNativeEntryV2Link(link, Date.now() - 2000);
+  await render(<RootLayout />);
+  expect(screen.queryByTestId('local-entry-v2.1-prepare', { includeHiddenElements: true })).toBeNull();
+});
+
 test('encerra ao sair do aplicativo sem reproduzir automaticamente no retorno', async () => {
   const state = jest.spyOn(AppState, 'addEventListener').mockImplementation(() => ({ remove: jest.fn() }));
   mockQuery = { abertura: 'v2' };
@@ -194,4 +218,20 @@ test('curvas compartilham poses contínuas entre antigos instantes de troca de i
   expect(Math.abs(c.layers.face.y - a.layers.face.y)).toBeLessThan(.1);
   expect(entryV2At(1500).dock).toBeGreaterThan(0);
   expect(entryV2At(2000).handoff).toBe(1);
+});
+
+test('V2.1 usa a curva coberta e revela a Home mesmo se o logo real não estiver medido', async () => {
+  mockQuery = { abertura: 'v2.1' };
+  mockMeasureReady = false;
+  await render(<RootLayout />);
+  expect(element('local-entry-v2.1-prepare')).toBeTruthy();
+  await load('entry-v2-layer-spark');
+  expect(element('local-entry-v2.1-motion')).toBeTruthy();
+  const duration = entryV21DurationMs(ENTRY_V21_DEFAULTS);
+  expect(mockTiming).toHaveBeenCalledWith(duration, duration);
+  expect(entryV21At(1600, ENTRY_V21_DEFAULTS, true)).toMatchObject({ reveal: 0, letterMix: 0 });
+  expect(entryV21At(1800, ENTRY_V21_DEFAULTS, false).dock).toBe(0);
+  await advance(duration);
+  expect(screen.getByText('Limoeiro do Norte')).toBeTruthy();
+  expect(mockMounts).toHaveBeenCalledTimes(1);
 });

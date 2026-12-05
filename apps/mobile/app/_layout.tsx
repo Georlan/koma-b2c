@@ -6,7 +6,9 @@ import { Stack, useGlobalSearchParams, usePathname } from 'expo-router';
 import { useSharedValue } from 'react-native-reanimated';
 import { NativeEntryV2HandoffContext, type NativeEntryV2Handoff } from '../src/nativeEntryV2Handoff';
 import { PrototypeProvider } from '../src/PrototypeContext';
-import { canApplyWarmEntryV2, getLocalOpeningVariant, isExplicitEntryV2Link, isRepeatMobileOpeningLink, type LocalOpeningVariant } from '../src/localOpeningPreviewRoute';
+import { canApplyWarmEntryV2, consumeNativeEntryV2Link, getLocalOpeningVariant, isRepeatMobileOpeningLink,
+  NATIVE_ENTRY_WARM_TTL_MS, readNativeEntryV2Link, rememberNativeEntryV2Link,
+  type LocalOpeningVariant, type NativeEntryV2Intent, type NativeEntryV2Variant } from '../src/localOpeningPreviewRoute';
 
 function NavigationWithOpening() {
   const light = useColorScheme() === 'light';
@@ -14,12 +16,14 @@ function NavigationWithOpening() {
   const query = useGlobalSearchParams();
   const path = usePathname();
   const v2Gate = process.env.EXPO_PUBLIC_KOMI_ENTRY_V2_QA === '1';
-  const [v2Link, setV2Link] = useState<number | null>(null);
-  const v2Sequence = useRef(0);
+  const [v2Link, setV2Link] = useState<NativeEntryV2Intent | null>(() => v2Gate ? readNativeEntryV2Link() : null);
   const v2Handled = useRef(0);
+  const verifiedWarm = v2Gate && v2Link &&
+    (v2Handled.current === v2Link.id || Date.now() - v2Link.receivedAt <= NATIVE_ENTRY_WARM_TTL_MS) &&
+    canApplyWarmEntryV2(path, query, v2Link.variant);
   const requested = getLocalOpeningVariant(path, query, process.env.EXPO_PUBLIC_KOMI_ENTRY_V1_QA === '1', v2Gate)
-    ?? (v2Gate && v2Link != null && canApplyWarmEntryV2(path, query) ? 'v2' : null);
-  const seen = useRef({ preview: false, 'mobile-v2': false, v1: false, v2: false });
+    ?? (verifiedWarm ? v2Link.variant : null);
+  const seen = useRef({ preview: false, 'mobile-v2': false, v1: false, v2: false, 'v2.1': false });
   const [opening, setOpening] = useState<{ version: LocalOpeningVariant; quick: boolean } | null>(null);
   const [explicitReplay, setExplicitReplay] = useState(0);
   const handledReplay = useRef(0);
@@ -37,17 +41,18 @@ function NavigationWithOpening() {
 
   useEffect(() => {
     const subscription = Linking.addEventListener('url', ({ url }) => {
-      if (v2Gate) setV2Link(isExplicitEntryV2Link(url) ? ++v2Sequence.current : null);
+      if (v2Gate) setV2Link(rememberNativeEntryV2Link(url));
       if (seen.current['mobile-v2'] && isRepeatMobileOpeningLink(url)) setExplicitReplay(Date.now());
     });
     return () => subscription.remove();
   }, [v2Gate]);
   useLayoutEffect(() => {
     if (!requested) { done(); return; }
-    if (requested === 'v2' && v2Link != null && v2Handled.current !== v2Link) {
-      v2Handled.current = v2Link;
-      seen.current.v2 = true;
-      setOpening(previous => previous?.version === 'v2' ? previous : { version: 'v2', quick: false });
+    if (v2Link && requested === v2Link.variant && v2Handled.current !== v2Link.id) {
+      v2Handled.current = v2Link.id;
+      consumeNativeEntryV2Link(v2Link.id);
+      seen.current[requested] = true;
+      setOpening(previous => previous?.version === requested ? previous : { version: requested, quick: false });
       return;
     }
     if (!seen.current[requested]) {
@@ -73,9 +78,10 @@ function NavigationWithOpening() {
     ? require('../src/components/LocalEntryV1').default as ComponentType<{
         onDone: () => void; onShow: () => void;
       }> : null;
-  const EntryV2 = process.env.EXPO_PUBLIC_KOMI_ENTRY_V2_QA === '1' && active?.version === 'v2'
+  const entryVariant = active?.version === 'v2' || active?.version === 'v2.1' ? active.version : null;
+  const EntryV2 = v2Gate && entryVariant
     ? require('../src/components/LocalEntryV2').default as ComponentType<{
-        onDone: () => void; onShow: () => void; handoff: NativeEntryV2Handoff;
+        onDone: () => void; onShow: () => void; handoff: NativeEntryV2Handoff; variant: NativeEntryV2Variant;
       }> : null;
   const showV1 = useCallback(() => setV1Visible(true), []);
   const showV2 = useCallback(() => setV2Visible(true), []);
@@ -86,14 +92,15 @@ function NavigationWithOpening() {
       <StatusBar barStyle={light && !qaCoverVisible ? 'dark-content' : 'light-content'} backgroundColor={palette.page} />
       <View style={styles.root} accessibilityElementsHidden={coverVisible}
         importantForAccessibility={coverVisible ? 'no-hide-descendants' : 'auto'}>
-        <NativeEntryV2HandoffContext.Provider value={EntryV2 ? handoff : null}>
+        {/* Register the real Home brand at QA mount, not after the overlay has started decoding. */}
+        <NativeEntryV2HandoffContext.Provider value={v2Gate ? handoff : null}>
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: palette.page } }} />
         </NativeEntryV2HandoffContext.Provider>
       </View>
       {Pixel && <Pixel onDone={done} />}
       {Vector && <Vector onDone={done} quick={active?.quick ?? false} />}
       {EntryV1 && <EntryV1 onDone={done} onShow={showV1} />}
-      {EntryV2 && <EntryV2 onDone={done} onShow={showV2} handoff={handoff} />}
+      {EntryV2 && entryVariant && <EntryV2 key={entryVariant} variant={entryVariant} onDone={done} onShow={showV2} handoff={handoff} />}
     </View>
   );
 }

@@ -651,7 +651,12 @@ html:has(.local-dialog[open]) { overflow: hidden; }
 .home-list-save { position: relative; z-index: 2; color: var(--koma-text-muted); }
 .home-list-save[aria-pressed="true"] { color: var(--koma-accent-text); }
 .home-list-save[aria-pressed="true"] svg { fill: var(--koma-accent-soft); }
-.home-list-open:active { background: var(--koma-accent-soft); opacity: .35; }
+/* Feedback na superfície, não sobre o texto nem no alvo de toque. */
+.home-list-row:has(.home-list-open:active) {
+  background: color-mix(in srgb, var(--koma-accent-soft) 45%, transparent);
+}
+.home-list-copy h3 { overflow-wrap: anywhere; }
+.home-list-availability > span { white-space: normal; }
 
 /* Home-only shortcut drawer and filters. Do not change banner, categories or tab bar. */
 .local-inicio .local-header--with-shortcuts {

@@ -211,8 +211,9 @@ test('liga oferta, endereço local e aviso do recibo sem alterar o preço nem re
   await expect(offers.getByRole('article')).toHaveCount(0);
   await offers.getByRole('button', { name: 'Escolher cidade' }).click();
   await setKomiBrowseAddress(page.getByRole('dialog', { name: 'Localização para explorar' }), 'Russas');
-  await expect(offers).toContainText('Sem benefícios demonstrativos');
-  await expect(offers.getByRole('heading')).toBeFocused();
+  await expect(offers).toHaveCount(0);
+  await expect(page.getByRole('status').filter({ hasText: 'Sem benefícios demonstrativos disponíveis nesta cidade.' })).toBeVisible();
+  await expect(page.locator('#local-restaurants')).toBeFocused();
 
   await expect(page.getByRole('button', { name: /Entregar em Casa QA|Selecionar endereço/ })).toHaveCount(0);
 });

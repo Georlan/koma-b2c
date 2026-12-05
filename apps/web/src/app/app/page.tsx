@@ -471,7 +471,11 @@ export default function ConsumerAppPage() {
   useEffect(() => {
     if (!offersAfterCity || city === 'Todas' || cityPickerOpen) return;
     const frame = requestAnimationFrame(() => {
-      focusHomeSection('home-offers-title');
+      if (document.getElementById('home-offers-title')) focusHomeSection('home-offers-title');
+      else {
+        focusHomeSection(document.getElementById('local-restaurants') ? 'local-restaurants' : 'komi-city-empty-title');
+        showToast('Sem benefícios demonstrativos disponíveis nesta cidade.');
+      }
       setOffersAfterCity(false);
     });
     return () => cancelAnimationFrame(frame);
@@ -643,13 +647,13 @@ export default function ConsumerAppPage() {
 
             {noCityRestaurants ? <section className="komi-city-empty" aria-labelledby="komi-city-empty-title">
               <img src="/brand/abertura/wave-03.png" width={62} height={62} alt="" />
-              <div><h1 id="komi-city-empty-title">Ainda não chegamos a {city}</h1>
+              <div><h1 id="komi-city-empty-title" tabIndex={-1}>Ainda não chegamos a {city}</h1>
                 <p>Ainda não há restaurantes cadastrados por aqui.</p>
                 <button type="button" className="local-text-button" onClick={() => setInterestOpen(true)}>Quero o KÔMI na minha cidade <KomaIcon name="arrow" size={16} /></button>
               </div>
             </section> : <section className="local-section" aria-labelledby="local-restaurants">
               <div className="local-section-head">
-                <h1 id="local-restaurants">{query ? 'Restaurantes encontrados' : nearby.ordered ? 'Restaurantes mais próximos' : homeRestaurantHeading(city)}</h1>
+                <h1 id="local-restaurants" tabIndex={-1}>{query ? 'Restaurantes encontrados' : nearby.ordered ? 'Restaurantes mais próximos' : homeRestaurantHeading(city)}</h1>
                 {!query && (
                   <button className="local-text-button" type="button" onClick={openGuide}>
                     Ver todos <KomaIcon name="arrow" size={16} />

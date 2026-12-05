@@ -128,3 +128,7 @@ Observação em Samsung A17 conectado por USB, sem compra, resgate, perfil ou da
 | Título da loja domina; avaliação/tempo aparecem abaixo, com ação de salvar à parte. | Entender a loja e decidir se vale abrir antes de ler pormenores. | Preservar restaurantes em primeiro plano e cardápio em um toque. Não importar ícone, paleta, selos nem inserir uma vitrine de pratos. |
 
 Não foram transferidos ativos do iFood. A lógica de uma campanha clara por vez não exige reproduzir barras de progresso nem gestos obrigatórios para ações comuns.
+
+### aiqfome no Android físico: loja fechada não é um beco sem saída
+
+O benchmark observou duas lojas fechadas na sessão; não é amostra de todos os estados. Aplicamos horário de reabertura apenas quando confirmado, sem reduzir a legibilidade, mantendo cardápio a um toque. O Clube mantém a faixa animada depois da primeira lista; banners, três atalhos e dock foram preservados. [Etapa 01 e evidências](HOME_AIQFOME_ETAPA_01.md). Catálogo comercial, horários reais e subtela completa não homologados.

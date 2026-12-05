@@ -73,3 +73,7 @@ No iFood físico, o acesso ao Clube aparece como um atalho breve; a apresentaç�
 ### Faixa do Clube e segundo movimento do Guia
 
 A faixa da Home passa a apresentar uma proposta em uma linha, selo **Prévia** e **Conhecer**. Preço previsto e disponibilidade permanecem na prévia, sem cobrança ou promessa de economia. A comanda ganha antecipação e um carimbo de 1,32 s, sem loop. No banner do Guia, depois da entrada do alimento e de uma pausa para leitura, o prato sobe, gira suavemente e volta enquanto a moldura o acompanha. A segunda passagem é feita em camadas na arte, não no título, CTA ou altura do carrossel. As duas peças respeitam redução de movimento.
+
+### Vitrine de restaurantes (benchmark aiqfome)
+
+A faixa do Clube mudou para depois da primeira lista; preserva o movimento do símbolo quando visível. Nas linhas, filtros e categorias, a resposta pertence somente ao alvo pressionado, sem animação de todos os resultados. Com redução de movimento, conserva-se o feedback de cor. Nenhum ajuste na dock ou nas campanhas nesta rodada.

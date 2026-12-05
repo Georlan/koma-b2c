@@ -41,3 +41,7 @@ Retorno do cardápio e troca de aba preservam posição na Web. Painéis devolve
 
 ### Movimento na Home (Etapa 03)
 Usar a [fonte de poses e as regras de movimento](design/MOTION_SYSTEM.md#4-kômi-motion-lab--etapas-021-e-03). A confirmação textual/semântica precede a celebração. Dobra pertence ao Clube, não ao wordmark; manter estática quando não há benefício no estado exibido. Preservar os 44 pontos de interação, foco, contraste de disponibilidade, área inferior e navegação mesmo com animações desligadas.
+
+### Linha de restaurante e disponibilidade (benchmark aiqfome)
+
+Avatar circular e áreas independentes para cardápio e Quero Provar. Estado operacional na última linha, sem apagar o nome. Feedback de pressão restrito à superfície/ícone, com estado estático que funciona sob redução de movimento. Só exibir previsão de abertura vinda do catálogo, válida no fuso da loja; preço, prazo e nota só quando verificáveis. [Etapa 01](design/HOME_AIQFOME_ETAPA_01.md).

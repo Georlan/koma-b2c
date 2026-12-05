@@ -206,10 +206,12 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .komi-market-home .home-list-art,
   .komi-market-home .local-category img,
   .komi-market-home .local-home-pills button > span {
     transition: transform var(--koma-motion-tap, 120ms) var(--koma-ease-standard);
   }
+  .komi-market-home .home-list-row:has(.home-list-open:active) .home-list-art { transform: scale(.96); }
   .komi-market-home .local-category:active img,
   .komi-market-home .local-home-pills button:active > span { transform: scale(.95); }
 }

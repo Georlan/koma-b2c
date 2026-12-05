@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Tabs, useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
-import { AccessibilityInfo, findNodeHandle, Image, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useColorScheme, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, Alert, findNodeHandle, Image, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useColorScheme, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { KOMI_TOKENS as KOMA_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
@@ -176,6 +176,7 @@ export default function InicioScreen() {
   const { clube } = useLocalSearchParams<{ clube?: string }>();
   const clubHome = showHomeEditorial ? buildPrototypeClubHome(city, cityRestaurants,
     readClubDemo(typeof clube === 'string' ? clube : null, __DEV__)) : null;
+  const reduceHomeMotion = useReducedMotion();
   const compactClubInvite = showCompactClubInvite(clubHome, showHomeBanner);
   const nearby = orderNearby(restaurants, browse.position?.city === city ? browse.position.point : undefined);
   const storefront = showSuggestions ? homeMarketPreview(nearby.stores) : nearby.stores;
@@ -253,6 +254,11 @@ export default function InicioScreen() {
     });
   }
   function chooseCity(value: LocalCity) {
+    if (offersRequested.current && value !== 'Todas as cidades' &&
+      !buildPrototypeClubHome(value, SYNTHETIC_RESTAURANTS, 'member').benefits.length) {
+      offersRequested.current = false;
+      Alert.alert('Sem benefícios nesta cidade', 'Não há benefícios demonstrativos disponíveis aqui.');
+    }
     if (value !== city) {
       setCity(value);
       clearFilters();
@@ -345,15 +351,17 @@ export default function InicioScreen() {
                 accessibilityRole="button"
                 accessibilityState={{ selected }}
                 onPress={() => setCategory(entry.id)}
-                style={[styles.category, compactCategories && styles.categoryCompact, {
-                  backgroundColor: selected ? palette.accentSoft : palette.panel,
+                style={({ pressed }) => [styles.category, compactCategories && styles.categoryCompact, {
+                  backgroundColor: selected || pressed ? palette.accentSoft : palette.panel,
                   borderColor: selected ? palette.actionBg : palette.border,
                 }]}
               >
-                <KomaVitrine25d name={komaCategoryIcon(entry.id)} size={compactCategories ? 18 : 22} palette="komi" />
+                {({ pressed }) => <>
+                <View style={pressed && !reduceHomeMotion ? styles.pressSurface : undefined}><KomaVitrine25d name={komaCategoryIcon(entry.id)} size={compactCategories ? 18 : 22} palette="komi" /></View>
                 <Text style={[styles.categoryLabel, { color: selected ? palette.accentText : palette.textPrimary }]}>
                   {MARKET_CATEGORY_LABELS[entry.id] ?? entry.label}
                 </Text>
+                </>}
               </Pressable>
             );
           })}
@@ -380,9 +388,9 @@ export default function InicioScreen() {
               return <Pressable key={id} accessibilityRole="button" accessibilityState={{ selected: active }}
                 onPress={() => setHomeFilters((value) => toggleHomeFilter(value, id))}
                 style={styles.pillTouch}>
-                <View style={[styles.pill, { borderColor: active ? palette.actionBg : palette.border, backgroundColor: active ? palette.actionBg : palette.raised }]}>
+                {({ pressed }) => <View style={[styles.pill, { borderColor: active ? palette.actionBg : palette.border, backgroundColor: active ? palette.actionBg : pressed ? palette.accentSoft : palette.raised }, pressed && !reduceHomeMotion && styles.pressSurface]}>
                   <Text style={[styles.meta, styles.semibold, { color: active ? palette.actionText : palette.textPrimary }]}>{filter.label}</Text>
-                </View>
+                </View>}
               </Pressable>;
             })}
             {hasFilters && storefront.length > 0 && <Pressable accessibilityRole="button" accessibilityLabel="Limpar filtros"
@@ -492,6 +500,7 @@ const styles = StyleSheet.create({
   search: { minHeight: 46, borderWidth: 1, borderRadius: 11, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 9 },
   searchInput: { flex: 1, minHeight: 44, fontSize: 15 },
   pills: { gap: 6 },
+  pressSurface: { transform: [{ scale: .96 }] },
   clearPills: { paddingHorizontal: 5 },
   pillTouch: { minHeight: 44, minWidth: 44, justifyContent: 'center' },
   pill: { borderRadius: 999, minHeight: 31, paddingHorizontal: 10, borderWidth: 1, justifyContent: 'center', alignItems: 'center' },

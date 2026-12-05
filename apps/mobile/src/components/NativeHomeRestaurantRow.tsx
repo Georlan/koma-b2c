@@ -4,6 +4,7 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { KOMI_TOKENS as KOMA_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
 import type { PrototypeRestaurant } from '@koma-b2c/domain';
 import { getHomeRestaurantRow } from '@koma-b2c/domain/prototype-home-restaurant-row';
+import { useReducedMotion } from 'react-native-reanimated';
 import type { LocalTheme } from './KomaNativeEditorialArt';
 import { KomaVitrine25d } from './KomaVitrine25d';
 import { NativeMotionGlyph } from './NativeKomiMotion';
@@ -14,6 +15,7 @@ export function NativeHomeRestaurantRow({ theme, restaurant, saved, showCity = f
   theme: LocalTheme; restaurant: PrototypeRestaurant; saved: boolean; showCity?: boolean; onOpen: () => void; onSave: () => void;
 }) {
   const p = KOMA_TOKENS[theme];
+  const reduced = useReducedMotion();
   const { status, label: availability, hasRating, delivery, pickup, dineIn, estimate, feeCents, thumbnailUrl } = getHomeRestaurantRow(restaurant);
   const label = status === 'guia' ? 'Ver detalhes' : 'Ver cardápio';
   const rating = hasRating && restaurant.verifiedRating !== null
@@ -26,8 +28,9 @@ export function NativeHomeRestaurantRow({ theme, restaurant, saved, showCity = f
   return (
     <View style={[styles.row, { borderColor: p.border }]}>
       <Pressable accessibilityRole="button" accessibilityLabel={`${label} de ${restaurant.name}. ${details}`}
-        onPress={onOpen} style={({ pressed }) => [styles.open, pressed && { opacity: .78 }]}>
-        <View style={[styles.thumb, { backgroundColor: restaurant.category === 'Marmitaria' ? p.raised : p.accentSoft }]}>
+        onPress={onOpen} style={({ pressed }) => [styles.open, pressed && { backgroundColor: p.raised }]}>
+        {({ pressed }) => <>
+        <View style={[styles.thumb, { backgroundColor: restaurant.category === 'Marmitaria' ? p.raised : p.accentSoft }, pressed && !reduced && styles.pressAvatar]}>
           {thumbnailUrl?.startsWith('https://') ? <Image source={{ uri: thumbnailUrl }} style={styles.image} accessible={false} />
             : <KomaVitrine25d name="restaurant" size={34} palette="komi" />}
         </View>
@@ -45,6 +48,7 @@ export function NativeHomeRestaurantRow({ theme, restaurant, saved, showCity = f
             ))}
           </View>
         </View>
+        </>}
       </Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel={`${saved ? 'Remover' : 'Salvar'} ${restaurant.name} em Quero Provar`}
         accessibilityState={{ selected: saved }} onPress={onSave} style={styles.save}>
@@ -63,6 +67,7 @@ const styles = StyleSheet.create({
   open: { flex: 1, minWidth: 0, minHeight: 68, paddingVertical: 6, flexDirection: 'row', alignItems: 'center', gap: 9 },
   thumb: { width: 48, height: 48, borderRadius: 24, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   image: { width: '100%', height: '100%' },
+  pressAvatar: { transform: [{ scale: .96 }] },
   copy: { flex: 1, minWidth: 0, gap: 2 },
   name: { fontWeight: '800', fontSize: 15, letterSpacing: -.25 },
   metaRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 6, rowGap: 1 },

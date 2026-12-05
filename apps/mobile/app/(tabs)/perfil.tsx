@@ -7,6 +7,7 @@ import { getJournalDish, getJournalStore, getVisitedStores, journalDishKey, MAX_
 import { usePrototype } from '../../src/PrototypeContext';
 import { JourneyAction, JourneyHeading, journeyStyles as styles } from '../../src/components/NativeJourney';
 import { KomaIcon } from '../../src/components/KomaIcon';
+import { NativeQaBuildInfo } from '../../src/components/NativeQaBuildInfo';
 import { NativeLocalMenu, type LocalSelection } from '../../src/components/NativeLocalMenu';
 
 export default function PerfilScreen() {
@@ -107,6 +108,7 @@ export default function PerfilScreen() {
           </View>;
         })}
       </View>
+      <NativeQaBuildInfo palette={palette} />
     </ScrollView>
     <NativeLocalMenu theme={theme} selection={selection} onSelection={setSelection} onClose={() => setSelection(null)} onAdd={addToCart}
       onRegister={(restaurant, item) => { setJournalSelection({ restaurantId: restaurant.id, itemId: item?.id ?? '' }); router.navigate('/registrar'); }} />

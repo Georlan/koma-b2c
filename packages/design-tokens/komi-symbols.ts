@@ -23,6 +23,14 @@ const clubPlate = [
   { key: 'steam', path: 'M24.3 10.3l3-2.1-1.3-1.9 3-2.3M28.5 13l2.2-1.5', ink: 'detail', mode: 'stroke', opacity: 0, origin: '77% 35%', strokeWidth: 1.5 },
 ] as const satisfies readonly SymbolLayer[];
 
+// The serving tray takes one diagonal from the lettering. At 28 dp it
+// reads as a cut in the rim, not a smaller copy of the wordmark.
+const komiServingPlate = [
+  { ...clubPlate[0], path: 'M5 23.3h9.4l2.5-1.45H29l-2.8 3.9a3 3 0 0 1-2.6 1.65H10a3 3 0 0 1-2.2-1Z' },
+  clubPlate[1],
+  { ...clubPlate[2], path: 'M20.4 8.6l2.5-1.65-.9-1.2 2.7-1.8' },
+] as const satisfies readonly SymbolLayer[];
+
 const bookmark = [
   { key: 'fill', path: 'M9 6.8h16v21.1l-8-4.3-8 4.3Z', ink: 'detail', mode: 'fill', opacity: 1, origin: '50% 66%' },
   { key: 'edge', path: 'M9 6.8h16v21.1l-8-4.3-8 4.3Zm4 5.2h8', ink: 'primary', mode: 'stroke', opacity: 1, origin: '50% 66%', strokeWidth: 1.9 },
@@ -56,8 +64,8 @@ export type SymbolPreset = {
 export const KOMI_SYMBOLS = {
   'servir-pouso': {
     title: 'Clube · Servir à mesa',
-    detail: 'A cloche prepara o pouso, o prato amortece e só então o vapor responde.',
-    duration: 680, layers: clubPlate,
+    detail: 'A cloche pousa sobre a base com corte diagonal; o vapor curto acompanha o puxador.',
+    duration: 680, layers: komiServingPlate,
     tracks: {
       rim: [rest, [.21, 0, .4, 1.035, .93, 0, 1], [.44, 0, 0, .98, 1, 0, 1], [.66, 0, .55, 1.06, .87, 0, 1], [.85, 0, 0, .99, 1.02, 0, 1], settle],
       hood: [rest, [.18, 0, 1.1, 1.08, .83, -2, 1], [.44, .2, -3.5, .99, 1.01, 4.5, 1], [.67, 0, .55, 1.055, .94, -1.7, 1], [.83, 0, -.45, 1, 1, .6, 1], settle],

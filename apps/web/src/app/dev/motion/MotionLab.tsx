@@ -35,6 +35,7 @@ export default function MotionLab() {
   return <main className="koma-container" style={{ maxWidth: 900, padding: 16 }}>
     <h1>KÔMI Motion Lab</h1>
     <p>Somente desenvolvimento. Os estados são exemplos, não ofertas ou avisos reais.</p>
+    <p><Link href="/dev/motion/entry">Abrir KÔMI Entry Lab</Link></p>
     <p><Link href="/dev/motion/symbols">Comparar símbolos e microanimações</Link></p>
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'end' }}>
       <label>Movimento <select value={cue} onChange={e => setCue(e.target.value as KomiCue)}>{Object.entries(KOMI_MOTIONS).map(([id, v]) => <option key={id} value={id}>{v.label}</option>)}</select></label>

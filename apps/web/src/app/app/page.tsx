@@ -49,6 +49,8 @@ import { applyThemePreference, readThemePreference, type ThemePreference } from 
 import { deliveryModes, useConsumerCart } from './useConsumerCart';
 import { useConsumerJournal } from './useConsumerJournal';
 import { useHomePersonal } from './useHomePersonal';
+import { ENTRY_V1_DEFAULTS, isEntryV1Preview } from '@koma-b2c/domain/entry-v1';
+import { ENTRY_V1_WEB_FRAMES, ENTRY_V1_WEB_STILL, EntryOpeningV1 } from '@/components/ds/EntryOpeningV1';
 import './consumer.css';
 import './komi-journey.css';
 import './opening-preflight.css';
@@ -64,6 +66,23 @@ const OPENING_PREFLIGHT = `(() => {
   if (p.get('abertura') === 'mobile-v2') { const sprite = new Image(); sprite.src = '/brand/abertura/idle-00.png'; }
   document.documentElement.setAttribute('data-koma-opening-pending', '');
   setTimeout(() => document.documentElement.removeAttribute('data-koma-opening-pending'), 650);
+})()`;
+// Only the deliberate QA URL paints the dark curtain before hydration.
+const ENTRY_V1_QA_ENABLED = process.env.NEXT_PUBLIC_KOMI_ENTRY_V1_QA === '1';
+const ENTRY_V1_PREFLIGHT = `(() => {
+  const q = new URLSearchParams(location.search);
+  if (location.pathname !== '/app' || q.size !== 1 || q.get('abertura') !== 'v1' || location.hash) return;
+  const root = document.documentElement;
+  root.style.setProperty('--koma-entry-v1-qa-bg', ${JSON.stringify(ENTRY_V1_DEFAULTS.background)});
+  root.setAttribute('data-komi-entry-v1-pending', '');
+  const frames = matchMedia('(prefers-reduced-motion: reduce)').matches
+    ? [${JSON.stringify(ENTRY_V1_WEB_STILL)}] : ${JSON.stringify(ENTRY_V1_WEB_FRAMES)};
+  for (const frame of frames) { const image = new Image(); image.src = frame; }
+  setTimeout(() => {
+    if (!root.hasAttribute('data-komi-entry-v1-pending')) return;
+    root.removeAttribute('data-komi-entry-v1-pending');
+    root.setAttribute('data-komi-entry-v1-expired', '');
+  }, 850);
 })()`;
 const LocalOpening = dynamic(() => import('@/components/ds/LocalOpening').then(module => module.LocalOpening), { ssr: false });
 
@@ -102,9 +121,10 @@ function ordersAvailable(restaurant: PrototypeRestaurant) {
 export default function ConsumerAppPage() {
   const [tab, setTab] = useState<ConsumerTab>('inicio');
   const [storePhotoPreview, setStorePhotoPreview] = useState<StorePhotoPreview>(null);
-  const [openingPreview, setOpeningPreview] = useState<'preview'|'mobile-v2'|null>(null);
+  const [openingPreview, setOpeningPreview] = useState<'preview'|'mobile-v2'|'v1'|null>(null);
   const closeOpening = useCallback(() => {
     document.documentElement.removeAttribute('data-koma-opening-pending');
+    document.documentElement.removeAttribute('data-komi-entry-v1-pending');
     setOpeningPreview(null);
   }, []);
   useEffect(() => {
@@ -114,6 +134,10 @@ export default function ConsumerAppPage() {
       const photos = query.get('fotos');
       setStorePhotoPreview(photos === 'ia' || photos === 'reais' ? photos : null);
     }
+    const root = document.documentElement;
+    const entryExpired = root.hasAttribute('data-komi-entry-v1-expired');
+    if (!entryExpired && query.size === 1 && !window.location.hash &&
+        isEntryV1Preview(window.location.pathname, Object.fromEntries(query), ENTRY_V1_QA_ENABLED)) setOpeningPreview('v1');
     if (query.size === 1 && !window.location.hash && (preview === 'preview' || preview === 'mobile-v2') &&
         !window.matchMedia('(prefers-reduced-motion: reduce)').matches) setOpeningPreview(preview);
   }, []);
@@ -595,6 +619,8 @@ export default function ConsumerAppPage() {
   return (
     <main className={restaurant ? 'local-app komi-consumer komi-menu-view' : tab === 'inicio' ? 'local-app local-inicio komi-consumer komi-market-home' : tab === 'explorar' ? 'local-app local-inicio local-explore komi-consumer' : 'local-app komi-consumer'}>
       <script dangerouslySetInnerHTML={{ __html: OPENING_PREFLIGHT }} />
+      {ENTRY_V1_QA_ENABLED && <script dangerouslySetInnerHTML={{ __html: ENTRY_V1_PREFLIGHT }} />}
+      {openingPreview === 'v1' && <EntryOpeningV1 onDone={closeOpening} />}
       {openingPreview === 'preview' && <LocalOpening theme={resolvedTheme} onDone={closeOpening} />}
       {openingPreview === 'mobile-v2' && <MobileOpening theme={resolvedTheme} onDone={closeOpening} />}
       <KomaHeader

@@ -1,0 +1,56 @@
+.entry-lab {
+  max-width: 980px;
+  margin-block: 24px;
+}
+.entry-lab__grid {
+  display: grid;
+  gap: 24px;
+  grid-template-columns: minmax(260px, 1fr) minmax(0, 1.12fr);
+  align-items: start;
+}
+.entry-lab__controls {
+  display: grid;
+  gap: 12px;
+}
+.entry-lab__controls label {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 4px 8px;
+}
+.entry-lab__controls input[type='range'],
+.entry-lab__controls input[type='file'] {
+  grid-column: 1 / -1;
+  min-width: 0;
+  width: 100%;
+}
+.entry-lab__controls button,
+.entry-lab__controls select,
+.entry-lab__controls input {
+  min-height: 44px;
+  font: inherit;
+}
+.entry-lab__controls :is(button, select) {
+  padding-inline: 10px;
+  border: 1px solid var(--koma-border-default);
+  border-radius: 8px;
+  background: var(--koma-surface-raised);
+  color: var(--koma-text-primary);
+}
+.entry-lab__controls button:disabled { opacity: .55; }
+.entry-lab__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.entry-lab__stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(100%, var(--koma-entry-lab-width));
+  aspect-ratio: 390 / 844;
+  background: var(--komi-page, var(--koma-surface-page));
+  color: var(--komi-text-primary, var(--koma-text-primary));
+  border: 1px solid var(--koma-border-default);
+  overflow: hidden;
+}
+@media (max-width: 720px) {
+  .entry-lab__grid { grid-template-columns: 1fr; }
+  .entry-lab__stage { grid-row: 1; justify-self: center; }
+}

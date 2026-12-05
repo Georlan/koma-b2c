@@ -1,0 +1,30 @@
+.entry-v1 {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--koma-entry-v1-bg);
+  opacity: 1;
+}
+.entry-v1[data-entry-fullscreen] {
+  position: fixed;
+  z-index: 250;
+  touch-action: none;
+}
+.entry-v1[data-entry-exiting] {
+  opacity: 0;
+  transition: opacity var(--koma-entry-v1-exit) cubic-bezier(.22, 1, .36, 1);
+}
+.entry-v1__art {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  transform: translate(var(--koma-entry-v1-x), var(--koma-entry-v1-y)) scale(var(--koma-entry-v1-scale));
+}
+@media (prefers-reduced-motion: reduce) {
+  .entry-v1[data-entry-exiting] { transition: none; }
+}

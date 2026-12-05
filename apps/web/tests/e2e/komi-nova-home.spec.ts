@@ -293,11 +293,13 @@ test('mantém marca e cidade ancoradas ao abrir o cardápio no celular', async (
   await page.goto('/app');
   const logo = page.getByRole('img', { name: 'KÔMI', exact: true }).first();
   const city = page.getByRole('button', { name: 'Cidade, Limoeiro do Norte' });
-  const before = await Promise.all([logo.boundingBox(),city.boundingBox()]);
+  await page.evaluate(() => document.fonts.ready);
+  const before = await Promise.all([logo.boundingBox(), city.boundingBox()]);
   const open = page.getByRole('button', { name: 'Ver cardápio de Marmitaria Raiz' });
   await open.click();
   await expect(page.getByRole('heading', { name: 'Marmitaria Raiz', exact: true })).toBeVisible();
-  const after = await Promise.all([logo.boundingBox(),city.boundingBox()]);
+  await page.evaluate(() => document.fonts.ready);
+  const after = await Promise.all([logo.boundingBox(), city.boundingBox()]);
   before.forEach((box,i) => {
     expect(Math.abs(after[i]!.x-box!.x)).toBeLessThanOrEqual(2);
     expect(Math.abs(after[i]!.y-box!.y)).toBeLessThanOrEqual(2);

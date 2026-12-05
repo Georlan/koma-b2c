@@ -61,15 +61,7 @@ export function HomeDiscovery({ title, city, scrollMemory, items, savedIds, onSa
               </span>
             </button>
             <button type="button" className="komi-discovery-save" aria-label={`${saved ? 'Remover' : 'Salvar'} ${store.name} ${saved ? 'de' : 'em'} Quero Provar`}
-              aria-pressed={saved} onClick={(event) => {
-                const icon = event.currentTarget.querySelector('svg');
-                if (icon && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-                  icon.getAnimations().forEach(a => a.cancel());
-                  icon.animate([{ transform: 'scale(.9)' }, { transform: 'scale(1.15)' }, { transform: 'scale(1)' }],
-                    { duration: 220, easing: 'ease-out' });
-                }
-                onSave(store.id);
-              }}>
+              aria-pressed={saved} onClick={() => onSave(store.id)}>
               <MotionGlyph cue={saved ? 'save' : 'remove'} signal={saved}><KomaIcon name="bookmark" size={19} /></MotionGlyph>
             </button>
           </article>;

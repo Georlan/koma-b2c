@@ -1,0 +1,61 @@
+name: MUSE-CI-01 P6 · estabilidade da rotação
+
+on:
+  push:
+    branches: [qa/muse-ci-01-b2c-autoplay-20x]
+
+permissions:
+  contents: read
+
+jobs:
+  autoplay-mobile-360:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    env:
+      NEXT_PUBLIC_KOMI_CLUB_DEMO: "1"
+      PLAYWRIGHT_KOMI_CLUB_DEMO: "1"
+      NEXT_PUBLIC_KOMI_QA_CAMPAIGNS: "1"
+      NEXT_PUBLIC_KOMI_ENTRY_V1_QA: "1"
+      NEXT_PUBLIC_KOMI_ENTRY_V2_QA: "1"
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: e49e6f84119d0da76a0f11765c7da7475cbb2c93
+          persist-credentials: false
+      - name: Confirm exact source
+        run: test "$(git rev-parse HEAD)" = 'e49e6f84119d0da76a0f11765c7da7475cbb2c93'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare isolated app and Chromium
+        run: |
+          npm ci
+          python3 -m pip install -r apps/b2c-api/requirements.txt
+          npx --workspace=@koma-b2c/web playwright install chromium
+          npm run build:web
+      - name: Repeat mobile-360 scenario exactly 20 times on first attempt
+        env:
+          B2C_DATABASE_URL: sqlite:///${{ runner.temp }}/koma-b2c-p6.sqlite3
+          KOMA_ENV: development
+          PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ runner.temp }}/muse-ci-01-p6.json
+        run: |
+          python3 -m uvicorn app.main:app --app-dir apps/b2c-api --host 127.0.0.1 --port 8000 &
+          api_pid=$!
+          trap 'kill "$api_pid" 2>/dev/null || true' EXIT
+          curl --fail --silent --show-error --retry 12 --retry-delay 1 --retry-connrefused http://127.0.0.1:8000/health
+          npm run test:e2e --workspace=@koma-b2c/web -- home-editorial.spec.ts --project=mobile-360 --grep 'bancada: rotação espera 5,5 s' --repeat-each=20 --retries=0 --workers=2 --reporter=line,json
+          node - <<'JS'
+          const assert = require('node:assert/strict');
+          const fs = require('node:fs');
+          const { stats } = JSON.parse(fs.readFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, 'utf8'));
+          console.log('P6 result:', JSON.stringify(stats));
+          assert.equal(stats.expected, 20);
+          assert.equal(stats.unexpected, 0);
+          assert.equal(stats.flaky, 0);
+          assert.equal(stats.skipped, 0);
+          JS

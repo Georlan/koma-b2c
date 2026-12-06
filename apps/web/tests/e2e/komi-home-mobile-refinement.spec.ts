@@ -50,7 +50,11 @@ test('settles the campaign layers while stepping manually with rotation paused',
   test.skip(process.env.NEXT_PUBLIC_KOMI_QA_CAMPAIGNS !== '1', 'build explícita para testar rotação');
   await page.goto('/app?qa-campanhas=1');
   const banner = page.getByRole('complementary', { name: 'Destaque editorial da cidade' });
-  await banner.getByRole('button', { name: 'Pausar rotação', exact: true }).click();
+  await page.getByRole('button', { name: 'Abrir atalhos' }).click();
+  const rotation = page.getByRole('switch', { name: /Rotação automática dos banners/ });
+  await rotation.click();
+  await expect(rotation).toHaveAttribute('aria-checked', 'false');
+  await page.getByRole('button', { name: 'Fechar atalhos' }).click();
   const pages = banner.locator('button[data-page]');
   await pages.nth(1).click();
   await expect(pages.nth(1)).toHaveAttribute('aria-current', 'true');
@@ -58,5 +62,6 @@ test('settles the campaign layers while stepping manually with rotation paused',
   await pages.nth(0).click();
   await expect(pages.nth(0)).toHaveAttribute('aria-current', 'true');
   await expect(banner.getByRole('heading')).toHaveCSS('opacity', '1');
-  await expect(banner.getByRole('button', { name: 'Retomar rotação', exact: true })).toBeVisible();
+  await expect(banner.getByRole('button', { name: /Pausar|Retomar rotação/ })).toHaveCount(0);
+  await expect(banner.locator('[data-motion-layer="progress"]')).toHaveCount(0);
 });

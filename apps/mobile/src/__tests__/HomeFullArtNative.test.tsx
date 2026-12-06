@@ -16,7 +16,8 @@ jest.mock('react-native-gesture-handler', () => ({
 jest.mock('react-native-reanimated', () => ({
   __esModule: true,
   default: { View: require('react-native').View },
-  cancelAnimation: jest.fn(), runOnJS: (fn: unknown) => fn, Easing: { linear: (value: number) => value },
+  cancelAnimation: jest.fn(), runOnJS: (fn: unknown) => fn, runOnUI: (fn: unknown) => fn,
+  useAnimatedReaction: () => undefined, Easing: { linear: (value: number) => value },
   useAnimatedStyle: () => ({}), withTiming: (value: number) => value,
   useReducedMotion: () => false, useSharedValue: (value: unknown) => require('react').useRef({ value }).current,
 }));

@@ -49,3 +49,13 @@ test('Guide art has a distinct late move while title and CTA stay steady', () =>
   expect(campaignPose(GUIDE_TRACKS.title, 2280)).toEqual(rest);
   expect(campaignPose(GUIDE_TRACKS.cta, 2280)).toEqual(rest);
 });
+
+test('burger enters within the artwork safe envelope instead of starting at the right crop', () => {
+  const [x, , scale, rotation] = campaignPose(BURGER_TRACKS.food, 0);
+  expect(x).toBeLessThanOrEqual(12);
+  expect(scale).toBeGreaterThanOrEqual(.82);
+  expect(Math.abs(rotation)).toBeLessThanOrEqual(7);
+  for (const ms of [735, 1000, 3000, 3999]) {
+    expect(campaignPose(BURGER_TRACKS.food, ms)).toEqual([0, 0, 1, 0, 1]);
+  }
+});

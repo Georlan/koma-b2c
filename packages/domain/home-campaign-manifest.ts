@@ -2,6 +2,7 @@ import {
   HOME_EDITORIAL_HIGHLIGHTS, listHomeEditorial, localEditorialMinute,
   type EditorialArtwork, type EditorialTone, type HomeEditorialHighlight,
 } from './prototype-home-editorial';
+import { isCampaignChoreographyId, type CampaignChoreographyId } from './prototype-home-campaign-motion';
 import { HOME_PUBLIC_CAMPAIGN_HOLD_MS } from './prototype-home-carousel';
 
 export const CAMPAIGN_ARTWORK = {
@@ -35,6 +36,8 @@ export type HomeCampaign = {
   /** Omitted by previous v1 manifests; full-art has no motion tracks. */
   presentation?: 'template' | 'full-art';
   template: EditorialTone; motionPreset: EditorialTone;
+  /** Trusted data selects a bundled recipe, never executable transforms. */
+  choreography?: CampaignChoreographyId;
   artworkSlot: EditorialArtwork; holdMs: number;
   layers: { product: CampaignMedia };
   staticAlternative: { local: CampaignArtwork };
@@ -87,7 +90,7 @@ function validMedia(value: unknown, origins: readonly string[]): value is Campai
 
 export function validHomeCampaign(value: unknown, trustedOrigins: readonly string[] = []): value is HomeCampaign {
   if (!shape(value, ['id','internalName','contentVersion','kind','state','beginsAt','endsAt','timeZone','cities','categories',
-    'dailyWindow','priority','position','title','description','badge','accessibleText','demo','presentation','template','motionPreset',
+    'dailyWindow','priority','position','title','description','badge','accessibleText','demo','presentation','template','motionPreset','choreography',
     'artworkSlot','holdMs','layers','staticAlternative','cta'])) return false;
   if (!string(value.id, 64) || !/^[a-z0-9][a-z0-9-]+$/.test(value.id) || !string(value.internalName, 80) ||
       !integer(value.contentVersion, 1, 1_000_000) || !allowed(value.kind, kinds) || !allowed(value.state, states) ||
@@ -105,6 +108,7 @@ export function validHomeCampaign(value: unknown, trustedOrigins: readonly strin
       !allowed(value.template, presets) || !allowed(value.motionPreset, presets) ||
       !allowed(value.artworkSlot, ['burger', 'cuscuz', 'cafe']) || !integer(value.holdMs, 4_000, 9_000)) return false;
   if (value.presentation !== undefined && !allowed(value.presentation, ['template', 'full-art'])) return false;
+  if (value.choreography !== undefined && (!isCampaignChoreographyId(value.choreography) || value.presentation === 'full-art')) return false;
   // This format is deliberately local/demo-only until the Campaign Studio rollout.
   if (value.presentation === 'full-art' && (!value.demo || !shape(value.layers, ['product']) || !localMedia(value.layers.product))) return false;
   // Checkout, pricing, paid ads and free-text URLs are not exposed by this manifest.
@@ -146,12 +150,13 @@ export const BUNDLED_HOME_CAMPAIGNS: HomeCampaignManifest = { schemaVersion: 1, 
 
 export type ResolvedHomeCampaign = HomeEditorialHighlight & {
   contentVersion: number; accessibleText: string; motionPreset: EditorialTone; holdMs: number;
+  choreography?: CampaignChoreographyId;
   presentation: 'template' | 'full-art'; demo: boolean;
   product: CampaignMedia; fallback: CampaignArtwork;
 };
 
 export function resolveHomeCampaigns(source: HomeCampaignManifest, context: {
-  city: string; categories: readonly string[]; at: Date | null; hideClub?: boolean;
+  city: string; categories: readonly string[]; at: Date | null; hideClub?: boolean; multiPreview?: boolean;
 }): ResolvedHomeCampaign[] {
   const now = context.at?.getTime() ?? null;
   if (now !== null && !Number.isFinite(now)) return [];
@@ -168,7 +173,7 @@ export function resolveHomeCampaigns(source: HomeCampaignManifest, context: {
       promotion: entry.demo && entry.kind === 'promotion' ? { status: 'demo', fundedBy: 'restaurant' } : undefined,
       cta: entry.cta, tone: entry.template, artwork: entry.artworkSlot, cities: entry.cities,
       categories: entry.categories, window: entry.dailyWindow, contentVersion: entry.contentVersion,
-      accessibleText: entry.accessibleText, motionPreset: entry.motionPreset, holdMs: entry.holdMs,
+      accessibleText: entry.accessibleText, motionPreset: entry.motionPreset, choreography: entry.choreography, holdMs: entry.holdMs,
       presentation: entry.presentation ?? 'template', demo: entry.demo,
       product: entry.layers.product, fallback: entry.staticAlternative.local,
     };
@@ -178,7 +183,7 @@ export function resolveHomeCampaigns(source: HomeCampaignManifest, context: {
     const first = source.campaigns.find(({ id }) => id === a.id)!;
     const second = source.campaigns.find(({ id }) => id === b.id)!;
     return second.priority - first.priority || first.position - second.position || first.id.localeCompare(second.id);
-  }).slice(0, 4); // Keep the indicator row and its 44 px controls inside 320 px viewports.
+  }).slice(0, context.multiPreview ? 6 : 4); // Even the six preview targets fit at 44 px each on a 320 px screen.
 }
 
 /** Wake at the next validity boundary or the next whole minute for daily windows. */

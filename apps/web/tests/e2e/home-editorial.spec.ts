@@ -164,7 +164,7 @@ test('carrossel público espera quatro segundos, congela durante interação e r
   });
   expect(partial).toBeCloseTo(.5);
 
-  await expect(rotationControls).toHaveCount(1);
+  await expect(rotationControls).toHaveCount(0);
   // Static markers render before hydration. Wait until visibility and focus have started the real campaign.
   await expect.poll(() => banner.locator('.local-campaign-stage').evaluate((stage) =>
     stage.getAnimations({ subtree: true }).some(animation =>
@@ -221,12 +221,12 @@ test('bancada: rotação espera 5,5 s e pausa em toque, perda de foco e no contr
   await page.goto('/app?qa-campanhas=1');
   const banner = page.getByRole('complementary', { name: 'Destaque editorial da cidade' });
   const title = banner.getByRole('heading');
+  await expect(banner.getByRole('button', { name: /Pausar|Retomar rotação/ })).toHaveCount(0);
   const progress = banner.locator('[data-motion-layer="progress"]');
   const waitForRotationTimer = (duration: number) => expect.poll(() => progress.evaluateAll(nodes =>
     nodes.flatMap(node => node.getAnimations())
       .find(animation => animation.id === 'komi-campaign:progress')?.effect?.getTiming().duration ?? 0,
   )).toBe(duration);
-  await expect(banner.getByRole('button', { name: 'Pausar rotação', exact: true })).toBeVisible();
   // The button can be server-rendered before the autoplay effect has set its timeout.
   await waitForRotationTimer(5500);
   await page.clock.runFor(5200);
@@ -252,14 +252,19 @@ test('bancada: rotação espera 5,5 s e pausa em toque, perda de foco e no contr
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await expect(title).toHaveText('Restaurantes em destaque');
 
-  await banner.getByRole('button', { name: 'Pausar rotação', exact: true }).click();
+  await page.getByRole('button', { name: /atalhos/i }).click();
+  const rotation = page.getByRole('switch', { name: /Rotação automática dos banners/ });
+  await expect(rotation).toHaveAttribute('aria-checked', 'true');
+  await rotation.click();
+  await expect(rotation).toHaveAttribute('aria-checked', 'false');
+  await page.getByRole('button', { name: 'Fechar atalhos' }).click();
   await page.mouse.move(8, 8);
-  await expect(banner.getByRole('button', { name: 'Retomar rotação', exact: true })).toBeVisible();
   await page.clock.runFor(6500);
   await expect(title).toHaveText('Restaurantes em destaque');
-  await banner.getByRole('button', { name: 'Retomar rotação', exact: true }).click();
+  await page.getByRole('button', { name: /atalhos/i }).click();
+  await rotation.click();
+  await page.getByRole('button', { name: 'Fechar atalhos' }).click();
   await page.mouse.move(8, 8);
-  await expect(banner.getByRole('button', { name: 'Pausar rotação', exact: true })).toBeVisible();
   await waitForRotationTimer(5500);
   await page.clock.runFor(5800);
   await expect(title).toHaveText('Hambúrguer da semana');

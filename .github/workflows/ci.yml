@@ -51,6 +51,13 @@ jobs:
         run: npm run lint:web && npm run build:web
       - name: Verify opening timelines and explicit QA gates
         run: node --experimental-strip-types --test tests/entry-v1.test.mjs tests/entry-v2.test.mjs tests/entry-v21.test.mjs
+      - name: Install Playwright Chromium for normal launch
+        run: npx --workspace=@koma-b2c/web playwright install chromium
+      - name: Verify V2.1 on normal launch in the production build
+        env:
+          PLAYWRIGHT_KOMI_ENTRY_DEFAULT: "1"
+        working-directory: apps/web
+        run: npx playwright test komi-entry-default.spec.ts --project=mobile-390
 
   mobile-typecheck:
     runs-on: ubuntu-latest
@@ -85,6 +92,7 @@ jobs:
       NEXT_PUBLIC_KOMI_CLUB_DEMO: "1"
       PLAYWRIGHT_KOMI_CLUB_DEMO: "1"
       NEXT_PUBLIC_KOMI_QA_CAMPAIGNS: "1"
+      NEXT_PUBLIC_KOMI_ENTRY_DEFAULT: "0" # Keep unrelated scenarios independent of the entry overlay.
       NEXT_PUBLIC_KOMI_ENTRY_V1_QA: "1"
       NEXT_PUBLIC_KOMI_ENTRY_V2_QA: "1"
     steps:
@@ -119,6 +127,8 @@ jobs:
 
   web-visual-regression:
     runs-on: ubuntu-latest
+    env:
+      NEXT_PUBLIC_KOMI_ENTRY_DEFAULT: "0" # Capture the ready Home, not the transient entry.
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6

@@ -2,16 +2,17 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { KOMI_CAMPAIGN_INKS as KOMA_CAMPAIGN_INKS } from '@koma-b2c/design-tokens/komi-consumer';
 import { BUNDLED_HOME_CAMPAIGNS, CAMPAIGN_ARTWORK, EMPTY_HOME_CAMPAIGNS, nextHomeCampaignBoundary, resolveHomeCampaigns, type HomeCampaignManifest } from '@koma-b2c/domain/home-campaign-manifest';
 import type { GuideIntent } from '@koma-b2c/domain/prototype-home-personal';
-import { KOMI_CAMPAIGN_GEOMETRY, KOMI_CAMPAIGN_COMPOSITION, HOME_EDITORIAL_VIEWBOX, KOMI_GUIDE_CAMPAIGN_FRAME } from '@koma-b2c/domain/prototype-home-editorial-geometry';
+import { KOMI_CAMPAIGN_GEOMETRY, KOMI_CAMPAIGN_COMPOSITION, HOME_EDITORIAL_VIEWBOX, KOMI_GUIDE_CAMPAIGN_FRAME, KOMI_NATAL_CAMPAIGN_GEOMETRY, KOMI_NATAL_CAMPAIGN_FRAME } from '@koma-b2c/domain/prototype-home-editorial-geometry';
 import { campaignIndex, campaignSwipeDirection, HOME_CAMPAIGN_HOLD_MS } from '@koma-b2c/domain/prototype-home-carousel';
-import { BURGER_EXIT_TRACKS, BURGER_MOTION_MS, BURGER_OUT_MS, BURGER_REVEAL_MS, BURGER_TRACKS, EDITORIAL_MOTION } from '@koma-b2c/domain/prototype-home-campaign-motion';
-import { playCampaignTracks } from './campaign-motion';
+import { BURGER_EXIT_TRACKS, BURGER_MOTION_MS, BURGER_OUT_MS, BURGER_REVEAL_MS, BURGER_TRACKS, EDITORIAL_MOTION, resolveCampaignChoreography } from '@koma-b2c/domain/prototype-home-campaign-motion';
+import { playCampaignTracks, showStaticCampaignTracks } from './campaign-motion';
 import { KomaIcon } from './KomaIcon';
+import { MULTI_CAMPAIGN_PREVIEW } from './multi-campaign-preview';
 
 const QA_CAMPAIGNS = process.env.NEXT_PUBLIC_KOMI_QA_CAMPAIGNS === '1';
 
-export function HomeEditorialBanner({ city, categories, onExplore, onClub, blocked = false, hideClub = false, manifest = BUNDLED_HOME_CAMPAIGNS, study }: {
-  city: string; categories: readonly string[]; onExplore: (intent: GuideIntent) => void; onClub: () => void; blocked?: boolean; hideClub?: boolean;
+export function HomeEditorialBanner({ city, categories, onExplore, onClub, blocked = false, hideClub = false, autoRotate = true, manifest = BUNDLED_HOME_CAMPAIGNS, study }: {
+  city: string; categories: readonly string[]; onExplore: (intent: GuideIntent) => void; onClub: () => void; blocked?: boolean; hideClub?: boolean; autoRotate?: boolean;
   manifest?: HomeCampaignManifest;
   study?: { layout: 'full' | 'peek'; reduced: boolean; autoplay: boolean; at?: Date; previewArt?: { campaignId: string; url: string } };
 }) {
@@ -25,21 +26,21 @@ export function HomeEditorialBanner({ city, categories, onExplore, onClub, block
   const reduced = study?.reduced ?? systemReduced;
   const [qaMode, setQaMode] = useState(false);
   const [qaEmpty, setQaEmpty] = useState(false);
-  const source = qaEmpty && !study ? EMPTY_HOME_CAMPAIGNS : manifest;
-  const [paused, setPaused] = useState(false);
+  const [qaMulti, setQaMulti] = useState(false);
+  const multiPreview = qaMulti && !study;
+  const source = qaEmpty && !study ? EMPTY_HOME_CAMPAIGNS : multiPreview ? MULTI_CAMPAIGN_PREVIEW : manifest;
   const [hover, setHover] = useState(false);
   const [keyboard, setKeyboard] = useState(false);
   const [touching, setTouching] = useState(false);
   const root = useRef<HTMLElement>(null);
   const revealPlayers = useRef<Animation[]>([]);
   const canReveal = useRef(false);
-  const settleReveal = useRef(false);
   const gesture = useRef<{ id: number; x: number; y: number; swipe: boolean; axis: 'horizontal' | 'vertical' | null } | null>(null);
   const suppressClick = useRef(false);
-  const slides = resolveHomeCampaigns(source, { city, categories, at: study?.at ?? clock, hideClub });
+  const slides = resolveHomeCampaigns(source, { city, categories, at: study?.at ?? clock, hideClub, multiPreview });
   const index = Math.max(0, slides.findIndex(({ id }) => id === selection?.id));
   const slide = slides[index];
-  const autoplay = study?.autoplay !== false && !blocked && focused && inView && !reduced && !paused && !hover && !keyboard && !touching && slides.length > 1;
+  const autoplay = study?.autoplay !== false && !blocked && focused && inView && !reduced && autoRotate && !hover && !keyboard && !touching && slides.length > 1;
   const next = slides[campaignIndex(index, 1, slides.length)];
   const nextId = next?.id;
   const nextProduct = next?.product;
@@ -50,21 +51,24 @@ export function HomeEditorialBanner({ city, categories, onExplore, onClub, block
   const photo = uploaded?.campaignId === slide?.id && uploaded?.url.startsWith('blob:')
     ? uploaded.url : product && ('local' in product ? CAMPAIGN_ARTWORK[product.local] : product.url);
   const fallback = slide && CAMPAIGN_ARTWORK[slide.fallback];
-  const revision = slide && slide.id + ':' + slide.contentVersion;
+  const revision = slide && slide.id + ':' + slide.contentVersion + (slide.choreography ? ':' + slide.choreography : '');
   const photoKey = revision + ':' + photo;
   const artworkSrc = failedSource === photoKey ? fallback : photo;
   const activeHold = slide?.holdMs;
   const fullArt = slide?.presentation === 'full-art';
   const preset = fullArt ? undefined : slide?.motionPreset;
+  const authored = fullArt ? undefined : resolveCampaignChoreography(slide?.choreography);
+  const natal = Boolean(authored && slide?.choreography === 'camadas-natal');
   const tone = slide?.tone;
   const direction = selection?.direction ?? 1;
   const isPilot = tone === 'brasa';
-  const allowReveal = !blocked && focused && inView && !reduced && !paused && !touching;
+  const allowReveal = !blocked && focused && inView && !reduced;
 
   useEffect(() => {
     if (QA_CAMPAIGNS || process.env.NODE_ENV === 'development') {
       const params = new URLSearchParams(window.location.search);
       if (QA_CAMPAIGNS) setQaMode(params.get('qa-campanhas') === '1');
+      setQaMulti(process.env.NODE_ENV === 'development' && QA_CAMPAIGNS && params.get('qa-campanhas') === 'varias');
       setQaEmpty(params.get('qa-sem-campanhas') === '1');
     }
   }, []);
@@ -115,27 +119,25 @@ export function HomeEditorialBanner({ city, categories, onExplore, onClub, block
   }, [hasSlide]);
   useLayoutEffect(() => {
     canReveal.current = allowReveal;
-    settleReveal.current = paused;
     for (const player of revealPlayers.current) {
-      if (paused) player.finish();
-      else if (!allowReveal && player.playState === 'running') player.pause();
+      if (!allowReveal && player.playState === 'running') player.pause();
       else if (allowReveal && player.playState === 'paused') player.play();
     }
-  }, [allowReveal, paused]);
+  }, [allowReveal]);
   useLayoutEffect(() => {
-    if (!preset || reduced || !root.current) return;
+    if (!preset || !root.current) return;
     const { progress: _progress, ...burgerReveal } = BURGER_TRACKS;
-    const motion = preset === 'brasa' ? { tracks: burgerReveal, duration: BURGER_REVEAL_MS } : EDITORIAL_MOTION[preset];
-    const players = playCampaignTracks(root.current, motion.tracks, motion.duration, 0, direction);
+    const motion = authored ?? (preset === 'brasa' ? { tracks: burgerReveal, duration: BURGER_REVEAL_MS } : EDITORIAL_MOTION[preset]);
+    const tracks = Object.fromEntries(Object.entries(motion.tracks).filter(([name]) => name !== 'progress'));
+    if (reduced) return authored ? showStaticCampaignTracks(root.current, tracks) : undefined;
+    const players = playCampaignTracks(root.current, tracks, motion.duration, 0, direction);
     revealPlayers.current = players;
-    // A manually paused campaign remains readable when selecting another slide.
-    if (settleReveal.current) players.forEach((player) => player.finish());
-    else if (!canReveal.current) players.forEach((player) => player.pause());
+    if (!canReveal.current) players.forEach((player) => player.pause());
     return () => {
       revealPlayers.current = [];
       players.forEach((player) => player.cancel());
     };
-  }, [preset, reduced, direction, revision]);
+  }, [preset, reduced, direction, revision, authored]);
   useEffect(() => {
     if (!focused || !inView || !nextArtwork) return;
     const img = new window.Image();
@@ -144,17 +146,17 @@ export function HomeEditorialBanner({ city, categories, onExplore, onClub, block
   }, [focused, inView, nextArtwork]);
   useEffect(() => {
     if (!autoplay || !nextId || !activeHold) return;
-    const duration = qaMode && !fullArt ? (preset === 'brasa' ? BURGER_MOTION_MS : HOME_CAMPAIGN_HOLD_MS) : activeHold;
+    const duration = qaMode && !fullArt ? (preset === 'brasa' && !authored ? BURGER_MOTION_MS : HOME_CAMPAIGN_HOLD_MS) : activeHold;
     const marker = root.current?.querySelector('[data-motion-layer="progress"]');
     const progress = marker?.animate?.([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }],
       { duration, fill: 'forwards', easing: 'linear' });
     if (progress) progress.id = 'komi-campaign:progress';
-    const exit = qaMode && preset === 'brasa' && root.current
+    const exit = qaMode && !authored && preset === 'brasa' && root.current
       ? playCampaignTracks(root.current, BURGER_EXIT_TRACKS, BURGER_OUT_MS, duration - BURGER_OUT_MS)
       : [];
     const timer = window.setTimeout(() => setSelection({ id: nextId, direction: 1 }), duration);
     return () => { window.clearTimeout(timer); progress?.cancel(); exit.forEach(player => player.cancel()); };
-  }, [autoplay, nextId, selection, preset, qaMode, activeHold, revision, fullArt]);
+  }, [autoplay, nextId, selection, preset, qaMode, activeHold, revision, fullArt, authored]);
   if (!slide) return null;
 
   function select(next: number, dir: number) {
@@ -205,9 +207,9 @@ export function HomeEditorialBanner({ city, categories, onExplore, onClub, block
     const direction = campaignSwipeDirection(event.clientX - start.x, event.clientY - start.y);
     if (direction) offsetBy(direction);
   }
-  const inks = KOMA_CAMPAIGN_INKS.tiles[slide.tone];
-  const geometry = KOMI_CAMPAIGN_GEOMETRY[slide.tone];
-  const guideFrame = slide.tone === 'territorio' ? KOMI_GUIDE_CAMPAIGN_FRAME : null;
+  const inks = KOMA_CAMPAIGN_INKS.tiles[natal ? 'clube' : slide.tone];
+  const geometry = natal ? KOMI_NATAL_CAMPAIGN_GEOMETRY : KOMI_CAMPAIGN_GEOMETRY[slide.tone];
+  const guideFrame = natal ? KOMI_NATAL_CAMPAIGN_FRAME : slide.tone === 'territorio' ? KOMI_GUIDE_CAMPAIGN_FRAME : null;
   const peek = study?.layout === 'peek' && slides.length > 1 && next;
   const takeAction = slide.cta.to === 'club' ? onClub : () => onExplore({ occasion: slide.cta.occasion });
   const badge = slide.promotion?.status === 'demo' ? 'Promoção local · Exemplo' : slide.badge;
@@ -236,7 +238,7 @@ export function HomeEditorialBanner({ city, categories, onExplore, onClub, block
         '--koma-campaign-button': inks.button,
         '--koma-campaign-button-ink': inks.buttonText,
         '--koma-campaign-button-hover': inks.hover,
-      } as CSSProperties} data-campaign={slide.tone} data-presentation={slide.presentation} data-composition={KOMI_CAMPAIGN_COMPOSITION[slide.tone]} data-pilot={isPilot ? "true" : undefined} data-direction={selection?.direction === -1 ? 'back' : 'forward'}>
+      } as CSSProperties} data-campaign={slide.tone} data-choreography={slide.choreography} data-presentation={slide.presentation} data-composition={KOMI_CAMPAIGN_COMPOSITION[slide.tone]} data-pilot={isPilot ? "true" : undefined} data-direction={selection?.direction === -1 ? 'back' : 'forward'}>
         {fullArt ? <>
           <div className="local-campaign-full-art-image">
             <h2 className={failedFallback === photoKey ? undefined : 'local-campaign-full-art-a11y'}
@@ -304,7 +306,7 @@ export function HomeEditorialBanner({ city, categories, onExplore, onClub, block
                   </svg>}
             </>
           )}
-          <span className="local-campaign-contact-shadow" />
+          <span className="local-campaign-contact-shadow" data-motion-layer={authored ? "foreground" : undefined} />
           {artworkSrc && <img key={artworkSrc} data-motion-layer="food" src={artworkSrc} alt="" decoding="async"
             onError={event => { if (photo && artworkSrc === photo && artworkSrc !== fallback) setFailedSource(photoKey); else event.currentTarget.hidden = true; }} />}
         </div>
@@ -325,16 +327,6 @@ export function HomeEditorialBanner({ city, categories, onExplore, onClub, block
               <span>{index === i && autoplay && <i data-motion-layer="progress" aria-hidden="true" />}</span>
             </button>
           ))}
-          {!reduced && study?.autoplay !== false && <button type="button" className="local-campaign-play"
-            aria-label={paused ? (qaMode ? 'Retomar rotação' : 'Retomar rotação automática') : (qaMode ? 'Pausar rotação' : 'Pausar rotação automática')}
-            onClick={() => {
-              if (paused) setKeyboard(false); // Explicit resume wins over focus on this control.
-              setPaused(!paused);
-            }}>
-            <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor">
-              {paused ? <path d="M6 3.5 13 8l-7 4.5z" /> : <path d="M5 4h2v8H5zm4 0h2v8H9z" />}
-            </svg>
-          </button>}
         </div>
       )}
     </aside>

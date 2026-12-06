@@ -11,7 +11,8 @@ const options = [
   { key: 'settings', label: 'Configurações', detail: 'Aparência', icon: 'profile' },
 ] as const satisfies ReadonlyArray<{ key: HomeShortcut; label: string; detail?: string; icon: KomaIconName }>;
 
-export function HomeShortcuts({ onClose, onSelect }: {
+export function HomeShortcuts({ onClose, onSelect, autoRotate, onRotationChange }: {
+  autoRotate: boolean; onRotationChange: (enabled: boolean) => void;
   onClose: () => void; onSelect: (value: HomeShortcut) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -51,6 +52,11 @@ export function HomeShortcuts({ onClose, onSelect }: {
               <KomaIcon name="arrow" size={16} />
             </button>
           ))}
+          <button type="button" role="switch" aria-checked={autoRotate} className="local-drawer-link"
+            onClick={() => onRotationChange(!autoRotate)}>
+            <KomaIcon name="arrow" size={21} />
+            <span><strong>Rotação automática dos banners</strong><small>{autoRotate ? 'Ativada' : 'Desativada'}</small></span>
+          </button>
         </div>
       </div>
     </dialog>

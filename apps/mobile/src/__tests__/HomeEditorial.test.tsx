@@ -36,6 +36,8 @@ jest.mock('react-native-reanimated', () => {
     useSharedValue: (value: unknown) => require('react').useRef({ value }).current,
     cancelAnimation: () => undefined,
     runOnJS: (callback: unknown) => callback,
+    runOnUI: (callback: unknown) => callback,
+    useAnimatedReaction: () => undefined,
     Easing: { linear: (value: number) => value },
     useAnimatedStyle: () => ({}),
     withTiming: jest.fn((value: unknown) => value),
@@ -389,10 +391,11 @@ describe('Home editorial no Expo', () => {
       await advance(550);
       expect(banner.getByRole('header', { name: 'Hambúrguer da semana' })).toBeTruthy();
       expect(banner.getByTestId('campaign-time-fill')).toBeTruthy();
-      await fireEvent.press(banner.getByRole('button', { name: 'Pausar rotação automática' }));
+      expect(banner.queryByRole('button', { name: /Pausar|Retomar/ })).toBeNull();
+      await view.rerender(<HomeEditorialBanner {...props} autoRotate={false} />);
       await advance(9_000);
       expect(banner.getByRole('header', { name: 'Hambúrguer da semana' })).toBeTruthy();
-      await fireEvent.press(banner.getByRole('button', { name: 'Retomar rotação automática' }));
+      await view.rerender(<HomeEditorialBanner {...props} autoRotate />);
       await advance(3000);
       await fireEvent.press(banner.getByRole('button', { name: '1 de 2: Restaurantes em destaque' }));
       await advance(3500);
@@ -474,7 +477,7 @@ describe('Home editorial no Expo', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: '2 de 3: Hambúrguer da semana' }));
     expect(screen.getByTestId('campaign-layout-brasa')).toHaveStyle({ minHeight, backgroundColor: KOMI_CAMPAIGN_INKS.tiles.brasa.brand });
-    expect(art()).toHaveStyle({ right: 0, width: '46%' });
+    expect(art()).toHaveStyle({ right: 0, width: '49%', overflow: 'visible' });
     expect(copy()).toHaveStyle({ width: '54%' });
     expect(screen.getByTestId('campaign-brasa-matte', { includeHiddenElements: true })).toBeOnTheScreen();
     expect(screen.getByText('Promoção local · Exemplo')).toBeOnTheScreen();

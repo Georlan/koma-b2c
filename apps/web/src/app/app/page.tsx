@@ -847,9 +847,12 @@ export default function ConsumerAppPage() {
             )}
 
             {noCityRestaurants ? <section className="komi-city-empty" aria-labelledby="komi-city-empty-title">
-              <img src="/brand/abertura/wave-03.png" width={62} height={62} alt="" />
+              <div key={city} className="komi-city-postmark" aria-hidden="true">
+                <img className="komi-city-postmark-face" src="/brand/entry-v2/face.png" width={128} height={59} alt="" />
+                <img className="komi-city-postmark-steam" src="/brand/entry-v2/smoke.png" width={128} height={59} alt="" />
+              </div>
               <div><h1 id="komi-city-empty-title" tabIndex={-1}>Ainda não chegamos a {city}</h1>
-                <p>Ainda não há restaurantes cadastrados por aqui.</p>
+                <p>Diz pra gente onde você quer ver o KÔMI.</p>
                 <button type="button" className="local-text-button" onClick={() => setInterestOpen(true)}>Quero o KÔMI na minha cidade <KomaIcon name="arrow" size={16} /></button>
               </div>
             </section> : <section className="local-section" aria-labelledby="local-restaurants">

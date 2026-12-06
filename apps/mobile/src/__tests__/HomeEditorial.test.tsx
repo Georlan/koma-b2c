@@ -1,6 +1,7 @@
 import React from 'react';
 import { AccessibilityInfo, Alert, AppState, StyleSheet } from 'react-native';
 import { withTiming } from 'react-native-reanimated';
+import { KOMI_SYMBOLS } from '@koma-b2c/design-tokens/komi-symbols';
 import { KOMI_CAMPAIGN_INKS, KOMI_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import InicioScreen from '../../app/(tabs)/index';
@@ -29,6 +30,7 @@ jest.mock('react-native-safe-area-context', () => ({
 }));
 jest.mock('react-native-reanimated', () => {
   const { View } = require('react-native');
+  const entry = { duration: () => entry, delay: () => entry, withInitialValues: () => entry, reduceMotion: () => undefined };
   return {
     __esModule: true,
     default: { View },
@@ -41,7 +43,8 @@ jest.mock('react-native-reanimated', () => {
     Easing: { linear: (value: number) => value },
     useAnimatedStyle: () => ({}),
     withTiming: jest.fn((value: unknown) => value),
-    FadeIn: { duration: () => ({ reduceMotion: () => undefined }) },
+    FadeIn: entry,
+    FadeInUp: entry,
     ReduceMotion: { System: 0 },
     SlideInRight: { duration: () => undefined },
   };
@@ -130,6 +133,8 @@ describe('Home editorial no Expo', () => {
     expect(screen.queryByTestId('home-editorial-banner')).toBeNull();
     expect(screen.queryByText('Hamburguerias')).toBeNull();
     expect(screen.getByText('Ainda não chegamos a Tabuleiro do Norte')).toBeTruthy();
+    expect(screen.getByTestId('komi-city-postmark', { includeHiddenElements: true })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Quero o KÔMI na minha cidade' })).toBeOnTheScreen();
   });
 
   it('mantém a cidade entre abas e abre restaurantes reais da vitrine de demonstração', async () => {
@@ -314,7 +319,9 @@ describe('Home editorial no Expo', () => {
     const oldState = AppState.currentState;
     AppState.currentState = 'active';
     mockReduceMotion = false;
-    const markerRuns = () => jest.mocked(withTiming).mock.calls.filter(([, options]) => options?.duration === 260 || options?.duration === 190).map(([, options]) => options?.duration);
+    const saveMs = KOMI_SYMBOLS.guardar.duration;
+    const removeMs = KOMI_SYMBOLS.desmarcar.duration;
+    const markerRuns = () => jest.mocked(withTiming).mock.calls.filter(([, options]) => options?.duration === saveMs || options?.duration === removeMs).map(([, options]) => options?.duration);
     const savedButton = () => screen.getByRole('button', { name: 'Remover Marmitaria Raiz em Quero Provar' });
     const unsavedButton = () => screen.getByRole('button', { name: 'Salvar Marmitaria Raiz em Quero Provar' });
     try {
@@ -329,14 +336,14 @@ describe('Home editorial no Expo', () => {
 
       await fireEvent.press(unsavedButton());
       expect(savedButton()).toBeOnTheScreen();
-      expect(markerRuns()).toEqual([260]);
+      expect(markerRuns()).toEqual([saveMs]);
       jest.mocked(saveConsumerPreferences).mockReturnValueOnce(false);
       await fireEvent.press(savedButton());
       expect(savedButton()).toBeOnTheScreen();
-      expect(markerRuns()).toEqual([260]);
+      expect(markerRuns()).toEqual([saveMs]);
       await fireEvent.press(savedButton());
       expect(unsavedButton()).toBeOnTheScreen();
-      expect(markerRuns()).toEqual([260, 190]);
+      expect(markerRuns()).toEqual([saveMs, removeMs]);
     } finally { alert.mockRestore(); AppState.currentState = oldState; mockReduceMotion = true; }
   });
 

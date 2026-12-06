@@ -2,17 +2,29 @@ import { useRef, useState } from 'react';
 import { Image, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { registerCityInterest } from '@koma-b2c/api-client';
-import { KOMI_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
+import Animated, { FadeIn, FadeInUp, ReduceMotion, useReducedMotion } from 'react-native-reanimated';
+import { KOMI_EDITORIAL_TOKENS, KOMI_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
 import type { LocalTheme } from './KomaNativeEditorialArt';
 
-const mascot = require('../../../web/public/brand/abertura/wave-03.png');
+const face = require('../../../web/public/brand/entry-v2/face.png');
+const steam = require('../../../web/public/brand/entry-v2/smoke.png');
+const faceArrival = FadeInUp.duration(390).withInitialValues({ opacity: 1, transform: [{ translateY: 6 }] }).reduceMotion(ReduceMotion.System);
+const steamArrival = FadeIn.duration(280).delay(140).reduceMotion(ReduceMotion.System);
 export function NativeCityEmpty({ city, theme, onInterest }: { city: string; theme: LocalTheme; onInterest: () => void }) {
   const p = KOMI_TOKENS[theme];
-  return <View style={styles.empty}>
-    <Image source={mascot} accessible={false} resizeMode="contain" style={{ width: 58, height: 58 }} />
-    <View style={{ flex: 1 }}>
+  const reduced = useReducedMotion();
+  return <View style={[styles.empty, { borderColor: p.border }]}>
+    <View key={city} testID="komi-city-postmark" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.postmark}>
+      <Animated.View style={styles.art} entering={reduced ? undefined : faceArrival}>
+        <Image source={face} accessible={false} style={styles.image} />
+      </Animated.View>
+      <Animated.View style={styles.art} entering={reduced ? undefined : steamArrival}>
+        <Image source={steam} accessible={false} style={styles.image} />
+      </Animated.View>
+    </View>
+    <View style={{ flex: 1, minWidth: 0 }}>
       <Text accessibilityRole="header" style={[styles.title, { color: p.textPrimary }]}>Ainda não chegamos a {city}</Text>
-      <Text style={{ color: p.textSecondary, marginTop: 4 }}>Ainda não há restaurantes cadastrados por aqui.</Text>
+      <Text style={{ color: p.textSecondary, marginTop: 4 }}>Diz pra gente onde você quer ver o KÔMI.</Text>
       <Pressable accessibilityRole="button" onPress={onInterest} style={styles.touch}>
         <Text style={{ color: p.accentText, fontWeight: '700' }}>Quero o KÔMI na minha cidade</Text>
       </Pressable>
@@ -69,7 +81,10 @@ export function NativeCityInterest({ city, theme, onClose }: { city: string; the
 }
 
 const styles = StyleSheet.create({
-  empty: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
+  empty: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 16, borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth },
+  postmark: { width: 76, height: 76, overflow: 'hidden', backgroundColor: KOMI_EDITORIAL_TOKENS.ink, borderTopLeftRadius: 14, borderTopRightRadius: 3, borderBottomRightRadius: 14, borderBottomLeftRadius: 3 },
+  art: { position: 'absolute', width: 128, height: 59, left: -20, top: 8 },
+  image: { width: 128, height: 59 },
   title: { fontSize: 20, lineHeight: 23, fontWeight: '700' },
   touch: { minHeight: 44, justifyContent: 'center' },
   overlay: { flex: 1 },

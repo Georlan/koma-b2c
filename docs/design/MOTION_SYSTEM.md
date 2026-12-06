@@ -114,3 +114,7 @@ A direção aprovada usa as seis poses reais do GIF. [Origem, temporização, re
 ### Carimbo de Quero Provar
 
 Guardar comprime, encaixa e solta um pequeno recorte diagonal inspirado no lettering (340 ms). Remover recolhe só o preenchimento, sem selo (205 ms). A pose final continua estática. A mesma configuração atende Web, Expo e laboratório; só a interação com gravação confirmada dispara o gesto. Mantém a resposta de cor/estado sem movimento quando solicitado.
+
+### Cidade sem catálogo · Carimbo de chegada
+
+O rosto e a fumaça são as camadas oficiais da abertura V2, reaproveitadas num selo editorial. O rosto chega primeiro e a fumaça responde uma vez; o texto e a ação ficam disponíveis o tempo todo. Movimento reduzido mostra a pose final imediatamente. O registro de interesse continua no fluxo existente, sem promessa de data.

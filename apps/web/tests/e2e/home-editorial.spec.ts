@@ -224,8 +224,8 @@ test('bancada: rotação espera 5,5 s e pausa em toque, perda de foco e no contr
   const progress = banner.locator('[data-motion-layer="progress"]');
   const waitForRotationTimer = (duration: number) => expect.poll(() => progress.evaluateAll(nodes =>
     nodes.flatMap(node => node.getAnimations())
-      .some(animation => animation.id === 'komi-campaign:progress' && animation.effect?.getTiming().duration === duration),
-  )).toBe(true);
+      .find(animation => animation.id === 'komi-campaign:progress')?.effect?.getTiming().duration ?? 0,
+  )).toBe(duration);
   await expect(banner.getByRole('button', { name: 'Pausar rotação', exact: true })).toBeVisible();
   // The button can be server-rendered before the autoplay effect has set its timeout.
   await waitForRotationTimer(5500);

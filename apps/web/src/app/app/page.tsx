@@ -70,7 +70,7 @@ const OPENING_PREFLIGHT = `(() => {
   document.documentElement.setAttribute('data-koma-opening-pending', '');
   setTimeout(() => document.documentElement.removeAttribute('data-koma-opening-pending'), 650);
 })()`;
-// Only the deliberate QA URL paints the dark curtain before hydration.
+// Legacy V1 remains QA-only; V2.1 also covers normal cold entry.
 const ENTRY_V1_QA_ENABLED = process.env.NEXT_PUBLIC_KOMI_ENTRY_V1_QA === '1';
 const ENTRY_V1_PREFLIGHT = `(() => {
   const q = new URLSearchParams(location.search);
@@ -88,19 +88,29 @@ const ENTRY_V1_PREFLIGHT = `(() => {
   }, 850);
 })()`;
 const ENTRY_V2_QA_ENABLED = process.env.NEXT_PUBLIC_KOMI_ENTRY_V2_QA === '1';
+const ENTRY_DEFAULT_ENABLED = process.env.NEXT_PUBLIC_KOMI_ENTRY_DEFAULT !== '0';
+// Shared between first paint and hydration. Unknown query/hash may be an external destination.
+const ENTRY_NORMAL_URL = `(location.pathname === '/app' && !location.hash && (q.size === 0 ||
+  (${JSON.stringify(process.env.NODE_ENV === 'development')} && q.size === 1 && q.get('qa-campanhas') === 'varias')))`;
 const ENTRY_V2_PREFLIGHT = `(() => {
   const q = new URLSearchParams(location.search);
-  const variant = q.get('abertura');
-  if (location.pathname !== '/app' || q.size !== 1 || !['v2','v2.1'].includes(variant) || location.hash) return;
+  const normal = ${JSON.stringify(ENTRY_DEFAULT_ENABLED)} && ${ENTRY_NORMAL_URL};
+  const variant = normal ? 'v2.1' : q.get('abertura');
+  const qa = ${JSON.stringify(ENTRY_V2_QA_ENABLED)} && location.pathname === '/app' &&
+    q.size === 1 && ['v2','v2.1'].includes(variant) && !location.hash;
+  if (!normal && !qa) return;
+  if (normal && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const root = document.documentElement;
   root.style.setProperty('--koma-entry-v2-qa-bg', variant === 'v2.1' ? ${JSON.stringify(ENTRY_V21_DEFAULTS.background)} : ${JSON.stringify(ENTRY_V2_BG)});
   root.setAttribute('data-komi-entry-v2-pending', '');
+  if (normal) root.setAttribute('data-komi-entry-v2-normal', '');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const artwork = reduced ? [${JSON.stringify(ENTRY_V2_WEB_DARK)}] : ${JSON.stringify(ENTRY_V2_WEB_LAYERS)};
   for (const source of artwork) { const image = new Image(); image.src = source; }
   setTimeout(() => {
     if (!root.hasAttribute('data-komi-entry-v2-pending')) return;
     root.removeAttribute('data-komi-entry-v2-pending');
+    root.removeAttribute('data-komi-entry-v2-normal');
     root.setAttribute('data-komi-entry-v2-expired', '');
   }, 850);
 })()`;
@@ -156,6 +166,13 @@ export default function ConsumerAppPage() {
       setStorePhotoPreview(photos === 'ia' || photos === 'reais' ? photos : null);
     }
     const root = document.documentElement;
+    // The preflight marks only a fresh full document. An in-app remount cannot replay it.
+    if (ENTRY_DEFAULT_ENABLED && root.hasAttribute('data-komi-entry-v2-normal') &&
+        root.hasAttribute('data-komi-entry-v2-pending')) {
+      root.removeAttribute('data-komi-entry-v2-normal');
+      setOpeningPreview('v2.1');
+      return;
+    }
     const entryExpired = root.hasAttribute('data-komi-entry-v1-expired');
     if (!entryExpired && query.size === 1 && !window.location.hash &&
         isEntryV1Preview(window.location.pathname, Object.fromEntries(query), ENTRY_V1_QA_ENABLED)) setOpeningPreview('v1');
@@ -653,9 +670,9 @@ export default function ConsumerAppPage() {
     <main className={restaurant ? 'local-app komi-consumer komi-menu-view' : tab === 'inicio' ? 'local-app local-inicio komi-consumer komi-market-home' : tab === 'explorar' ? 'local-app local-inicio local-explore komi-consumer' : 'local-app komi-consumer'}>
       <script dangerouslySetInnerHTML={{ __html: OPENING_PREFLIGHT }} />
       {ENTRY_V1_QA_ENABLED && <script dangerouslySetInnerHTML={{ __html: ENTRY_V1_PREFLIGHT }} />}
-      {ENTRY_V2_QA_ENABLED && <script dangerouslySetInnerHTML={{ __html: ENTRY_V2_PREFLIGHT }} />}
+      {(ENTRY_DEFAULT_ENABLED || ENTRY_V2_QA_ENABLED) && <script dangerouslySetInnerHTML={{ __html: ENTRY_V2_PREFLIGHT }} />}
       {ENTRY_V2_QA_ENABLED && openingPreview === 'v2' && <EntryOpeningV2 onDone={closeOpening} />}
-      {ENTRY_V2_QA_ENABLED && openingPreview === 'v2.1' && <EntryOpeningV2 settingsV21={ENTRY_V21_DEFAULTS} onDone={closeOpening} />}
+      {(ENTRY_DEFAULT_ENABLED || ENTRY_V2_QA_ENABLED) && openingPreview === 'v2.1' && <EntryOpeningV2 settingsV21={ENTRY_V21_DEFAULTS} onDone={closeOpening} />}
       {openingPreview === 'v1' && <EntryOpeningV1 onDone={closeOpening} />}
       {openingPreview === 'preview' && <LocalOpening theme={resolvedTheme} onDone={closeOpening} />}
       {openingPreview === 'mobile-v2' && <MobileOpening theme={resolvedTheme} onDone={closeOpening} />}

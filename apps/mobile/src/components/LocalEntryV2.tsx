@@ -118,7 +118,7 @@ export default function LocalEntryV2({ onDone, onShow, handoff, variant }: {
   useLayoutEffect(() => {
     if (reduced || (AppState.currentState && AppState.currentState !== 'active')) { finish(); return; }
     onShow();
-    // Strictly limited to setting focus for this QA cover. The real header fades back during docking.
+    // Strictly limited to setting focus for the entry cover. The real header fades back during docking.
     headerOpacity.value = 0;
     return () => { headerOpacity.value = 1; };
   }, [finish, headerOpacity, onShow, reduced]);

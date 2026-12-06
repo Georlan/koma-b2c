@@ -14,6 +14,11 @@ export function getLocalOpeningVariant(path: string, query: Record<string, unkno
   return query.abertura === 'preview' || query.abertura === 'mobile-v2' ? query.abertura : null;
 }
 
+// Only a launcher start (or an exact root app URL) participates in the normal opening.
+export function isPlainNativeLaunch(url: string | null) {
+  return url === null || /^komalocal:\/{2,3}$/.test(url);
+}
+
 /** Only an explicit QA app link can repeat the short preview; tab/refocus events cannot. */
 export function isRepeatMobileOpeningLink(url: string) {
   return /^komalocal:\/{0,3}\?abertura=mobile-v2$/.test(url);

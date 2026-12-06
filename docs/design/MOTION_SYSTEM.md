@@ -105,3 +105,8 @@ A direção aprovada usa as seis poses reais do GIF. [Origem, temporização, re
 ### Abertura V2.1 (QA)
 
 [Transição clara, destinos futuros e controles de edição](KOMI_ENTRY_V21.md). O relógio compartilhado mantém o fundo escuro até a marca se aproximar do cabeçalho; sem alvo válido só revela a tela.
+
+### Abertura padrão e campanhas na mesma base
+- A V2.1 aprovada é usada no lançamento normal do consumidor: documento novo em `/app` na Web e abertura fria no Expo. Não reinicia ao trocar abas ou voltar do segundo plano. A Home permanece montada; o efeito não bloqueia QR, links diretos ou redução de movimento.
+- `NEXT_PUBLIC_KOMI_ENTRY_DEFAULT=0` e `EXPO_PUBLIC_KOMI_ENTRY_DEFAULT=0` desativam só a abertura padrão em um novo build. As versões de estudo e suas flags QA continuam isoladas.
+- A prévia local `/app?qa-campanhas=varias` requer servidor de desenvolvimento e flag QA. Mostra seis exemplos sem publicar promoções ou alterar o manifesto operacional.

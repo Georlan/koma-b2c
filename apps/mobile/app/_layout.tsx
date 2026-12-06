@@ -8,7 +8,7 @@ import { NativeEntryV2HandoffContext, type NativeEntryV2Handoff } from '../src/n
 import { PrototypeProvider } from '../src/PrototypeContext';
 import { canApplyWarmEntryV2, consumeNativeEntryV2Link, getLocalOpeningVariant, isRepeatMobileOpeningLink,
   NATIVE_ENTRY_WARM_TTL_MS, readNativeEntryV2Link, rememberNativeEntryV2Link, takeNativeEntryInitialLink,
-  type LocalOpeningVariant, type NativeEntryV2Intent, type NativeEntryV2Variant } from '../src/localOpeningPreviewRoute';
+  isPlainNativeLaunch, type LocalOpeningVariant, type NativeEntryV2Intent, type NativeEntryV2Variant } from '../src/localOpeningPreviewRoute';
 
 function NavigationWithOpening() {
   const light = useColorScheme() === 'light';
@@ -16,11 +16,21 @@ function NavigationWithOpening() {
   const query = useGlobalSearchParams();
   const path = usePathname();
   const v2Gate = process.env.EXPO_PUBLIC_KOMI_ENTRY_V2_QA === '1';
-  // Expo Linking is already present with Expo Router. Its synchronous native getter sees the cold
-  // Android Intent before the navigator has emitted query params. The consumer app never calls it.
-  const [coldEntry] = useState(() => v2Gate ? takeNativeEntryInitialLink(
-    () => (require('expo-linking') as typeof import('expo-linking')).getLinkingURL(),
-  ) : null);
+  const defaultEnabled = process.env.EXPO_PUBLIC_KOMI_ENTRY_DEFAULT !== '0';
+  const [coldLaunch] = useState(() => {
+    if (!v2Gate && !defaultEnabled) return { normal: false, qa: null };
+    try {
+      const url = (require('expo-linking') as typeof import('expo-linking')).getLinkingURL();
+      return {
+        normal: defaultEnabled && isPlainNativeLaunch(url),
+        qa: v2Gate ? takeNativeEntryInitialLink(() => url) : null,
+      };
+    } catch {
+      // A launch that cannot be classified must not obstruct an external destination.
+      return { normal: false, qa: null };
+    }
+  });
+  const coldEntry = coldLaunch.qa;
   const [v2Link, setV2Link] = useState<NativeEntryV2Intent | null>(() => v2Gate ? readNativeEntryV2Link() : null);
   const v2Handled = useRef(0);
   const verifiedWarm = v2Gate && v2Link &&
@@ -28,10 +38,12 @@ function NavigationWithOpening() {
     canApplyWarmEntryV2(path, query, v2Link.variant);
   const routeEntry = getLocalOpeningVariant(path, query, process.env.EXPO_PUBLIC_KOMI_ENTRY_V1_QA === '1', v2Gate);
   const verifiedCold = coldEntry && path === '/' && (Object.keys(query).length === 0 || routeEntry === coldEntry);
-  const requested = routeEntry ?? (verifiedWarm ? v2Link.variant : null) ?? (verifiedCold ? coldEntry : null);
+  const [normalLaunch] = useState(() => coldLaunch.normal && path === '/' && Object.keys(query).length === 0);
+  const normalRoute = normalLaunch && path === '/' && Object.keys(query).length === 0;
+  const requested = routeEntry ?? (verifiedWarm ? v2Link.variant : null) ?? (verifiedCold ? coldEntry : null) ?? (normalRoute ? 'v2.1' : null);
   const seen = useRef({ preview: false, 'mobile-v2': false, v1: false, v2: false, 'v2.1': false });
   const [opening, setOpening] = useState<{ version: LocalOpeningVariant; quick: boolean } | null>(
-    () => verifiedCold && requested === coldEntry ? { version: coldEntry, quick: false } : null,
+    () => normalRoute ? { version: 'v2.1', quick: false } : verifiedCold && requested === coldEntry ? { version: coldEntry, quick: false } : null,
   );
   const [explicitReplay, setExplicitReplay] = useState(0);
   const handledReplay = useRef(0);
@@ -77,7 +89,7 @@ function NavigationWithOpening() {
 
   const active = opening?.version === requested ? opening : null;
   const activeV2 = active?.version === 'mobile-v2';
-  // Modules stay out of the regular launch path. The prototype has no persistent native prefs store.
+  // Only the selected version is ever mounted; regular entry uses the approved V2.1.
   const Pixel = active?.version === 'preview'
     ? require('../src/components/LocalOpeningPreview').default as ComponentType<{ onDone: () => void }> : null;
   const Vector = activeV2
@@ -87,7 +99,7 @@ function NavigationWithOpening() {
         onDone: () => void; onShow: () => void;
       }> : null;
   const entryVariant = active?.version === 'v2' || active?.version === 'v2.1' ? active.version : null;
-  const EntryV2 = v2Gate && entryVariant
+  const EntryV2 = (v2Gate || defaultEnabled) && entryVariant
     ? require('../src/components/LocalEntryV2').default as ComponentType<{
         onDone: () => void; onShow: () => void; handoff: NativeEntryV2Handoff; variant: NativeEntryV2Variant;
       }> : null;
@@ -100,8 +112,8 @@ function NavigationWithOpening() {
       <StatusBar barStyle={light && !qaCoverVisible ? 'dark-content' : 'light-content'} backgroundColor={palette.page} />
       <View style={styles.root} accessibilityElementsHidden={coverVisible}
         importantForAccessibility={coverVisible ? 'no-hide-descendants' : 'auto'}>
-        {/* Register the real Home brand at QA mount, not after the overlay has started decoding. */}
-        <NativeEntryV2HandoffContext.Provider value={v2Gate ? handoff : null}>
+        {/* Register the real Home brand at mount, not after the overlay has started decoding. */}
+        <NativeEntryV2HandoffContext.Provider value={v2Gate || defaultEnabled ? handoff : null}>
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: palette.page } }} />
         </NativeEntryV2HandoffContext.Provider>
       </View>

@@ -94,6 +94,39 @@ test('cobre a entrada fria explícita antes de o roteador entregar a query', asy
   expect(screen.queryByText('Limoeiro do Norte')).toBeNull();
 });
 
+test('abre a V2.1 no lançamento normal e não repete ao voltar à Home', async () => {
+  const original = process.env.EXPO_PUBLIC_KOMI_ENTRY_DEFAULT;
+  process.env.EXPO_PUBLIC_KOMI_ENTRY_DEFAULT = '1';
+  try {
+    const ui = await render(<RootLayout />);
+    expect(element('local-entry-v2.1-prepare')).toBeTruthy();
+    await load('entry-v2-layer-spark');
+    await advance(entryV21DurationMs(ENTRY_V21_DEFAULTS) + 110);
+    expect(screen.getByText('Limoeiro do Norte')).toBeTruthy();
+    mockPath = '/perfil';
+    await ui.rerender(<RootLayout />);
+    mockPath = '/';
+    await ui.rerender(<RootLayout />);
+    expect(screen.queryByTestId('local-entry-v2.1-prepare', { includeHiddenElements: true })).toBeNull();
+    expect(mockMounts).toHaveBeenCalledTimes(1);
+  } finally {
+    process.env.EXPO_PUBLIC_KOMI_ENTRY_DEFAULT = original;
+  }
+});
+
+test('um link de restaurante no lançamento nunca recebe a abertura padrão', async () => {
+  const original = process.env.EXPO_PUBLIC_KOMI_ENTRY_DEFAULT;
+  process.env.EXPO_PUBLIC_KOMI_ENTRY_DEFAULT = '1';
+  mockNativeInitial = 'komalocal:///r/rest-01';
+  try {
+    await render(<RootLayout />);
+    expect(screen.queryByTestId('local-entry-v2.1-prepare', { includeHiddenElements: true })).toBeNull();
+    expect(screen.getByText('Limoeiro do Norte')).toBeTruthy();
+  } finally {
+    process.env.EXPO_PUBLIC_KOMI_ENTRY_DEFAULT = original;
+  }
+});
+
 test('libera apenas V2 explicitamente habilitada e preserva as aberturas anteriores', () => {
   expect(getLocalOpeningVariant('/', { abertura: 'v2' })).toBeNull();
   expect(getLocalOpeningVariant('/', { abertura: 'v2' }, true, false)).toBeNull();

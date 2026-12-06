@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('prévia local mantém seis campanhas acessíveis sem vazar para a Home padrão', async ({ page }) => {
+  test.skip(process.env.PLAYWRIGHT_KOMI_MANY_CAMPAIGNS !== '1', 'Requer servidor dev com prévia local habilitada.');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/app?qa-campanhas=varias');
   const group = page.getByRole('group', { name: 'Escolher campanha' });

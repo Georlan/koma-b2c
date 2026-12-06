@@ -82,8 +82,10 @@ for (const [mode, hour, expected] of [
 
 test('renova a ocasião ao voltar à Home sem trocar a seleção durante a leitura', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-12-04T17:59:00Z'));
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.evaluate(() => localStorage.setItem('komi-home-city-v1', 'Russas'));
   await page.reload();
-  await selectKomiCity(page, 'Russas');
+  await expect(page.getByRole('button', { name: 'Cidade, Russas' })).toBeVisible();
   const shelf = page.getByRole('region', { name: 'Para o almoço' });
   await expect(shelf).toBeVisible();
   const store = page.getByRole('button', { name: 'Ver cardápio de Cozinha da Praça' });

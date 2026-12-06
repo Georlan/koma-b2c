@@ -28,5 +28,9 @@ describe('símbolos em camadas do KÔMI', () => {
     expect(symbolPose(KOMI_SYMBOLS.guardar.tracks.fill, 1)[6]).toBe(1);
     expect(symbolPose(KOMI_SYMBOLS.desmarcar.tracks.fill, 1)[6]).toBe(0);
     expect(Object.hasOwn(KOMI_SYMBOLS.desmarcar.tracks, 'ack')).toBe(false);
+    expect(symbolPose(KOMI_SYMBOLS.guardar.tracks.edge, .22)[4]).toBeLessThan(.85);
+    expect(symbolPose(KOMI_SYMBOLS.guardar.tracks.edge, .53)[4]).toBeGreaterThan(1.1);
+    expect(symbolPose(KOMI_SYMBOLS.guardar.tracks.ack, .53)[6]).toBe(1);
+    expect(symbolPose(KOMI_SYMBOLS.guardar.tracks.ack, 1)[6]).toBe(0);
   });
 });

@@ -58,7 +58,7 @@ export function HomeRestaurantCard({ restaurant, saved, showCity = false, showCa
         aria-describedby={detailsId} onClick={event => onOpen(event.currentTarget)} />
       <button type="button" className="local-icon-button home-list-save"
         aria-label={saved ? `Remover ${restaurant.name} de Quero Provar` : `Salvar ${restaurant.name} em Quero Provar`} aria-pressed={saved} onClick={saveFeedback.trigger}>
-        <KomiSymbolGlyph name={saved ? 'guardar' : 'desmarcar'} signal={saveFeedback.signal} size={17} detail="var(--koma-accent-soft)" />
+        <KomiSymbolGlyph name={saved ? 'guardar' : 'desmarcar'} signal={saveFeedback.signal} size={20} className="home-list-save-mark" detail="var(--koma-accent-soft)" />
       </button>
     </article>
   );

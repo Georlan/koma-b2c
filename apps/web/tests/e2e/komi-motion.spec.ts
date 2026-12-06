@@ -25,6 +25,8 @@ test('Quero Provar só anima mudanças confirmadas, sem animar hidratação, err
   const save = row.getByRole('button', { name: 'Salvar Marmitaria Raiz em Quero Provar' });
   const saved = row.getByRole('button', { name: 'Remover Marmitaria Raiz de Quero Provar' });
   await expect(saved).toBeVisible();
+  expect(await saved.evaluate(el => { const { width, height } = el.getBoundingClientRect(); return Math.min(width, height); })).toBeGreaterThanOrEqual(44);
+  await expect(saved.locator('.home-list-save-mark')).toHaveCSS('width', '30px');
   expect(await runs()).toEqual([]);
 
   await reject(true);

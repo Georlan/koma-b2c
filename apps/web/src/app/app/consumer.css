@@ -653,7 +653,8 @@ html:has(.local-dialog[open]) { overflow: hidden; }
 .home-list-open:focus-visible { outline-offset: -2px; }
 .home-list-save { position: relative; z-index: 2; color: var(--koma-text-muted); }
 .home-list-save[aria-pressed="true"] { color: var(--koma-accent-text); }
-.home-list-save[aria-pressed="true"] svg { fill: var(--koma-accent-soft); }
+.home-list-save-mark { width: 30px; height: 30px; align-items: center; justify-content: center; border-radius: 50%; }
+.home-list-save[aria-pressed="true"] .home-list-save-mark { background: var(--koma-accent-soft); }
 /* Feedback na superfície, não sobre o texto nem no alvo de toque. */
 .home-list-row:has(.home-list-open:active) {
   background: color-mix(in srgb, var(--koma-accent-soft) 45%, transparent);

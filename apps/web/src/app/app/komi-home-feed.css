@@ -89,13 +89,13 @@
 .komi-feed-block h2 { font-size: clamp(1.25rem, 5.1vw, 1.625rem); line-height: 1.2; }
 .komi-feed-block h2[tabindex] { scroll-margin-top: 14px; }
 .komi-feed-block p, .komi-home-panel p { margin: 0; color: var(--koma-text-muted); line-height: 1.45; }
-.komi-recent-list, .komi-occasion-grid, .komi-personal-grid {
+.komi-recent-list, .komi-personal-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
-:is(.komi-recent-list, .komi-occasion-grid) > :last-child:nth-child(odd) { grid-column: 1 / -1; }
-.komi-recent-list button, .komi-occasion-grid button, .komi-personal-grid button {
+.komi-recent-list > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+.komi-recent-list button, .komi-personal-grid button {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -122,14 +122,7 @@
   background: var(--koma-accent-soft);
   color: var(--koma-accent-text);
 }
-.komi-occasion-grid button {
-  min-height: 80px;
-  background: var(--koma-surface-raised);
-  border-radius: 12px 22px 12px 12px;
-  justify-content: space-between;
-}
-.komi-occasion-grid img { width: clamp(38px, 36%, 68px); height: 56px; object-fit: contain; }
-.komi-occasion-grid svg, .komi-personal-grid svg { color: var(--koma-accent-text); }
+.komi-personal-grid svg { color: var(--koma-accent-text); }
 .komi-offer-section {
   padding: 12px;
   background: var(--koma-accent-soft);
@@ -184,10 +177,6 @@
 .komi-home-header button:focus-visible, .komi-feed-block button:focus-visible, .komi-quick-actions button:focus-visible, .komi-home-panel :focus-visible {
   outline: 2px solid var(--koma-focus-ring); outline-offset: 1px;
 }
-@media (max-width: 359px) {
-  .komi-occasion-grid button { gap: 5px; padding-inline: 8px; }
-  .komi-occasion-grid img { width: 38px; height: 46px; }
-}
 @media (min-width: 700px) {
   .local-inicio .komi-home-header {
     grid-template-columns: max-content minmax(200px,1fr) max-content 44px 44px;
@@ -201,7 +190,6 @@
   .komi-personal-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .komi-recent-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .komi-recent-list > :last-child:nth-child(odd) { grid-column: auto; }
-  .komi-occasion-grid button { min-height: 94px; }
   .komi-offer-grid article, .komi-offer-section { padding: 16px; }
 }
 

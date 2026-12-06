@@ -1,6 +1,7 @@
+import { buildPrototypeClubHome } from '@koma-b2c/domain/prototype-club-home';
 import { SYNTHETIC_RESTAURANTS } from '@koma-b2c/domain';
 import {
-  EMPTY_HOME_PERSONAL, activeDeliveryAddress, homeNotices, homeSections, readDeliveryAddress, readHomePersonal, recordRecent, removeDeliveryAddress, saveDeliveryAddress,
+  EMPTY_HOME_PERSONAL, activeDeliveryAddress, homeNotices, usefulHomeRecents, readDeliveryAddress, readHomePersonal, recordRecent, removeDeliveryAddress, saveDeliveryAddress,
 } from '@koma-b2c/domain/prototype-home-personal';
 
 test('carrega versões antigas, edita o endereço ativo e limpa a seleção ao remover', () => {
@@ -18,13 +19,12 @@ test('deduplica recentes, limita a seis e recorta por cidade sem simular benefí
   expect(recordRecent(['2', '3', '4', '5', '6', '7'], '1')).toEqual(['1', '2', '3', '4', '5', '6']);
   expect(recordRecent(['rest-03', 'rest-01', 'rest-02'], 'rest-02')).toEqual(['rest-02', 'rest-03', 'rest-01']);
   const stores = SYNTHETIC_RESTAURANTS.filter(store => store.city === 'Limoeiro do Norte');
-  const sections = homeSections('Limoeiro do Norte', stores, ['rest-02', 'rest-03', 'rest-01'], ['rest-01']);
-  expect(sections.recents.map(store => store.id)).toEqual(['rest-02', 'rest-01']);
-  expect(sections.remaining.map(store => store.id)).toEqual(['rest-02']);
-  expect(homeSections('Todas', SYNTHETIC_RESTAURANTS, [], []).offers).toHaveLength(0);
-  expect(homeNotices(EMPTY_HOME_PERSONAL, sections.offers)).toHaveLength(0);
-  const personal = { ...EMPTY_HOME_PERSONAL, offerNotices: true, readOffers: [sections.offers[0].id] };
-  const notices = homeNotices(personal, sections.offers, 'receipt', 'receipt');
+  expect(usefulHomeRecents(stores, ['rest-02', 'rest-03', 'rest-01'], ['rest-01']).map(store => store.id)).toEqual(['rest-02']);
+  const offers = buildPrototypeClubHome('Limoeiro do Norte', stores, 'member').benefits;
+  expect(buildPrototypeClubHome('Todas', SYNTHETIC_RESTAURANTS, 'member').benefits).toHaveLength(0);
+  expect(homeNotices(EMPTY_HOME_PERSONAL, offers)).toHaveLength(0);
+  const personal = { ...EMPTY_HOME_PERSONAL, offerNotices: true, readOffers: [offers[0].id] };
+  const notices = homeNotices(personal, offers, 'receipt', 'receipt');
   expect(notices.filter(notice => !notice.unread)).toHaveLength(2);
   expect(notices[0]).toMatchObject({ id: 'receipt', unread: false });
 });

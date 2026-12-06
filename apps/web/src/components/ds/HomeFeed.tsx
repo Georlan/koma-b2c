@@ -2,7 +2,7 @@
 
 import type { PrototypeRestaurant } from '@koma-b2c/domain';
 import type { ClubBenefitCardData } from '@koma-b2c/domain/prototype-club-home';
-import type { homeSections, GuideIntent } from '@koma-b2c/domain/prototype-home-personal';
+import type { GuideIntent } from '@koma-b2c/domain/prototype-home-personal';
 import { KomaIcon } from './KomaIcon';
 import { formatMoney } from './formatMoney';
 
@@ -21,24 +21,16 @@ export function HomeQuickActions({ onGuide, onOccasions, onSaved }: {
   </nav>;
 }
 
-export function HomeRecentAndOccasions({ sections, onRestaurant, onGuide }: {
-  sections: ReturnType<typeof homeSections>; onRestaurant: (store: PrototypeRestaurant, source: HTMLButtonElement) => void; onGuide: (intent: GuideIntent) => void;
+export function HomeRecent({ recents, onRestaurant }: {
+  recents: readonly PrototypeRestaurant[]; onRestaurant: (store: PrototypeRestaurant, source: HTMLButtonElement) => void;
 }) {
   return <>
-    {sections.recents.length > 0 && <section className="komi-feed-block" aria-labelledby="home-recent-title">
+    {recents.length > 0 && <section className="komi-feed-block" aria-labelledby="home-recent-title">
       <h2 id="home-recent-title">Vistos recentemente</h2>
-      <div className="komi-recent-list">{sections.recents.map(store => <button type="button" key={store.id}
+      <div className="komi-recent-list">{recents.map(store => <button type="button" key={store.id}
         aria-label={`Reabrir ${store.name}`} onClick={event => onRestaurant(store, event.currentTarget)}>
         <span className="komi-recent-glyph"><KomaIcon name="clock" size={19} /></span>
         <span className="komi-feed-tile-copy"><strong>{store.name}</strong><small>{store.category} · {store.neighborhood}</small></span>
-      </button>)}</div>
-    </section>}
-    {sections.occasions.length > 0 && <section className="komi-feed-block" aria-labelledby="home-occasion-title">
-      <h2 id="home-occasion-title" tabIndex={-1}>Escolha pela ocasião</h2>
-      <div className="komi-occasion-grid">{sections.occasions.map(occasion => <button type="button" key={occasion.id}
-        onClick={() => onGuide({ occasion: occasion.id })}>
-        <span className="komi-feed-tile-copy"><strong>{occasion.label}</strong><small>{occasion.stores.length} {occasion.stores.length === 1 ? 'restaurante' : 'restaurantes'}</small></span>
-        {occasion.artwork ? <img src={occasion.artwork} alt="" width={72} height={65} loading="lazy" /> : <KomaIcon name={occasion.icon} size={30} />}
       </button>)}</div>
     </section>}
   </>;

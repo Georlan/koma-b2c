@@ -1,17 +1,12 @@
 import type { Ref } from 'react';
-import { Image, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import type { PrototypeRestaurant } from '@koma-b2c/domain';
 import type { ClubBenefitCardData } from '@koma-b2c/domain/prototype-club-home';
-import type { GuideIntent, homeSections } from '@koma-b2c/domain/prototype-home-personal';
+import type { GuideIntent } from '@koma-b2c/domain/prototype-home-personal';
 import { KomaIcon } from './KomaIcon';
 import type { JourneyPalette } from './NativeJourney';
 import { formatLocalMoney } from './NativeLocalMenu';
-
-const artwork = {
-  almoco: require('../../../web/public/images/sabores-da-terra-recorte.webp'),
-  lanche: require('../../../web/public/images/koma-campanha-burger.webp'),
-} as const;
 
 export function NativeHomeQuickActions({ p, onGuide, onOccasions, onSaved, savedRef }: {
   p: JourneyPalette; onGuide: (intent: GuideIntent) => void; onOccasions: () => void; onSaved: () => void; savedRef?: Ref<View>;
@@ -39,32 +34,19 @@ export function NativeFeedTitle({ title, p }: { title: string; p: JourneyPalette
   return <Text accessibilityRole="header" style={[styles.title, { color: p.textPrimary }]}>{title}</Text>;
 }
 
-export function NativeHomeRecentAndOccasions({ p, sections, onRestaurant, onGuide, onOccasionsLayout }: {
-  p: JourneyPalette; sections: ReturnType<typeof homeSections>; onRestaurant: (store: PrototypeRestaurant) => void;
-  onGuide: (intent: GuideIntent) => void; onOccasionsLayout: (event: LayoutChangeEvent) => void;
+export function NativeHomeRecent({ p, recents, onRestaurant }: {
+  p: JourneyPalette; recents: readonly PrototypeRestaurant[]; onRestaurant: (store: PrototypeRestaurant) => void;
 }) {
   return <>
-    {sections.recents.length > 0 && <View style={styles.block}>
+    {recents.length > 0 && <View style={styles.block}>
       <NativeFeedTitle title="Vistos recentemente" p={p} />
-      <View style={styles.grid}>{sections.recents.map(store => <Pressable key={store.id} accessibilityRole="button"
+      <View style={styles.grid}>{recents.map(store => <Pressable key={store.id} accessibilityRole="button"
         accessibilityLabel={`Reabrir ${store.name}`} onPress={() => onRestaurant(store)}
         style={[styles.tile, { backgroundColor: p.panel, borderColor: p.border }]}>
         <View style={[styles.recentGlyph, { backgroundColor: p.accentSoft }]}>
           <KomaIcon name="clock" size={19} color={p.accentText} />
         </View>
         <View style={styles.copy}><Text style={[styles.label, { color: p.textPrimary }]}>{store.name}</Text><Text style={[styles.meta, { color: p.textMuted }]}>{store.category} · {store.neighborhood}</Text></View>
-      </Pressable>)}</View>
-    </View>}
-    {sections.occasions.length > 0 && <View onLayout={onOccasionsLayout} style={styles.block}>
-      <NativeFeedTitle title="Escolha pela ocasião" p={p} />
-      <View style={styles.grid}>{sections.occasions.map(occasion => <Pressable key={occasion.id} accessibilityRole="button" accessibilityLabel={occasion.label}
-        onPress={() => onGuide({ occasion: occasion.id })} style={[styles.tile, styles.occasion, { backgroundColor: p.raised, borderColor: p.border }]}>
-        <View style={styles.copy}><Text style={[styles.label, { color: p.textPrimary }]}>{occasion.label}</Text>
-          <Text style={[styles.meta, { color: p.textMuted }]}>{occasion.stores.length} {occasion.stores.length === 1 ? 'restaurante' : 'restaurantes'}</Text>
-        </View>
-        {occasion.id === 'almoco' || occasion.id === 'lanche'
-          ? <Image accessible={false} source={artwork[occasion.id]} resizeMode="contain" style={styles.art} />
-          : <KomaIcon name={occasion.icon} size={29} color={p.accentText} />}
       </Pressable>)}</View>
     </View>}
   </>;
@@ -119,8 +101,6 @@ export const nativeFeedStyles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   tile: { flexBasis: '46%', flexGrow: 1, minWidth: 0, minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 9, paddingHorizontal: 10, borderRadius: 10, borderWidth: 1 },
   recentGlyph: { width: 30, height: 30, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
-  occasion: { minHeight: 80, borderTopRightRadius: 22 },
-  art: { width: '30%', maxWidth: 64, height: 56 },
   copy: { flex: 1, minWidth: 0, gap: 2 },
   label: { fontSize: 13, lineHeight: 17, fontWeight: '700' },
   meta: { fontSize: 12, lineHeight: 16, fontVariant: ['tabular-nums'] },

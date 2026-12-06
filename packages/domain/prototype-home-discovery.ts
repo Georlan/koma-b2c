@@ -15,76 +15,92 @@ export function readHomePreferences(value: unknown, allowed: readonly string[]):
   return [...new Set(value.filter((v): v is string => typeof v === 'string' && set.has(v)))];
 }
 
-// The unfiltered Home separates the marketplace from the guide. Search, filters
-// and Quero Provar keep the complete, existing list and its order.
+// The editorial shelf never sets the size of the commercial list.
 export function homeMarketPreview(stores: readonly PrototypeRestaurant[]) {
-  const orderable = stores.filter(s => getStoreStatus(s) !== 'guia');
-  // Only reserve room for a collection if two distinct restaurants remain.
-  const remainder = new Set(stores.map(s => s.id)).size - 2;
-  return orderable.slice(0, remainder >= 2 ? 2 : 3);
+  return stores.filter(store => getStoreStatus(store) !== 'guia');
 }
 
-function contextFor(category: string, minute: number | null) {
-  if (minute === null || minute < 0 || minute >= 1440) return null;
-  if (minute >= 660 && minute < 900 && ['Marmitaria', 'Regional'].includes(category)) return 'Ideia para o almoço';
-  if (minute >= 1080 && minute < 1380 && ['Hamburgueria', 'Pizzaria', 'Regional'].includes(category)) return 'Ideia para o jantar';
-  if (minute >= 420 && minute < 660 && category === 'Cafeteria') return 'Ideia para a manhã';
-  if (minute >= 900 && minute < 1080 && ['Cafeteria', 'Doceria'].includes(category)) return 'Ideia para a tarde';
-  return null;
-}
+export const HOME_CONTEXT_RULES = {
+  limit: 2,
+  priority: ['occasion', 'saved', 'preferences'],
+  weights: { preference: 8, occasion: 3, available: 2, saved: 1 },
+  periods: [
+    { id: 'morning', start: 360, end: 660, categories: ['Cafeteria', 'Padaria'],
+      title: 'Para começar o dia', reason: 'Ideia para a manhã' },
+    { id: 'lunch', start: 660, end: 900, categories: ['Marmitaria', 'Regional'],
+      title: 'Para o almoço', orderTitle: 'Almoço agora', reason: 'Ideia para o almoço' },
+    { id: 'afternoon', start: 900, end: 1080, categories: ['Cafeteria', 'Doceria', 'Açaí', 'Padaria'],
+      title: 'Hora do lanche', reason: 'Ideia para o lanche' },
+    { id: 'evening', start: 1080, end: 1380, categories: ['Hamburgueria', 'Pizzaria', 'Regional'],
+      title: 'Para o jantar', reason: 'Ideia para o jantar' },
+  ],
+} as const;
 
-type HomeDiscoveryItem = { store: PrototypeRestaurant; score: number; reason: string; status: ReturnType<typeof getStoreStatus> };
+export type HomeDiscoveryItem = { store: PrototypeRestaurant; score: number; reason: string; status: ReturnType<typeof getStoreStatus> };
+type HomeDiscoverySelection = { key: string; title: string; items: HomeDiscoveryItem[] };
 
 export function homeDiscover(stores: readonly PrototypeRestaurant[], {
-  city, minute, preferences, exclude,
+  city, minute, preferences, exclude, saved = [],
 }: {
-  city: string; minute: number | null; preferences: readonly string[]; exclude: readonly string[];
-}) {
-  const skipped = new Set(exclude), tastes = new Set(preferences), seen = new Set<string>();
-  const candidates = stores.flatMap<HomeDiscoveryItem>(store => {
+  city: string; minute: number | null; preferences: readonly string[];
+  exclude: readonly string[]; saved?: readonly string[];
+}): HomeDiscoverySelection | null {
+  const rules = HOME_CONTEXT_RULES;
+  const period = minute === null ? undefined : rules.periods.find(({ start, end }) => minute >= start && minute < end);
+  const skipped = new Set(exclude), tastes = new Set(preferences), savedIds = new Set(saved), seen = new Set<string>();
+  const candidates = stores.flatMap(store => {
     if (skipped.has(store.id) || seen.has(store.id) ||
       (city !== 'Todas' && city !== 'Todas as cidades' && store.city !== city)) return [];
     seen.add(store.id);
     const status = getStoreStatus(store);
-    const matches = tastes.has(store.category);
-    const context = contextFor(store.category, minute);
-    const eligibleNow = status === 'pedidos' && (minute === null || store.homeSuggestionEndMinute === undefined || minute < store.homeSuggestionEndMinute);
-    const score = Number(matches) * 8 + Number(Boolean(context)) * 3 + Number(eligibleNow) * 2;
+    const available = status === 'pedidos' && (store.homeSuggestionEndMinute === undefined ||
+      (minute !== null && minute < store.homeSuggestionEndMinute));
+    const effectiveStatus: HomeDiscoveryItem['status'] = status === 'pedidos' && !available ? 'fechada' : status;
+    const preferred = tastes.has(store.category), isSaved = savedIds.has(store.id);
+    const contextual = !!period?.categories.some(category => category === store.category);
+    const score = Number(preferred) * rules.weights.preference + Number(contextual) * rules.weights.occasion +
+      Number(available) * rules.weights.available + Number(isSaved) * rules.weights.saved;
     const label = MARKET_CATEGORY_LABELS[store.category] ?? store.category;
-    const reason = matches ? `Você gosta de ${label.toLocaleLowerCase('pt-BR')}`
-      : context ?? (eligibleNow ? 'Disponível para pedidos' : 'Seleção do guia local');
-    return [{ store, score, reason, status }];
+    return [{ store, status: effectiveStatus, available, preferred, isSaved, contextual, score, label }] as const;
   }).sort((a, b) => b.score - a.score || collator.compare(a.store.name, b.store.name) || a.store.id.localeCompare(b.store.id));
+
+  const contextual = candidates.filter(entry => entry.contextual && (entry.available || entry.status === 'guia'));
+  const orderable = contextual.filter(entry => entry.available);
+  const bookmarked = candidates.filter(entry => entry.isSaved);
+  const preferred = candidates.filter(entry => entry.preferred && (entry.available || entry.status === 'guia'));
+  const hasInstantLunch = period?.id === 'lunch' && orderable.length > 0;
+  const selections = {
+    occasion: { key: period?.id ?? 'occasion', title: hasInstantLunch && 'orderTitle' in period ? period.orderTitle : period?.title,
+      pool: hasInstantLunch ? orderable : contextual },
+    saved: { key: 'saved', title: 'Da sua lista Quero Provar', pool: bookmarked },
+    preferences: { key: 'preferences', title: 'Para o seu gosto', pool: preferred },
+  };
+  const selection = rules.priority.map(signal => selections[signal]).find(({ pool }) => pool.length);
+  if (!selection?.title) return null;
+  const { pool, key, title } = selection;
   const categories = new Set<string>();
-  const diverse: HomeDiscoveryItem[] = [], remainder: HomeDiscoveryItem[] = [];
-  for (const entry of candidates) {
+  const diverse: typeof pool = [], remainder: typeof pool = [];
+  for (const entry of pool) {
     (categories.has(entry.store.category) ? remainder : diverse).push(entry);
     categories.add(entry.store.category);
   }
-  return [...diverse, ...remainder].slice(0, 6);
+  return { key, title, items: [...diverse, ...remainder].slice(0, rules.limit).map(entry => ({
+    store: entry.store, status: entry.status, score: entry.score,
+    reason: key === 'saved' ? 'Salvo em Quero Provar' : entry.preferred
+      ? `Você gosta de ${entry.label.toLocaleLowerCase('pt-BR')}` : period?.reason ?? 'Preferência selecionada',
+  })) };
 }
 
 export function homeRestaurantHeading(city: string) {
   return city === 'Todas' || city === 'Todas as cidades' ? 'Restaurantes por cidade' : 'Restaurantes da cidade';
 }
 
-export function homeCollectionTitle(items: ReturnType<typeof homeDiscover>, minute: number | null) {
-  if (items.length < 2) return 'Seu próximo favorito';
-  if (items.some(({ status, store }) => status === 'pedidos' || (status === 'guia' && store.isOpen))
-      && items.every(({ store }) => contextFor(store.category, minute) === 'Ideia para o almoço')) return 'Hora do almoço';
-  if (items.every(({ store }) => store.category === 'Regional')) return 'Sabores da terra';
-  return 'Conheça outros restaurantes';
-}
-
 export function homeDiscoveryStatus(status: ReturnType<typeof getStoreStatus>) {
   return status === 'pedidos' ? 'Aceita pedidos no KÔMI'
-    : status === 'fechada' ? 'Parceiro · Fechado agora' : 'No guia · Não aceita pedidos pelo app';
+    : status === 'fechada' ? 'Não aceita pedidos agora' : 'No guia · Não aceita pedidos pelo app';
 }
 
-export function homeDiscoveryImage(store: PrototypeRestaurant, { prototypeIllustrations = false } = {}): { url: string; illustrative: boolean; position: 'center' | 'food' } | null {
-  if (/^\/images\/[a-z0-9.-]+$/i.test(store.heroImageUrl)) return { url: store.heroImageUrl, illustrative: false, position: 'food' };
-  if (!prototypeIllustrations) return null;
-  if (store.id === 'rest-04') return { url: '/images/store-photo-preview/praca.webp', illustrative: true, position: 'center' };
-  if (store.id === 'rest-03') return { url: '/images/komi-descoberta-regional.webp', illustrative: true, position: 'food' };
-  return null;
+// Editorial uses only the catalog's own bundled cover. No illustrative substitutes.
+export function homeDiscoveryImage(store: PrototypeRestaurant): string | null {
+  return /^\/images\/[a-z0-9.-]+$/i.test(store.heroImageUrl) ? store.heroImageUrl : null;
 }

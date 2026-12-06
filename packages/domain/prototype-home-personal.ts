@@ -1,6 +1,6 @@
 import { SYNTHETIC_RESTAURANTS, type PrototypeRestaurant } from './index';
-import { buildPrototypeClubHome, type ClubBenefitCardData } from './prototype-club-home';
-import { getExploreOccasions, type CatalogResultMode, type ExploreOccasion, type StoreCollection } from './prototype-explore';
+import type { ClubBenefitCardData } from './prototype-club-home';
+import type { CatalogResultMode, ExploreOccasion, StoreCollection } from './prototype-explore';
 
 export const DELIVERY_CITIES = ['Limoeiro do Norte', 'Russas', 'Tabuleiro do Norte'] as const;
 export const HOME_PERSONAL_KEY = 'komi-home-personal-v1';
@@ -88,15 +88,15 @@ export function removeDeliveryAddress(personal: HomePersonal, id: string) {
   };
 }
 
-export function homeSections(city: string, stores: readonly PrototypeRestaurant[], recentIds: string[], displayedCatalogIds: string[]) {
+// A recent adds a shortcut only when the marketplace and the single shelf
+// do not already offer the same destination.
+export function usefulHomeRecents(stores: readonly PrototypeRestaurant[], recentIds: readonly string[], displayedIds: readonly string[]) {
+  const displayed = new Set(displayedIds);
   const byId = new Map(stores.map(store => [store.id, store]));
-  const displayed = new Set(displayedCatalogIds);
-  return {
-    recents: recentIds.flatMap(id => { const store = byId.get(id); return store ? [store] : []; }),
-    occasions: getExploreOccasions(stores),
-    offers: buildPrototypeClubHome(city, stores, 'member').benefits,
-    remaining: stores.filter(store => !displayed.has(store.id)),
-  };
+  return recentIds.flatMap(id => {
+    const store = byId.get(id);
+    return store && !displayed.has(id) ? [store] : [];
+  }).slice(0, 2);
 }
 
 export type HomeNotice = { id: string; title: string; detail: string; unread: boolean; offer?: ClubBenefitCardData };

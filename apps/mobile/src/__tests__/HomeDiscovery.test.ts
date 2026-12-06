@@ -1,42 +1,65 @@
-import { SYNTHETIC_RESTAURANTS } from '@koma-b2c/domain';
-import { homeCollectionTitle, homeDiscover, homeMarketPreview, homeRestaurantHeading, readHomePreferences } from '@koma-b2c/domain/prototype-home-discovery';
+import { SYNTHETIC_RESTAURANTS, type PrototypeRestaurant } from '@koma-b2c/domain';
+import { homeDiscover, homeMarketPreview, homeRestaurantHeading, readHomePreferences } from '@koma-b2c/domain/prototype-home-discovery';
 
 const [burger, marmita, guia, fechada] = SYNTHETIC_RESTAURANTS;
-const stores = [burger!, marmita!, guia!, fechada!];
+const stores = SYNTHETIC_RESTAURANTS;
 const ctx = { city: 'Todas', preferences: [] as string[], minute: 720, exclude: [] as string[] };
+const mock = (patch: Partial<PrototypeRestaurant>): PrototypeRestaurant => ({ ...burger!, ...patch });
 
 describe('Descoberta da Home KÔMI', () => {
-  it('isola cidade e evita repetir linhas comerciais', () => {
-    const commercial = homeMarketPreview(stores.filter(s => s.city === 'Russas'));
-    const exclude = commercial.map(s => s.id);
-    const limoeiro = homeMarketPreview(stores.filter(s => s.city === 'Limoeiro do Norte'));
-    expect(homeDiscover(stores, { ...ctx, city: 'Limoeiro do Norte', exclude: limoeiro.map(s => s.id) })).toEqual([]);
-    expect(homeDiscover(stores, { ...ctx, city: 'Tabuleiro do Norte', exclude })).toEqual([]);
-    expect(homeDiscover(stores, { ...ctx, city: 'Russas', exclude })).toEqual([
-      expect.objectContaining({ store: guia, status: 'guia', reason: 'Ideia para o almoço' }),
-    ]);
+  it.each([
+    [420, 'Cafeteria', 'Para começar o dia'],
+    [660, 'Marmitaria', 'Almoço agora'],
+    [900, 'Doceria', 'Hora do lanche'],
+    [1080, 'Pizzaria', 'Para o jantar'],
+  ])('seleciona uma ocasião no limite inicial da janela (%s)', (minute, category, title) => {
+    expect(homeDiscover([mock({ category, homeSuggestionEndMinute: undefined })], { ...ctx, minute })).toMatchObject({ title, items: [{ status: 'pedidos' }] });
   });
-  it('forma uma coleção apenas com restaurantes complementares no recorte agregado', () => {
+
+  it('não corta lista comercial nem duplica lojas; cidade vazia ou sem sinal não cria seção', () => {
     const market = homeMarketPreview(stores);
-    const collection = homeDiscover(stores, { ...ctx, exclude: market.map(s => s.id) });
-    expect(market).toEqual([burger, marmita]);
-    expect(collection.map(e => e.store)).toEqual([guia, fechada]);
-    expect(homeCollectionTitle(collection, 720)).toBe('Hora do almoço');
-    expect(homeCollectionTitle(collection, 300)).toBe('Conheça outros restaurantes');
-    expect(homeRestaurantHeading('Russas')).toBe('Restaurantes da cidade');
+    expect(market).toEqual([burger, marmita, fechada]);
+    const options = { ...ctx, exclude: market.map(s => s.id), saved: [guia!.id] };
+    expect(homeDiscover(stores, { ...options, city: 'Tabuleiro do Norte' })).toBeNull();
+    expect(homeDiscover(stores, { ...options, city: 'Limoeiro do Norte' })).toBeNull();
+    expect(homeDiscover(stores, { ...options, city: 'Russas', saved: [] })).toMatchObject({
+      title: 'Para o almoço', items: [{ store: guia, status: 'guia', reason: 'Ideia para o almoço' }],
+    });
+    expect(homeDiscover(stores, { ...options, city: 'Russas', minute: 420, saved: [] })).toBeNull();
+    expect(homeMarketPreview([...stores, mock({ id: 'extra' })])).toHaveLength(4);
     expect(homeRestaurantHeading('Todas as cidades')).toBe('Restaurantes por cidade');
   });
-  it('privilegia o gosto declarado, adapta ao horário sem inferir horário de funcionamento', () => {
-    expect(homeDiscover(stores, ctx)[0]?.store).toBe(marmita);
-    expect(homeDiscover(stores, { ...ctx, minute: 1150 })[0]?.store).toBe(burger);
-    const result = homeDiscover(stores, { ...ctx, preferences: ['Regional'] });
-    expect(result[0]).toMatchObject({ store: guia, reason: 'Você gosta de cozinha regional', status: 'guia' });
-    expect(new Set(result.slice(0, 3).map(x => x.store.category)).size).toBe(3);
+
+  it('não oferece almoço imediato para fechado, pausado, sem menu, só Guia ou após o corte', () => {
+    const base = mock({ category: 'Marmitaria', homeSuggestionEndMinute: undefined });
+    const unavailable = [fechada!, { ...base, marketplace: { ...base.marketplace, onlineOrdersPaused: true } }, { ...base, homeSuggestionEndMinute: 700 }];
+    for (const store of unavailable) expect(homeDiscover([store], ctx)).toBeNull();
+    for (const store of [guia!, { ...base, menu: [] }]) {
+      expect(homeDiscover([store], ctx)).toMatchObject({ title: 'Para o almoço', items: [{ status: 'guia' }] });
+    }
+    expect(homeDiscover([guia!, base], ctx)).toMatchObject({ title: 'Almoço agora', items: [{ store: base, status: 'pedidos' }] });
   });
-  it('distingue parceiro fechado, não aceita preferências inválidas e mantém resultado determinístico', () => {
-    const query = { ...ctx, city: 'Russas', exclude: [guia!.id] };
-    expect(homeDiscover(stores, query)[0]?.status).toBe('fechada');
-    expect(homeDiscover([...stores].reverse(), ctx)).toEqual(homeDiscover(stores, ctx));
+
+  it('usa salvos da mesma cidade e preferências explícitas sem deduzir afinidade', () => {
+    const options = { ...ctx, minute: 420, city: 'Russas' };
+    expect(homeDiscover(stores, { ...options, saved: [burger!.id, guia!.id] })).toMatchObject({
+      title: 'Da sua lista Quero Provar', items: [{ store: guia, reason: 'Salvo em Quero Provar' }],
+    });
+    expect(homeDiscover(stores, { ...options, preferences: ['Regional'] })).toMatchObject({
+      title: 'Para o seu gosto', items: [{ store: guia, reason: 'Você gosta de cozinha regional' }],
+    });
+    expect(homeDiscover(stores, { ...options, preferences: ['Cafeteria'] })).toBeNull();
     expect(readHomePreferences(['Regional', 'Regional', 3, 'inválido'], ['Regional'])).toEqual(['Regional']);
+  });
+
+  it('limita a duas, privilegia diversidade e ordena empates de modo estável', () => {
+    const set = [
+      mock({ id: 'a', name: 'A', category: 'Regional', homeSuggestionEndMinute: undefined }),
+      mock({ id: 'b', name: 'B', category: 'Regional', homeSuggestionEndMinute: undefined }),
+      mock({ id: 'c', name: 'C', category: 'Marmitaria', homeSuggestionEndMinute: undefined }),
+    ];
+    const options = { ...ctx, preferences: ['Regional'] };
+    expect(homeDiscover(set, options)?.items.map(x => x.store.id)).toEqual(['a', 'c']);
+    expect(homeDiscover([...set].reverse(), options)).toEqual(homeDiscover(set, options));
   });
 });

@@ -12,10 +12,10 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('shows editorial suggestions for visitors without duplicates, and hides an empty section', async ({ page }) => {
-  await expect(page.getByRole('heading', { name: 'Seu próximo favorito' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Para o almoço' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Personalizar' })).toHaveCount(0);
   await selectKomiCity(page, 'Russas');
-  const discovery = page.getByRole('region', { name: 'Seu próximo favorito' });
+  const discovery = page.getByRole('region', { name: 'Para o almoço' });
   await expect(discovery.getByText('Ideia para o almoço')).toBeVisible();
   await expect(discovery.getByText('No guia · Não aceita pedidos pelo app')).toBeVisible();
   await expect(page.locator('.home-restaurant-list').getByText('Cantina do Sertão')).toHaveCount(0);
@@ -24,7 +24,7 @@ test('shows editorial suggestions for visitors without duplicates, and hides an 
   await expect(page.getByText(/Só no Guia.*não recebe pedidos/i)).toBeVisible();
   await page.getByRole('button', { name: 'Voltar' }).click();
   await selectKomiCity(page, 'Tabuleiro do Norte');
-  await expect(page.getByRole('heading', { name: 'Seu próximo favorito' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Para o almoço' })).toHaveCount(0);
 });
 
 test('saves Quero Provar and applies, restores and clears preferences without login', async ({ page }) => {
@@ -56,4 +56,26 @@ test('Escape discards a draft and restores focus', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Abrir atalhos' })).toBeFocused();
   await openPreferences(page);
   await expect(page.getByRole('dialog', { name: 'Preferências gastronômicas' }).getByRole('button', { name: 'Cozinha regional' })).toHaveAttribute('aria-pressed', 'false');
+});
+
+for (const [mode, hour, expected] of [
+  ['light', '10', null], ['dark', '15', 'Para o almoço'],
+  ['light', '19', null], ['dark', '22', 'Para o jantar'],
+] as const) test(`respeita horário local, filtros e busca (${mode} ${hour}Z)`, async ({ page }) => {
+  await page.clock.setFixedTime(new Date(`2026-12-04T${hour}:00:00Z`));
+  await page.emulateMedia({ colorScheme: mode, reducedMotion: 'reduce' });
+  await page.reload();
+  await selectKomiCity(page, 'Russas');
+  const shelf = page.locator('.komi-discovery');
+  if (expected) await expect(shelf.getByRole('heading')).toHaveText(expected);
+  else await expect(shelf).toHaveCount(0);
+  await expect(page.locator('.home-restaurant-list').getByText('Cozinha da Praça')).toBeVisible();
+  const banner = page.getByRole('complementary', { name: 'Destaque editorial da cidade' });
+  const initialBanner = await banner.boundingBox();
+  await page.getByRole('group', { name: 'Categorias gastronômicas' }).getByRole('button', { name: /Marmitaria/ }).click();
+  await expect(shelf).toHaveCount(0);
+  if (initialBanner) expect((await banner.boundingBox())?.height).toBe(initialBanner.height);
+  await page.getByRole('searchbox', { name: 'Buscar restaurante' }).fill('sem correspondência');
+  await expect(shelf).toHaveCount(0);
+  await expect(page.getByText('Nenhum restaurante encontrado para essa busca.')).toBeVisible();
 });

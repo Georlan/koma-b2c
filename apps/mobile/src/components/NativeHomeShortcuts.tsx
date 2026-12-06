@@ -1,4 +1,4 @@
-import { AccessibilityInfo, findNodeHandle, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, findNodeHandle, Modal, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { useRef } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { SlideInRight, useReducedMotion } from 'react-native-reanimated';
@@ -6,7 +6,8 @@ import { KOMI_TOKENS as KOMA_TOKENS } from '@koma-b2c/design-tokens/komi-consume
 import { KomaIcon } from './KomaIcon';
 import type { LocalTheme } from './KomaNativeEditorialArt';
 
-export function NativeHomeShortcuts({ theme, onClose, onSaved, onPreferences }: {
+export function NativeHomeShortcuts({ theme, onClose, onSaved, onPreferences, autoRotate, onRotationChange }: {
+  autoRotate: boolean; onRotationChange: (enabled: boolean) => void;
   theme: LocalTheme; onClose: () => void; onSaved: () => void; onPreferences: () => void;
 }) {
   const p = KOMA_TOKENS[theme];
@@ -49,6 +50,13 @@ export function NativeHomeShortcuts({ theme, onClose, onSaved, onPreferences }: 
               <Text style={[styles.copy, styles.linkLabel, { color: p.textPrimary }]}>Preferências gastronômicas</Text>
               <KomaIcon name="arrow" size={16} color={p.accentText} />
             </Pressable>
+            <View style={[styles.link, { borderColor: p.border }]}>
+              <View style={styles.copy}>
+                <Text style={[styles.linkLabel, { color: p.textPrimary }]}>Rotação automática dos banners</Text>
+                <Text style={[styles.hint, { color: p.textMuted }]}>Deslizar continua disponível</Text>
+              </View>
+              <Switch accessibilityLabel="Rotação automática dos banners" value={autoRotate} onValueChange={onRotationChange} />
+            </View>
           </SafeAreaView>
         </Animated.View>
       </View>

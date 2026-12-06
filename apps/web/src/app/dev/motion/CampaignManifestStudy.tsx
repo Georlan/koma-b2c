@@ -15,6 +15,26 @@ const CHRISTMAS: HomeCampaignManifest = {
     cta: { label: 'Ver restaurantes', to: 'guide' },
   }],
 };
+const SEASONAL_LAYERS: HomeCampaignManifest = {
+  schemaVersion: 1,
+  campaigns: [{
+    ...CHRISTMAS.campaigns[0],
+    id: 'qa-natal-em-camadas',
+    internalName: 'Natal em camadas · demonstração interna',
+    title: 'Em volta da mesa',
+    description: 'Sabores para descobrir na cidade.',
+    accessibleText: 'Em volta da mesa. Estudo de Natal no Guia da cidade.',
+    choreography: 'camadas-natal',
+  }],
+};
+const SEASONAL_COFFEE: HomeCampaignManifest = {
+  schemaVersion: 1,
+  campaigns: [{
+    ...SEASONAL_LAYERS.campaigns[0],
+    contentVersion: 2, title: 'Café de Natal', accessibleText: 'Café de Natal. Estudo do Guia da cidade.',
+    layers: { product: { local: 'coffee' } }, staticAlternative: { local: 'coffee' },
+  }],
+};
 const FULL_ART: HomeCampaignManifest = {
   schemaVersion: 1,
   campaigns: [{
@@ -72,6 +92,7 @@ export function CampaignManifestStudy({ theme, reduced, width }: { theme: 'light
   return <section aria-labelledby="manifest-study">
     <h2 id="manifest-study">Editor local · Campanhas configuráveis</h2>
     <p>Somente bancada. Este JSON não muda campanhas da Home pública, clientes ou cobranças.</p>
+    <p>Compare Natal no modelo padrão e em camadas, no mesmo período e na mesma cidade. A troca de arte não altera os limites do agendamento.</p>
     <p>Artes locais aceitas: {Object.keys(CAMPAIGN_ARTWORK).join(', ')}. Edite texto, arte, preset, fuso ou período e aplique.</p>
     <label htmlFor="campaign-manifest">Manifesto JSON v1</label>
     <textarea id="campaign-manifest" value={source} onChange={event => setSource(event.currentTarget.value)}
@@ -83,6 +104,8 @@ export function CampaignManifestStudy({ theme, reduced, width }: { theme: 'light
         useExample(validated);
       }}>Validar e aplicar JSON</button>
       <button type="button" onClick={() => useExample(CHRISTMAS)}>Carregar Natal</button>
+      <button type="button" onClick={() => useExample(SEASONAL_LAYERS)}>Ver Natal em camadas</button>
+      <button type="button" onClick={() => useExample(SEASONAL_COFFEE)}>Natal em camadas: café</button>
       <button type="button" onClick={() => useExample(FULL_ART)}>Carregar arte inteira</button>
       <button type="button" onClick={() => useExample({ ...CHRISTMAS, campaigns: CHRISTMAS.campaigns.map(campaign => ({
         ...campaign, contentVersion: 2, title: 'Café de Natal', accessibleText: 'Café de Natal',

@@ -12,6 +12,8 @@ import { KomaVitrine25d } from '../../src/components/KomaVitrine25d';
 import { isKomiSymbolInView, NativeKomiSymbol } from '../../src/components/NativeKomiSymbol';
 import { KomaIcon, komaCategoryIcon } from '../../src/components/KomaIcon';
 import { type LocalTheme } from '../../src/components/KomaNativeEditorialArt';
+import { restoreCampaignRotation, saveCampaignRotation } from '../../src/consumerPreferences';
+import { DOCK } from '@koma-b2c/domain/prototype-dock-motion';
 import { HomeEditorialBanner } from '../../src/components/HomeEditorialBanner';
 import { HOME_FILTERS, matchesHomeFilters, toggleHomeFilter, type HomeFilter } from '@koma-b2c/domain/prototype-home-filters';
 import { NativeHomeShortcuts } from '../../src/components/NativeHomeShortcuts';
@@ -94,6 +96,11 @@ export default function InicioScreen() {
   }, []);
   const [homeFilters, setHomeFilters] = useState<HomeFilter[]>([]);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [autoRotateCampaigns, setAutoRotateCampaigns] = useState(restoreCampaignRotation);
+  function changeCampaignRotation(enabled: boolean) {
+    setAutoRotateCampaigns(enabled);
+    saveCampaignRotation(enabled);
+  }
   const avatarRef = useRef<View>(null);
   const savedRef = useRef<View>(null);
   const savedReturn = useRef<'quick' | 'avatar' | null>(null);
@@ -370,7 +377,7 @@ export default function InicioScreen() {
         {query && <Pressable accessibilityRole="button" style={styles.sectionLink} onPress={() => enterGuide({ query: search, mode: 'dishes' })}>
           <Text style={[styles.semibold, { color: palette.accentText }]}>Buscar pratos no Guia</Text><KomaIcon name="arrow" size={15} color={palette.accentText} />
         </Pressable>}
-        {showHomeBanner && <HomeEditorialBanner hideClub={!!clubHome} city={city} categories={relevantCategories.map(({ id }) => id)} onExplore={enterGuide} blocked={drawerOpen || prefsOpen || clubPreviewOpen || interestOpen || choosingCity || Boolean(selection) || panel !== null} visible={campaignVisible}
+        {showHomeBanner && <HomeEditorialBanner autoRotate={autoRotateCampaigns} hideClub={!!clubHome} city={city} categories={relevantCategories.map(({ id }) => id)} onExplore={enterGuide} blocked={drawerOpen || prefsOpen || clubPreviewOpen || interestOpen || choosingCity || Boolean(selection) || panel !== null} visible={campaignVisible}
           onVisibilityLayout={(y, height) => {
             campaignViewport.current.y = y;
             campaignViewport.current.height = height;
@@ -516,7 +523,7 @@ export default function InicioScreen() {
         options={homePreferenceOptions(SYNTHETIC_RESTAURANTS)} onClose={() => setPrefsOpen(false)}
         onApply={next => { setDiscoveryPrefs(next); setPrefsOpen(false); }} />}
       {bagQuantity > 0 && <FloatingBag theme={theme} quantity={bagQuantity} totalCents={bagTotalCents} onPress={() => openOrder(false)} />}
-      {drawerOpen && <NativeHomeShortcuts theme={theme} onClose={closeDrawer} onSaved={() => showSaved('avatar')} onPreferences={() => { setDrawerOpen(false); setPrefsOpen(true); }} />}
+      {drawerOpen && <NativeHomeShortcuts autoRotate={autoRotateCampaigns} onRotationChange={changeCampaignRotation} theme={theme} onClose={closeDrawer} onSaved={() => showSaved('avatar')} onPreferences={() => { setDrawerOpen(false); setPrefsOpen(true); }} />}
       {panel === 'notices' && <NativeNoticePanel p={palette} enabled={homePersonal.offerNotices} notices={notices}
         onToggle={value => setHomePersonal(previous => ({ ...previous, offerNotices: value }))} onOpen={openNotice} onClose={() => setPanel(null)} />}
       {panel && typeof panel === 'object' && <NativeOfferPanel p={palette} offer={panel} onClose={() => setPanel(null)} onDish={() => {
@@ -539,7 +546,7 @@ export default function InicioScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  pageContent: { width: '100%', maxWidth: 700, alignSelf: 'center', paddingHorizontal: 16, paddingBottom: 24, gap: 8 },
+  pageContent: { width: '100%', maxWidth: 700, alignSelf: 'center', paddingHorizontal: 16, paddingBottom: Math.ceil(DOCK.size / 2) + 16, gap: 8 },
   pageWithBag: { paddingBottom: 94 },
   topbar: { minHeight: 44, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', columnGap: 4 },
   wordmark: { width: 80, height: 36.5 },

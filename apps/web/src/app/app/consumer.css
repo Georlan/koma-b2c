@@ -781,9 +781,9 @@ html:has(.local-dialog[open]) { overflow: hidden; }
   object-fit: contain; object-position: 60% 50%;
   image-rendering: auto;
 }
-.local-campaign-art--burger > img { width: 92%; right: 4%; height: 88%; top: 5%; }
+.local-campaign-art--burger > img { width: 92%; right: 9%; height: 88%; top: 5%; }
 .local-campaign-art--cafe > img { width: 90%; right: 5%; height: 83%; top: 8%; }
-.local-campaign-pages { position: relative; display: flex; width: fit-content; margin: -13px auto 0; }
+.local-campaign-pages { position: relative; display: flex; width: fit-content; margin: -13px auto -4px; }
 .local-campaign-pages button {
   display: grid; place-items: center; width: 44px; min-height: 44px; padding: 0;
   background: transparent; border: 0; border-radius: 999px; color: var(--koma-text-secondary);
@@ -798,7 +798,6 @@ html:has(.local-dialog[open]) { overflow: hidden; }
 .local-campaign-pages [data-motion-layer="progress"] {
   position: absolute; inset: 0; display: block; background: var(--koma-accent-text); transform: scaleX(0); transform-origin: left;
 }
-.local-campaign-play { position: absolute; inset-inline-start: 100%; inset-block-start: 0; }
 @container (max-width: 310px) {
   .local-campaign-copy { width: 56%; padding-inline-start: 11px; }
   .local-campaign-art { width: 47%; }

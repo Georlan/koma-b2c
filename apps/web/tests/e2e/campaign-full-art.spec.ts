@@ -9,7 +9,7 @@ test('arte inteira preserva altura, descrição, contraste e CTA na régua exist
   const preview = lab.getByTestId('campaign-manifest-preview');
   await page.getByLabel('Largura', { exact: false }).first().selectOption(testInfo.project.name.replace('mobile-', ''));
   await lab.getByRole('button', { name: 'Carregar Natal' }).click();
-  await expect(campaign.locator('[data-motion-layer="backdrop"] path')).toHaveAttribute('fill-opacity', '0.24');
+  await expect(campaign.locator('[data-motion-layer="backdrop"] path')).toHaveAttribute('fill-opacity', '0.12');
   const baseline = (await stage.boundingBox())!;
   await lab.getByRole('button', { name: 'Carregar arte inteira' }).click();
   const button = campaign.getByRole('button', { name: 'Ver restaurantes' });

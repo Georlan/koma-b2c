@@ -2,7 +2,7 @@
 export type MotionCurve = 'out' | 'soft' | 'linear';
 export type MotionPose = readonly [x: number, y: number, scale: number, rotate: number, opacity: number];
 export type MotionBeat = readonly [timeMs: number, pose: MotionPose, curveToNext?: MotionCurve];
-export type MotionTrack = { anchor: string; beats: readonly MotionBeat[] };
+export type MotionTrack = { anchor: string; beats: readonly MotionBeat[]; scaleAxis?: 'x' | 'y' };
 const REST = [0, 0, 1, 0, 1] as const satisfies MotionPose;
 
 export const BURGER_MOTION_MS = 6000;
@@ -22,8 +22,8 @@ export const BURGER_TRACKS = {
     [785, [0, 0, 1, 0, .67], 'soft'], [1040, [3, -4, .99, 0, 0]],
   ] },
   food: { anchor: '54% 82%', beats: [
-    [0, [33, 9, .75, 13, .87], 'out'], [340, [-3, -3, 1.049, -2.6, 1], 'soft'],
-    [540, [1.2, 1, .987, .55, 1], 'soft'], [770, REST],
+    [0, [12, 7, .84, 7, .84], 'out'], [320, [-4, -3, 1.04, -2, 1], 'soft'],
+    [535, [1, 1, .99, .4, 1], 'soft'], [735, REST],
   ] },
   title: { anchor: '0% 100%', beats: [
     [0, [8, 5, .99, 0, .92]], [65, [8, 5, .99, 0, .92], 'out'], [420, REST],
@@ -90,6 +90,109 @@ export const EDITORIAL_MOTION = {
   territorio: { duration: GUIDE_REVEAL_MS, tracks: GUIDE_TRACKS },
   clube: { duration: CLUB_REVEAL_MS, tracks: CLUB_TRACKS },
 } as const;
+
+/** Explicit opt-ins. Legacy tones are intentionally not accepted as choreography IDs. */
+export const CAMPAIGN_CHOREOGRAPHY_IDS = ['camadas-brasa', 'camadas-terra', 'camadas-clube', 'camadas-natal'] as const;
+export type CampaignChoreographyId = (typeof CAMPAIGN_CHOREOGRAPHY_IDS)[number];
+export type CampaignMotionLayerName = BurgerLayer | 'subtitle' | 'lettering' | 'foreground';
+export type CampaignChoreography = Readonly<{
+  duration: number;
+  tracks: Readonly<Record<CampaignMotionLayerName, MotionTrack>>;
+}>;
+
+const HIDDEN_REST = [0, 0, 1, 0, 0] as const satisfies MotionPose;
+function authored(anchor: string, beats: readonly MotionBeat[], scaleAxis?: MotionTrack['scaleAxis']): MotionTrack {
+  return scaleAxis ? { anchor, beats, scaleAxis } : { anchor, beats };
+}
+
+function settledCampaign(duration: number, tracks: Omit<CampaignChoreography['tracks'], 'progress'>): CampaignChoreography {
+  return { duration, tracks: {
+    ...tracks,
+    // Editing/preview curve. Runtime preserves the separate dwell-based progress clock.
+    progress: authored('0% 50%', [[0, [0, 0, 0, 0, 1], 'linear'], [duration, REST]], 'x'),
+  } };
+}
+
+/** New stories, one shared playhead; each layer owns its choreography. No perpetual motion. */
+export const CAMPAIGN_CHOREOGRAPHY = {
+  // The foreground moves toward the camera a little, never travels beyond the right crop.
+  'camadas-brasa': settledCampaign(1260, {
+    backdrop: authored('100% 55%', [[0, [12, 0, 1.035, 0, .72], 'out'], [355, REST]]),
+    arc: authored('100% 94%', [[0, [9, 3, .89, 1.8, .65], 'out'], [410, REST]]),
+    matte: authored('78% 64%', [[0, [8, 2, .91, 0, .58], 'out'], [440, REST]]),
+    rule: authored('0% 50%', [[0, [0, 0, .08, 0, .8], 'out'], [325, REST]], 'x'),
+    lettering: authored('55% 50%', [[0, [7, 0, .98, 0, .32], 'out'], [490, REST]]),
+    food: authored('54% 80%', [
+      [0, [8, 7, .87, 5, .92], 'out'], [340, [-3, -3, 1.038, -1.6, 1], 'soft'],
+      [540, [1, .8, .994, .25, 1], 'soft'], [740, REST],
+    ]),
+    title: authored('0% 100%', [[0, [4, 4, .985, 0, .88]], [560, [4, 4, .985, 0, .88], 'out'], [990, REST]]),
+    benefit: authored('0% 50%', [[0, [-2, 0, 1, 0, .88], 'out'], [320, REST]]),
+    subtitle: authored('0% 50%', [[0, [0, 3, 1, 0, .84]], [650, [0, 3, 1, 0, .84], 'out'], [1050, REST]]),
+    cta: authored('0% 50%', [[0, [0, 3, .985, 0, .86]], [735, [0, 3, .985, 0, .86], 'out'], [1120, REST]]),
+    accent: authored('90% 42%', [[0, HIDDEN_REST], [400, HIDDEN_REST, 'out'], [695, [0, -1, 1.015, 0, .9], 'soft'], [950, REST]]),
+    foreground: authored('100% 50%', [[0, [5, -3, .95, 1.2, .58], 'out'], [515, REST]]),
+  }),
+  // A print spread: left-hand photo, a short rule unfurls, right-hand heading settles.
+  'camadas-terra': settledCampaign(1440, {
+    backdrop: authored('0% 100%', [[0, [-10, 6, .94, -3, .77], 'out'], [470, REST]]),
+    arc: authored('0% 64%', [[0, [-5, 2, .88, -8, .38], 'out'], [585, REST]]),
+    matte: authored('0% 100%', [[0, [-7, 3, .94, 0, .55], 'out'], [590, REST]]),
+    rule: authored('0% 50%', [[0, [0, 0, .05, 0, .55]], [240, [0, 0, .05, 0, .55], 'out'], [790, REST]], 'x'),
+    lettering: authored('0% 50%', [[0, [0, -3, 1, 0, .65], 'soft'], [520, REST]]),
+    food: authored('68% 67%', [[0, [-7, 9, .90, -5, .86], 'out'], [455, [1, -2, 1.018, .7, 1], 'soft'], [765, REST]]),
+    title: authored('0% 92%', [[0, [0, 6, 1, 0, .89]], [595, [0, 6, 1, 0, .89], 'out'], [1030, REST]]),
+    benefit: authored('0% 45%', [[0, [0, -3, 1, 0, .82], 'out'], [425, REST]]),
+    subtitle: authored('0% 50%', [[0, [4, 0, 1, 0, .85]], [760, [4, 0, 1, 0, .85], 'soft'], [1130, REST]]),
+    cta: authored('0% 70%', [[0, [0, 4, .99, 0, .85]], [945, [0, 4, .99, 0, .85], 'out'], [1270, REST]]),
+    accent: authored('0% 90%', [[0, [0, 0, .12, 0, .64]], [340, [0, 0, .12, 0, .64], 'out'], [880, REST]], 'y'),
+    foreground: authored('0% 100%', [[0, [-3, 6, .95, -2, .4], 'soft'], [680, REST]]),
+  }),
+  // Curves turn behind the card; its stamp follows the impact without cycling forever.
+  'camadas-clube': settledCampaign(1550, {
+    backdrop: authored('100% 100%', [[0, [3, 13, .9, 8, .72], 'out'], [650, REST]]),
+    arc: authored('84% 83%', [[0, [3, 6, .84, -20, .42], 'out'], [650, [0, 0, 1.025, 2, 1], 'soft'], [880, REST]]),
+    matte: authored('100% 100%', [[0, [7, 7, .88, -4, .54], 'out'], [565, REST]]),
+    rule: authored('100% 50%', [[0, [0, 0, .06, 0, .61], 'out'], [620, REST]], 'x'),
+    lettering: authored('0% 50%', [[0, [-5, 0, 1, 0, .62], 'out'], [530, REST]]),
+    food: authored('72% 72%', [[0, [7, 10, .89, -8, .89]], [160, [7, 10, .89, -8, .89], 'out'], [600, [-3, -2, 1.035, 2.6, 1], 'soft'], [985, REST]]),
+    title: authored('0% 55%', [[0, [5, 0, .99, 0, .9], 'out'], [555, REST]]),
+    benefit: authored('0% 70%', [[0, [0, 3, 1, 0, .91], 'out'], [390, REST]]),
+    subtitle: authored('0% 70%', [[0, [0, 4, 1, 0, .86]], [660, [0, 4, 1, 0, .86], 'out'], [1150, REST]]),
+    cta: authored('0% 55%', [[0, [0, 4, .975, 0, .8]], [790, [0, 4, .975, 0, .8], 'out'], [1280, REST]]),
+    accent: authored('85% 45%', [[0, HIDDEN_REST], [640, HIDDEN_REST, 'out'], [930, [0, 0, 1.1, -4, 1], 'soft'], [1220, REST]]),
+    foreground: authored('93% 53%', [[0, [0, 2, .98, -9, .58]], [620, [0, 2, .98, -9, .58], 'out'], [1230, REST]]),
+  }),
+  // Seasonal frame opens on its own width before the image, then the title and CTA.
+  'camadas-natal': settledCampaign(1680, {
+    backdrop: authored('50% 100%', [[0, [0, 7, 1.02, 0, .72], 'out'], [505, REST]]),
+    arc: authored('75% 68%', [[0, [4, 1, .85, 7, .42], 'out'], [640, REST]]),
+    matte: authored('50% 70%', [[0, [0, 0, .23, 0, .43], 'out'], [530, REST]], 'x'),
+    rule: authored('50% 50%', [[0, [0, 0, .11, 0, .5], 'out'], [590, REST]], 'x'),
+    lettering: authored('0% 100%', [[0, [0, 5, 1, 0, .59]], [595, [0, 5, 1, 0, .59], 'out'], [1130, REST]]),
+    food: authored('68% 80%', [[0, [5, 9, .88, -5, .88]], [335, [5, 9, .88, -5, .88], 'out'], [760, [-2, -1, 1.021, 1, 1], 'soft'], [1070, REST]]),
+    title: authored('0% 100%', [[0, [0, 7, .99, 0, .87]], [730, [0, 7, .99, 0, .87], 'out'], [1200, REST]]),
+    benefit: authored('0% 70%', [[0, [-4, 1, 1, 0, .85]], [465, [-4, 1, 1, 0, .85], 'out'], [970, REST]]),
+    subtitle: authored('0% 50%', [[0, [0, 3, 1, 0, .86]], [900, [0, 3, 1, 0, .86], 'out'], [1350, REST]]),
+    cta: authored('0% 55%', [[0, [0, 4, .98, 0, .85]], [1050, [0, 4, .98, 0, .85], 'out'], [1475, REST]]),
+    accent: authored('90% 40%', [[0, HIDDEN_REST], [555, HIDDEN_REST, 'out'], [890, [0, 0, 1.035, 1.5, 1], 'soft'], [1330, REST]]),
+    foreground: authored('100% 0%', [[0, [0, -4, .82, -5, .58], 'out'], [840, REST]]),
+  }),
+} satisfies Record<CampaignChoreographyId, CampaignChoreography>;
+
+export function isCampaignChoreographyId(value: unknown): value is CampaignChoreographyId {
+  return typeof value === 'string' && CAMPAIGN_CHOREOGRAPHY_IDS.some(id => id === value);
+}
+
+/** Never accept an arbitrary key or a manifest-supplied set of executable motion instructions. */
+export function resolveCampaignChoreography(value: unknown): CampaignChoreography | undefined {
+  return isCampaignChoreographyId(value) ? CAMPAIGN_CHOREOGRAPHY[value] : undefined;
+}
+
+export function campaignStaticPose(track: MotionTrack): MotionPose {
+  'worklet';
+  return track.beats[track.beats.length - 1]?.[1] ?? [0, 0, 1, 0, 1];
+}
 
 export function campaignPose(track: MotionTrack, time: number): MotionPose {
   'worklet';

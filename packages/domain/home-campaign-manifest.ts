@@ -156,7 +156,7 @@ export type ResolvedHomeCampaign = HomeEditorialHighlight & {
 };
 
 export function resolveHomeCampaigns(source: HomeCampaignManifest, context: {
-  city: string; categories: readonly string[]; at: Date | null; hideClub?: boolean;
+  city: string; categories: readonly string[]; at: Date | null; hideClub?: boolean; multiPreview?: boolean;
 }): ResolvedHomeCampaign[] {
   const now = context.at?.getTime() ?? null;
   if (now !== null && !Number.isFinite(now)) return [];
@@ -183,7 +183,7 @@ export function resolveHomeCampaigns(source: HomeCampaignManifest, context: {
     const first = source.campaigns.find(({ id }) => id === a.id)!;
     const second = source.campaigns.find(({ id }) => id === b.id)!;
     return second.priority - first.priority || first.position - second.position || first.id.localeCompare(second.id);
-  }).slice(0, 4); // Keep the indicator row and its 44 px controls inside 320 px viewports.
+  }).slice(0, context.multiPreview ? 6 : 4); // Even the six preview targets fit at 44 px each on a 320 px screen.
 }
 
 /** Wake at the next validity boundary or the next whole minute for daily windows. */

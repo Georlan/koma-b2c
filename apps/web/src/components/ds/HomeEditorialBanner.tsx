@@ -7,6 +7,7 @@ import { campaignIndex, campaignSwipeDirection, HOME_CAMPAIGN_HOLD_MS } from '@k
 import { BURGER_EXIT_TRACKS, BURGER_MOTION_MS, BURGER_OUT_MS, BURGER_REVEAL_MS, BURGER_TRACKS, EDITORIAL_MOTION, resolveCampaignChoreography } from '@koma-b2c/domain/prototype-home-campaign-motion';
 import { playCampaignTracks, showStaticCampaignTracks } from './campaign-motion';
 import { KomaIcon } from './KomaIcon';
+import { MULTI_CAMPAIGN_PREVIEW } from './multi-campaign-preview';
 
 const QA_CAMPAIGNS = process.env.NEXT_PUBLIC_KOMI_QA_CAMPAIGNS === '1';
 
@@ -25,7 +26,9 @@ export function HomeEditorialBanner({ city, categories, onExplore, onClub, block
   const reduced = study?.reduced ?? systemReduced;
   const [qaMode, setQaMode] = useState(false);
   const [qaEmpty, setQaEmpty] = useState(false);
-  const source = qaEmpty && !study ? EMPTY_HOME_CAMPAIGNS : manifest;
+  const [qaMulti, setQaMulti] = useState(false);
+  const multiPreview = qaMulti && !study;
+  const source = qaEmpty && !study ? EMPTY_HOME_CAMPAIGNS : multiPreview ? MULTI_CAMPAIGN_PREVIEW : manifest;
   const [hover, setHover] = useState(false);
   const [keyboard, setKeyboard] = useState(false);
   const [touching, setTouching] = useState(false);
@@ -34,7 +37,7 @@ export function HomeEditorialBanner({ city, categories, onExplore, onClub, block
   const canReveal = useRef(false);
   const gesture = useRef<{ id: number; x: number; y: number; swipe: boolean; axis: 'horizontal' | 'vertical' | null } | null>(null);
   const suppressClick = useRef(false);
-  const slides = resolveHomeCampaigns(source, { city, categories, at: study?.at ?? clock, hideClub });
+  const slides = resolveHomeCampaigns(source, { city, categories, at: study?.at ?? clock, hideClub, multiPreview });
   const index = Math.max(0, slides.findIndex(({ id }) => id === selection?.id));
   const slide = slides[index];
   const autoplay = study?.autoplay !== false && !blocked && focused && inView && !reduced && autoRotate && !hover && !keyboard && !touching && slides.length > 1;
@@ -65,6 +68,7 @@ export function HomeEditorialBanner({ city, categories, onExplore, onClub, block
     if (QA_CAMPAIGNS || process.env.NODE_ENV === 'development') {
       const params = new URLSearchParams(window.location.search);
       if (QA_CAMPAIGNS) setQaMode(params.get('qa-campanhas') === '1');
+      setQaMulti(process.env.NODE_ENV === 'development' && QA_CAMPAIGNS && params.get('qa-campanhas') === 'varias');
       setQaEmpty(params.get('qa-sem-campanhas') === '1');
     }
   }, []);

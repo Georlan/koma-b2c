@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { NativeKomiSearchField } from '../../src/components/NativeKomiSearchField';
 import { Tabs, useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
-import { AccessibilityInfo, Alert, findNodeHandle, Image, Keyboard, Pressable, ScrollView, StyleSheet, Text, View, useColorScheme, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, Alert, AppState, findNodeHandle, Image, Keyboard, Pressable, ScrollView, StyleSheet, Text, View, useColorScheme, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { KOMI_TOKENS as KOMA_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
@@ -167,10 +167,19 @@ export default function InicioScreen() {
   const { city, setCity, savedIds, toggleSaved, addToCart, bag, order, setJournalSelection,
     homePersonal, setHomePersonal, setGuideIntent, setViewOrderReceipt } = usePrototype();
   const [homeFocused, setHomeFocused] = useState(true);
+  const refreshDiscoveryMinute = useCallback(() => setDiscoveryMinute(localEditorialMinute(new Date())), []);
   useFocusEffect(useCallback(() => {
     setHomeFocused(true);
+    refreshDiscoveryMinute();
     return () => setHomeFocused(false);
-  }, []));
+  }, [refreshDiscoveryMinute]));
+  useEffect(() => {
+    if (!homeFocused || selection) return;
+    const subscription = AppState.addEventListener('change', state => {
+      if (state === 'active' && campaignViewport.current.top <= 1) refreshDiscoveryMinute();
+    });
+    return () => subscription.remove();
+  }, [homeFocused, selection, refreshDiscoveryMinute]);
   const browse = useNativeBrowseLocation({ active: homeFocused && !selection, city,
     enabled: homePersonal.browseByLocation === true,
     onUse: ({ city: detected }) => {
@@ -185,7 +194,7 @@ export default function InicioScreen() {
   const bagQuantity = bag?.lines.reduce((total, line) => total + line.quantity, 0) ?? 0;
   const bagTotalCents = bag?.lines.reduce((total, line) => total + line.quantity * line.unitPriceCents, 0) ?? 0;
   const query = normalizeExplore(search);
-  useEffect(() => { setDiscoveryMinute(localEditorialMinute(new Date())); }, [city]);
+  useEffect(() => { refreshDiscoveryMinute(); }, [city, refreshDiscoveryMinute]);
   const cityRestaurants = SYNTHETIC_RESTAURANTS.filter((restaurant) => city === 'Todas as cidades' || restaurant.city === city);
   const noCityRestaurants = city !== 'Todas as cidades' && cityRestaurants.length === 0;
   const relevantCategories = getPrototypeDiscoveryCategories(cityRestaurants);

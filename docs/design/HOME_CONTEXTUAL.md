@@ -18,8 +18,9 @@ diretamente o Guia, sem aplicar um filtro prévio. Pedir agora continua abrindo 
   disponibilidade (2) e salvo (1). ID já em vitrine fica fora; recentes só mostram destinos ainda ausentes
   e limitam-se a dois. Nenhum dado novo é coletado.
 - Fuso America/Fortaleza (as três cidades do protótipo). Janelas configuráveis: manhã 06h–11h, almoço
-  11h–15h, lanche 15h–18h, jantar 18h–23h. O recorte de horário é capturado na entrada ou troca de cidade,
-  sem trocar a seleção sob o dedo durante a rolagem. Disponibilidade é lida do catálogo, não inferida
+  11h–15h, lanche 15h–18h, jantar 18h–23h. O horário é lido ao entrar na Home, trocar de cidade ou voltar
+  de outra aba. Na retomada do app/navegador, só atualiza no topo, sem ficha aberta. Não muda a seleção
+  durante a rolagem. Disponibilidade é lida do catálogo, não inferida
   pela janela. A seleção de salvos e preferências responde a ações explícitas.
 - “Almoço agora” só é permitido para lojas com cardápio ativo, abertas e sem pausa, se não estiverem
   na lista comercial. Na Home atual todas essas lojas já estão na lista; não se força esse título.

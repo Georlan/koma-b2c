@@ -79,3 +79,45 @@ for (const [mode, hour, expected] of [
   await expect(shelf).toHaveCount(0);
   await expect(page.getByText('Nenhum restaurante encontrado para essa busca.')).toBeVisible();
 });
+
+test('renova a ocasião ao voltar à Home sem trocar a seleção durante a leitura', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-04T17:59:00Z'));
+  await page.reload();
+  await selectKomiCity(page, 'Russas');
+  const shelf = page.getByRole('region', { name: 'Para o almoço' });
+  await expect(shelf).toBeVisible();
+  const store = page.getByRole('button', { name: 'Ver cardápio de Cozinha da Praça' });
+  await expect(store).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 24));
+  const y = await page.evaluate(() => window.scrollY);
+  await page.clock.setFixedTime(new Date('2026-12-04T18:01:00Z'));
+  await expect(shelf).toBeVisible();
+  await page.getByRole('tab', { name: 'Explorar' }).click();
+  await page.getByRole('tab', { name: 'Início' }).click();
+  await expect(shelf).toHaveCount(0);
+  await expect(store).toBeVisible();
+  await expect.poll(() => page.evaluate((offset) => {
+    const scroller = document.scrollingElement!;
+    return Math.abs(window.scrollY - Math.min(offset, scroller.scrollHeight - scroller.clientHeight));
+  }, y)).toBeLessThanOrEqual(1);
+
+  // Return to a longer shelf at the top, then confirm a scrolled reader is not interrupted.
+  await page.clock.setFixedTime(new Date('2026-12-04T17:59:00Z'));
+  await page.evaluate(() => {
+    window.scrollTo(0, 0);
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await expect(shelf).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 24));
+  const wasScrolled = await page.evaluate(() => window.scrollY > 1);
+  await page.clock.setFixedTime(new Date('2026-12-04T22:00:00Z'));
+  if (wasScrolled) {
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await expect(shelf).toBeVisible();
+  }
+  await page.evaluate(() => {
+    window.scrollTo(0, 0);
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await expect(page.getByRole('region', { name: 'Para o jantar' })).toBeVisible();
+});

@@ -240,7 +240,23 @@ export default function ConsumerAppPage() {
     try { setDiscoveryPrefs(readHomePreferences(JSON.parse(localStorage.getItem(HOME_PREFERENCES_KEY) ?? '[]'), PREFERENCE_IDS)); }
     catch { /* preference storage is optional */ }
   }, []);
-  useEffect(() => { setDiscoveryMinute(localEditorialMinute(new Date())); }, [city]);
+  const refreshDiscoveryMinute = useCallback(() => setDiscoveryMinute(localEditorialMinute(new Date())), []);
+  // Read the clock on entry, not on a running timer during a reading session.
+  useLayoutEffect(() => {
+    if (tab === 'inicio') refreshDiscoveryMinute();
+  }, [city, tab, refreshDiscoveryMinute]);
+  useEffect(() => {
+    if (tab !== 'inicio' || restaurant) return;
+    const refreshAtTop = () => {
+      if (document.visibilityState === 'visible' && window.scrollY <= 1) refreshDiscoveryMinute();
+    };
+    document.addEventListener('visibilitychange', refreshAtTop);
+    window.addEventListener('pageshow', refreshAtTop);
+    return () => {
+      document.removeEventListener('visibilitychange', refreshAtTop);
+      window.removeEventListener('pageshow', refreshAtTop);
+    };
+  }, [tab, restaurant, refreshDiscoveryMinute]);
   const [savedIds, setSavedIds] = useState(['rest-01']);
   const savedIdsRef = useRef(savedIds);
   useEffect(() => {

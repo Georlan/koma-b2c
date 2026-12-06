@@ -212,28 +212,40 @@ test('carrossel público espera quatro segundos, congela durante interação e r
 
 test('bancada: rotação espera 5,5 s e pausa em toque, perda de foco e no controle', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'mobile-360', 'fluxo de gesto tátil em viewport de referência');
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.clock.install({ time: new Date('2026-12-04T16:00:00Z') });
   test.skip(process.env.NEXT_PUBLIC_KOMI_QA_CAMPAIGNS !== '1', 'build explícita para testar rotação');
+  // Parallel workers may steal browser focus; explicit blur/focus events are exercised below.
+  await page.addInitScript(() => { document.hasFocus = () => true; });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.clock.install({ time: new Date('2026-12-04T15:59:00Z') });
+  await page.clock.pauseAt(new Date('2026-12-04T16:00:00Z'));
   await page.goto('/app?qa-campanhas=1');
-  await page.bringToFront();
   const banner = page.getByRole('complementary', { name: 'Destaque editorial da cidade' });
   const title = banner.getByRole('heading');
+  const progress = banner.locator('[data-motion-layer="progress"]');
+  const waitForRotationTimer = (duration: number) => expect.poll(() => progress.evaluateAll(nodes =>
+    nodes.flatMap(node => node.getAnimations())
+      .find(animation => animation.id === 'komi-campaign:progress')?.effect?.getTiming().duration ?? 0,
+  )).toBe(duration);
   await expect(banner.getByRole('button', { name: 'Pausar rotação', exact: true })).toBeVisible();
+  // The button can be server-rendered before the autoplay effect has set its timeout.
+  await waitForRotationTimer(5500);
   await page.clock.runFor(5200);
   await expect(title).toHaveText('Restaurantes em destaque');
   await page.clock.runFor(500);
   await expect(title).toHaveText('Hambúrguer da semana');
 
   await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  await expect(progress).toHaveCount(0);
   await page.clock.runFor(6200);
   await expect(title).toHaveText('Hambúrguer da semana');
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await waitForRotationTimer(6000);
   const cdp = await page.context().newCDPSession(page);
   const r = (await banner.locator('.local-campaign-art').boundingBox())!;
   const x = Math.round(r.x + r.width * .74);
   const y = Math.round(r.y + r.height * .45);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+  await expect(progress).toHaveCount(0);
   await page.clock.runFor(6200);
   await expect(title).toHaveText('Hambúrguer da semana');
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x - 67, y: y + 4 }] });
@@ -248,6 +260,7 @@ test('bancada: rotação espera 5,5 s e pausa em toque, perda de foco e no contr
   await banner.getByRole('button', { name: 'Retomar rotação', exact: true }).click();
   await page.mouse.move(8, 8);
   await expect(banner.getByRole('button', { name: 'Pausar rotação', exact: true })).toBeVisible();
+  await waitForRotationTimer(5500);
   await page.clock.runFor(5800);
   await expect(title).toHaveText('Hambúrguer da semana');
 });

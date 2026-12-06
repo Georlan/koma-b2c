@@ -40,3 +40,17 @@ no mesmo seletor. Antes de ativar: consentimento revogável, escopo por conta/ci
 do sinal, controles para apagar/desativar e motivo da indicação. Sem pontuação de afinidade inventada.
 A seleção deve continuar útil sem histórico. Campanhas, publicidade, ofertas e Wrapped ficam fora
 desse conjunto de candidatos.
+
+## Evidência de validação
+
+- Playwright: manhã/almoço/tarde/noite, três cidades sintéticas, preferências e salvos,
+  filtros/busca, cardápio/ficha e retorno, em Chromium 320/360/390/430 e desktop.
+- Expo: domínio compartilhado e componente renderizado em Jest/RNTL, quatro
+  larguras em claro/escuro. Não é captura do layout nativo em aparelho.
+- Galaxy A17 (SM-A176B), Chrome físico via USB, 384 × 725 CSS, escuro:
+  Russas → seleção do almoço → ficha da Cantina → volta → Por ocasião abriu o Guia.
+  Navegação por eventos de toque no aparelho, sem atualizar APK.
+- Comparativo claro/escuro: a primeira loja permanece na mesma posição no cenário
+  controlado. Em 430, só a região abaixo do Clube muda: sai a grade de ocasiões e
+  as ofertas demonstrativas existentes sobem. As duas referências visuais desse
+  tamanho foram atualizadas depois de inspecionar a diferença. Sem relaxar tolerâncias.

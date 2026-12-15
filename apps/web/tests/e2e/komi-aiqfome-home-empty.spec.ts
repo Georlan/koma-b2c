@@ -35,5 +35,10 @@ test('Home usa Examinar sem repetir por tecla e preserva o mascote da cidade sem
   expect(await count()).toBe(3);
   await selectKomiCity(page, 'Tabuleiro do Norte');
   const city = page.getByRole('region', { name: 'Ainda não chegamos a Tabuleiro do Norte' });
-  await expect(city.locator('img')).toHaveAttribute('src', '/brand/abertura/wave-03.png');
+  const stamp = city.locator('.komi-city-postmark');
+  await expect(stamp.locator('img')).toHaveCount(2);
+  await expect(stamp.locator('.komi-city-postmark-face')).toHaveAttribute('src', '/brand/entry-v2/face.png');
+  await expect(stamp.locator('.komi-city-postmark-steam')).toHaveAttribute('src', '/brand/entry-v2/smoke.png');
+  await expect.poll(() => stamp.locator('img').evaluateAll(images => images.every(img => (img as HTMLImageElement).naturalWidth > 0))).toBe(true);
+  await expect(stamp.locator('.komi-city-postmark-face')).toHaveCSS('animation-name', 'none');
 });

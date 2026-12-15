@@ -2,13 +2,13 @@
 
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { PrototypeRestaurant } from '@koma-b2c/domain';
-import { homeDiscoveryImage, homeDiscoveryStatus, type homeDiscover } from '@koma-b2c/domain/prototype-home-discovery';
+import { homeDiscoveryImage, homeDiscoveryStatus, type HomeDiscoveryItem } from '@koma-b2c/domain/prototype-home-discovery';
 import { LocalDialog } from './LocalDialog';
 import { LocalSheetHandle } from './LocalSheetHandle';
 import { KomiSymbolGlyph } from './KomiSymbol';
 import { KomaIcon } from './KomaIcon';
 
-type DiscoveryItem = ReturnType<typeof homeDiscover>[number];
+type DiscoveryItem = HomeDiscoveryItem;
 type Option = { id: string; label: string };
 type ScrollMemory = { current: Map<string, number> };
 
@@ -24,41 +24,38 @@ export function EditorialCollection({ children, id, scrollMemory, rail, label = 
     onScroll={rail ? event => scrollMemory.current.set(id, event.currentTarget.scrollLeft) : undefined}>{children}</div>;
 }
 
-export function HomeDiscovery({ title, city, scrollMemory, items, savedIds, onSave, onOpen }: {
-  title: string; city: string; scrollMemory: ScrollMemory;
+export function HomeDiscovery({ title, collectionId, city, scrollMemory, items, savedIds, onSave, onOpen }: {
+  title: string; collectionId: string; city: string; scrollMemory: ScrollMemory;
   items: DiscoveryItem[]; savedIds: string[]; onSave: (id: string) => boolean | void;
   onOpen: (store: PrototypeRestaurant, source: HTMLButtonElement) => void;
 }) {
   const [feedback, setFeedback] = useState<{ id: string; n: number }>();
   const [failedPhotos, setFailedPhotos] = useState<string[]>([]);
   if (!items.length) return null;
-  const rail = items.length > 1;
+  const rail = items.length > 1 && items.every(({ store }) => homeDiscoveryImage(store));
   return (
     <section className="komi-discovery komi-feed-block" aria-labelledby="komi-discovery-title">
       <h2 id="komi-discovery-title">{title}</h2>
-      <EditorialCollection id={city} scrollMemory={scrollMemory} rail={rail}>
+      <EditorialCollection id={`${city}:${collectionId}`} scrollMemory={scrollMemory} rail={rail}>
         {items.map(({ store, reason, status }) => {
-          const candidate = homeDiscoveryImage(store, { prototypeIllustrations: true });
-          const photo = candidate && !failedPhotos.includes(candidate.url) ? candidate : null;
-          const displayReason = reason === 'Disponível para pedidos' ? 'Para conhecer na cidade' : reason;
-          const showReason = !rail || (reason.startsWith('Você gosta de') || (title !== 'Hora do almoço' && reason.startsWith('Ideia para')));
+          const candidate = homeDiscoveryImage(store);
+          const photo = candidate && !failedPhotos.includes(candidate) ? candidate : null;
           const statusId = `komi-discovery-status-${store.id}`;
           const reasonId = `komi-discovery-reason-${store.id}`;
           const saved = savedIds.includes(store.id);
           return <article key={store.id} data-discovery-id={store.id} className="komi-discovery-entry">
             <button className="komi-discovery-open" type="button" onClick={event => onOpen(store, event.currentTarget)}
-              aria-label={`Ver ${store.name}`} aria-describedby={showReason ? `${statusId} ${reasonId}` : statusId}>
+              aria-label={`Ver ${store.name}`} aria-describedby={`${statusId} ${reasonId}`}>
               {(candidate || rail) && <div className="komi-discovery-visual">
-                {photo ? <img src={photo.url} alt="" loading="lazy" decoding="async" width={384} height={288} data-position={photo.position}
-                  onError={() => setFailedPhotos(previous => [...previous, photo.url])} />
+                {photo ? <img src={photo} alt="" loading="lazy" decoding="async" width={384} height={288} data-position="food"
+                  onError={() => setFailedPhotos(previous => [...previous, photo])} />
                   : <KomaIcon name="empty-search" size={28} />}
-                {photo?.illustrative && <span>Foto ilustrativa</span>}
               </div>}
               <span className="komi-discovery-copy">
                 <strong>{store.name}</strong>
                 <span className="komi-discovery-location">{city === 'Todas' ? store.city : store.neighborhood}</span>
                 <span id={statusId} className="komi-discovery-status" data-ordering={status === 'pedidos' ? 'yes' : undefined}>{homeDiscoveryStatus(status)}</span>
-                {showReason && <span key={reason} id={reasonId} className="komi-discovery-why">{displayReason}</span>}
+                <span id={reasonId} className="komi-discovery-why">{reason}</span>
               </span>
             </button>
             <button type="button" className="komi-discovery-save" aria-label={`${saved ? 'Remover' : 'Salvar'} ${store.name} ${saved ? 'de' : 'em'} Quero Provar`}

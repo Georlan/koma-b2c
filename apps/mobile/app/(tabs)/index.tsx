@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { NativeKomiSearchField } from '../../src/components/NativeKomiSearchField';
 import { Tabs, useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
-import { AccessibilityInfo, Alert, findNodeHandle, Image, Keyboard, Pressable, ScrollView, StyleSheet, Text, View, useColorScheme, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, Alert, AppState, findNodeHandle, Image, Keyboard, Pressable, ScrollView, StyleSheet, Text, View, useColorScheme, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { KOMI_TOKENS as KOMA_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
@@ -23,19 +23,19 @@ import { buildPrototypeClubHome, showCompactClubInvite, readClubDemo } from '@ko
 import { NativeCityPicker } from '../../src/components/NativeCityPicker';
 import { NativeHomeDiscovery, NativeHomePreferenceSheet } from '../../src/components/NativeHomeDiscovery';
 import { localEditorialMinute } from '@koma-b2c/domain/prototype-home-editorial';
-import { homeCollectionTitle, homeDiscover, homeMarketPreview, homePreferenceOptions, homeRestaurantHeading } from '@koma-b2c/domain/prototype-home-discovery';
+import { homeDiscover, homeMarketPreview, homePreferenceOptions, homeRestaurantHeading } from '@koma-b2c/domain/prototype-home-discovery';
 import { NativeHomeRestaurantRow } from '../../src/components/NativeHomeRestaurantRow';
 import { NativeLocalMenu, formatLocalMoney, type LocalSelection } from '../../src/components/NativeLocalMenu';
 import type { ClubBenefitCardData } from '@koma-b2c/domain/prototype-club-home';
-import { homeNotices, homeSections, type GuideIntent, type HomeNotice } from '@koma-b2c/domain/prototype-home-personal';
-import { NativeFeedTitle, NativeHomeOffers, NativeHomeQuickActions, NativeHomeRecentAndOccasions, NativeHomeLastOrder, nativeFeedStyles } from '../../src/components/NativeHomeFeed';
+import { homeNotices, usefulHomeRecents, type GuideIntent, type HomeNotice } from '@koma-b2c/domain/prototype-home-personal';
+import { NativeHomeOffers, NativeHomeQuickActions, NativeHomeRecent, NativeHomeLastOrder } from '../../src/components/NativeHomeFeed';
 import { orderNearby } from '@koma-b2c/domain/prototype-browse-location';
 import { useNativeBrowseLocation } from '../../src/useNativeBrowseLocation';
 import { NativeNoticePanel, NativeOfferPanel } from '../../src/components/NativeHomePanels';
 import { useNativeEntryV2Handoff } from '../../src/nativeEntryV2Handoff';
 
 type Category = (typeof CATEGORIES)[number]['id'];
-type HomeMenuSection = 'discovery' | 'remaining';
+type HomeMenuSection = 'discovery';
 
 function FloatingBag({ theme, quantity, totalCents, onPress }: {
   theme: LocalTheme;
@@ -90,10 +90,6 @@ export default function InicioScreen() {
   const discoveryScroll = useRef(new Map<string, number>());
   const [discoveryPrefs, setDiscoveryPrefs] = useState<string[]>([]);
   const [minute, setDiscoveryMinute] = useState(() => localEditorialMinute(new Date()));
-  useEffect(() => {
-    const timer = setInterval(() => setDiscoveryMinute(localEditorialMinute(new Date())), 60_000);
-    return () => clearInterval(timer);
-  }, []);
   const [homeFilters, setHomeFilters] = useState<HomeFilter[]>([]);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [autoRotateCampaigns, setAutoRotateCampaigns] = useState(restoreCampaignRotation);
@@ -167,15 +163,23 @@ export default function InicioScreen() {
   const [panel, setPanel] = useState<'notices' | ClubBenefitCardData | null>(null);
   const [readOrderId, setReadOrderId] = useState<string>();
   const scroll = useRef<ScrollView>(null);
-  const occasionY = useRef(0);
   const offersRequested = useRef(false);
   const { city, setCity, savedIds, toggleSaved, addToCart, bag, order, setJournalSelection,
     homePersonal, setHomePersonal, setGuideIntent, setViewOrderReceipt } = usePrototype();
   const [homeFocused, setHomeFocused] = useState(true);
+  const refreshDiscoveryMinute = useCallback(() => setDiscoveryMinute(localEditorialMinute(new Date())), []);
   useFocusEffect(useCallback(() => {
     setHomeFocused(true);
+    refreshDiscoveryMinute();
     return () => setHomeFocused(false);
-  }, []));
+  }, [refreshDiscoveryMinute]));
+  useEffect(() => {
+    if (!homeFocused || selection) return;
+    const subscription = AppState.addEventListener('change', state => {
+      if (state === 'active' && campaignViewport.current.top <= 1) refreshDiscoveryMinute();
+    });
+    return () => subscription.remove();
+  }, [homeFocused, selection, refreshDiscoveryMinute]);
   const browse = useNativeBrowseLocation({ active: homeFocused && !selection, city,
     enabled: homePersonal.browseByLocation === true,
     onUse: ({ city: detected }) => {
@@ -190,6 +194,7 @@ export default function InicioScreen() {
   const bagQuantity = bag?.lines.reduce((total, line) => total + line.quantity, 0) ?? 0;
   const bagTotalCents = bag?.lines.reduce((total, line) => total + line.quantity * line.unitPriceCents, 0) ?? 0;
   const query = normalizeExplore(search);
+  useEffect(() => { refreshDiscoveryMinute(); }, [city, refreshDiscoveryMinute]);
   const cityRestaurants = SYNTHETIC_RESTAURANTS.filter((restaurant) => city === 'Todas as cidades' || restaurant.city === city);
   const noCityRestaurants = city !== 'Todas as cidades' && cityRestaurants.length === 0;
   const relevantCategories = getPrototypeDiscoveryCategories(cityRestaurants);
@@ -216,11 +221,13 @@ export default function InicioScreen() {
       setEmptySymbolVisible(false);
     }
   }, [storefront.length, noCityRestaurants]);
-  const suggestions = showSuggestions ? homeDiscover(cityRestaurants, {
-    city, minute, preferences: discoveryPrefs, exclude: storefront.map(({ id }) => id),
-  }) : [];
-  const sections = homeSections(city, cityRestaurants, homePersonal.recentIds, [...storefront.map(store => store.id), ...suggestions.map(entry => entry.store.id)]);
-  const notices = homeNotices(homePersonal, sections.offers, order?.order_id, readOrderId);
+  const editorial = showSuggestions ? homeDiscover(cityRestaurants, {
+    city, minute: minute, preferences: discoveryPrefs, saved: savedIds, exclude: storefront.map(({ id }) => id),
+  }) : null;
+  const recents = showSuggestions ? usefulHomeRecents(cityRestaurants, homePersonal.recentIds,
+    [...storefront.map(store => store.id), ...(editorial?.items.map(entry => entry.store.id) ?? [])]) : [];
+  const offers = buildPrototypeClubHome(city, cityRestaurants, 'member').benefits;
+  const notices = homeNotices(homePersonal, offers, order?.order_id, readOrderId);
   const unread = notices.filter(notice => notice.unread).length;
 
 
@@ -383,10 +390,7 @@ export default function InicioScreen() {
             campaignViewport.current.height = height;
             syncHomeMotionVisibility();
           }} />}
-        {showHomeBanner && <NativeHomeQuickActions p={palette} onGuide={enterGuide} onOccasions={() => {
-          if (showSuggestions && sections.occasions.length) scroll.current?.scrollTo({ y: occasionY.current, animated: false });
-          else openExplore();
-        }} onSaved={() => showSaved('quick')} savedRef={savedRef} />}
+        {showHomeEditorial && <NativeHomeQuickActions p={palette} onGuide={enterGuide} onOccasions={openExplore} onSaved={() => showSaved('quick')} savedRef={savedRef} />}
         {relevantCategories.length > 1 && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categories}>
           {relevantCategories.map((entry) => {
@@ -491,27 +495,18 @@ export default function InicioScreen() {
             syncHomeMotionVisibility();
           }}
           onLearnMore={() => { setClubPreviewOpen(true); openNativeClubPreview(() => setClubPreviewOpen(false), clubHome); }} />}
-        {showSuggestions && <NativeHomeRecentAndOccasions p={palette} sections={sections} onRestaurant={restaurant => openHomeRestaurant(restaurant)}
-          onGuide={enterGuide} onOccasionsLayout={event => { occasionY.current = event.nativeEvent.layout.y; }} />}
-        {showSuggestions && <NativeHomeDiscovery title={homeCollectionTitle(suggestions, minute)} city={city} scrollMemory={discoveryScroll} items={suggestions} theme={theme} savedIds={savedIds} onSave={toggleSaved}
+        {editorial && <NativeHomeDiscovery title={editorial.title} collectionId={editorial.key} city={city} scrollMemory={discoveryScroll} items={editorial.items} theme={theme} savedIds={savedIds} onSave={toggleSaved}
           onOpen={restaurant => openHomeRestaurant(restaurant, 'discovery')}
           onLayout={event => { sectionOffsets.current.discovery = event.nativeEvent.layout.y; }} />}
-        {showHomeBanner && !hasFilters && (sections.offers.length > 0 || city === 'Todas as cidades') && <NativeHomeOffers key={city} p={palette} offers={sections.offers} allCities={city === 'Todas as cidades'}
+        {recents.length > 0 && <NativeHomeRecent p={palette} recents={recents} onRestaurant={restaurant => openHomeRestaurant(restaurant)} />}
+        {showHomeBanner && !hasFilters && (offers.length > 0 || city === 'Todas as cidades') && <NativeHomeOffers key={city} p={palette} offers={offers} allCities={city === 'Todas as cidades'}
           onCity={() => { offersRequested.current = true; setChoosingCity(true); }} onOffer={setPanel} onLayout={event => {
             if (!offersRequested.current || city === 'Todas as cidades') return;
             offersRequested.current = false;
             scroll.current?.scrollTo({ y: event.nativeEvent.layout.y, animated: false });
           }} />}
         {showHomeEditorial && !hasFilters && order && !bag && <NativeHomeLastOrder p={palette} onOpen={() => openOrder(true)} />}
-        {showSuggestions && sections.remaining.length > 0 && <View style={nativeFeedStyles.block}
-          onLayout={event => { sectionOffsets.current.remaining = event.nativeEvent.layout.y; }}>
-          <NativeFeedTitle title="Mais restaurantes" p={palette} />
-          <View>
-            {sections.remaining.map(restaurant => <NativeHomeRestaurantRow key={restaurant.id} theme={theme} restaurant={restaurant} showCity={city === 'Todas as cidades'} saved={savedIds.includes(restaurant.id)}
-              onOpen={anchor => openHomeRestaurant(restaurant, 'remaining', anchor)} onSave={() => toggleSaved(restaurant.id)} />)}
-          </View>
-        </View>}
-      </ScrollView>
+              </ScrollView>
       {interestOpen && noCityRestaurants && <NativeCityInterest city={city} theme={theme} onClose={() => setInterestOpen(false)} />}
       {choosingCity && <NativeCityPicker city={city} theme={theme} onClose={() => { offersRequested.current = false; browse.cancel(); closeCityPicker(); }} onSelect={chooseCity}
         location={{ enabled: homePersonal.browseByLocation === true, pending: browse.pending, message: browse.message, locate: browse.locate, onManual: switchToManualLocation, current: browse.currentChoice, recent: browse.recent, onClearRecent: browse.clearRecent, onAddress: (address) => {

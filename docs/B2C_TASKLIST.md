@@ -120,3 +120,8 @@
 **C8 / C12.02 · Revisão da abertura V2.** [Camadas, ritmo e encaixe no cabeçalho real](design/KOMI_ENTRY_V2.md), experimental. Exportação de 60 fps não equivale a desempenho homologado no aparelho.
 
 **C8 / C12.02 · Refinamento artístico V2.1.** [Diagnóstico, alternativas e QA](design/KOMI_ENTRY_V21.md). A direção V2 foi aprovada para experimentar; V2.1 não está homologada para produção.
+
+**C6 / C8 / C12.07 · Home contextual.** [Refinamento inspirado no Spotify](design/HOME_CONTEXTUAL.md):
+lista comercial completa, uma seleção determinística complementar em Web/Expo, motivo e disponibilidade
+explícitos; catálogo completo e ocasiões no Guia. **IMPLEMENTADO em protótipo sintético**;
+não homologa catálogo real, dados pessoais ou publicação.

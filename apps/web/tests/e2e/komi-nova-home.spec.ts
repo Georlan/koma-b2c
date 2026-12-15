@@ -43,13 +43,14 @@ test('mantém o ritmo do feed e libera o último atalho acima da navegação', a
     };
   });
 
-  await expect(occasions).toBeVisible();
+  await expect(occasions).toHaveCount(0);
   await selectKomiCity(page, 'Todas as cidades');
-  await expect(page.getByRole('region', { name: 'Hora do almoço' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Para o almoço' })).toBeVisible();
   const { sectionGaps, pageOverflow } = await readLayout();
   const mainGap = sectionGaps[0];
   expect(mainGap).toBeGreaterThanOrEqual(20);
-  expect(sectionGaps).toEqual([mainGap, mainGap, mainGap, mainGap, mainGap]);
+  expect(sectionGaps.length).toBeGreaterThan(1);
+  expect(sectionGaps.every(gap => gap === mainGap)).toBe(true);
   expect(pageOverflow).toBe(0);
 
   await selectKomiCity(page, 'Limoeiro do Norte');
@@ -76,7 +77,7 @@ test('mantém o ritmo do feed e libera o último atalho acima da navegação', a
   await expect(page.getByRole('heading', { name: 'Sua Sacola' })).toBeVisible();
 });
 
-test('volta à sugestão mesmo quando abrir o restaurante cria a seção de recentes', async ({ page }) => {
+test('volta à mesma sugestão sem duplicá-la entre os recentes', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-12-04T15:00:00Z'));
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/app');
@@ -92,7 +93,7 @@ test('volta à sugestão mesmo quando abrir o restaurante cria a seção de rece
   expect(before).not.toBeNull();
   await page.getByRole('button', { name: 'Voltar', exact: true }).click();
   await expect(suggestion).toBeFocused();
-  await expect(page.getByRole('region', { name: 'Vistos recentemente' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Vistos recentemente' })).toHaveCount(0);
   await expect(suggestion).toBeInViewport({ ratio: 1 });
   const after = (await suggestion.boundingBox())!.y;
   expect(Math.abs(after - Number(before))).toBeLessThanOrEqual(24);
@@ -121,8 +122,8 @@ test('liga atalhos, ocasiões, busca de pratos e histórico da cidade', async ({
   await page.getByRole('tab', { name: 'Início' }).click();
 
   await actions.getByRole('button', { name: 'Por ocasião' }).click();
-  await expect(page.getByRole('heading', { name: 'Escolha pela ocasião' })).toBeFocused();
-  await page.getByRole('region', { name: 'Escolha pela ocasião' }).getByRole('button', { name: /Para o almoço/ }).click();
+  await expect(page.getByRole('tab', { name: 'Explorar' })).toHaveAttribute('aria-selected', 'true');
+  await page.getByRole('region', { name: 'Por ocasião' }).getByRole('button', { name: /Para o almoço/ }).click();
   await expect(page.getByRole('button', { name: /Para o almoço/ })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('region', { name: 'Restaurantes do guia' }).getByRole('article')).toHaveCount(1);
 
@@ -137,9 +138,7 @@ test('liga atalhos, ocasiões, busca de pratos e histórico da cidade', async ({
 
   await page.reload();
   const recents = page.getByRole('region', { name: 'Vistos recentemente' });
-  await recents.getByRole('button', { name: 'Reabrir Marmitaria Raiz' }).click();
-  await page.getByRole('button', { name: 'Voltar', exact: true }).click();
-  await expect(recents.getByRole('button', { name: 'Reabrir Marmitaria Raiz' })).toBeFocused();
+  await expect(recents).toHaveCount(0); // already one tap in the commercial list
   await selectKomiCity(page, 'Russas');
   await expect(recents).toHaveCount(0);
   await selectKomiCity(page, 'Tabuleiro do Norte');

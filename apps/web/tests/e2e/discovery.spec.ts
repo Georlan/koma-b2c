@@ -61,6 +61,7 @@ test('shows only local categories and opens stores by tapping the photo without 
 });
 
 test('marketplace shows restaurant metadata and never renders item shortcuts', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-04T15:00:00Z'));
   await page.goto('/app');
   const list = page.getByRole('region', { name: 'Restaurantes da cidade' });
   await expect(list.getByText(/42 avaliações verificadas/)).toHaveCount(1);
@@ -70,5 +71,5 @@ test('marketplace shows restaurant metadata and never renders item shortcuts', a
   await expect(list.getByRole('button', { name: /Pedir|Adicionar|Ver prato|Oferta de demonstração/ })).toHaveCount(0);
   await selectKomiCity(page, 'Russas');
   await expect(list.getByText('Só no guia')).toHaveCount(0);
-  await expect(page.getByRole('region', { name: 'Seu próximo favorito' })).toContainText('No guia');
+  await expect(page.getByRole('region', { name: 'Para o almoço' })).toContainText('No guia');
 });

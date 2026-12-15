@@ -4,44 +4,39 @@ import Animated, { cancelAnimation, FadeIn, runOnJS, useAnimatedStyle, useReduce
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KOMI_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
 import type { PrototypeRestaurant } from '@koma-b2c/domain';
-import { homeDiscoveryImage, homeDiscoveryStatus, type homeDiscover } from '@koma-b2c/domain/prototype-home-discovery';
+import { homeDiscoveryImage, homeDiscoveryStatus, type HomeDiscoveryItem } from '@koma-b2c/domain/prototype-home-discovery';
 import { NativeKomiSymbol, useConfirmedSymbolFeedback } from './NativeKomiSymbol';
 import { KomaIcon } from './KomaIcon';
 import type { LocalTheme } from './KomaNativeEditorialArt';
 import { NativeFeedTitle, nativeFeedStyles } from './NativeHomeFeed';
 
-type Item = ReturnType<typeof homeDiscover>[number];
+type Item = HomeDiscoveryItem;
 const photos = {
   '/images/burger-hero.jpg': require('../../../web/public/images/burger-hero.jpg'),
-  '/images/komi-descoberta-regional.webp': require('../../../web/public/images/komi-descoberta-regional.webp'),
-  '/images/store-photo-preview/praca.webp': require('../../../web/public/images/store-photo-preview/praca.webp'),
 } as const;
 
-function NativeDiscoveryCard({ item, theme, saved, open, toggle, width, city, title }: {
-  item: Item; theme: LocalTheme; saved: boolean; city: string; width?: number; title: string;
+function NativeDiscoveryCard({ item, theme, saved, open, toggle, width, city }: {
+  item: Item; theme: LocalTheme; saved: boolean; city: string; width?: number;
   open: () => void; toggle: () => boolean | void;
 }) {
   const p = KOMI_TOKENS[theme], reduced = useReducedMotion();
   const saveFeedback = useConfirmedSymbolFeedback(toggle);
-  const photo = homeDiscoveryImage(item.store, { prototypeIllustrations: true });
-  const showReason = !width || item.reason.startsWith('Você gosta de') ||
-    (title !== 'Hora do almoço' && item.reason.startsWith('Ideia para'));
-  const source = photo && photos[photo.url as keyof typeof photos];
+  const photo = homeDiscoveryImage(item.store);
+  const source = photo && photos[photo as keyof typeof photos];
   const status = homeDiscoveryStatus(item.status);
   const Reason = reduced ? Text : Animated.Text;
   return <View style={width ? { width } : undefined}>
-    <Pressable accessibilityRole="button" accessibilityLabel={`Ver ${item.store.name}. ${status}`} accessibilityHint={showReason ? item.reason : undefined} onPress={open} style={({ pressed }) => [width ? styles.vertical : styles.horizontal, pressed && { opacity: .82 }]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={`Ver ${item.store.name}. ${status}`} accessibilityHint={item.reason} onPress={open} style={({ pressed }) => [width ? styles.vertical : styles.horizontal, pressed && { opacity: .82 }]}>
       {(Boolean(source) || Boolean(width)) && <View style={[styles.picture, width ? styles.pictureRail : styles.pictureSingle, { backgroundColor: p.raised }]}>
         {source ? <Image source={source} resizeMode="cover" accessible={false} style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]} /> : <KomaIcon name="empty-search" size={25} color={p.textMuted} />}
-        {!!photo?.illustrative && <Text style={[styles.credit, { backgroundColor: p.page, color: p.textPrimary }]}>Foto ilustrativa</Text>}
       </View>}
       <View style={styles.cardCopy}>
       <Text style={[styles.cardName, { color: p.textPrimary }]}>{item.store.name}</Text>
       <Text style={[styles.detail, { color: p.textMuted }]}>{city === 'Todas as cidades' ? item.store.city : item.store.neighborhood}</Text>
       <Text style={[styles.detail, { color: p.textSecondary, fontWeight: '700' }]}>{status}</Text>
-      {showReason && <Reason key={item.reason} entering={reduced ? undefined : FadeIn.duration(160)} style={[styles.detail, { color: p.textMuted }]}>
+      <Reason key={item.reason} entering={reduced ? undefined : FadeIn.duration(160)} style={[styles.detail, { color: p.textMuted }]}>
         {item.reason}
-      </Reason>}
+      </Reason>
       </View>
     </Pressable>
     <Pressable accessibilityRole="button" accessibilityLabel={`${saved ? 'Remover' : 'Salvar'} ${item.store.name} ${saved ? 'de' : 'em'} Quero Provar`}
@@ -69,21 +64,25 @@ function NativeCollectionRail({ children, city, width, scrollMemory }: {
     onScroll={event => scrollMemory.current.set(city, event.nativeEvent.contentOffset.x)}>{children}</ScrollView>;
 }
 
-export function NativeHomeDiscovery({ title, city, scrollMemory, items, theme, savedIds, onOpen, onSave, onLayout }: {
-  title: string; city: string; scrollMemory: ScrollMemory;
+export function NativeHomeDiscovery({ title, collectionId, city, scrollMemory, items, theme, savedIds, onOpen, onSave, onLayout }: {
+  title: string; collectionId: string; city: string; scrollMemory: ScrollMemory;
   items: Item[]; theme: LocalTheme; savedIds: string[]; onOpen: (value: PrototypeRestaurant) => void;
   onSave: (id: string) => boolean | void;
   onLayout: (event: LayoutChangeEvent) => void;
 }) {
   const p = KOMI_TOKENS[theme], viewport = useWindowDimensions();
   if (!items.length) return null;
+  const rail = items.length > 1 && items.every(({ store }) => {
+    const cover = homeDiscoveryImage(store);
+    return cover && photos[cover as keyof typeof photos];
+  });
   const width = Math.round(Math.min(210, Math.max(164, (viewport.width - 32) * .62)));
-  const cards = items.map(item => <NativeDiscoveryCard key={item.store.id} item={item} theme={theme} city={city} title={title}
-    width={items.length > 1 ? width : undefined} saved={savedIds.includes(item.store.id)}
+  const cards = items.map(item => <NativeDiscoveryCard key={item.store.id} item={item} theme={theme} city={city}
+    width={rail ? width : undefined} saved={savedIds.includes(item.store.id)}
     open={() => onOpen(item.store)} toggle={() => onSave(item.store.id)} />);
   return <View style={nativeFeedStyles.block} onLayout={onLayout}>
     <NativeFeedTitle title={title} p={p} />
-    {items.length > 1 ? <NativeCollectionRail key={city} city={city} width={width} scrollMemory={scrollMemory}>{cards}</NativeCollectionRail> : cards}
+    {rail ? <NativeCollectionRail key={`${city}:${collectionId}`} city={`${city}:${collectionId}`} width={width} scrollMemory={scrollMemory}>{cards}</NativeCollectionRail> : cards}
   </View>;
 }
 
@@ -157,7 +156,6 @@ const styles = StyleSheet.create({
   picture: { borderRadius: 10, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   pictureSingle: { width: 80, height: 80, flexShrink: 0 },
   pictureRail: { width: '100%', aspectRatio: 4 / 3 },
-  credit: { position: 'absolute', right: 5, bottom: 5, borderRadius: 4, fontSize: 9, padding: 3 },
   cardName: { fontSize: 15, fontWeight: '700', marginTop: 5 },
   detail: { fontSize: 11, lineHeight: 15, marginTop: 2 },
   save: { position: 'absolute', right: 0, top: 0, width: 44, height: 44, justifyContent: 'center', alignItems: 'center' },

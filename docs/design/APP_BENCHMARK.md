@@ -160,3 +160,8 @@ A descrição indica o que os arquivos mostram. A taxa de quadros do vídeo não
 
 ### aiqfome · Fechamento 07.1/08
 [Acompanhe as dez referências, a aplicação no produto e as evidências de navegação](AIQFOME_FECHAMENTO.md). Nenhuma referência nova nem Rappi foram iniciados.
+
+### Spotify: contexto sem duplicar biblioteca
+**D** Documentação oficial descreve descoberta por momento e preferência declarada. **H aplicada**
+no KÔMI: uma prateleira pequena quando acrescenta um destino fora da vitrine, com motivo legível.
+Ocasiões completas ficam no Guia. [Regras, evidência e limites](HOME_CONTEXTUAL.md).

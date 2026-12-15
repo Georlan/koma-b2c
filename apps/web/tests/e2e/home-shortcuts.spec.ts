@@ -45,6 +45,7 @@ test('at 360×800 the avatar drawer closes outside, on Escape, Back and after ch
 });
 
 test('filtros rápidos combinam categoria e modalidade e omitem opções sem dados', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-04T15:00:00Z'));
   await page.goto('/app');
   const chips = page.getByRole('group', { name: 'Filtros de restaurantes' });
   const list = page.getByRole('region', { name: /Restaurantes da cidade|Restaurantes mais próximos/ });
@@ -70,6 +71,6 @@ test('filtros rápidos combinam categoria e modalidade e omitem opções sem dad
   await expect(chips.getByRole('button', { name: 'Limpar filtros' })).toHaveCount(0);
   await expect(chips.getByRole('button', { name: 'Todos', exact: true })).toHaveCount(0);
   await expect(list.getByRole('article')).toHaveCount(1);
-  await expect(page.getByRole('region', { name: 'Seu próximo favorito' })).toContainText('Cantina do Sertão');
+  await expect(page.getByRole('region', { name: 'Para o almoço' })).toContainText('Cantina do Sertão');
   await expect(page.getByRole('searchbox')).toHaveAccessibleName('Buscar restaurante');
 });

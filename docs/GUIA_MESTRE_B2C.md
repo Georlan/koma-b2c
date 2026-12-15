@@ -99,3 +99,8 @@
 **C8 / C12.02 · Abertura contínua V2.** [Movimento autoral e encaixe na Home](design/KOMI_ENTRY_V2.md). A V1 preservada em laboratório não é a candidata de integração. Nada habilitado no acesso comum.
 
 **C8 / C12.02 · Abertura V2.1.** [Ajuste de chegada e configuração de destino](design/KOMI_ENTRY_V21.md). Entrada comum, visitantes, QR e links diretos seguem inalterados. Telas de boas-vindas, login e cadastro permanecem fora do PR.
+
+### Home contextual (C6 / C8 / C12.07)
+A vitrine comercial permanece inteira e anterior à curadoria. A Home pode mostrar uma única seleção
+complementar, explicada por contexto, salvos ou preferências; o Guia contém o catálogo e as ocasiões
+completos. [Regras e limites da Home contextual](design/HOME_CONTEXTUAL.md).

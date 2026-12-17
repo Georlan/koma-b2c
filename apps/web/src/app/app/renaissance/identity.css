@@ -242,3 +242,8 @@
   .ki-band-copy strong { font-size: clamp(28px, 9vw, 49px); }
   .ki-landscape { margin-top: 8px; }
 }
+.ki-harvest { display:flex; align-items:center; gap:14px; padding:12px 18px; border-radius:6px; color:var(--koma-r-cream); background:var(--koma-r-palm); text-align:left }
+.ki-harvest span { flex:1; font-size:12px; font-weight:620 }
+.ki-harvest strong { display:block; font:italic 680 clamp(20px,6vw,28px)/1.12 var(--koma-r-serif); letter-spacing:-.03em }
+.ki .ki-harvest .ki-art { width:clamp(58px,17vw,82px); rotate:-9deg }
+.ki .ki-cashew { background:var(--koma-r-palm); color:var(--koma-r-cream) }

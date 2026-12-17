@@ -119,7 +119,9 @@ export function Session({ children }: { children: ReactNode }) {
       return false;
     }
     const earned = BADGES.filter(b => validated.awards.some(a => a.id === b.id) && !identity.awards.some(a => a.id === b.id));
-    if (earned.length) {
+    if ((validated.seasons?.length ?? 0) > (identity.seasons?.length ?? 0)) {
+      setNotice({ text: 'Conquista · Caju do Vale' });
+    } else if (earned.length) {
       const extra = earned.length > 1 ? ' +' + (earned.length - 1) : '';
       setNotice({ text: 'Conquista · ' + earned[0].name + extra, badge: earned[0].id });
     } else if (message) setNotice({ text: message });

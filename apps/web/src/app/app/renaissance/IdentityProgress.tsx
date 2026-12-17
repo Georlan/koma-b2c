@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Check, Download, LockKeyhole, Map, PencilLine, Pin, Share2, Ticket, UsersRound } from 'lucide-react';
 import {
   BADGES, BADGE_SERIES, FLAVORS, RULE_VERSION, SHOWCASE_LIMIT,
-  badgeProgress, getTaste, type BadgeId,
+  badgeProgress, getTaste, type BadgeId, CASHEW, quarterChallenge,
 } from '@koma-b2c/domain/identity-engine';
 import { formatVisitDate, getJournalStore, getJournalVisitName } from '@koma-b2c/domain/prototype-journal';
 import { LinkRow } from './common';
@@ -14,7 +14,8 @@ export function BadgeArt({ id }: { id: string }) {
 }
 
 // Deliberately exclude the profile, date, unverified review, visit and location.
-async function generateCard(badge: typeof BADGES[number]) {
+type Print = typeof BADGES[number] | typeof CASHEW;
+async function generateCard(badge: Print, collection: string) {
   const image = new Image();
   image.src = '/renaissance/badges/' + badge.id + '.svg';
   await Promise.all([image.decode(), document.fonts.ready]);
@@ -34,7 +35,7 @@ async function generateCard(badge: typeof BADGES[number]) {
   ctx.textAlign = 'center';
   ctx.fillStyle = color('corn');
   ctx.font = '700 44px sans-serif';
-  ctx.fillText('KÔMI   /   FEIRA DO SOL', 540, 162);
+  ctx.fillText('KÔMI   /   ' + collection.toLocaleUpperCase('pt-BR'), 540, 162, 900);
   ctx.drawImage(image, 165, 212, 750, 750);
   ctx.fillStyle = color('cream');
   ctx.font = "680 102px 'Fraunces K', serif";
@@ -47,16 +48,13 @@ async function generateCard(badge: typeof BADGES[number]) {
   return new File([blob], 'komi-' + badge.id + '.png', { type: blob.type });
 }
 
-function BadgeDetail({ id }: { id: BadgeId }) {
-  const { identity, setIdentity, notify, share, go } = useKomi();
-  const badge = BADGES.find(b => b.id === id)!;
-  const award = identity.awards.find(earned => earned.id === id);
-  const pinned = identity.showcase.includes(id);
+function CardActions({badge, collection}: {badge:Print; collection:string}) {
+  const {notify,share}=useKomi();
   async function exportCard(send: boolean) {
-    const title = 'KÔMI · ' + BADGE_SERIES;
+    const title = 'KÔMI · ' + collection;
     const text = badge.name + ' · Insígnia pessoal de demonstração.';
     try {
-      const file = await generateCard(badge);
+      const file = await generateCard(badge,collection);
       if (send) {
         if (navigator.canShare?.({ files: [file] })) await navigator.share({ title, text, files: [file] });
         else share(title, text);
@@ -73,6 +71,24 @@ function BadgeDetail({ id }: { id: BadgeId }) {
       else notify('Não foi possível gerar o cartão. Tente de novo.');
     }
   }
+  return <>
+      <div className="ki-pair">
+        <button className="kr-btn secondary" onClick={() => void exportCard(false)}>
+          <Download size={18}/>Baixar cartão
+        </button>
+        <button className="kr-btn secondary" onClick={() => void exportCard(true)}>
+          <Share2 size={18}/>Compartilhar
+        </button>
+      </div>
+      <small>Sem nome, data ou registros privados.</small>
+  </>;
+}
+
+function BadgeDetail({ id }: { id: BadgeId }) {
+  const { identity, setIdentity, notify, go } = useKomi();
+  const badge = BADGES.find(b => b.id === id)!;
+  const award = identity.awards.find(earned => earned.id === id);
+  const pinned = identity.showcase.includes(id);
   function toggle() {
     if (!pinned && identity.showcase.length >= SHOWCASE_LIMIT) return notify('Retire uma insígnia da vitrine primeiro.');
     const showcase = pinned ? identity.showcase.filter(key => key !== id) : [...identity.showcase, id];
@@ -91,23 +107,45 @@ function BadgeDetail({ id }: { id: BadgeId }) {
     </div>
     {award ? <>
       <button className="kr-btn" aria-pressed={pinned} onClick={toggle}><Pin size={18}/>{pinned ? 'Retirar da vitrine' : 'Destacar no Perfil'}</button>
-      <div className="ki-pair">
-        <button className="kr-btn secondary" onClick={() => void exportCard(false)}>
-          <Download size={18}/>Baixar cartão
-        </button>
-        <button className="kr-btn secondary" onClick={() => void exportCard(true)}>
-          <Share2 size={18}/>Compartilhar
-        </button>
-      </div>
-      <small>Sem nome, data ou registros privados.</small>
+      <CardActions badge={badge} collection={BADGE_SERIES}/>
     </> : <button className="kr-btn" onClick={() => id === 'fruit' ? go('guide') : go('register')}>
       {id === 'fruit' ? 'Escolher favoritos' : 'Registrar no Diário'}
     </button>}
   </div>;
 }
 
+function QuarterDetail() {
+  const { identity, go, route } = useKomi();
+  const challenge = quarterChallenge(identity);
+  const selected = identity.seasons?.find(a => a.edition === route.item) ?? challenge.award;
+  const edition = selected ? selected.edition.slice(-1) + 'º trimestre de ' + selected.edition.slice(0,4) : challenge.label;
+  const others = identity.seasons?.filter(a => a.edition !== selected?.edition) ?? [];
+  return <div className="kr-stack">
+    <article className="ki-poster ki-cashew">
+      <span className="kr-label">{edition}</span>
+      <BadgeArt id="caju"/>
+      <h1 className="kr-title">{CASHEW.name}</h1>
+      {selected ? <span>Conquistada em {formatVisitDate(selected.date)}</span> :
+        <span>{challenge.places}/{CASHEW.places} lugares · {challenge.flavors}/{CASHEW.flavors} sabores</span>}
+    </article>
+    <div className="ki-section">
+      <span className="kr-label">Temporada · Regra v{selected?.version ?? CASHEW.version}</span>
+      <p>{CASHEW.criteria}</p>
+    </div>
+    {selected ? <CardActions badge={CASHEW} collection={edition}/> :
+      <button className="kr-btn" onClick={()=>go('register','flavors')}>Registrar sabores</button>}
+    {others.length>0 && <details className="kr-details">
+      <summary>Outras edições</summary>
+      {others.slice().reverse().map(a=><LinkRow key={a.edition}
+        onClick={()=>go('badges','caju',a.edition)}>{a.edition} · {formatVisitDate(a.date)}</LinkRow>)}
+    </details>}
+  </div>;
+}
+
 export function BadgeGallery() {
   const { identity, go, route } = useKomi();
+  if (route.id === 'caju') return <QuarterDetail/>;
+  const challenge=quarterChallenge(identity);
   const selected = BADGES.find(b => b.id === route.id);
   if (selected) return <BadgeDetail id={selected.id}/>;
   const scores = badgeProgress(identity);
@@ -130,6 +168,11 @@ export function BadgeGallery() {
           <span><LockKeyhole size={13}/><span className="ki-reader">Bloqueada, progresso </span>{scores[badge.id]} de {badge.target}</span>}
       </button>;
     })}</div>
+    <button className="ki-harvest" onClick={()=>go('badges','caju')}>
+      <BadgeArt id="caju"/>
+      <span>{challenge.label}<strong>{CASHEW.name}</strong></span>
+      {challenge.award?<Check/>:<PencilLine size={19}/>}
+    </button>
     <small>Progresso salvo neste dispositivo.</small>
   </div>;
 }

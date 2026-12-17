@@ -1,7 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { BookOpen, Camera, ChevronDown, Ellipsis, Heart, MapPin, PencilLine, RotateCcw, Star, Store, Trash2 } from 'lucide-react';
 import {
-  BADGES, FLAVORS, deleteVisit, saveVisit, type Award, type VisitDetail,
+  BADGES, CASHEW, FLAVORS, deleteVisit, saveVisit, type Award, type VisitDetail,
 } from '@koma-b2c/domain/identity-engine';
 import {
   formatVisitDate, getJournalStore, getJournalVisitName, journalDishKey, localVisitDate,
@@ -139,7 +139,7 @@ export function Register() {
   const [detail, setDetail] = useState<VisitDetail>(prior ?? {});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [gained, setGained] = useState<Award[] | null>(null);
+  const [gained, setGained] = useState<(Award | {id:'caju'})[] | null>(null);
   const saving = useRef(false);
   const flavors = detail.flavors ?? [];
   function submit(event: FormEvent) {
@@ -153,7 +153,8 @@ export function Register() {
     if (!next) return setError('Confira a loja, o prato e a data. Use hoje ou uma data anterior.');
     saving.current = true;
     if (!setIdentity(next)) { saving.current = false; return; }
-    const added = next.awards.slice(identity.awards.length);
+    const added: (Award | {id:'caju'})[] = next.awards.slice(identity.awards.length);
+    if ((next.seasons?.length ?? 0) > (identity.seasons?.length ?? 0)) added.unshift({id:'caju'});
     if (sound) playCue(added.length ? 'award' : 'save');
     if (added.length) setGained(added);
     else {
@@ -161,7 +162,7 @@ export function Register() {
       notify(original ? 'Registro atualizado' : 'Registro salvo');
     }
   }
-  const firstAward = BADGES.find(b => b.id === gained?.[0]?.id);
+  const firstAward = [CASHEW,...BADGES].find(b => b.id === gained?.[0]?.id);
   if (gained) return <section className="ki-empty kr-stack" aria-live="polite">
     <div className="ki-celebrate">{gained.slice(0, 3).map(award => <BadgeArt key={award.id} id={award.id}/>)}</div>
     <span className="kr-label">Diário privado</span>

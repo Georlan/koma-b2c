@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useCallback, type ReactNode } from 'react';
 import { ChevronDown, ArrowLeft, X, Bell, ReceiptText, ShoppingBag, BookOpen, Compass } from 'lucide-react';
 import { SYNTHETIC_RESTAURANTS } from '@koma-b2c/domain';
-import { BADGES, grantAwards } from '@koma-b2c/domain/identity-engine';
+import { BADGES, CASHEW, grantAwards } from '@koma-b2c/domain/identity-engine';
 import { toggleJournalFavorite } from '@koma-b2c/domain/prototype-journal';
 import { ENTRY_V21_DEFAULTS } from '@koma-b2c/domain/entry-v21';
 import { EntryOpeningV2 } from '@/components/ds/EntryOpeningV2';
@@ -57,7 +57,8 @@ function Inbox(){
   const [open,setOpen]=useState(false);
   const awards=data.identity.awards.slice(-3).reverse();
   const orders=data.tickets.slice(0,3);
-  const keys=[...orders.map(t=>t.order.order_id+'/'+t.state),...awards.map(a=>a.id)];
+  const latest=data.identity.seasons?.at(-1);
+  const keys=[...(latest?[latest.edition]:[]),...orders.map(t=>t.order.order_id+'/'+t.state),...awards.map(a=>a.id)];
   const unread=keys.filter(k=>!data.seen.includes(k)).length;
   function visit(screen:Screen,id?:string){setOpen(false);go(screen,id)}
   return <>
@@ -71,6 +72,8 @@ function Inbox(){
         {orders.map(t=><LinkRow key={t.order.order_id} icon={<ReceiptText/>}
           detail={catalog.find(s=>s.id===t.order.restaurant_id)?.name+' · Simulação'}
           onClick={()=>visit('orders',t.order.order_id)}>{titles[t.state]}</LinkRow>)}
+        {latest && <LinkRow icon={<img src="/renaissance/badges/caju.svg" width={42} height={42} alt=""/>}
+          detail={'Temporada · '+latest.edition} onClick={()=>{setOpen(false);go('badges','caju',latest.edition)}}>{CASHEW.name}</LinkRow>}
         {awards.map(a=><LinkRow key={a.id} icon={<img src={'/renaissance/badges/'+a.id+'.svg'} width={42} height={42} alt=""/>}
           detail="Insígnia conquistada" onClick={()=>visit('badges',a.id)}>{BADGES.find(b=>b.id===a.id)?.name}</LinkRow>)}
         {!!cart.totalCount && <LinkRow icon={<ShoppingBag/>} onClick={()=>visit('cart')}>Sacola · {cart.totalCount}</LinkRow>}

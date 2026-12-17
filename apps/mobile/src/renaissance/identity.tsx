@@ -3,7 +3,7 @@ import { Alert, Image, Pressable, useWindowDimensions, View } from 'react-native
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import {
   BADGES, BADGE_SERIES, EMPTY_IDENTITY, FLAVORS, SHOWCASE_LIMIT, badgeProgress, deleteVisit, getTaste,
-  saveVisit, type BadgeId,
+  saveVisit, type BadgeId, CASHEW, quarterChallenge,
 } from '@koma-b2c/domain/identity-engine';
 import { matchesCatalogFields, normalizeExplore } from '@koma-b2c/domain/prototype-explore';
 import { DISCOVERY_CREATORS } from '@koma-b2c/domain/discovery-feed';
@@ -473,6 +473,7 @@ export function Passport() {
 export function Badges() {
   const { identity, push, p } = useStudio();
   const progress = badgeProgress(identity);
+  const quarter = quarterChallenge(identity);
   return <>
     <Copy kind="kicker">Coleção permanente · {identity.awards.length}/{BADGES.length}</Copy>
     <Copy kind="title">{BADGE_SERIES}</Copy>
@@ -487,6 +488,14 @@ export function Badges() {
         </Pressable>;
       })}
     </View>
+    <Details label={CASHEW.name} hint={quarter.label}>
+      <Image source={require('../../assets/renaissance/caju.png')} accessibilityLabel="Gravura de caju" style={{width:138,height:144,alignSelf:'center'}}/>
+      <Copy>{CASHEW.criteria}</Copy>
+      <Copy kind="meta">{quarter.award ? 'Conquistada em ' + formatVisitDate(quarter.award.date) :
+        quarter.places + '/' + CASHEW.places + ' lugares · ' + quarter.flavors + '/' + CASHEW.flavors + ' sabores'}</Copy>
+      {identity.seasons?.filter(a => a.edition !== quarter.edition).map(a =>
+        <Copy kind="meta" key={a.edition}>{a.edition} · {formatVisitDate(a.date)} · regra v{a.version}</Copy>)}
+    </Details>
   </>;
 }
 

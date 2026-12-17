@@ -99,3 +99,29 @@ test('reserva o lápis entre o caderno e a navegação e preserva sabores na edi
   await button('Passaporte').click();
   await expect(main.getByText('Cidade de teste')).toBeVisible();
 });
+
+test('o caju do trimestre usa a diversidade do Diário e gera cartão sem dados pessoais',async({page})=>{
+  await page.emulateMedia({ reducedMotion:'reduce' });
+  await page.goto('/app/renaissance#badges/caju');
+  const main=page.getByRole('main');
+  const button=(name:string)=>main.getByRole('button',{name,exact:true});
+  await expect(button('Baixar cartão')).toHaveCount(0);
+  for(const [place,flavors] of [['Banca A',['Salgado','Ácido']],['Banca B',['Doce']]] as const){
+    await button('Registrar sabores').click();
+    await main.getByLabel('Onde você comeu?').fill(place);
+    for(const flavor of flavors) await button(flavor).click();
+    await button('Salvar registro').click();
+    await expect(button('Ver Diário')).toBeVisible();
+    if(place==='Banca A')await page.goto('/app/renaissance#badges/caju');
+  }
+  await expect(main).toContainText('Caju do Vale');
+  await button('Ver conquista').click();
+  await page.reload();
+  await expect(main).toContainText('Conquistada em');
+  await expect(main).not.toContainText('Banca');
+  const file=page.waitForEvent('download');
+  await button('Baixar cartão').click();
+  expect((await file).suggestedFilename()).toBe('komi-caju.png');
+  const axe = await new AxeBuilder({page}).include('.kr').withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
+  expect(axe.violations.map(v=>v.id)).toEqual([]);
+});

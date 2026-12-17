@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { getPrototypeMenuPriceFrom } from '@koma-b2c/domain';
 import { formatMoney } from '@/components/ds/formatMoney';
-import { ArrowRight, ChevronRight, Compass, MapPinned, Search, SlidersHorizontal, X } from 'lucide-react';
+import { ArrowRight, ChevronRight, Compass, Search, SlidersHorizontal, X } from 'lucide-react';
 import {
   EMPTY_GUIDE_FILTERS, MARKET_CATEGORY_LABELS, countGuideFilters, getExploreResults, getGuideFilterOptions,
   getStoreCollections, guideFiltersFromCollection, normalizeExplore, withGuideQuickCollection,
@@ -12,6 +12,7 @@ import {
 import { getVisitedStores } from '@koma-b2c/domain/prototype-journal';
 import { KomaIcon, komaCategoryIcon } from '@/components/ds/KomaIcon';
 import { Heading, Sheet } from './common';
+import { Panorama } from './ExploreArt';
 import { Place, useExploreField } from './ExploreShared';
 import { useKomi } from './context';
 import { Creator, ExploreFeed } from './ExploreFeed';
@@ -105,10 +106,7 @@ function Guide({ search = false }: { search?: boolean }) {
     setFilters(EMPTY_GUIDE_FILTERS);
   }
   return <section className="kr-page kr-stack">
-    {search ? <Heading>Buscar</Heading> : <div>
-      <span className="kr-label">Guia local</span>
-      <h1 className="kr-title">{city}</h1>
-    </div>}
+    {search ? <Heading>Buscar</Heading> : <h1 className="kr-title kr-x-edition">Guia <em>local</em></h1>}
     {stores.length > 0 ? <>
       <div className="kr-row kr-x-find">
         <div className="kr-row">
@@ -121,7 +119,7 @@ function Guide({ search = false }: { search?: boolean }) {
           <SlidersHorizontal size={20}/>{count > 0 && <span>{count}</span>}
         </button>
       </div>
-      <div className="kr-x-chips">
+      <div className="kr-x-chips kr-x-quick">
         {getStoreCollections(stores, saved, visitedIds).map(c =>
           <button key={c.id} aria-pressed={selected(c.id)} onClick={() => setFilters(c.id === 'todas' ? EMPTY_GUIDE_FILTERS :
             withGuideQuickCollection(filters, c.id))}>{c.label}</button>)}
@@ -140,7 +138,7 @@ function Guide({ search = false }: { search?: boolean }) {
         </button>;})}
       </section>}
       {matches.length > 0 ? <section>
-        <h2>Restaurantes</h2>
+        {dishes.length > 0 && <h2>Restaurantes</h2>}
         {matches.map(store => <Place store={store} key={store.id}/>)}
       </section> : <div className="kr-x-empty kr-stack">
         <KomaIcon name="empty-search" size={45}/>
@@ -148,13 +146,8 @@ function Guide({ search = false }: { search?: boolean }) {
         <button className="kr-btn secondary" onClick={reset}>Limpar busca e filtros</button>
       </div>}
       {!term && !count && <button className="kr-x-route kr-x-invite" onClick={() => go('map')}>
-        <MapPinned size={31}/>
-        <span><small>{stores.filter(s => s.marketplace?.location).length} pontos · {city}</small>Ver no mapa</span>
-        <svg aria-hidden="true" viewBox="0 0 100 56" fill="none">
-          <path d="M10 44 C8-12 80 71 87 9" stroke="currentColor" strokeWidth="2.5" strokeDasharray="4 4"/>
-          <circle cx="10" cy="44" r="7" fill="currentColor"/>
-          <circle cx="87" cy="9" r="7" fill="currentColor"/>
-        </svg>
+        <span><small>{city}</small>Ver no mapa <ArrowRight size={18}/></span>
+        <Panorama/>
       </button>}
       {panel && <Filters options={options} applied={filters} count={draft => run(draft).matches.length}
         close={() => setPanel(false)} apply={next => { setFilters(next); setPanel(false); }}/>}
@@ -162,7 +155,7 @@ function Guide({ search = false }: { search?: boolean }) {
       <div className="kr-x-empty kr-stack">
         <Compass size={42}/>
         <h2>O Guia ainda não chegou aqui</h2>
-        <p>Registre um prato de qualquer lugar ou explore os vídeos de outras cidades.</p>
+        <p>O Diário funciona em qualquer cidade.</p>
         <button className="kr-btn" onClick={() => go('register')}>Registrar no Diário</button>
         <button className="kr-btn secondary" onClick={() => go('city')}>Escolher outra cidade</button>
       </div>

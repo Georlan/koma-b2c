@@ -1,3 +1,4 @@
+import { localDisplayName } from '@koma-b2c/domain/consumer-profile';
 import { readDiscovery, type Discovery } from '@koma-b2c/domain/discovery-state';
 
 export type Preferences = {
@@ -12,7 +13,7 @@ export type Preferences = {
 export function readPreferences(value: unknown): Preferences {
   const prefs: Partial<Preferences> = value && typeof value === 'object' ? value : {};
   return {
-    name: typeof prefs.name === 'string' ? prefs.name.trim().slice(0, 32) : '',
+    name: localDisplayName(prefs.name),
     onboarded: prefs.onboarded === true,
     dataSaver: prefs.dataSaver === true,
     sound: prefs.sound === true,

@@ -22,6 +22,8 @@ jobs:
           python-version: "3.12"
       - name: Validate commercial & attribution contracts
         run: python3 tests/validate_contracts.py
+      - name: Verify financial projections without changing the contract
+        run: python3 tests/validate_financial_model.py
 
   backend-api:
     runs-on: ubuntu-latest

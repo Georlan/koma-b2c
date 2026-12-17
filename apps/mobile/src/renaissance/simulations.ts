@@ -1,15 +1,17 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   PrototypeOrderError, simulateProgress, type PrototypeOrderResult, type SimulationAction, type SimulationState,
 } from '@koma-b2c/api-client';
 import {
-  checkPrototypeConfiguration, getPrototypeQuantityLimit, getPrototypeUnitPriceCents,
+  SYNTHETIC_RESTAURANTS, checkPrototypeConfiguration, getPrototypeQuantityLimit, getPrototypeUnitPriceCents,
   type PrototypeConfiguration, type PrototypeMenuItem, type PrototypeRestaurant,
 } from '@koma-b2c/domain';
+import { localVisitDate } from '@koma-b2c/domain/prototype-journal';
 import { getStoreStatus } from '@koma-b2c/domain/prototype-explore';
 import { qaApi, renaissanceQA } from './gate';
 
-type Receipt = { order: PrototypeOrderResult; phase: SimulationState };
+type Receipt = { order: PrototypeOrderResult; phase: SimulationState; date: string };
+export type Summary = { restaurantId: string; phase: SimulationState; cents: number; date: string };
 export const phaseLabels: Record<SimulationState, string> = {
   pending: 'Aguardando aceite', accepted: 'Em preparo', ready: 'Pronto', out: 'Em entrega',
   complete: 'Concluído', cancelled: 'Cancelado',
@@ -17,42 +19,68 @@ export const phaseLabels: Record<SimulationState, string> = {
 export function ongoing(state: SimulationState) { return state !== 'complete' && state !== 'cancelled'; }
 
 // Keep request keys out of the UI, local preferences and sharing. A session ends at process restart.
-export function useSimulations() {
+function summaries(input: unknown): Summary[] {
+  if (!renaissanceQA || !Array.isArray(input)) return [];
+  const result: Summary[] = [];
+  for (const row of input.slice(0, 20)) {
+    if (!row || typeof row !== 'object') continue;
+    const { restaurantId, phase, cents, date } = row;
+    if (typeof restaurantId !== 'string' || restaurantId === 'rest-06' || !SYNTHETIC_RESTAURANTS.some(r => r.id === restaurantId && r.isPartner)
+      || !Number.isSafeInteger(cents) || cents < 0 || typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)
+      || typeof phase !== 'string' || !Object.hasOwn(phaseLabels, phase)) continue;
+    result.push({ restaurantId, phase: phase as SimulationState, cents, date });
+  }
+  return result;
+}
+
+export function useSimulations(snapshot?: unknown) {
+  const [archive, setArchive] = useState(() => summaries(snapshot));
   const keys = useRef(new Map<string, string>());
+  const [selected, select] = useState('');
   const [receipts, setReceipts] = useState<Receipt[]>([]);
-  const [warning, warn] = useState('');
+  const history = useMemo(() => renaissanceQA ? summaries([
+    ...receipts.slice(0, 20).map(({ order, phase, date }) => ({ restaurantId: order.restaurant_id, phase, date, cents: order.total_cents })),
+    ...archive,
+  ]) : undefined, [archive, receipts]);
+  const [warnings, warn] = useState<Record<string, string>>({});
   const [moving, setMoving] = useState(false);
   const lock = useRef(false);
   function record(order: PrototypeOrderResult, key: string) {
     if (!renaissanceQA || keys.current.has(order.order_id)) return;
     keys.current.set(order.order_id, key);
-    setReceipts(previous => [{ order, phase: 'pending' }, ...previous]);
+    select(order.order_id);
+    const date = localVisitDate();
+    setReceipts(previous => [{ order, phase: 'pending', date }, ...previous]);
   }
   function clear() {
     keys.current.clear();
+    select('');
+    setArchive([]);
     setReceipts([]);
-    warn('');
+    warn({});
   }
   async function request(receipt: Receipt, action: SimulationAction) {
     const id = receipt.order.order_id;
     const key = keys.current.get(id);
-    if (!renaissanceQA || !key || lock.current) return;
+    if (!renaissanceQA || !key || lock.current || (warnings[id] && action !== 'refresh')) return;
     lock.current = true;
     setMoving(true);
-    warn('');
     try {
       const phase = await simulateProgress(qaApi, id, key, receipt.phase, action);
-      if (keys.current.has(id)) setReceipts(all => all.map(item => item.order.order_id === id ? { ...item, phase } : item));
+      if (keys.current.has(id)) {
+        setReceipts(all => all.map(item => item.order.order_id === id ? { ...item, phase } : item));
+        warn(previous => ({ ...previous, [id]: '' }));
+      }
     } catch (error) {
-      if (keys.current.has(id)) warn(error instanceof PrototypeOrderError && error.status === 409
-        ? 'O andamento mudou. Atualize o pedido antes de tentar de novo.'
-        : 'Sem resposta da simulação. Atualize antes de repetir a ação.');
+      if (keys.current.has(id)) warn(previous => ({ ...previous, [id]: error instanceof PrototypeOrderError && error.status === 409
+        ? 'O andamento mudou. Atualize antes de repetir.'
+        : 'Sem resposta. Atualize antes de repetir.' }));
     } finally {
       setMoving(false);
       lock.current = false;
     }
   }
-  return { receipts, record, clear, request, moving, warning };
+  return { receipts, archive, history, selected, select, record, clear, request, moving, warnings };
 }
 
 // Re-price the complete order against the current synthetic menu. Do not partially replace a bag.

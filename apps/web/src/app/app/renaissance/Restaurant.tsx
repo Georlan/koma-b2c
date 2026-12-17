@@ -1,5 +1,6 @@
+import { privateReviews } from '@koma-b2c/domain/consumer-profile';
 import { useState, useEffect } from 'react';
-import { ArrowLeft, Heart, Share2, Star, Search, MapPin, BookOpen, Play, Clock, ShoppingBag, ChevronRight, Store, Utensils, Plus, Minus, Trash2 } from 'lucide-react';
+import { ArrowLeft, Ellipsis, Heart, Share2, Star, Search, MapPin, BookOpen, Play, Clock, ShoppingBag, ChevronRight, Store, Utensils, Plus, Minus, Trash2 } from 'lucide-react';
 import {
   checkPrototypeConfiguration, getPrototypeMenuPriceFrom, getPrototypeQuantityLimit, getPrototypeUnitPriceCents,
   type PrototypeRestaurant, type PrototypeMenuItem,
@@ -10,28 +11,49 @@ import { discoveryFeed } from '@koma-b2c/domain/discovery-feed';
 import { formatVisitDate } from '@koma-b2c/domain/prototype-journal';
 import { formatMoney } from '@/components/ds/formatMoney';
 import { useKomi, useSession } from './context';
-import { Save, LinkRow, Status, StoreArt, Heading } from './common';
+import { Save, LinkRow, Status, Sheet } from './common';
+import { Street, LunchPrint } from './Prints';
 
-function HeartButton({id,item}:{id:string;item?:string}){
-  const {favorite,identity}=useKomi();
-  const pressed=item?identity.favoriteDishes.includes(id+'/'+item):identity.favoriteStores.includes(id);
-  return <button className="kr-icon kr-heart" aria-label={(pressed?'Remover dos favoritos':'Favoritar') + (item?' prato':' restaurante')} aria-pressed={pressed} onClick={()=>favorite(id,item)}>
-    <Heart size={21} fill={pressed?'currentColor':'none'}/>
-  </button>;
+function Tools({store,item}:{store:PrototypeRestaurant;item?:PrototypeMenuItem}){
+  const {favorite,identity,go,back,share}=useKomi();
+  const [open,setOpen]=useState(false);
+  const pressed=item?identity.favoriteDishes.includes(store.id+'/'+item.id):identity.favoriteStores.includes(store.id);
+  const label=item?'prato':'restaurante';
+  const fav=(pressed?'Remover dos favoritos':'Favoritar')+' '+label;
+  return <div className="kr-row kr-photo-tools">
+    <button className="kr-icon" aria-label="Voltar" onClick={back}><ArrowLeft/></button>
+    <div style={{flex:1}}/>
+    {item?<button className="kr-icon kr-heart" aria-label={fav} aria-pressed={pressed} onClick={()=>favorite(store.id,item.id)}>
+      <Heart size={21} fill={pressed?'currentColor':'none'}/>
+    </button>:<Save store={store}/>}
+    <button className="kr-icon" aria-label={'Opções do '+label} aria-haspopup="dialog" onClick={()=>setOpen(true)}><Ellipsis size={22}/></button>
+    {open && <Sheet title={item?.name??store.name} close={()=>setOpen(false)}>
+      <div>
+        {!item&&<LinkRow icon={<Heart fill={pressed?'currentColor':'none'}/>} onClick={()=>{setOpen(false);favorite(store.id)}}>{fav}</LinkRow>}
+        <LinkRow icon={<BookOpen/>} onClick={()=>go('register',store.id,item?.id)}>Registrar no Diário</LinkRow>
+        {item&&<LinkRow icon={<Utensils/>} onClick={()=>go('store',store.id)}>Ver cardápio</LinkRow>}
+        <LinkRow icon={<Share2/>} onClick={()=>{
+          setOpen(false);
+          if(item) share(item.name,store.name+' · Demonstração KÔMI',{screen:'dish',id:store.id,item:item.id});
+          else share(store.name,'No Guia KÔMI · Demonstração',{screen:'store',id:store.id});
+        }}>Compartilhar {label}</LinkRow>
+      </div>
+    </Sheet>}
+  </div>;
 }
 function Reviews({store}:{store:PrototypeRestaurant}){
   const {identity,go}=useKomi();
-  const entries=identity.entries.filter(e=>e.restaurantId===store.id && e.rating!==null);
+  const entries=privateReviews(identity, store.id);
   return <div className="kr-stack">
     {hasVerifiedCatalogRating(store)?<div className="kr-stack">
       <div className="kr-row"><Star size={23} fill="currentColor"/><h2>{store.verifiedRating.toFixed(1).replace('.',',')} de 5</h2></div>
-      <p>{store.verifiedCount} avaliações marcadas como verificadas no catálogo fictício. Sem comentários públicos.</p>
+      <p>{store.verifiedCount} avaliações verificadas no catálogo fictício. Sem comentários públicos.</p>
     </div>:<p>Sem avaliações verificadas no catálogo.</p>}
     <h3>Suas avaliações</h3>
     {entries.length?entries.map(e=><article key={e.id} className="kr-personal-review">
       <strong>{e.rating} de 5 · {e.dishName || store.name}</strong>
       <p>{e.note}</p><small>Privada · Sem verificação · {formatVisitDate(e.date)}</small>
-    </article>):<p className="kr-muted">Ao avaliar uma visita no Diário, sua nota aparecerá aqui. Ela não altera a média do restaurante.</p>}
+    </article>):<p className="kr-muted">Só você vê suas notas. A média da casa fica separada.</p>}
     <button className="kr-btn secondary" onClick={()=>go('register',store.id)}>Registrar visita</button>
   </div>;
 }
@@ -54,6 +76,11 @@ function About({store}:{store:PrototypeRestaurant}){
   return <div className="kr-stack">
     <div className="kr-row"><MapPin size={20}/>{info.address ?? store.neighborhood+' · '+store.city}</div>
     {store.hoursLabel && <div className="kr-row"><Clock size={20}/>{store.hoursLabel}</div>}
+    {info.hours.length>0 && <details className="kr-details"><summary>Horários da semana</summary>
+      {info.hours.map(h=><div className="kr-row kr-spread" key={h.day}><span>{h.day}</span><strong>{h.summary}</strong></div>)}
+    </details>}
+    {info.minimumCents!==null && <p>Pedido mínimo de {formatMoney(info.minimumCents)}</p>}
+    {info.conditions.map(text=><p key={text}>{text}</p>)}
     {!!info.modalities.length && <div className="kr-row"><Utensils size={20}/>{info.modalities.join(' · ')}</div>}
     <p className="kr-muted">Estabelecimento fictício. Fotos e vídeos ilustrativos. Sem benefícios ativos do Clube.</p>
     <div>
@@ -68,22 +95,28 @@ function Menu({store}:{store:PrototypeRestaurant}){
   const [search,setSearch]=useState(()=>String(history.state?.krMenu?.search??''));
   const [category,setCategory]=useState<string>(history.state?.krMenu?.category??'Todas');
   useEffect(()=>{history.replaceState({...history.state,krMenu:{search,category}},'')},[search,category]);
+  const [filter,setFilter]=useState(false);
   const groups=menuCategories(store.menu);
   const items=filterRestaurantMenu(store.menu,category,search);
   if(!store.isPartner || !store.menu.length)return <div className="kr-stack"><h2>Somente no Guia</h2>
-    <p>Esta casa não recebe pedidos pelo KÔMI. Você ainda pode registrar uma experiência aqui.</p>
+    <p>Esta casa não recebe pedidos pelo KÔMI.</p>
     <button className="kr-btn" onClick={()=>go('register',store.id)}>Registrar visita</button></div>;
   return <div className="kr-stack">
-    {store.menu.length>1 && <label className="kr-find"><Search size={18}/><input type="search" placeholder="Buscar no cardápio" aria-label="Buscar no cardápio" value={search} onChange={e=>setSearch(e.target.value)}/></label>}
-    {groups.length>1 && <div className="kr-options kr-menu-filters">{['Todas',...groups].map(c=><button key={c} aria-pressed={category===c} onClick={()=>setCategory(c)}>{c}</button>)}</div>}
+    {store.menu.length>1 && <div className="kr-row kr-search-menu">
+      <label className="kr-find"><Search size={18}/><input type="search" placeholder="Buscar no cardápio" aria-label="Buscar no cardápio" value={search} onChange={e=>setSearch(e.target.value)}/></label>
+      {groups.length>1 && <button className="kr-textlink" aria-haspopup="dialog" onClick={()=>setFilter(true)}>{category==='Todas'?'Categorias':category}</button>}
+    </div>}
+    {filter && <Sheet title="Categorias" close={()=>setFilter(false)}>
+      <div className="kr-options">{['Todas',...groups].map(c=><button key={c} aria-pressed={category===c} onClick={()=>{setCategory(c);setFilter(false)}}>{c}</button>)}</div>
+    </Sheet>}
     {items.length>0?<div>{items.map(item=>{
       const price=getPrototypeMenuPriceFrom(item);
       return <button className="kr-menuitem" key={item.id} onClick={()=>go('dish',store.id,item.id)}>
         <span>{store.signatureDishId===item.id&&<span className="kr-label">Especialidade</span>}
           <strong>{item.name}</strong>
-          {item.description && <span className="kr-desc">{item.description}</span>}
+          <span className="kr-desc">{item.category} · {item.prepMinutes} min</span>
           <b>{!getPrototypeQuantityLimit(item)?'Esgotado':price.priceCents===null?'Ver opções':(price.adjustable?'A partir de ':'')+formatMoney(price.priceCents)}</b></span>
-        {item.imageUrl ? <img src={item.imageUrl} alt=""/> : <ChevronRight/>}
+        {item.imageUrl ? <img src={item.imageUrl} alt=""/> : item.id==='item-03'?<LunchPrint/>:<ChevronRight/>}
       </button>
     })}</div>:<div className="kr-stack">
       <p>Não encontramos esse prato com os filtros escolhidos.</p>
@@ -92,23 +125,18 @@ function Menu({store}:{store:PrototypeRestaurant}){
   </div>;
 }
 export function Restaurant({store}:{store:PrototypeRestaurant}){
-  const {go,share,back}=useKomi();
+  const {go}=useKomi();
   const {cart}=useSession();
   const sections=['Cardápio','Conteúdo','Avaliações','Sobre'];
   const [tab,setTab]=useState<number>(()=>history.state?.krSection??(store.isPartner?0:3));
   return <section className="kr-store">
     <div className="kr-store-hero" data-store={store.id}>
-      {store.heroImageUrl?<img src={store.heroImageUrl} alt=""/>:<StoreArt store={store}/>}
-      <div className="kr-row">
-        <button className="kr-icon" aria-label="Voltar" onClick={back}><ArrowLeft/></button>
-        <div style={{flex:1}}/>
-        <HeartButton id={store.id}/><Save store={store}/>
-        <button className="kr-icon" aria-label="Compartilhar restaurante" onClick={()=>share(store.name,'No Guia KÔMI · Demonstração',{screen:'store',id:store.id})}><Share2 size={19}/></button>
-      </div>
+      <Street id={store.id}/>
+      <Tools store={store}/>
     </div>
     <div className="kr-page kr-stack">
       <div className="kr-store-head">
-        <span className="kr-label">{store.isPartner?'Parceiro de demonstração':'Não parceiro'}</span>
+        <span className="kr-label">{store.isPartner?'Parceiro · Demonstração':'Não parceiro · Demonstração'}</span>
         <h1 className="kr-title">{store.name}</h1>
         <p className="kr-muted">{store.category} · {store.neighborhood} · {store.city}</p>
         <div className="kr-row"><Status store={store}/>
@@ -133,7 +161,7 @@ export function Stepper({quantity,onChange,label,limit,disabled=false,remove=fal
 }
 export function Dish({store,item}:{store:PrototypeRestaurant;item:PrototypeMenuItem}){
   const {cart,update}=useSession();
-  const {go,share,city}=useKomi();
+  const {go,city}=useKomi();
   const [quantity,setQuantity]=useState(1);
   const [sizeId,setSize]=useState<string|undefined>(item.requiresConfiguration?undefined:item.sizes?.[0]?.id);
   const [addonIds,setAddons]=useState<string[]>([]);
@@ -144,16 +172,21 @@ export function Dish({store,item}:{store:PrototypeRestaurant;item:PrototypeMenuI
   const elsewhere=city!==store.city && getStoreStatus(store)==='pedidos' && limit>0;
   const orderable=!elsewhere && getStoreStatus(store)==='pedidos' && limit>0;
   const valid=!checkPrototypeConfiguration(item,configuration);
-  return <section className="kr-page kr-stack kr-dish">
-    <Heading eyebrow={store.name} tools={<HeartButton id={store.id} item={item.id}/>}>{item.name}</Heading>
-    {item.imageUrl && <img className="kr-dish-photo" alt={item.name} src={item.imageUrl}/>}
-    <p>{item.description}</p>
-    <div className="kr-row kr-spread">
-      <strong>{formatMoney(item.priceCents)} · {item.prepMinutes} min de preparo</strong>
-      <button className="kr-icon" aria-label="Compartilhar prato" onClick={()=>share(item.name,store.name+' · Demonstração KÔMI',{screen:'dish',id:store.id,item:item.id})}><Share2 size={18}/></button>
-    </div>
+  return <section className="kr-dish">
+    <div data-scroll-page className="kr-dish-body" key={store.id+item.id}>
+      <div className="kr-store-hero">
+        {item.imageUrl?<img className="kr-dish-photo" alt={item.name} src={item.imageUrl}/>:item.id==='item-03'?<div className="kr-lunch-banner"><LunchPrint/></div>:<Street id={store.id}/>}
+        <Tools store={store} item={item}/>
+      </div>
+      <div className="kr-page kr-stack">
+        <div>
+          <button className="kr-textlink" onClick={()=>go('store',store.id)}>{store.name}<ChevronRight size={15}/></button>
+          <h1 className="kr-title">{item.name}</h1>
+        </div>
+        <p className="kr-muted">{item.description}</p>
+        <div className="kr-row kr-dish-facts"><strong>{formatMoney(item.priceCents)}</strong><Clock size={15}/>{item.prepMinutes} min <small>Simulação</small></div>
     {orderable && !!item.sizes?.length && <fieldset className="kr-choices">
-      <legend>Escolha o tamanho {item.requiresConfiguration && <small>Obrigatório</small>}</legend>
+      <legend>Tamanho {item.requiresConfiguration && <small>Obrigatório</small>}</legend>
       {item.sizes.map(o=><label key={o.id}><input type="radio" name="size" checked={sizeId===o.id} onChange={()=>setSize(o.id)}/>{o.label}<strong>{formatMoney(item.priceCents+o.priceDeltaCents)}</strong></label>)}
     </fieldset>}
     {orderable && [true,false].map(single=>{
@@ -168,12 +201,9 @@ export function Dish({store,item}:{store:PrototypeRestaurant;item:PrototypeMenuI
         </label>)}
       </fieldset>:null;
     })}
-    {elsewhere && <div className="kr-stack"><p>Esta loja fica em {store.city}. Para simular um pedido, confirme a cidade da loja.</p><button className="kr-btn" onClick={()=>update({city:store.city})}>Mudar para {store.city}</button></div>}
+    {elsewhere && <div className="kr-stack"><p>Confirme a cidade para simular o pedido.</p><button className="kr-btn" onClick={()=>update({city:store.city})}>Mudar para {store.city}</button></div>}
     {!elsewhere && !orderable && <p role="status">{!limit?'Item esgotado.':'Pedidos indisponíveis neste restaurante.'}</p>}
-    {orderable && !valid && <div className="kr-muted">Marque as opções obrigatórias para adicionar.</div>}
-    <div>
-      <LinkRow icon={<BookOpen size={19}/>} onClick={()=>go('register',store.id,item.id)}>Registrar no Diário</LinkRow>
-      <LinkRow icon={<Store size={19}/>} onClick={()=>go('store',store.id)}>Cardápio de {store.name}</LinkRow>
+      </div>
     </div>
     {orderable && <div className="kr-floor kr-add">
       <Stepper label={item.name} limit={limit} quantity={quantity} onChange={delta=>setQuantity(quantity+delta)}/>

@@ -7,13 +7,10 @@ import { QA_ORDER_API } from './qa-api';
 import { Heading, LinkRow, Sheet, StoreArt } from './common';
 import { Dish, Restaurant, Stepper } from './Restaurant';
 import { useKomi, useSession } from './context';
-import type { Ticket } from './storage';
+import { titles, type Ticket } from './storage';
 import './commerce.css';
 
 const modes = {delivery:'Entrega',retirada:'Retirada',presencial:'No salão'};
-const titles:Record<SimulationState,string> = {
-  pending:'Aguardando aceite',accepted:'Em preparo',ready:'Pronto',out:'Saiu para entrega',complete:'Concluído',cancelled:'Cancelado',
-};
 const stages:Record<string,string> = {pending:'Simular aceite e preparo',accepted:'Simular prato pronto',out:'Simular entrega'};
 export function Missing(){
   return <section className="kr-page kr-stack">
@@ -29,7 +26,7 @@ function EmptyCart({orders=false}:{orders?:boolean}){
     <Heading>{orders?'Pedidos':'Sacola'}</Heading>
     <div className="kr-empty"><img src="/brand/abertura/look1-01@4x.png" alt="Komandinha"/>
       <h2>{orders?'Nenhum pedido ainda':'Sua sacola está vazia'}</h2>
-      <p>{orders?'As simulações de pedido vão aparecer aqui.':'Escolha um restaurante no Guia para começar.'}</p>
+      <p>{orders?'Aqui ficam suas simulações.':'Escolha um prato para começar.'}</p>
     </div>
     {orders&&cart.totalCount>0?<button className="kr-btn" onClick={()=>go('cart')}>Ver sacola · {formatMoney(cart.totalCents)}</button>:
       <button className="kr-btn" onClick={()=>go('guide')}>Explorar restaurantes <ArrowRight size={18}/></button>}
@@ -38,6 +35,8 @@ function EmptyCart({orders=false}:{orders?:boolean}){
 function Purchase({checkout}:{checkout:boolean}){
   const {cart,data,update}=useSession();
   const {go,notify,city}=useKomi();
+  const [editing,setEditing]=useState(false);
+  const [lastTotal,setLastTotal]=useState<number>();
   const [address,setAddress]=useState('');
   const [method,setMethod]=useState('Pix de teste');
   const {bag,modality}=cart;
@@ -46,7 +45,14 @@ function Purchase({checkout}:{checkout:boolean}){
   if(checkout && store.city!==city)return <div className="kr-page kr-stack"><Heading>Confirmar cidade</Heading>
     <p>Esta sacola é de {store.city}. O pedido de teste será feito nessa cidade.</p>
     <button className="kr-btn" onClick={()=>update({city:store.city})}>Mudar para {store.city}</button></div>;
+  const priceChanged = lastTotal!==undefined && lastTotal!==cart.totalCents && !!cart.error;
+  const options=<div className="kr-options">{store.modalities.map(label=>{
+    const mode=deliveryModes[label];
+    return <button key={mode} aria-pressed={mode===modality} disabled={cart.busy}
+      onClick={()=>{cart.setModality(mode);setEditing(false)}}>{modes[mode]}</button>
+  })}</div>;
   async function send(){
+    setLastTotal(cart.totalCents);
     const result=await cart.checkout();
     if(!result)return;
     const ticket:Ticket={order:result,proof:cart.receiptKey.current,state:'pending',date:new Date().toISOString(),payment:method,address:modality==='delivery'?address:''};
@@ -54,7 +60,8 @@ function Purchase({checkout}:{checkout:boolean}){
     if(saved)go('orders',result.order_id);
     else notify('Pedido simulado sem cobrança. Não foi possível registrar o histórico neste aparelho.');
   }
-  return <section className="kr-page kr-stack">
+  return <section className="kr-purchase">
+    <div data-scroll-page className="kr-purchase-body kr-page kr-stack">
     <Heading eyebrow={store.city}>{checkout?'Revisar pedido':'Sua sacola'}</Heading>
     <button className="kr-linkrow kr-row" onClick={()=>go('store',store.id)}><StoreArt store={store}/><span>{store.name}<small className="kr-muted">Ver cardápio</small></span><ChevronRight size={18}/></button>
     <div>{bag.lines.map(line=>{
@@ -68,12 +75,11 @@ function Purchase({checkout}:{checkout:boolean}){
         </div>
       </div>
     })}</div>
-    {!checkout && <button className="kr-textlink" onClick={()=>go('store',store.id)}>Adicionar mais itens <ChevronRight size={16}/></button>}
-    <h2>Como vai receber?</h2>
-    <div className="kr-options">{store.modalities.map(label=>{
-      const mode=deliveryModes[label];
-      return <button key={mode} aria-pressed={mode===modality} disabled={cart.busy} onClick={()=>cart.setModality(mode)}>{modes[mode]}</button>
-    })}</div>
+    {checkout?<div className="kr-row kr-spread">
+      <strong>{modes[modality]}</strong>
+      <button className="kr-textlink" aria-haspopup="dialog" disabled={cart.busy} onClick={()=>setEditing(true)}>Alterar</button>
+    </div>:<><h2>Como vai receber?</h2>{options}</>}
+    {editing&&<Sheet title="Como vai receber?" close={()=>setEditing(false)}>{options}</Sheet>}
     {checkout && modality==='delivery' && <label className="kr-field">Endereço fictício de entrega
       <select value={address} onChange={e=>setAddress(e.target.value)} disabled={cart.busy}>
         <option value="">Escolha um endereço de teste</option>
@@ -85,15 +91,19 @@ function Purchase({checkout}:{checkout:boolean}){
         <option>Pix de teste</option><option>Cartão de teste</option>
       </select>
     </label>}
-    <div className="kr-ledger">
-      <div className="kr-row kr-spread"><span>Itens ({cart.totalCount})</span><span>{formatMoney(cart.totalCents)}</span></div>
-      {modality==='delivery'&&<div className="kr-row kr-spread"><span>Frete de teste</span><span>{formatMoney(0)}</span></div>}
-      <div className="kr-row kr-spread"><h2>Total</h2><b>{formatMoney(cart.totalCents)}</b></div>
+    {modality==='delivery'&&<div className="kr-row kr-spread"><span>Frete de teste</span><span>{formatMoney(0)}</span></div>}
     </div>
-    <small className="kr-muted">Simulação com dados fictícios. Sem taxa de serviço, cobrança ou envio à loja.</small>
-    {cart.error && <p role="alert" className="kr-error">{cart.error}</p>}
-    <button className="kr-btn kr-floor" disabled={cart.busy || (checkout && modality==='delivery' && !address)}
-      onClick={()=>checkout?void send():go('checkout')}>{cart.busy?'Conferindo valores…':checkout?cart.error?'Revisar e tentar novamente':'Simular pedido':'Continuar'} <ArrowRight size={18}/></button>
+    <div className="kr-finalize">
+      {cart.error && <p role="alert" className="kr-error">{priceChanged?
+        'Preço alterado de '+formatMoney(lastTotal!)+' para '+formatMoney(cart.totalCents)+'. Confira antes de confirmar.':cart.error}</p>}
+      <div className="kr-row kr-spread">
+        <span>Total · {cart.totalCount} {cart.totalCount===1?'item':'itens'}</span>
+        <b>{formatMoney(cart.totalCents)}</b>
+      </div>
+      <small className="kr-muted">Simulação sem cobrança nem envio à loja.</small>
+      <button className="kr-btn kr-floor" disabled={cart.busy || (checkout && modality==='delivery' && !address)}
+        onClick={()=>checkout?void send():go('checkout')}>{cart.busy?'Conferindo valores…':checkout?priceChanged?'Confirmar novo total':cart.error?'Tentar novamente':'Simular pedido':'Continuar'} <ArrowRight size={18}/></button>
+    </div>
   </section>;
 }
 function Receipt({ticket}:{ticket:Ticket}){
@@ -118,20 +128,22 @@ function Receipt({ticket}:{ticket:Ticket}){
       setError(e instanceof PrototypeOrderError && e.status===409?'O pedido mudou. Atualize o andamento antes de continuar.':'Não conseguimos consultar a simulação. Tente atualizar o andamento.');
     } finally {setBusy(false)}
   }
-  return <section className="kr-page kr-stack">
+  return <section className="kr-page kr-stack kr-receipt">
     <Heading eyebrow={'Simulação · '+order.order_id.slice(0,6)}>Pedido</Heading>
     <div className="kr-ticket">
       <span className="kr-label">{modes[order.fulfillment_modality]} · {store.name}</span>
-      <h2 aria-live="polite">{titles[state]}</h2>
+      <div className="kr-ticket-head"><div><h2 aria-live="polite">{titles[state]}</h2></div><img src={state==='complete'?'/brand/abertura/wave-02@4x.png':'/brand/abertura/look1-01@4x.png'} alt=""/></div>
       <ol>{steps.map((s,i)=><li key={s} aria-current={s===state?'step':undefined} data-done={i<=steps.indexOf(state)}>
         <span>{i<steps.indexOf(state)?<Check size={13}/>:i+1}</span>{titles[s]}
       </li>)}</ol>
       {ticket.address&&<p>{ticket.address}</p>}
     </div>
-    <div className="kr-stack">
-      <div className="kr-row kr-spread"><h2>Resumo</h2><strong>{formatMoney(order.total_cents)}</strong></div>
+    <div>
+      <details className="kr-details">
+      <summary>Resumo · {formatMoney(order.total_cents)}</summary>
       {order.lines.map((l,i)=><div className="kr-row kr-spread" key={i}><span>{l.quantity}× {store.menu.find(d=>d.id===l.item_id)?.name}</span><span>{formatMoney(l.line_total_cents)}</span></div>)}
-      <p className="kr-muted">{ticket.payment} · Confirmação simulada. Nenhum valor cobrado, quitado ou repassado.</p>
+      </details>
+      <p className="kr-muted">{ticket.payment} · Nenhum valor cobrado ou repassado.</p>
     </div>
     {error && <p className="kr-error" role="alert">{error}</p>}
     {!finished && <div>

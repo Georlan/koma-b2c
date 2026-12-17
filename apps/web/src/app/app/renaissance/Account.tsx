@@ -7,7 +7,7 @@ import { formatMoney } from '@/components/ds/formatMoney';
 import { useSession, useKomi } from './context';
 import { CITIES, categories } from './storage';
 import { Heading, LinkRow, Sheet } from './common';
-import { Sunprint } from './Home';
+import { Horizon, Supper } from './Prints';
 import './account.css';
 
 function CityOptions({onChange}:{onChange:(city:string)=>void}) {
@@ -25,18 +25,24 @@ function Welcome(){
   const {update}=useSession();
   const [choose,setChoose]=useState(false);
   return <div className="kr-welcome">
-    <div className="kr-welcome-art"><Sunprint/><img src="/images/sabores-da-terra-recorte.webp" alt="Cuscuz com queijo coalho e carne de sol"/><img src="/brand/abertura/wave-02@4x.png" alt="Komandinha"/></div>
-    <div className="kr-page kr-stack">
-      <span className="kr-label">KÔMI · Demonstração local</span>
-      <h1 className="kr-title">{choose?'Qual é sua cidade?':<>O que você quer <em>provar?</em></>}</h1>
-      {choose ? <CityOptions onChange={city=>{if(update({city}))go('home')}}/> :
-        <p>Descubra lugares, salve pratos e guarde as histórias da sua mesa.</p>}
-      {choose ? <button className="kr-btn secondary" onClick={()=>setChoose(false)}>Voltar</button> :
-        <><button className="kr-btn" onClick={()=>setChoose(true)}>Escolher cidade <ArrowRight size={20}/></button>
-          <button className="kr-btn secondary" onClick={()=>go('home')}>Explorar como visitante</button>
-          <button className="kr-textlink" onClick={()=>go('login')}>Entrar ou criar perfil de teste <ArrowRight size={16}/></button></>}
-      <small className="kr-muted">Catálogo fictício. Use dados de teste. Nenhuma compra real.</small>
+    <div className="kr-welcome-art">
+      <Horizon/>
+      <img className="kr-welcome-sign" src="/brand/komi/komi-wordmark-light.png" alt="KÔMI"/>
+      <img className="kr-welcome-plate" src="/images/sabores-da-terra-recorte.webp" alt="Cuscuz com queijo coalho e carne de sol"/>
+      <img className="kr-welcome-friend" src="/brand/abertura/wave-02@4x.png" alt="Komandinha"/>
     </div>
+    <div className="kr-page kr-stack">
+      <h1 className="kr-title">O que dá vontade de <em>provar?</em></h1>
+      <small className="kr-muted">Demonstração com dados fictícios. Sem compras reais.</small>
+      <button className="kr-btn" aria-haspopup="dialog" onClick={()=>setChoose(true)}>Escolher cidade <ArrowRight size={20}/></button>
+      <div className="kr-row kr-spread">
+        <button className="kr-textlink" onClick={()=>go('home')}>Explorar como visitante</button>
+        <button className="kr-textlink" onClick={()=>go('login')}>Entrar <ArrowRight size={16}/></button>
+      </div>
+    </div>
+    {choose && <Sheet title="Qual é sua cidade?" close={()=>setChoose(false)}>
+      <CityOptions onChange={city=>{if(update({city}))go('home')}}/>
+    </Sheet>}
   </div>;
 }
 function Login({create}:{create:boolean}){
@@ -44,9 +50,11 @@ function Login({create}:{create:boolean}){
   const {members,account}=useSession();
   const [alias,setAlias]=useState('');
   const [error,setError]=useState('');
-  return <div className="kr-page kr-stack">
-    <Heading eyebrow="Somente neste navegador">{create?'Criar perfil de teste':'Entrar'}</Heading>
-    <p>Simulação sem senha. Qualquer pessoa com acesso a este navegador pode abrir os perfis. Use só apelidos e dados fictícios.</p>
+  return <div className="kr-page kr-stack kr-login">
+    <Heading>{create?'Criar perfil de teste':'Entrar'}</Heading>
+    <div className="kr-login-note"><img src="/brand/abertura/look1-01@4x.png" alt=""/>
+      <p>Perfis locais sem senha. Quem usa este navegador pode acessá-los. Use dados fictícios.</p>
+    </div>
     {create ? <form className="kr-stack" onSubmit={e=>{
       e.preventDefault();
       if(alias.trim().length<2){setError('Use pelo menos duas letras.');return;}
@@ -55,12 +63,12 @@ function Login({create}:{create:boolean}){
     }}>
       <label className="kr-field">Apelido de teste<input autoComplete="off" minLength={2} maxLength={32} required placeholder="Ex. Canela" value={alias} onChange={e=>setAlias(e.target.value)}/></label>
       {error && <p role="alert">{error}</p>}
-      <p className="kr-muted">O perfil começa vazio. As anotações do visitante ficam separadas.</p>
+      <p className="kr-muted">As notas de visitante ficam separadas.</p>
       <button className="kr-btn">Criar e entrar</button>
     </form>:<>
-      {members.length?<div>{members.map(m=><LinkRow key={m.id} icon={<Fingerprint/>} onClick={()=>account(m)}>{m.name}</LinkRow>)}</div>:<p className="kr-muted">Ainda não há perfis salvos aqui.</p>}
+      {members.length?<div>{members.map(m=><LinkRow key={m.id} icon={<Fingerprint/>} onClick={()=>account(m)}>{m.name}</LinkRow>)}</div>:null}
       <button className="kr-btn" onClick={()=>go('signup')}>Criar perfil de teste</button>
-      <button className="kr-btn secondary" onClick={()=>account({id:'guest',name:''})}>Continuar como visitante</button>
+      <button className="kr-textlink" onClick={()=>account({id:'guest',name:''})}>Continuar como visitante</button>
     </>}
   </div>;
 }
@@ -68,7 +76,7 @@ function Switch({label,detail,checked,toggle}:{label:string;detail:string;checke
   return <button role="switch" aria-checked={checked} className="kr-linkrow kr-row" onClick={toggle}><span>{label}<small className="kr-muted">{detail}</small></span><i className="kr-switch"/></button>;
 }
 function Privacy(){
-  const {discovery,setDiscovery,notify,go}=useKomi();
+  const {discovery,setDiscovery,notify}=useKomi();
   const {data,update,account,member}=useSession();
   const [confirm,setConfirm]=useState(false);
   function exportLocal(){
@@ -77,22 +85,22 @@ function Privacy(){
   }
   return <section className="kr-page kr-stack">
     <Heading>Privacidade</Heading>
-    <p>Diário, fotos, pedidos e preferências ficam neste navegador. Só o simulador local recebe os códigos dos itens, a modalidade, as quantidades e os valores.</p>
+    <p>Este navegador guarda seu perfil. Só os dados do pedido vão para o simulador local.</p>
     <div>
       <Switch label="Prévia de perfil público" detail="Mostra a vitrine neste aparelho. Nada é publicado." checked={data.isPublic} toggle={()=>update({isPublic:!data.isPublic})}/>
       <Switch label="Personalizar com meu Diário" detail="Retomar a última visita na página inicial." checked={data.personal} toggle={()=>update({personal:!data.personal})}/>
       <LinkRow icon={<Users size={20}/>} to="creator" detail={discovery.following.length+' seguindo'}>Criadores</LinkRow>
     </div>
     <h2>Conteúdo e segurança</h2>
-    {discovery.blocked.length?discovery.blocked.map(id=><LinkRow key={id} onClick={()=>{if(setDiscovery({...discovery,blocked:discovery.blocked.filter(x=>x!==id)}))notify('Criador desbloqueado.')}}>Desbloquear {DISCOVERY_CREATORS[id]?.name}</LinkRow>):<p className="kr-muted">Nenhum criador bloqueado.</p>}
-    <p className="kr-muted">Denúncias locais ({discovery.reports.length}). Sem envio para revisão humana nesta versão.</p>
+    {discovery.blocked.length?discovery.blocked.map(id=><LinkRow key={id} onClick={()=>{if(setDiscovery({...discovery,blocked:discovery.blocked.filter(x=>x!==id)}))notify('Criador desbloqueado.')}}>Desbloquear {DISCOVERY_CREATORS[id]?.name}</LinkRow>):<p className="kr-muted">Sem bloqueios.</p>}
+    <p className="kr-muted">Denúncias locais ({discovery.reports.length}) sem envio para revisão.</p>
     <div>
       <LinkRow icon={<Download size={20}/>} onClick={exportLocal} detail="Inclui anotações e fotos privadas em JSON">Exportar dados deste perfil</LinkRow>
       <LinkRow icon={<Trash2 size={20}/>} onClick={()=>setConfirm(true)}>Apagar dados deste perfil</LinkRow>
     </div>
     {confirm && <Sheet title="Apagar dados locais?" close={()=>setConfirm(false)}>
       <p>O Diário, fotos, salvos, conquistas, sacola e histórico local deste perfil serão apagados. Os registros técnicos do simulador de QA permanecem separados.</p>
-      <button className="kr-btn" onClick={()=>{account(null);setConfirm(false);go('home')}}>Confirmar exclusão local</button>
+      <button className="kr-btn" onClick={()=>{account(null);setConfirm(false)}}>Confirmar exclusão local</button>
       <button className="kr-btn secondary" onClick={()=>setConfirm(false)}>Cancelar</button>
     </Sheet>}
   </section>
@@ -117,31 +125,31 @@ function Settings(){
       <Switch label="Economizar dados" detail="Reproduzir vídeos somente ao tocar." checked={data.dataSaver} toggle={()=>update({dataSaver:!data.dataSaver})}/>
     </div>
     <h2>Meus sabores</h2>
-    <p className="kr-muted">Escolha categorias para orientar a seleção da Home.</p>
+
     <div className="kr-options">{categories.map(c=><button aria-pressed={data.preferences.includes(c)} key={c} onClick={()=>update({preferences:data.preferences.includes(c)?data.preferences.filter(x=>x!==c):[...data.preferences,c]})}>{c}</button>)}</div>
     <button className="kr-textlink" onClick={()=>go('welcome')}>Rever boas-vindas <ChevronRight size={16}/></button>
   </section>;
 }
 function Club(){
-  const {city,go}=useKomi();
+  const {city}=useKomi();
   const [annual,setAnnual]=useState(false);
-  return <section className="kr-page kr-stack">
+  return <section className="kr-page kr-stack kr-club-page">
     <div className="kr-club">
-      <Sunprint/><img alt="Cartão do Clube KÔMI" src="/images/komi-clube-cartao.webp"/>
-      <span className="kr-label">Prévia · {city}</span>
+      <div className="kr-row kr-spread"><span>Prévia</span><span>{city}</span></div>
       <h1>Clube <em>KÔMI</em></h1>
+      <Supper/>
       <strong>Sem cobertura nesta cidade</strong>
     </div>
-    <p>Não há benefícios ativos ou assinatura disponível em {city}. Quando houver, você poderá conferir os pratos, dias e condições de cada parceiro antes de assinar.</p>
-    <div className="kr-ledger">
-      <div className="kr-row"><TicketCheck/><h2>Sua economia</h2></div>
-      <p className="kr-muted">Sem resgates confirmados. Apenas descontos aplicados por parceiros entram no histórico.</p>
-    </div>
+    <p>As casas participantes vão oferecer descontos em pratos selecionados. Ainda não há ofertas nem assinatura em {city}.</p>
     <details className="kr-details">
-      <summary>Como vai funcionar o Clube?</summary>
-      <p>Os restaurantes financiam os descontos em pratos selecionados. A adesão depende de parceiros locais, variedade de ofertas e cobrança recorrente homologada.</p>
+      <summary>Como vai funcionar?</summary>
+      <p>Confira a casa, o prato, o dia e as regras antes de aderir. O Clube depende de parceiros locais e cobrança recorrente homologada.</p>
       <div className="kr-options"><button aria-pressed={!annual} onClick={()=>setAnnual(false)}>Mensal</button><button aria-pressed={annual} onClick={()=>setAnnual(true)}>Anual</button></div>
-      <p>Referência de preço <strong>{formatMoney(annual?KOMA_CLUBE_PLANS.annualCents:KOMA_CLUBE_PLANS.monthlyCents)} por {annual?'ano':'mês'}</strong>. Sem cobrança nesta prévia.</p>
+      <p>Preço de referência de <strong>{formatMoney(annual?KOMA_CLUBE_PLANS.annualCents:KOMA_CLUBE_PLANS.monthlyCents)} por {annual?'ano':'mês'}</strong>. Sem cobrança nesta prévia.</p>
+    </details>
+    <details className="kr-details">
+      <summary>Sua economia</summary>
+      <p className="kr-row"><TicketCheck/>Sem resgates. Só entram aqui os descontos confirmados pela casa.</p>
     </details>
     <LinkRow icon={<Utensils/>} to="guide">Explorar o Guia</LinkRow>
   </section>;
@@ -159,7 +167,7 @@ function Claim(){
       <label className="kr-field">Interesse<select value={kind} onChange={e=>setKind(e.target.value)}>
         {store?<option>Reivindicar</option>:<><option>Indicar</option><option>Cadastrar</option></>}</select></label>
       <label className="kr-field">Nome fictício do restaurante<input required minLength={2} maxLength={64} value={draft} readOnly={!!store} onChange={e=>setDraft(e.target.value)}/></label>
-      <p>Salvar um rascunho não cria uma loja. O cadastro exige revisão de titularidade, direitos das fotos e dados de operação.</p>
+      <p>Rascunho só neste aparelho. O cadastro depende de verificação de titularidade.</p>
       <button className="kr-btn" disabled={draft.trim().length<2||data.drafts.includes(label)}>Salvar rascunho local</button>
     </form>
     {!!data.drafts.length && <><h2>Rascunhos</h2>{data.drafts.map(entry=><LinkRow key={entry} icon={<Trash2 size={18}/>} onClick={()=>update({drafts:data.drafts.filter(e=>e!==entry)})}>Remover {entry}</LinkRow>)}</>}

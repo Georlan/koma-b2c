@@ -1,16 +1,18 @@
+import { useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Tabs } from 'expo-router';
 import { type BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
-import { ongoing } from './simulations';
+import { ongoing, phaseLabels } from './simulations';
 import { usePrototype } from '../PrototypeContext';
 import { formatLocalMoney } from '../components/NativeLocalMenu';
 import { KomaIcon } from '../components/KomaIcon';
 import { Session, useStudio, type Panel } from './context';
-import { Copy, design, DockItem } from './ui';
+import { Copy, design, DockItem, Feedback, RegisterButton } from './ui';
 import { CityPicker, Welcome } from './home';
 import { Creator } from './explore';
+import { Activity } from './orders';
 import { Detail, Restaurant } from './store';
 import { Account, Login, BadgeDetail, Badges, Passport, Privacy, PublicPreview, Register, Saved, Settings, Taste } from './identity';
 
@@ -23,17 +25,20 @@ const destinations = [
 ] as const;
 
 export function Dock({ state, navigation }: Pick<BottomTabBarProps, 'state' | 'navigation'>) {
-  const { p, navigate } = useStudio();
+  const { p, navigate, panel } = useStudio();
   const { bag, simulations } = usePrototype();
-  const active = simulations.receipts.some(receipt => ongoing(receipt.phase));
+  const active = simulations.receipts.find(receipt => ongoing(receipt.phase));
   const count = bag?.lines.reduce((sum, line) => sum + line.quantity, 0) ?? 0;
   const total = bag?.lines.reduce((sum, line) => sum + line.quantity * line.unitPriceCents, 0) ?? 0;
   const current = state.routes[state.index]?.name;
   return <SafeAreaView edges={['bottom', 'left', 'right']} style={{ backgroundColor: p.panel, borderColor: p.border, borderTopWidth: 1 }}>
+    {!panel && <Feedback />}
     {current !== 'pedidos' && (bag || active) && <Pressable accessibilityRole="button" style={[design.line, design.touch, { backgroundColor: p.actionBg }]}
-      onPress={() => navigate('/pedidos')}>
+      onPress={() => { if (active) simulations.select(active.order.order_id); navigate('/pedidos'); }}>
       <KomaIcon name={bag ? 'bag' : 'orders'} color={p.actionText} size={20} />
-      <Copy kind="label" color={p.actionText}>{bag ? 'Ver sacola (' + count + ') · ' + formatLocalMoney(total) : 'Pedido simulado · ver andamento'}</Copy>
+      <Copy live kind="label" color={p.actionText}>{bag ? 'Ver sacola (' + count + ') · ' + formatLocalMoney(total) : 'Pedido simulado'}
+        {active ? ' · ' + phaseLabels[active.phase] : ''}</Copy>
+      <KomaIcon name="chevron" color={p.actionText} size={18} />
     </Pressable>}
     <View style={{ flexDirection: 'row', width: '100%', maxWidth: 680, alignSelf: 'center' }}>
       {destinations.map(([name, label, icon]) => {
@@ -51,6 +56,7 @@ export function Dock({ state, navigation }: Pick<BottomTabBarProps, 'state' | 'n
 
 function PanelBody({ screen }: { screen: Panel }) {
   switch (screen.type) {
+    case 'activity': return <Activity />;
     case 'city': return <CityPicker />;
     case 'welcome': return <Welcome />;
     case 'store': return <Restaurant store={screen.store} />;
@@ -71,7 +77,8 @@ function PanelBody({ screen }: { screen: Panel }) {
 }
 
 export function Panels() {
-  const { p, back, close, stack } = useStudio();
+  const [offset, measure] = useState(92);
+  const { p, back, close, stack, push } = useStudio();
   const reduced = useReducedMotion();
   if (!stack.length) return null;
   return <Modal visible onRequestClose={back} animationType={reduced ? 'none' : 'fade'}>
@@ -91,12 +98,15 @@ export function Panels() {
           return <Animated.View key={index + '-' + screen.type} entering={reduced ? undefined : FadeIn.duration(150)}
             accessibilityElementsHidden={covered} importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}
             pointerEvents={covered ? 'none' : 'auto'} style={[StyleSheet.absoluteFill, { backgroundColor: p.page }]}>
-            <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={design.scroll}>
+            <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[design.scroll, screen.type === 'store' && { paddingBottom: offset }]}>
               <PanelBody screen={screen} />
             </ScrollView>
+            {!covered && screen.type === 'store' && <RegisterButton label="Registrar visita" measure={measure}
+              onPress={() => push({ type: 'register', store: screen.store })} />}
           </Animated.View>;
         })}
       </KeyboardAvoidingView>
+      <Feedback />
     </SafeAreaView>
   </Modal>;
 }

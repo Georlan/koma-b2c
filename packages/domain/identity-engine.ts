@@ -25,7 +25,14 @@ export interface VisitDetail {
   flavors?: string[];
   regional?: boolean;
 }
+export type QuarterlyAward = { edition: string; date: string; version: number };
+export const CASHEW = {
+  id: 'caju', name: 'Caju do Vale', version: 1, flavors: 3, places: 2,
+  criteria: 'Registre três sabores diferentes em pelo menos dois lugares neste trimestre.',
+} as const;
+
 export interface Identity extends JournalState {
+  seasons?: QuarterlyAward[];
   awards: Award[];
   showcase: string[];
   details: Record<string, VisitDetail>;
@@ -65,10 +72,19 @@ export function readIdentity(value: unknown): Identity {
       }
     }
   }
+  const seasons = new Map<string,QuarterlyAward>();
+  if (Array.isArray(input.seasons)) {
+    for (const award of input.seasons) {
+      if (award && validDate(award.date) && award.edition === editionOf(award.date)
+        && !seasons.has(award.edition) && Number.isSafeInteger(award.version) && award.version > 0) {
+        seasons.set(award.edition, { edition: award.edition, date: award.date, version: award.version });
+      }
+    }
+  }
   const showcase = Array.isArray(input.showcase)
     ? [...new Set(input.showcase.filter(id => awards.some(a => a.id === id)))].slice(0, SHOWCASE_LIMIT) : [];
   return {
-    ...journal, awards, showcase,
+    ...journal, awards, showcase, ...(seasons.size ? { seasons: [...seasons.values()] } : {}),
     details: Object.fromEntries(journal.entries.map(({ id }) => [id, cleanDetail(input.details?.[id])])),
     bio: typeof input.bio === 'string' ? input.bio.trim().slice(0, 120) : '',
     avatar: BADGES.some(b => b.id === input.avatar) ? input.avatar! : '',
@@ -120,6 +136,25 @@ export function badgeProgress(value: Identity): Record<BadgeId, number> {
   };
 }
 
+function editionOf(date: string) {
+  return date.slice(0,4) + '-T' + Math.ceil(Number(date.slice(5,7)) / 3);
+}
+
+/** Count only tagged visits of this calendar quarter. No orders or spending involved. */
+export function quarterChallenge(value: Identity, today = localVisitDate()) {
+  const edition = editionOf(today);
+  const entries = value.entries.filter(entry => entry.date <= today && editionOf(entry.date) === edition
+    && value.details[entry.id]?.flavors?.length);
+  const taste = getTaste({ ...value, entries });
+  const places = Math.min(taste.places, CASHEW.places);
+  const flavors = Math.min(taste.flavors.length, CASHEW.flavors);
+  const label = edition.slice(-1) + 'º trimestre de ' + edition.slice(0,4);
+  return {
+    edition, label, places, flavors, completed: places === CASHEW.places && flavors === CASHEW.flavors,
+    award: value.seasons?.find(a => a.edition === edition),
+  };
+}
+
 /** Permanent series. Grant once per id, never rewrite the original date/version on rule changes or deleted entries. */
 export function grantAwards(value: Identity, date = localVisitDate()): Identity {
   if (!validDate(date)) return value;
@@ -127,7 +162,11 @@ export function grantAwards(value: Identity, date = localVisitDate()): Identity 
   const added = BADGES.filter(({ id, target }) =>
     scores[id] >= target && !value.awards.some(award => award.id === id)
   ).map(({ id }) => ({ id, date, version: RULE_VERSION }));
-  return added.length ? { ...value, awards: [...value.awards, ...added] } : value;
+  const permanent = added.length ? { ...value, awards: [...value.awards, ...added] } : value;
+  const challenge = quarterChallenge(value, date);
+  if (!challenge.completed || challenge.award) return permanent;
+  const award = { edition: challenge.edition, date, version: CASHEW.version };
+  return { ...permanent, seasons: [...(value.seasons ?? []), award] };
 }
 
 export function saveVisit(

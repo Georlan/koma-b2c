@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AccessibilityInfo, AppState, FlatList, Image, Pressable, ScrollView, StyleSheet, View, useWindowDimensions,
 } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 import { useFocusEffect } from 'expo-router';
 import { useReducedMotion } from 'react-native-reanimated';
 import { VideoView, useVideoPlayer } from 'expo-video';
@@ -10,7 +11,7 @@ import { KOMI_EDITORIAL_TOKENS as inks } from '@koma-b2c/design-tokens/komi-cons
 import { KomaIcon, type KomaIconName } from '../components/KomaIcon';
 import { usePrototype } from '../PrototypeContext';
 import { catalog, sharePublic, useStudio } from './context';
-import { Action, Copy, design } from './ui';
+import { Action, Copy, design, Mark } from './ui';
 import { clips } from './media';
 
 function Playback({ id, paused, audio, onEnd, onError }: {
@@ -49,11 +50,27 @@ function Poster({ id }: { id: string }) {
     style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]} resizeMode="cover" />;
 }
 
-function PlayButton({ label, onPress, icon }: { label: string; onPress: () => void; icon?: KomaIconName }) {
+const controls = {
+  play: 'M7 4L20 12 7 20Z',
+  pause: 'M8 5V19M16 5V19',
+  muted: 'M3 9H7L12 5V19L7 15H3ZM16 10L21 15M16 15L21 10',
+  sound: 'M3 9H7L12 5V19L7 15H3ZM16 9Q19 12 16 15M19 6Q24 12 19 18',
+  share: 'M12 15V3M7 8L12 3 17 8M5 12V20H19V12',
+} as const;
+function Glyph({ name, color }: { name: keyof typeof controls; color: string }) {
+  return <Svg width={22} height={22} viewBox="0 0 24 24" accessible={false}>
+    <Path d={controls[name]} fill="none" stroke={color} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" />
+  </Svg>;
+}
+
+function PlayButton({ label, onPress, icon, glyph }: {
+  label: string; onPress: () => void; icon?: KomaIconName; glyph?: keyof typeof controls;
+}) {
   return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
-    style={({ pressed }) => [design.touch, design.line, { backgroundColor: inks.ink, paddingHorizontal: 12,
+    style={({ pressed }) => [design.touch, design.line, { backgroundColor: inks.ink, paddingHorizontal: 11,
       paddingVertical: 6, borderRadius: 24, opacity: pressed ? .75 : 1 }]}>
-    {icon ? <KomaIcon name={icon} size={20} color={inks.paper} /> : <Copy kind="label" color={inks.paper}>{label}</Copy>}
+    {icon ? <KomaIcon name={icon} size={20} color={inks.paper} /> : glyph ? <Glyph name={glyph} color={inks.paper} />
+      : <Copy kind="label" color={inks.paper}>{label}</Copy>}
   </Pressable>;
 }
 
@@ -61,8 +78,8 @@ function Clip({ reel, active, height, number, count, automatic, onMove }: {
   reel: DiscoveryReel; active: boolean; height?: number; number: number; count: number;
   automatic: boolean; onMove: (index: number) => void;
 }) {
-  const { p, prefs, push, commit } = useStudio();
-  const { savedIds, toggleSaved } = usePrototype();
+  const { p, prefs, push, commit, savePlace } = useStudio();
+  const { savedIds } = usePrototype();
   const [manual, setManual] = useState<boolean>();
   const [failed, setFailed] = useState(false);
   const [started, setStarted] = useState(false);
@@ -81,17 +98,17 @@ function Clip({ reel, active, height, number, count, automatic, onMove }: {
     <View style={{ flex: height ? 1 : undefined, height: height ? undefined : 320, backgroundColor: inks.ink, overflow: 'hidden' }}>
       {enabled ? <Playback id={reel.id} paused={!playing} audio={prefs.sound} onEnd={onEnd} onError={onError} /> : <Poster id={reel.id} />}
       <View style={[design.line, { padding: 10, justifyContent: 'space-between' }]}>
-        <PlayButton label={failed ? 'Tentar de novo' : playing ? 'Pausar' : 'Reproduzir'} onPress={() => {
+        <PlayButton glyph={failed ? undefined : playing ? 'pause' : 'play'} label={failed ? 'Tentar de novo' : playing ? 'Pausar' : 'Reproduzir'} onPress={() => {
           setFailed(false);
           setManual(!playing);
         }} />
-        <PlayButton label={prefs.sound ? 'Silenciar' : 'Ativar som'} onPress={() => commit({ sound: !prefs.sound })} />
+        <PlayButton glyph={prefs.sound ? 'sound' : 'muted'} label={prefs.sound ? 'Silenciar' : 'Ativar som'} onPress={() => commit({ sound: !prefs.sound })} />
       </View>
       <View style={[design.line, { position: 'absolute', bottom: 10, left: 10, right: 10, flexWrap: 'wrap' }]}>
         {number > 1 && <PlayButton icon="back" label="Vídeo anterior" onPress={() => onMove(number - 2)} />}
         <View style={{ flex: 1 }}>
           <Copy kind="kicker" color={inks.paper} style={{ backgroundColor: inks.ink, borderRadius: 5, padding: 6, alignSelf: 'center' }}>
-            Arte em vídeo · {number}/{count}
+            Arte · {number}/{count}
           </Copy>
         </View>
         {number < count && <PlayButton icon="arrow" label="Próximo vídeo" onPress={() => onMove(number)} />}
@@ -106,11 +123,14 @@ function Clip({ reel, active, height, number, count, automatic, onMove }: {
           <Copy kind="label" color={p.accentText}>{creator.name}</Copy>
           <Copy kind="meta">{store.city}</Copy>
         </Pressable>
-        <Action label="Compartilhar" small onPress={() => sharePublic(reel.title + ' · ' + creator.name)} />
+        <Pressable accessibilityRole="button" accessibilityLabel="Compartilhar" style={design.touch}
+          onPress={() => sharePublic(reel.title + ' · ' + creator.name)}>
+          <Glyph name="share" color={p.textPrimary} />
+        </Pressable>
+        <Mark label={saved ? 'Salvo' : 'Quero Provar'} icon="bookmark" selected={saved} onPress={() => savePlace(store.id)} />
       </View>
-      <View style={design.wrap}>
-        <Action label="Ver prato" primary onPress={() => push({ type: 'dish', store, itemId: reel.itemId })} />
-        <Action label={saved ? 'Salvo' : 'Quero Provar'} icon="bookmark" selected={saved} onPress={() => toggleSaved(store.id)} />
+      <View style={design.line}>
+        <Action label="Ver prato" primary icon="arrow" style={{ flex: 1 }} onPress={() => push({ type: 'dish', store, itemId: reel.itemId })} />
       </View>
     </View>
   </View>;

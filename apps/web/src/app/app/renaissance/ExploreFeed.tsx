@@ -1,17 +1,23 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, Ban, Bookmark, Captions, ChevronRight, Ellipsis, Flag, Pause, Play, RefreshCw, Share2, Volume2, VolumeOff } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpRight, ChevronUp, Ban, Bookmark, BookPlus, Captions, Ellipsis, Flag, MapPin, Pause, Play, Plus, RefreshCw, RotateCcw, Share2, Volume2, VolumeOff } from 'lucide-react';
 import { DISCOVERY_CREATORS, discoveryFeed, type DiscoveryReel } from '@koma-b2c/domain/discovery-feed';
 import { REPORT_REASONS } from '@koma-b2c/domain/discovery-state';
 import { KomaIcon } from '@/components/ds/KomaIcon';
-import { LinkRow, Sheet } from './common';
+import { LinkRow, Sheet, SHEET_CHANGE } from './common';
 import { useExploreField } from './ExploreShared';
 import { useKomi } from './context';
+import { CoverArt } from './ExploreArt';
+import { CollectionForm } from './ExplorePlaces';
+
+function Signature({ id }: { id:string }) {
+  return <span className="kr-x-signature" data-author={id}><CoverArt snack={id === 'cozinha'}/></span>;
+}
 
 function StoryOptions({ reel, close }: { reel: DiscoveryReel; close: () => void }) {
   const { discovery, setDiscovery, notify, go, catalog } = useKomi();
-  const [report, setReport] = useState(false);
+  const [panel, setPanel] = useState<'report'|'lists'|'new'>();
   const creator = reel.creatorId;
   const store = catalog.find(s => s.id === reel.restaurantId)!;
   const reported = discovery.reports.find(r => r.reelId === reel.id);
@@ -22,8 +28,27 @@ function StoryOptions({ reel, close }: { reel: DiscoveryReel; close: () => void 
       close();
     }
   }
-  if (report) return <Sheet title="Denunciar vídeo" close={close}>
-    <p>Simulação local. A denúncia fica neste aparelho e não será enviada para análise.</p>
+  if (panel === 'new') return <CollectionForm initialStops={[store.id]} done={close}/>;
+  if (panel === 'lists') return <Sheet key="lists" title="Adicionar à coleção" close={close}>
+    <div>
+      <LinkRow icon={<Plus size={19}/>} onClick={() => setPanel('new')}>Nova coleção</LinkRow>
+      {discovery.collections.map(list => {
+        const included = list.storeIds.includes(store.id);
+        return <button className="kr-row kr-linkrow" key={list.id} disabled={included} onClick={() => {
+          const collections = discovery.collections.map(c => c.id !== list.id ? c : { ...c, storeIds: [...c.storeIds, store.id] });
+          if (setDiscovery({ ...discovery, collections })) {
+            close();
+            notify('Lugar adicionado à coleção.');
+          }
+        }}>
+          <Bookmark fill={included ? 'currentColor' : 'none'} size={19}/>
+          <span>{list.name}{included && <small>Já incluído</small>}</span>
+        </button>;
+      })}
+    </div>
+  </Sheet>;
+  if (panel === 'report') return <Sheet key="report" title="Denunciar vídeo" close={close}>
+    <p>Simulação neste aparelho, sem envio para análise.</p>
     {REPORT_REASONS.map(reason => <LinkRow key={reason} onClick={() => {
       if (setDiscovery({ ...discovery, reports: [...discovery.reports, { reelId: reel.id, reason }] })) {
         notify('Denúncia registrada somente neste aparelho.');
@@ -34,6 +59,7 @@ function StoryOptions({ reel, close }: { reel: DiscoveryReel; close: () => void 
   return <Sheet title={reel.title} close={close}>
     <p>{reel.caption}</p>
     <div>
+      <LinkRow icon={<BookPlus size={21}/>} onClick={() => setPanel(discovery.collections.length ? 'lists' : 'new')}>Adicionar à coleção</LinkRow>
       <LinkRow icon={<KomaIcon name="journal"/>} onClick={() => go('register', store.id, reel.itemId)}>Registrar no Diário</LinkRow>
       <LinkRow icon={<KomaIcon name="profile"/>} onClick={() => {
         if (setDiscovery({ ...discovery, following: following ? discovery.following.filter(id => id !== creator) : [...discovery.following, creator] })) {
@@ -43,9 +69,9 @@ function StoryOptions({ reel, close }: { reel: DiscoveryReel; close: () => void 
       }}>{following ? 'Deixar de seguir' : 'Seguir'} {DISCOVERY_CREATORS[creator].name}</LinkRow>
       <LinkRow icon={<Ban size={21}/>} onClick={block}>Bloquear criador</LinkRow>
       {reported ? <p className="kr-muted">Denúncia local · {reported.reason}</p> :
-        <LinkRow icon={<Flag size={21}/>} onClick={() => setReport(true)}>Denunciar vídeo</LinkRow>}
+        <LinkRow icon={<Flag size={21}/>} onClick={() => setPanel('report')}>Denunciar vídeo</LinkRow>}
     </div>
-    <p className="kr-muted">Seleção editorial de demonstração. Prioriza a cidade escolhida, sem usar seu histórico de consumo.</p>
+    <p className="kr-muted">Demonstração por cidade, sem usar seu histórico.</p>
   </Sheet>;
 }
 
@@ -67,8 +93,9 @@ export function Creator() {
   const author = Object.hasOwn(DISCOVERY_CREATORS, id) && DISCOVERY_CREATORS[id];
   if (!author) return <div className="kr-page kr-stack">
     <h1 className="kr-title">Quem cria</h1>
-    {Object.entries(DISCOVERY_CREATORS).map(([key, person]) => <LinkRow key={key} icon={<KomaIcon name="profile"/>}
-      onClick={() => go('creator', key)} detail={discovery.blocked.includes(key) ? 'Bloqueado' : discovery.following.includes(key) ? 'Seguindo' : 'Perfil de demonstração'}>
+    <span className="kr-label">Perfis de demonstração</span>
+    {Object.entries(DISCOVERY_CREATORS).map(([key, person]) => <LinkRow key={key} icon={<Signature id={key}/>}
+      onClick={() => go('creator', key)} detail={discovery.blocked.includes(key) ? 'Bloqueado' : discovery.following.includes(key) ? 'Seguindo' : undefined}>
       {person.name}
     </LinkRow>)}
   </div>;
@@ -76,8 +103,8 @@ export function Creator() {
   return <div className="kr-page kr-stack">
     <div className="kr-x-creator">
       <div className="kr-row">
-        <span className="kr-x-mark"><KomaIcon name={id === 'cozinha' ? 'burger' : 'regional'} size={38} treatment="outline"/></span>
-        <div><span className="kr-label">Criador de demonstração</span><h1 className="kr-title">{author.name}</h1></div>
+        <Signature id={id}/>
+        <div><span className="kr-label">Perfil de demonstração</span><h1 className="kr-title">{author.name}</h1></div>
       </div>
       <p>{author.bio}</p>
       <div className="kr-row">
@@ -88,7 +115,7 @@ export function Creator() {
     {reels.length > 0 && <h2>Vídeos</h2>}
     {reels.length ? <div className="kr-x-posters">
       {reels.map(r => <button key={r.id} onClick={() => go('explore', r.id)}>
-        <img src={r.poster} alt=""/><strong>{r.title}</strong>
+        <img src={r.poster} alt=""/><strong><Play size={15} fill="currentColor"/>{r.title}</strong>
       </button>)}
     </div> : <p className="kr-muted">{discovery.blocked.includes(id) ? 'Vídeos ocultos neste perfil.' : 'Nenhum vídeo disponível.'}</p>}
   </div>;
@@ -99,11 +126,17 @@ function Story({ reel, sound, setSound, captions, setCaptions, index, count, mov
   captions: boolean; setCaptions: (next: boolean) => void;
   index: number; count: number; move: (next: number) => void;
 }) {
-  const { saved, toggleSaved, go, dataSaver, catalog, share } = useKomi();
+  const { saved, toggleSaved, go, dataSaver, catalog, share, city } = useKomi();
   const video = useRef<HTMLVideoElement>(null);
   const store = catalog.find(s => s.id === reel.restaurantId)!;
   const selected = saved.includes(store.id);
   const [options, setOptions] = useState(false);
+  const optionsTrigger = useRef<HTMLButtonElement>(null);
+  function closeOptions() {
+    setOptions(false);
+    // Dialog content can switch from actions to a form before it closes.
+    requestAnimationFrame(() => optionsTrigger.current?.focus({ preventScroll:true }));
+  }
   const manualPause = useRef(false);
   const [paused, setPaused] = useState(true);
   const [failure, setFailure] = useState(false);
@@ -125,7 +158,7 @@ function Story({ reel, sound, setSound, captions, setCaptions, index, count, mov
     let visible = false;
     let resume = !reduced.matches && !dataSaver && !manualPause.current;
     function update() {
-      if (document.hidden || !visible || options) {
+      if (document.hidden || !visible || document.querySelector('.kr-sheet[open]')) {
         if (!player.paused) resume = true;
         player.pause();
       } else if (resume) {
@@ -142,14 +175,16 @@ function Story({ reel, sound, setSound, captions, setCaptions, index, count, mov
     const reduce = () => { if (reduced.matches) { resume = false; player.pause(); } };
     reduced.addEventListener('change', reduce);
     document.addEventListener('visibilitychange', update);
+    document.addEventListener(SHEET_CHANGE, update);
     return () => {
       observer.disconnect();
       track?.removeEventListener('cuechange', updateCaption);
       reduced.removeEventListener('change', reduce);
       document.removeEventListener('visibilitychange', update);
+      document.removeEventListener(SHEET_CHANGE, update);
       player.pause();
     };
-  }, [dataSaver, options]);
+  }, [dataSaver]);
 
   function togglePlayback() {
     const player = video.current!;
@@ -164,21 +199,26 @@ function Story({ reel, sound, setSound, captions, setCaptions, index, count, mov
   return <>
     <video ref={video} aria-label={reel.caption} preload="none" src={reel.video} muted={!sound} playsInline
       style={{ opacity: ready ? 1 : 0 }} onLoadedData={() => setReady(true)}
-      onClick={togglePlayback} onError={() => { setReady(false); setLoading(false); setFailure(true); }}
+      onError={() => { setReady(false); setLoading(false); setFailure(true); }}
       onPause={() => { setPaused(true); setLoading(false); }}
       onWaiting={() => setLoading(true)} onPlaying={() => { setPaused(false); setLoading(false); }}
       onTimeUpdate={e => setProgress(e.currentTarget.currentTime / (e.currentTarget.duration || 8))}>
       <track kind="captions" srcLang="pt-BR" label="Português" src={reel.video.replace('.mp4','.vtt')}/>
     </video>
+    {!failure && <button className="kr-x-play" aria-label={paused ? 'Reproduzir vídeo' : 'Pausar vídeo'} onClick={togglePlayback}>
+      <span hidden={!paused && !loading}>
+        {paused ? <Play size={23} fill="currentColor"/> : <Pause size={22} fill="currentColor"/>}
+      </span>
+    </button>}
     <div className="kr-x-bar">
-      <span>{index + 1} / {count} · Demo</span>
+      {count > 1 && <button className="kr-x-step" onClick={() => move((index + 1) % count)}
+        aria-label={`${index + 1} / ${count} · ${index + 1 < count ? 'Avançar' : 'Recomeçar'}`}>
+        <span>{index + 1} / {count}{index + 1 < count ? <ChevronUp size={16}/> : <RotateCcw size={14}/>}</span>
+      </button>}
       <button aria-label={captions ? 'Ocultar legendas' : 'Mostrar legendas'} aria-pressed={captions}
         onClick={() => setCaptions(!captions)}><Captions size={21}/></button>
       <button aria-label={sound ? 'Desligar som' : 'Ligar som'} aria-pressed={sound}
         onClick={() => setSound(!sound)}>{sound ? <Volume2 size={20}/> : <VolumeOff size={20}/>}</button>
-      {!failure && <button aria-label={paused ? 'Reproduzir vídeo' : 'Pausar vídeo'} onClick={togglePlayback}>
-        {paused ? <Play size={18} fill="currentColor"/> : <Pause size={18} fill="currentColor"/>}
-      </button>}
     </div>
     {captions && caption && <span className="kr-x-cc">{caption}</span>}
     <div className="kr-x-paging">
@@ -187,30 +227,36 @@ function Story({ reel, sound, setSound, captions, setCaptions, index, count, mov
     </div>
     {failure ? <button className="kr-x-buffer" onClick={togglePlayback}><RefreshCw size={16}/>Vídeo indisponível. Tentar de novo</button>
       : loading ? <span className="kr-x-buffer" role="status">Carregando vídeo…</span>
-      : paused && !started && dataSaver && <span className="kr-x-buffer">Economia de dados · toque para ver</span>}
+      : paused && !started && dataSaver && <span className="kr-x-buffer">Economia de dados</span>}
     <div className="kr-x-copy">
-      <div className="kr-row kr-spread">
-        <button className="kr-row kr-x-byline" onClick={() => go('creator', reel.creatorId)}>
-          <KomaIcon name="profile" size={18}/>{DISCOVERY_CREATORS[reel.creatorId].name}<ChevronRight size={15}/>
+      <button className="kr-row kr-x-byline" onClick={() => go('creator', reel.creatorId)}>
+        <Signature id={reel.creatorId}/>{DISCOVERY_CREATORS[reel.creatorId].name}
+      </button>
+      <div className="kr-x-open">
+        <h2 id="kr-x-dish-title">{reel.title}</h2>
+        <button aria-label="Ver prato" aria-describedby="kr-x-dish-title" onClick={() => go('dish', store.id, reel.itemId)}>
+          <span><ArrowUpRight size={20} strokeWidth={2.4}/></span>
         </button>
-        <button className="kr-icon" aria-label="Mais opções do vídeo" onClick={() => setOptions(true)}><Ellipsis/></button>
       </div>
-      <h2>{reel.title}</h2>
-      <button className="kr-x-store" onClick={() => go('store', store.id)}>{store.name} · {store.city}</button>
-      <div className="kr-x-actions">
-        <button className="kr-btn" onClick={() => go('dish', store.id, reel.itemId)}>Ver prato</button>
-        <button aria-pressed={selected} onClick={() => toggleSaved(store.id)}
-          aria-label={selected ? 'Salvo · Remover ' + store.name + ' de Quero Provar' : 'Quero Provar · ' + store.name}>
-          <Bookmark size={17} fill={selected ? 'currentColor' : 'none'}/>{selected ? 'Salvo' : 'Quero Provar'}
-        </button>
-        <button aria-label="Compartilhar vídeo" onClick={() => {
-          video.current?.pause();
-          share(reel.title, store.name + ' · ' + store.city, { screen: 'explore', id: reel.id });
-        }}><Share2 size={19}/></button>
-      </div>
+      <button className="kr-row kr-x-store" onClick={() => go('store', store.id)}>
+        <MapPin size={16}/>{store.name}{city !== store.city && ' · ' + store.city}
+      </button>
     </div>
-    <div className="kr-x-progress"><span style={{ transform: 'scaleX(' + progress + ')' }}/></div>
-    {options && <StoryOptions reel={reel} close={() => setOptions(false)}/>}
+    <div className="kr-x-actions">
+      <button aria-pressed={selected} onClick={() => toggleSaved(store.id)}
+        aria-label={selected ? 'Salvo · Remover ' + store.name + ' de Quero Provar' : 'Quero Provar · ' + store.name}>
+        <Bookmark size={23} fill={selected ? 'currentColor' : 'none'}/>
+      </button>
+      <button aria-label="Compartilhar vídeo" onClick={() => {
+        video.current?.pause();
+        share(reel.title, store.name + ' · ' + store.city, { screen: 'explore', id: reel.id });
+      }}><Share2 size={20}/></button>
+      <button ref={optionsTrigger} aria-label="Mais opções do vídeo" aria-haspopup="dialog" onClick={() => setOptions(true)}><Ellipsis/></button>
+    </div>
+    <div className="kr-x-progress">{Array.from({ length:count }, (_,i) =>
+      <span key={i}><i style={{ transform: 'scaleX(' + (i === index ? progress : Number(i < index)) + ')' }}/></span>)}
+    </div>
+    {options && <StoryOptions reel={reel} close={closeOptions}/>}
   </>;
 }
 
@@ -238,7 +284,7 @@ export function ExploreFeed() {
     list.focus({ preventScroll: true });
     list.scrollTo({ top: next * list.clientHeight, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
   }
-  if (!reels.length) return <div className="kr-page kr-stack">
+  if (!reels.length) return <div className="kr-page kr-stack kr-x-end">
     <h1 className="kr-title">Sem vídeos por aqui</h1>
     {discovery.blocked.length ? <button className="kr-btn" onClick={() => go('creator')}>Ver criadores bloqueados</button> :
       <button className="kr-btn" onClick={() => go('journal')}>Abrir meu Diário</button>}

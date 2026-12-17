@@ -1,13 +1,17 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { activeDeliveryAddress, deliveryAddressLine } from '@koma-b2c/domain/prototype-home-personal';
 import { KOMI_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
+import { BADGES } from '@koma-b2c/domain/identity-engine';
+import { formatVisitDate } from '@koma-b2c/domain/prototype-journal';
 import { type SimulationState } from '@koma-b2c/api-client';
 import { NativeAddressPanel } from '../components/NativeHomePanels';
 import { formatLocalMoney } from '../components/NativeLocalMenu';
 import { fulfillmentOptions, usePrototype } from '../PrototypeContext';
 import { catalog, useStudio } from './context';
-import { Action, Copy, design, Page } from './ui';
+import { Action, Copy, design, Details, LineLink, Page } from './ui';
+import { Impressao } from './impressao';
+import { KomaIcon } from '../components/KomaIcon';
 import { ongoing, phaseLabels } from './simulations';
 
 function Cart() {
@@ -19,20 +23,35 @@ function Cart() {
   const address = activeDeliveryAddress(homePersonal);
   const needsAddress = modality === 'delivery' && address?.city !== bag.restaurant.city;
   return <>
-    <Copy kind="title">Sua sacola</Copy>
-    <Copy kind="label">{bag.restaurant.name} · {bag.restaurant.city}</Copy>
+    <View style={{ gap: 4 }}>
+      <Copy kind="title">Sua sacola</Copy>
+      <Copy kind="label">{bag.restaurant.name} · {bag.restaurant.city}</Copy>
+      {city !== 'Todas as cidades' && city !== bag.restaurant.city &&
+        <Copy kind="meta">A troca de cidade manteve sua sacola em {bag.restaurant.city}.</Copy>}
+    </View>
     {bag.lines.map(line => {
       const size = line.item.sizes?.find(item => item.id === line.configuration.sizeId)?.label;
       const addons = line.item.addons?.filter(item => line.configuration.addonIds?.includes(item.id)).map(item => item.label) ?? [];
       const details = [size, ...addons].filter(Boolean).join(' · ');
       return <View key={line.id} style={[design.group, { borderTopWidth: 1, borderColor: p.border, paddingTop: 12 }]}>
-        <Copy kind="label">{line.quantity}× {line.item.name}</Copy>
-        {!!details && <Copy kind="meta">{details}</Copy>}
-        <View style={design.wrap}>
-          <Action label="−" accessibilityLabel={'Diminuir ' + line.item.name} disabled={busy || line.quantity === 1} onPress={() => quantity(line.id, -1)} />
-          <Action label="+" accessibilityLabel={'Aumentar ' + line.item.name} disabled={busy} onPress={() => quantity(line.id, 1)} />
-          <Action label="Remover" accessibilityLabel={'Remover ' + line.item.name} disabled={busy} onPress={() => removeLine(line.id)} />
+        <View style={design.line}>
+          <Copy kind="label" style={{ flex: 1 }}>{line.quantity}× {line.item.name}</Copy>
           <Copy kind="label">{formatLocalMoney(line.quantity * line.unitPriceCents)}</Copy>
+        </View>
+        {!!details && <Copy kind="meta">{details}</Copy>}
+        <View style={design.line}>
+          <View style={[design.line, { borderColor: p.border, borderWidth: 1, borderRadius: 22 }]}>
+            {([-1, 1] as const).map(step => <Pressable key={step} accessibilityRole="button"
+              accessibilityLabel={(step < 0 ? 'Diminuir ' : 'Aumentar ') + line.item.name}
+              disabled={busy || (step < 0 && line.quantity === 1)} style={design.touch} onPress={() => quantity(line.id, step)}>
+              <KomaIcon name={step < 0 ? 'minus' : 'plus'} size={18}
+                color={busy || (step < 0 && line.quantity === 1) ? p.textMuted : p.accentText} />
+            </Pressable>)}
+          </View>
+          <Pressable accessibilityRole="button" accessibilityLabel={'Remover ' + line.item.name}
+            disabled={busy} onPress={() => removeLine(line.id)} style={design.touch}>
+            <Copy kind="meta">Remover</Copy>
+          </Pressable>
         </View>
       </View>;
     })}
@@ -42,63 +61,132 @@ function Cart() {
         selected={modality === fulfillmentOptions[option]} onPress={() => setModality(fulfillmentOptions[option])} />)}
     </View>
     {modality === 'delivery' && <>
-      <Copy kind="meta">Use apenas endereço fictício em {bag.restaurant.city}. O endereço fica neste aparelho.</Copy>
+      <Copy kind="meta">Use um endereço fictício em {bag.restaurant.city}.</Copy>
       {address && <Copy>{deliveryAddressLine(address)}</Copy>}
       {address && needsAddress && <Copy live>Este endereço fica em outra cidade.</Copy>}
-      <Action icon="pin" label={address ? 'Trocar endereço' : 'Selecionar endereço'} disabled={busy} onPress={() => toggle(true)} />
+      <LineLink icon="pin" label={address ? 'Trocar endereço' : 'Selecionar endereço'} disabled={busy} onPress={() => toggle(true)} />
     </>}
     <Copy kind="meta">Taxa de serviço · {formatLocalMoney(0)}{modality === 'delivery' ? ' · Frete não cotado' : ''}</Copy>
     <Copy kind="head" live>Total dos itens · {formatLocalMoney(total)}</Copy>
-    <Copy kind="meta">A simulação valida a sacola no servidor de teste. Nenhum pagamento será feito.</Copy>
+    <Copy kind="meta">Simulação local, sem pagamento.</Copy>
     {!!error && <Copy live color={p.orderClosed}>{error}</Copy>}
     <Action label={busy ? 'Validando sacola…' : 'Finalizar pedido (simulado)'} primary disabled={busy || needsAddress}
       onPress={() => void checkout()} />
     {addressOpen && <NativeAddressPanel p={KOMI_TOKENS[theme]} personal={homePersonal}
-      city={city} onUpdate={setHomePersonal} onClose={() => toggle(false)} />}
+      city={bag.restaurant.city} onUpdate={setHomePersonal} onClose={() => toggle(false)} />}
   </>;
 }
 
 const progression: Partial<Record<SimulationState, string>> = {
   pending: 'Simular aceite', accepted: 'Simular preparo concluído', out: 'Simular entrega concluída',
 };
-export function Orders() {
-  const { p, push, explore } = useStudio();
+function Steps({ phase, delivery }: { phase: SimulationState; delivery: boolean }) {
+  const { p } = useStudio();
+  if (phase === 'cancelled') return null;
+  const steps = ['pending', 'accepted', 'ready', ...(delivery ? ['out'] : []), 'complete'];
+  const position = steps.indexOf(phase);
+  return <View accessible accessibilityLabel={'Etapa ' + (position + 1) + ' de ' + steps.length}
+    style={{ flexDirection: 'row', gap: 5 }}>
+    {steps.map((value, index) => <View key={value} style={{ flex: 1, height: 5,
+      backgroundColor: index <= position ? p.actionBg : p.border, borderRadius: 2 }} />)}
+  </View>;
+}
+
+function History() {
+  const { p, push } = useStudio();
   const { simulations, bag, reorder } = usePrototype();
-  const { receipts, warning, moving, request } = simulations;
-  const [selected, select] = useState('');
+  const { receipts, warnings, moving, request, selected, select } = simulations;
   const current = receipts.find(item => item.order.order_id === selected) ?? receipts[0];
-  return <Page>
+  return <>
+    <Copy kind="head">Pedidos desta sessão</Copy>
+    <Copy kind="meta">Simulação sem pagamento, quitação ou envio ao restaurante.</Copy>
+    {[current, ...receipts.filter(entry => entry !== current)].map(receipt => {
+      const { order, phase } = receipt;
+      const id = order.order_id;
+      const warning = warnings[id];
+      const store = catalog.find(item => item.id === order.restaurant_id);
+      const delivery = order.fulfillment_modality === 'delivery';
+      const action = phase === 'ready'
+        ? delivery ? 'Simular saída para entrega' : 'Simular retirada ou consumo'
+        : progression[phase];
+      const refresh = <LineLink label="Atualizar andamento" icon="reset" disabled={moving} onPress={() => void request(receipt, 'refresh')} />;
+      if (current !== receipt) return <LineLink key={id} label={store?.name ?? 'Pedido simulado'}
+        accessibilityLabel={'Ver detalhes de ' + (store?.name || id.slice(0, 8)) + ' · ' + phaseLabels[phase]}
+        hint={phaseLabels[phase]} icon="orders" disabled={moving} onPress={() => select(id)} />;
+      return <View key={id} style={{ gap: 12, padding: 16, backgroundColor: p.panel, borderTopWidth: 3, borderColor: p.textPrimary }}>
+        <Copy kind="kicker">#{id.slice(0, 8).toUpperCase()} · {store?.city}</Copy>
+        <Copy kind="head" live>{phaseLabels[phase]}</Copy>
+        <Steps phase={phase} delivery={delivery} />
+        <View style={design.line}>
+          <Copy kind="label" style={{ flex: 1 }}>{store?.name}</Copy>
+          <Copy kind="label">{formatLocalMoney(order.total_cents)}</Copy>
+        </View>
+        {order.lines.map((line, index) => <Copy kind="meta" key={index}>{line.quantity}× {store?.menu.find(item => item.id === line.item_id)?.name}</Copy>)}
+        {ongoing(phase) && <>
+          {warning ? <><Copy live>{warning}</Copy>{refresh}</> :
+            !!action && <Action primary disabled={moving} label={action} onPress={() => void request(receipt, 'advance')} />}
+          <Details label="Opções do pedido">
+            {!warning && refresh}
+            {phase === 'pending' && <LineLink disabled={moving || !!warning} label="Cancelar simulação"
+              onPress={() => void request(receipt, 'cancel')} />}
+            {store && <LineLink label="Ver cardápio" onPress={() => push({ type: 'store', store })} />}
+          </Details>
+        </>}
+        {!ongoing(phase) && store && <>
+          {!bag && <Action label="Repetir na sacola" accessibilityLabel="Repetir na sacola com preços atuais"
+            icon="bag" onPress={() => reorder(store, order)} />}
+          <LineLink label="Ver cardápio" onPress={() => push({ type: 'store', store })} />
+        </>}
+      </View>;
+    })}
+  </>;
+}
+
+export function Orders() {
+  const { explore } = useStudio();
+  const { bag, simulations: { receipts, archive } } = usePrototype();
+  return <Page orders>
     {bag && <Cart />}
-    {!bag && !receipts.length && <>
+    {!bag && !receipts.length && !archive.length && <View style={{ alignItems: 'center', gap: 16, paddingVertical: 28 }}>
       <Copy kind="title">Pedidos</Copy>
+      <Impressao size={172} />
       <Copy>Sacola vazia.</Copy>
       <Action label="Explorar restaurantes" primary onPress={() => explore('Guia')} />
-    </>}
-    {!!receipts.length && <>
-      <Copy kind="head">Histórico desta sessão</Copy>
-      <Copy kind="meta">Etapas simuladas, sem pagamento, quitação ou contato com o restaurante.</Copy>
-      {receipts.map(receipt => {
-        const { order, phase } = receipt;
-        const store = catalog.find(item => item.id === order.restaurant_id);
-        const action = phase === 'ready'
-          ? order.fulfillment_modality === 'delivery' ? 'Simular saída para entrega' : 'Simular retirada ou consumo'
-          : progression[phase];
-        return <View key={order.order_id} style={[design.group, { borderTopWidth: 1, borderColor: p.border, paddingTop: 10 }]}>
-          <Copy kind="label" color={p.accentText} live>{phaseLabels[phase]} · {store?.name}</Copy>
-          <Copy kind="meta">#{order.order_id.slice(0, 8).toUpperCase()} · {formatLocalMoney(order.total_cents)}</Copy>
-          {current === receipt ? <>
-            {order.lines.map((line, index) => <Copy key={index}>{line.quantity}× {store?.menu.find(item => item.id === line.item_id)?.name}</Copy>)}
-            {ongoing(phase) && <>
-              {!!action && <Action primary disabled={moving} label={action} onPress={() => void request(receipt, 'advance')} />}
-              {phase === 'pending' && <Action disabled={moving} label="Cancelar simulação" onPress={() => void request(receipt, 'cancel')} />}
-              <Action label="Atualizar andamento" disabled={moving} onPress={() => void request(receipt, 'refresh')} />
-            </>}
-            {!!warning && <Copy live>{warning}</Copy>}
-            {store && <Action label="Ver cardápio" onPress={() => push({ type: 'store', store })} />}
-            {store && !bag && !ongoing(phase) && <Action label="Repetir na sacola com preços atuais" onPress={() => reorder(store, order)} />}
-          </> : <Action label="Ver detalhes" disabled={moving} onPress={() => select(order.order_id)} />}
-        </View>;
-      })}
-    </>}
+    </View>}
+    {!!receipts.length && <History key={receipts[0].order.order_id} />}
+    {!!archive.length && <View style={design.group}>
+      <Copy kind="head">Simulações anteriores</Copy>
+      <Copy kind="meta">Último estado salvo neste perfil. Sem atualização ou pagamento.</Copy>
+      {archive.map(({ restaurantId, cents, date, phase }, index) => <View key={index} style={design.line}>
+        <View style={{ flex: 1 }}>
+          <Copy kind="label">{catalog.find(item => item.id === restaurantId)?.name}</Copy>
+          <Copy kind="meta">{formatVisitDate(date)} · {phaseLabels[phase]}</Copy>
+        </View>
+        <Copy kind="label">{formatLocalMoney(cents)}</Copy>
+      </View>)}
+    </View>}
   </Page>;
+}
+
+export function Activity() {
+  const { identity, push, navigate } = useStudio();
+  const { simulations: { receipts, select } } = usePrototype();
+  return <>
+    <Copy kind="title">Avisos</Copy>
+    <View>
+      <Copy kind="kicker">Pedidos desta sessão</Copy>
+      {receipts.slice(0, 3).map(({ order, phase }) => <LineLink key={order.order_id} icon="orders"
+        label={phaseLabels[phase] + ' · ' + (catalog.find(store => store.id === order.restaurant_id)?.name ?? 'Demonstração')}
+        hint={'#' + order.order_id.slice(-4).toUpperCase()}
+        onPress={() => { select(order.order_id); navigate('/pedidos'); }} />)}
+      <LineLink label="Pedidos" onPress={() => navigate('/pedidos')} />
+    </View>
+    {!!identity.awards.length && <View>
+      <Copy kind="kicker">Conquistas do Diário</Copy>
+      {identity.awards.slice(-3).reverse().map(award => <LineLink key={award.id} icon="verified"
+        label={BADGES.find(badge => badge.id === award.id)!.name} hint={formatVisitDate(award.date)}
+        onPress={() => push({ type: 'badge', id: award.id })} />)}
+      {identity.awards.length > 3 && <LineLink label="Todas as insígnias" onPress={() => push({ type: 'badges' })} />}
+    </View>}
+  </>;
 }

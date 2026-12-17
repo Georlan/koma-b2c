@@ -99,3 +99,93 @@ test('bloqueio local retira vídeos do criador e não altera o catálogo', async
   await button('Guia').click();
   await expect(main.locator('.kr-x-place')).toHaveCount(2);
 });
+
+test('inclui lugares direto do vídeo sem duplicar paradas ou alterar Quero Provar', async ({page}) => {
+  const { button, main } = controls(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/app/renaissance#explore');
+  const dialog = page.getByRole('dialog');
+  const choose = async () => {
+    await button('Mais opções do vídeo').click();
+    await button('Adicionar à coleção').click();
+  };
+  await choose();
+  await expect(dialog.getByRole('checkbox', { name: /Brasa/ })).toBeChecked();
+  await dialog.getByLabel('Nome da coleção').fill('Rota do vídeo');
+  await button('Salvar coleção').click();
+  await expect(button('Mais opções do vídeo')).toBeFocused();
+  await choose();
+  await expect(button(/Rota do vídeo/)).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await main.getByRole('region').press('ArrowDown');
+  await expect(button(/Quero Provar · Marmitaria/)).toBeVisible();
+  await choose();
+  await button('Rota do vídeo').click();
+  await expect(button(/Quero Provar · Marmitaria/)).toHaveAttribute('aria-pressed','false');
+  await button('Coleções').click();
+  await button(/Rota do vídeo/).click();
+  await button('Ver rota local').click();
+  await expect(main.locator('.kr-x-atlas button')).toHaveCount(2);
+  await expect(main.locator('.kr-x-place')).toContainText('Brasa');
+  await main.getByText('Ordem das paradas').click();
+  await main.locator('.kr-x-stops button').last().click();
+  await expect(main.locator('.kr-x-place')).toContainText('Marmitaria');
+  const filter = main.getByRole('combobox', { name: 'Mostrar no mapa' });
+  await filter.selectOption('saved');
+  await expect(main.locator('.kr-x-atlas button')).toHaveCount(0);
+  await filter.selectOption({ label: 'Rota do vídeo' });
+  await expect(main.locator('.kr-x-atlas button')).toHaveCount(2);
+});
+
+test('abre o roteiro editorial, navega por teclado e retorna à capa aberta', async ({page}) => {
+  const { button, main } = controls(page);
+  await page.goto('/app/renaissance#collections');
+  await button(/Almoço no Vale/).click();
+  await button('Ver no mapa').click();
+  await expect(main.getByRole('heading', { name: 'Almoço no Vale' })).toBeVisible();
+  const filter = main.getByRole('combobox', { name: 'Mostrar no mapa' });
+  await filter.selectOption({label:'Da chapa ao copo'});
+  await expect(main.locator('.kr-x-place')).toContainText('Brasa');
+  await filter.selectOption('all');
+  const pins = main.getByRole('group', {name:'Paradas no mapa'}).getByRole('button');
+  await pins.first().press('ArrowRight');
+  await expect(pins.last()).toBeFocused();
+  await expect(pins.last()).toHaveAttribute('aria-pressed', 'true');
+  await expect(main.locator('.kr-x-place')).toContainText('Marmitaria');
+  await page.goBack();
+  await expect(button(/Almoço no Vale/)).toHaveAttribute('aria-expanded','true');
+});
+
+test('mantém a capa com a mídia em espera e pausa ao reduzir movimento', async ({ page }) => {
+  const { button, main } = controls(page);
+  let release!: () => void;
+  const pending = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/brasa.mp4', async route => { await pending; await route.continue(); }, {times:1});
+  await page.goto('/app/renaissance#explore', { waitUntil:'domcontentloaded' });
+  try {
+    await expect(main.getByText('Carregando vídeo…')).toBeVisible();
+    await expect(main.locator('article:not([inert]) > img')).toBeVisible();
+    await expect(button('Ver prato')).toBeVisible();
+  } finally {
+    release();
+  }
+  const video = main.locator('video');
+  await expect.poll(() => video.evaluate(v => (v as HTMLVideoElement).currentTime)).toBeGreaterThan(0);
+  await page.emulateMedia({ reducedMotion:'reduce' });
+  await expect(video).toHaveJSProperty('paused',true);
+  await expect(button('Reproduzir vídeo')).toBeVisible();
+  await button('Ver prato').click();
+  await expect(page).toHaveURL(/#dish\/rest-01\/item-01$/);
+});
+
+test('o contador permite avançar e recomeçar sem gesto vertical', async ({ page }) => {
+  const { button, main } = controls(page);
+  await page.emulateMedia({ reducedMotion:'reduce' });
+  await page.goto('/app/renaissance#explore');
+  await button('1 / 3 · Avançar').click();
+  await button('2 / 3 · Avançar').click();
+  await expect(main.getByRole('heading', { name:'Gelo, limão e hortelã' })).toBeVisible();
+  await button('3 / 3 · Recomeçar').click();
+  await expect(main.getByRole('heading', { name:'Duplo na chapa' })).toBeVisible();
+  await expect(main.locator('video')).toHaveJSProperty('paused',true);
+});

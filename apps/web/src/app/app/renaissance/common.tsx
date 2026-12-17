@@ -1,9 +1,9 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { Bookmark, ChevronRight, X, ArrowLeft } from 'lucide-react';
 import { useKomi, type Screen } from './context';
 import type { PrototypeRestaurant } from '@koma-b2c/domain';
 import { getStoreStatus } from '@koma-b2c/domain/prototype-explore';
-import { KomaIcon } from '@/components/ds/KomaIcon';
+import { Facade } from './Prints';
 
 export function Heading({children, eyebrow, tools}: {children: ReactNode; eyebrow?: string; tools?: ReactNode}) {
   const {back} = useKomi();
@@ -28,17 +28,23 @@ export function Save({store}: {store: PrototypeRestaurant}) {
 }
 export function StoreArt({store}: {store: PrototypeRestaurant}) {
   return <span className="kr-storeart" data-venue={store.id}>
-    {store.heroImageUrl ? <img src={store.heroImageUrl} alt=""/> :
-      <KomaIcon name={store.category === 'Marmitaria'?'marmita':'regional'} size={33} treatment="outline"/>}
+    <Facade id={store.id}/>
   </span>;
 }
 export function Status({store}: {store: PrototypeRestaurant}) {
   const status = getStoreStatus(store);
   return <span className="kr-status" data-state={status}>{status==='pedidos'?'Aceita pedidos':status==='guia'?'Só no Guia':store.marketplace?.onlineOrdersPaused?'Pedidos pausados':'Fechado'}</span>;
 }
+export const SHEET_CHANGE = 'komi:qa-sheet-change';
 export function Sheet({title, close, children}: {title:string;close:()=>void;children:ReactNode}) {
   const ref = useRef<HTMLDialogElement>(null);
-  useEffect(()=>{const node = ref.current!;node.showModal();return ()=>node.close()},[]);
+  useLayoutEffect(()=>{
+    const node = ref.current!;
+    const changed = () => document.dispatchEvent(new Event(SHEET_CHANGE));
+    node.showModal();
+    changed();
+    return ()=>{node.close();changed()};
+  },[]);
   return <dialog ref={ref} className="kr-sheet" aria-label={title} onCancel={e=>{e.preventDefault();close()}} onClick={e=>{if(e.target===e.currentTarget)close()}}>
     <div className="kr-page kr-stack">
       <div className="kr-row kr-spread"><h2>{title}</h2><button className="kr-icon" aria-label="Fechar" onClick={close}><X/></button></div>

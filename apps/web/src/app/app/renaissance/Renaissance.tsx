@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState, useCallback, type ReactNode } from 'react';
-import { ChevronDown, ArrowLeft, X, ReceiptText, ShoppingBag, BookOpen, Compass } from 'lucide-react';
+import { ChevronDown, ArrowLeft, X, Bell, ReceiptText, ShoppingBag, BookOpen, Compass } from 'lucide-react';
 import { SYNTHETIC_RESTAURANTS } from '@koma-b2c/domain';
-import { grantAwards } from '@koma-b2c/domain/identity-engine';
+import { BADGES, grantAwards } from '@koma-b2c/domain/identity-engine';
 import { toggleJournalFavorite } from '@koma-b2c/domain/prototype-journal';
 import { ENTRY_V21_DEFAULTS } from '@koma-b2c/domain/entry-v21';
 import { EntryOpeningV2 } from '@/components/ds/EntryOpeningV2';
@@ -11,9 +11,9 @@ import { KomaIcon } from '@/components/ds/KomaIcon';
 import { useConsumerCart } from '../useConsumerCart';
 import { QA_ORDER_API } from './qa-api';
 import { KomiContext, SessionContext, type Destination, type Screen, useKomi, useSession } from './context';
-import { DEVICE, EMPTY_DATA, dataKey, profiles, readData, type Member, type Data } from './storage';
+import { titles, DEVICE, EMPTY_DATA, dataKey, profiles, readData, type Member, type Data } from './storage';
 import { playCue } from './IdentitySound';
-import { Sheet } from './common';
+import { LinkRow, Sheet } from './common';
 import '@koma-b2c/design-tokens/renaissance.css';
 import './renaissance.css';
 import { Home } from './Home';
@@ -51,24 +51,50 @@ function Dock() {
     </button>)}
   </nav>;
 }
+function Inbox(){
+  const {go,catalog}=useKomi();
+  const {data,update,cart}=useSession();
+  const [open,setOpen]=useState(false);
+  const awards=data.identity.awards.slice(-3).reverse();
+  const orders=data.tickets.slice(0,3);
+  const keys=[...orders.map(t=>t.order.order_id+'/'+t.state),...awards.map(a=>a.id)];
+  const unread=keys.filter(k=>!data.seen.includes(k)).length;
+  function visit(screen:Screen,id?:string){setOpen(false);go(screen,id)}
+  return <>
+    <button className="kr-icon" aria-label={'Avisos e pedidos'+(unread?', '+unread+' novos':'')}
+      aria-haspopup="dialog" onClick={()=>{setOpen(true);if(unread)update({seen:keys})}}>
+      <Bell size={22}/>{!!unread && <b className="kr-count">{unread}</b>}
+    </button>
+    {open && <Sheet title="Avisos" close={()=>setOpen(false)}>
+      <div className="kr-activity">
+        {!keys.length && <p className="kr-muted">Nenhum aviso por enquanto.</p>}
+        {orders.map(t=><LinkRow key={t.order.order_id} icon={<ReceiptText/>}
+          detail={catalog.find(s=>s.id===t.order.restaurant_id)?.name+' · Simulação'}
+          onClick={()=>visit('orders',t.order.order_id)}>{titles[t.state]}</LinkRow>)}
+        {awards.map(a=><LinkRow key={a.id} icon={<img src={'/renaissance/badges/'+a.id+'.svg'} width={42} height={42} alt=""/>}
+          detail="Insígnia conquistada" onClick={()=>visit('badges',a.id)}>{BADGES.find(b=>b.id===a.id)?.name}</LinkRow>)}
+        {!!cart.totalCount && <LinkRow icon={<ShoppingBag/>} onClick={()=>visit('cart')}>Sacola · {cart.totalCount}</LinkRow>}
+      </div>
+      <button className="kr-btn" onClick={()=>visit('orders')}>Meus pedidos</button>
+    </Sheet>}
+  </>;
+}
 function Header(){
   const {route, go, back, city} = useKomi();
-  const {data, cart} = useSession();
-  const count = data.tickets.filter(t=> !['cancelled','complete'].includes(t.state)).length;
+  const {cart} = useSession();
   const showBack = personal.includes(route.screen) && (!['profile','journal'].includes(route.screen)||route.id)
     || route.screen==='creator';
+  const showBag = cart.totalCount>0 && !['home','explore'].includes(route.screen);
   return <header className="kr-header local-header">
     {showBack ? <button className="kr-icon" aria-label="Voltar" onClick={back}><ArrowLeft/></button>:
       <button className="kr-brand" aria-label="KÔMI, ir ao início" onClick={()=>go('home')}><span className="komi-wordmark"/></button>}
     <button className="kr-city" onClick={()=>go('city')} aria-label={'Cidade, demonstração '+city}>
       <span><small>Demonstração </small><strong>{city}</strong></span><ChevronDown size={15}/>
     </button>
-    <button className="kr-icon" aria-label={count?'Pedidos, '+count+' em andamento':'Pedidos'} onClick={()=>go('orders')}>
-      <ReceiptText size={22}/>{count>0 && <b className="kr-count">{count}</b>}
-    </button>
-    <button className="kr-icon" aria-label={'Sacola, '+cart.totalCount+' itens'} onClick={()=>go('cart')}>
-      <ShoppingBag size={22}/>{cart.totalCount>0 && <b key={cart.pulse} className="kr-count">{cart.totalCount}</b>}
-    </button>
+    {showBag && <button className="kr-icon" aria-label={'Sacola, '+cart.totalCount+' itens'} onClick={()=>go('cart')}>
+      <ShoppingBag size={22}/><b key={cart.pulse} className="kr-count">{cart.totalCount}</b>
+    </button>}
+    <Inbox key={route.screen}/>
   </header>;
 }
 
@@ -101,15 +127,16 @@ function App({seed,setSeed}:{seed:Seed;setSeed:(s:Seed)=>void}){
   const key = dataKey(member.id);
   const [route,setRoute] = useState(seed.route);
   const [data,setData]=useState(seed.data);
-  const [notice,setNotice]=useState(seed.error ?? '');
+  const [notice,setNotice]=useState<{message:string;target?:Destination}>({message:seed.error??''});
   const [shareText,setShareText]=useState('');
   const [intro,setIntro]=useState(false);
   const done=useCallback(()=>setIntro(false),[]);
   const value=useRef(data);
   const main=useRef<HTMLElement>(null);
   const timer=useRef<ReturnType<typeof setTimeout>>(undefined);
-  const notify=useCallback((message:string)=>{
-    clearTimeout(timer.current);setNotice(message);timer.current=setTimeout(()=>setNotice(''),3000);
+  const notify=useCallback((message:string,target?:Destination)=>{
+    clearTimeout(timer.current);setNotice({message,target});
+    if (message) timer.current=setTimeout(()=>setNotice({message:''}),target?5200:3200);
   },[]);
   const cart=useConsumerCart(notify,key+':cart',QA_ORDER_API);
   const pulse=useRef(0);
@@ -123,23 +150,31 @@ function App({seed,setSeed}:{seed:Seed;setSeed:(s:Seed)=>void}){
     catch { notify('Sem espaço ou acesso ao dispositivo. Nada foi salvo.');return false; }
     value.current=next;setData(next);return true;
   }
-  function show(next:Destination,y=0){
+  function scrollArea(){
+    return main.current?.querySelector<HTMLElement>('[data-scroll-page],.ki-folio');
+  }
+  function restore(y:number,inside:number){
+    window.scrollTo({top:y,behavior:'instant'});
+    scrollArea()?.scrollTo({top:inside,behavior:'instant'});
+  }
+  function show(next:Destination,y=0,inside=0){
     setRoute(next);
     requestAnimationFrame(()=>{
       main.current?.focus({preventScroll:true});
-      window.scrollTo({top:y,behavior:'instant'});
+      restore(y,inside);
     });
   }
   function go(screen:Screen,id?:string,item?:string,query?:string){
+    if (notice.message) notify('');
     const next={screen,id,item,query};
-    if (screen===route.screen && id===route.id && item===route.item && query===route.query) {window.scrollTo(0,0);return;}
+    if (screen===route.screen && id===route.id && item===route.item && query===route.query) {restore(0,0);return;}
     const depth = history.state?.krDepth ?? 0;
     const first = route.screen==='welcome';
     if(first) {
       try {localStorage.setItem(DEVICE+':welcome','1');} catch {notify('Preferência disponível apenas nesta sessão.');}
       history.replaceState({krDepth:0,krRoute:next},'',address(next));
     }else{
-      history.replaceState({...history.state,krRoute:route,krScroll:window.scrollY},'');
+      history.replaceState({...history.state,krRoute:route,krScroll:window.scrollY,krInner:scrollArea()?.scrollTop},'');
       history.pushState({krDepth:depth+1,krRoute:next},'',address(next));
     }
     show(next);
@@ -155,7 +190,7 @@ function App({seed,setSeed}:{seed:Seed;setSeed:(s:Seed)=>void}){
     if(!location.hash && !matchMedia('(prefers-reduced-motion: reduce)').matches) setIntro(true);
     function pop(e:PopStateEvent){
       const dest=fromHash();
-      show(e.state?.krRoute?.screen===dest.screen ? e.state.krRoute:dest, e.state?.krScroll??0);
+      show(e.state?.krRoute?.screen===dest.screen ? e.state.krRoute:dest, e.state?.krScroll??0,e.state?.krInner??0);
     }
     function sync(e:StorageEvent) {
       if (e.key===DEVICE || e.key===null) { location.reload();return; }
@@ -173,7 +208,7 @@ function App({seed,setSeed}:{seed:Seed;setSeed:(s:Seed)=>void}){
       if(!target){localStorage.removeItem(key);localStorage.removeItem(key+':cart');}
       localStorage.setItem(DEVICE,JSON.stringify({members,current:current.id}));
       localStorage.setItem(DEVICE+':welcome','1');
-      const next:Destination={screen:'profile'};
+      const next:Destination={screen:target?'profile':'home'};
       history.replaceState({krDepth:0,krRoute:next},'',address(next));
       if (current.id===member.id) { location.reload();return; }
       setSeed({members,current,data:readData(current.id),route:next});
@@ -188,14 +223,14 @@ function App({seed,setSeed}:{seed:Seed;setSeed:(s:Seed)=>void}){
     const next=toggleJournalFavorite(list,id);
     if(next===list){notify('Você já tem quatro favoritos. Remova um no Perfil.');return false;}
     if(!setIdentity({...identity,[property]:next}))return false;
-    notify(next.includes(id)?'Adicionado aos favoritos':'Removido dos favoritos');return true;
+    notify(next.includes(id)?'Adicionado aos favoritos':'Removido dos favoritos',next.includes(id)?{screen:'profile',id:'favorites'}:undefined);return true;
   }
   function toggleSaved(id:string){
     const list=value.current.saved;
     const remove=list.includes(id);
     if(!update({saved:remove?list.filter(i=>i!==id):[...list,id]}))return false;
     if (!remove && data.sound) playCue('save');
-    notify(remove?'Removido de Quero Provar':'Salvo em Quero Provar');return true;
+    notify(remove?'Removido de Quero Provar':'Salvo em Quero Provar',remove?undefined:{screen:'saved'});return true;
   }
   function share(title:string,text:string,destination?:Destination){
     const url=destination && ['store','dish','explore','creator','guide'].includes(destination.screen)
@@ -208,10 +243,14 @@ function App({seed,setSeed}:{seed:Seed;setSeed:(s:Seed)=>void}){
   return <SessionContext.Provider value={{member,members:seed.members,data,update,account,cart}}>
     <KomiContext.Provider value={{route,go,back,city,catalog:SYNTHETIC_RESTAURANTS,name:member.name,identity,setIdentity,saved,toggleSaved,favorite,discovery,setDiscovery:next=>update({discovery:next}),share,notify,sound,dataSaver,isPublic}}>
       <div className="kr" data-screen={route.screen}>
-        {route.screen!=='welcome' && <Header/>}
+        {!market.includes(route.screen) && !['welcome','login','signup','city','settings','privacy','claim'].includes(route.screen) && <Header/>}
         <main tabIndex={-1} ref={main}>{renderScreen(route.screen)}</main>
         {route.screen!=='welcome' && <Dock/>}
-        {notice && <div role="status" className="kr-notice">{notice}<button className="kr-icon" aria-label="Dispensar aviso" onClick={()=>setNotice('')}><X size={18}/></button></div>}
+        {notice.message && <div className="kr-notice">
+          <span role="status">{notice.message}</span>
+          {notice.target && <button onClick={()=>{if(notice.target)go(notice.target.screen,notice.target.id);notify('')}}>Ver</button>}
+          <button className="kr-icon" aria-label="Dispensar aviso" onClick={()=>notify('')}><X size={18}/></button>
+        </div>}
         {shareText && <Sheet title="Compartilhar" close={()=>setShareText('')}>
           <textarea readOnly aria-label="Texto para copiar" rows={5} value={shareText} onFocus={e=>e.target.select()}/>
           <button className="kr-btn" onClick={async()=>{try{await navigator.clipboard.writeText(shareText);setShareText('');notify('Copiado.')}catch{notify('Selecione o texto para copiar.')}}}>Copiar texto</button>

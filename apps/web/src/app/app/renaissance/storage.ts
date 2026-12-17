@@ -22,11 +22,12 @@ export type Data = {
   isPublic: boolean;
   tickets: Ticket[];
   drafts: string[];
+  seen: string[];
 };
 export const EMPTY_DATA: Data = {
   identity: EMPTY_IDENTITY, saved: [], discovery: EMPTY_DISCOVERY, city: 'Limoeiro do Norte',
   preferences: [], personal: false, sound: false, dataSaver: false, isPublic: false,
-  tickets: [], drafts: [],
+  tickets: [], drafts: [], seen: [],
 };
 export const dataKey = (id: string) => DEVICE + ':' + id;
 export function profiles() {
@@ -55,7 +56,12 @@ export function readData(id: string): Data {
     preferences: readHomePreferences(raw.preferences, categories),
     saved: SYNTHETIC_RESTAURANTS.filter(s => Array.isArray(raw.saved) && raw.saved.includes(s.id)).map(s => s.id),
     personal: raw.personal === true, isPublic: raw.isPublic === true, sound: raw.sound === true, dataSaver: raw.dataSaver === true,
+    seen: Array.isArray(raw.seen) ? raw.seen.filter((x: unknown) => typeof x === 'string').slice(0,12) : [],
     drafts: Array.isArray(raw.drafts) ? raw.drafts.filter((v: unknown) => typeof v === 'string') : [],
     tickets: Array.isArray(raw.tickets) ? raw.tickets.filter(validTicket) : [],
   };
 }
+
+export const titles:Record<SimulationState,string> = {
+  pending:'Aguardando aceite',accepted:'Em preparo',ready:'Pronto',out:'Saiu para entrega',complete:'Concluído',cancelled:'Cancelado',
+};

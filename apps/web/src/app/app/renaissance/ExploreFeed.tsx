@@ -5,7 +5,7 @@ import { ArrowDown, ArrowUp, ArrowUpRight, ChevronUp, Ban, Bookmark, BookPlus, C
 import { DISCOVERY_CREATORS, discoveryFeed, type DiscoveryReel } from '@koma-b2c/domain/discovery-feed';
 import { REPORT_REASONS } from '@koma-b2c/domain/discovery-state';
 import { KomaIcon } from '@/components/ds/KomaIcon';
-import { LinkRow, Sheet } from './common';
+import { LinkRow, Sheet, SHEET_CHANGE } from './common';
 import { useExploreField } from './ExploreShared';
 import { useKomi } from './context';
 import { CoverArt } from './ExploreArt';
@@ -158,7 +158,7 @@ function Story({ reel, sound, setSound, captions, setCaptions, index, count, mov
     let visible = false;
     let resume = !reduced.matches && !dataSaver && !manualPause.current;
     function update() {
-      if (document.hidden || !visible || options) {
+      if (document.hidden || !visible || document.querySelector('.kr-sheet[open]')) {
         if (!player.paused) resume = true;
         player.pause();
       } else if (resume) {
@@ -175,14 +175,16 @@ function Story({ reel, sound, setSound, captions, setCaptions, index, count, mov
     const reduce = () => { if (reduced.matches) { resume = false; player.pause(); } };
     reduced.addEventListener('change', reduce);
     document.addEventListener('visibilitychange', update);
+    document.addEventListener(SHEET_CHANGE, update);
     return () => {
       observer.disconnect();
       track?.removeEventListener('cuechange', updateCaption);
       reduced.removeEventListener('change', reduce);
       document.removeEventListener('visibilitychange', update);
+      document.removeEventListener(SHEET_CHANGE, update);
       player.pause();
     };
-  }, [dataSaver, options]);
+  }, [dataSaver]);
 
   function togglePlayback() {
     const player = video.current!;

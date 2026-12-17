@@ -1,3 +1,4 @@
+import { localDisplayName, type LocalProfile } from '@koma-b2c/domain/consumer-profile';
 import { SYNTHETIC_RESTAURANTS } from '@koma-b2c/domain';
 import { EMPTY_IDENTITY, readIdentity, type Identity } from '@koma-b2c/domain/identity-engine';
 import { EMPTY_DISCOVERY, readDiscovery, type Discovery } from '@koma-b2c/domain/discovery-state';
@@ -9,7 +10,7 @@ export const DEVICE = 'komi-renaissance:v1';
 export const CITIES = [...DELIVERY_CITIES];
 export const categories = [...new Set(SYNTHETIC_RESTAURANTS.map(s => s.category))];
 export type Ticket = { order: PrototypeOrderResult; proof:string; state: SimulationState; date: string; payment: string; address: string };
-export type Member = { id: string; name: string };
+export type Member = LocalProfile;
 export type Data = {
   identity: Identity;
   saved: string[];
@@ -33,7 +34,8 @@ export const dataKey = (id: string) => DEVICE + ':' + id;
 export function profiles() {
   const raw = JSON.parse(localStorage.getItem(DEVICE) || '{}') ?? {};
   const members: Member[] = Array.isArray(raw.members) ? raw.members.filter((m: Member) =>
-    typeof m?.name === 'string' && typeof m?.id === 'string' && /^[a-f0-9-]{36}$/.test(m.id)) : [];
+    localDisplayName(m?.name) && typeof m?.id === 'string' && /^[a-f0-9-]{36}$/.test(m.id))
+    .map((m: Member) => ({id:m.id,name:localDisplayName(m.name)})) : [];
   const current = members.find(m => m.id === raw.current) ?? { id: 'guest', name: '' };
   return { members, current };
 }

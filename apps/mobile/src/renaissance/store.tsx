@@ -1,3 +1,4 @@
+import { privateReviews } from '@koma-b2c/domain/consumer-profile';
 import { useState } from 'react';
 import { Image, Pressable, View } from 'react-native';
 import { type PrototypeRestaurant } from '@koma-b2c/domain';
@@ -58,7 +59,7 @@ export function Restaurant({ store }: Props) {
   const outside = city !== 'Todas as cidades' && city !== store.city && state.availability === 'pedidos';
   const info = restaurantCommercialInfo(store);
   const reels = discoveryFeed([store], store.city, prefs.discovery.blocked);
-  const reviews = identity.entries.filter(e => e.restaurantId === store.id && e.rating !== null);
+  const reviews = privateReviews(identity, store.id);
   const menu = filterRestaurantMenu(store.menu, category, query);
   const categories = menuCategories(store.menu);
   return <>

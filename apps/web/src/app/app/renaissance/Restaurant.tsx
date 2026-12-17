@@ -1,3 +1,4 @@
+import { privateReviews } from '@koma-b2c/domain/consumer-profile';
 import { useState, useEffect } from 'react';
 import { ArrowLeft, Ellipsis, Heart, Share2, Star, Search, MapPin, BookOpen, Play, Clock, ShoppingBag, ChevronRight, Store, Utensils, Plus, Minus, Trash2 } from 'lucide-react';
 import {
@@ -42,7 +43,7 @@ function Tools({store,item}:{store:PrototypeRestaurant;item?:PrototypeMenuItem})
 }
 function Reviews({store}:{store:PrototypeRestaurant}){
   const {identity,go}=useKomi();
-  const entries=identity.entries.filter(e=>e.restaurantId===store.id && e.rating!==null);
+  const entries=privateReviews(identity, store.id);
   return <div className="kr-stack">
     {hasVerifiedCatalogRating(store)?<div className="kr-stack">
       <div className="kr-row"><Star size={23} fill="currentColor"/><h2>{store.verifiedRating.toFixed(1).replace('.',',')} de 5</h2></div>

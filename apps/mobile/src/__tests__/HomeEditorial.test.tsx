@@ -287,15 +287,29 @@ describe('Home editorial no Expo', () => {
   });
 
   it('distingue Só no guia de Fechado e não oferece pedido para nenhum deles', async () => {
-    await render(<PrototypeProvider><InicioScreen /></PrototypeProvider>);
-    await fireEvent.press(screen.getByRole('button', { name: 'Cidade, Limoeiro do Norte' }));
-    await selectDemoAddress('Russas');
-    expect(screen.getByRole('button', { name: /Cantina do Sertão\. No guia/ })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /Cozinha da Praça\. Fechado/ })).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Abertos' }));
-    expect(screen.queryByText('Cantina do Sertão')).toBeNull();
-    expect(screen.queryByText('Cozinha da Praça')).toBeNull();
-    expect(screen.getByTestId('home-editorial-banner')).toBeTruthy();
+    // A não parceira regional só é sugerida no almoço ou no jantar de Fortaleza.
+    jest.useFakeTimers({ now: new Date('2026-12-16T15:00:00Z') });
+    try {
+      await render(<PrototypeProvider><InicioScreen /></PrototypeProvider>);
+      await fireEvent.press(screen.getByRole('button', { name: 'Cidade, Limoeiro do Norte' }));
+      await selectDemoAddress('Russas');
+      expect(screen.getByRole('button', { name: /Cantina do Sertão\. No guia/ })).toBeTruthy();
+      expect(screen.getByRole('button', { name: /Cozinha da Praça\. Fechado/ })).toBeTruthy();
+      await fireEvent.press(screen.getByRole('button', { name: 'Abertos' }));
+      expect(screen.queryByText('Cantina do Sertão')).toBeNull();
+      expect(screen.queryByText('Cozinha da Praça')).toBeNull();
+      expect(screen.getByTestId('home-editorial-banner')).toBeTruthy();
+    } finally { jest.useRealTimers(); }
+  });
+  it('não recomenda a Cantina fora do horário editorial sem outro sinal', async () => {
+    jest.useFakeTimers({ now: new Date('2026-12-17T03:14:00Z') });
+    try {
+      await render(<PrototypeProvider><InicioScreen /></PrototypeProvider>);
+      await fireEvent.press(screen.getByRole('button', { name: 'Cidade, Limoeiro do Norte' }));
+      await selectDemoAddress('Russas');
+      expect(screen.queryByRole('button', { name: /Cantina do Sertão/ })).toBeNull();
+      expect(screen.getByRole('button', { name: /Cozinha da Praça\. Fechado/ })).toBeTruthy();
+    } finally { jest.useRealTimers(); }
   });
   it('Guia e Perfil compartilham salvos e removem o mesmo restaurante', async () => {
     await render(<PrototypeProvider><ExplorarScreen /><PerfilScreen /></PrototypeProvider>);

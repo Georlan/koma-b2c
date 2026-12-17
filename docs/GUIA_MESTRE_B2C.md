@@ -104,3 +104,20 @@
 A vitrine comercial permanece inteira e anterior à curadoria. A Home pode mostrar uma única seleção
 complementar, explicada por contexto, salvos ou preferências; o Guia contém o catálogo e as ocasiões
 completos. [Regras e limites da Home contextual](design/HOME_CONTEXTUAL.md).
+
+## Evolução estratégica — Plataforma de vida gastronômica (16/12/2026)
+
+[Diretriz do fundador] O KÔMI não deve ser vendido como mais um delivery. Integra compra (iFood/aiqfome), diário e favoritos (Letterboxd), identidade de gosto (Beli), curadoria (Spotify), progressão (Strava), coleções (Pinterest), benefícios (Duo Gourmet), descoberta geográfica (Maps) e personalidade (Duolingo). São referências de experiências, não módulos a copiar. Ciclo central: descobrir → desejar (Quero Provar) → experimentar (pedido ou visita) → registrar → conhecer o próprio gosto → receber novas descobertas. O marketplace permanece motor comercial; descoberta e identidade são hipóteses de retenção mesmo sem pedido.
+
+### C0/C3/C6/C7/C8 — Descoberta vertical audiovisual
+[Hipótese proposta pelo fundador, pendente de especificação e validação] Estudar uma experiência de deslizar verticalmente inspirada em TikTok/Reels, dedicada à gastronomia local. Conteúdo curto de pratos, bastidores, restaurantes e experiências, vinculado ao catálogo compartilhado, com ações Quero Provar, ver cardápio, visitar/pedir quando elegível e compartilhar. Não inventar disponibilidade, preço ou avaliações. Identificar conteúdo comercial, autoria e restaurantes não parceiros; exigir direitos de uso, consentimento e moderação. Não transformar o feed em barreira à compra, nem incentivar consumo compulsivo. Testar inicialmente conteúdo editorial próprio/autorizado e curadoria determinística por cidade, contexto e preferências; sem upload público, comentários, seguidores, publicidade ou algoritmo de engajamento infinito no MVP aprovado. Vídeo sob demanda, economia de dados, legendas, pausa, acessibilidade e movimento reduzido. Validar custos de armazenamento/CDN e suporte dentro dos tetos existentes antes de provisionar. Não confundir com feed social completo, que permanece roadmap. Estudar entrada em Explorar antes de alterar a dock; decisão de navegação pendente.
+
+### C4/C9 — Comunicação e validação
+[Recomendação] Comunicar descobrir, experimentar, registrar e economizar, além de pedir. Testar mensagens como “Sua vida tem sabor” e “Muito além de pedir comida”. Medir retenção D7/D30, ativos sem pedidos, registros, descobertas úteis, conversão Quero Provar→consumo e descoberta→pedido, economia real do Clube, custo de conteúdo e suporte. Não otimizar tempo de tela isoladamente. Coleta mínima e consentida conforme LGPD.
+
+### C8/C12 — Frentes propostas
+[Recomendação] Fundação e navegação; marketplace e Guia; diário e identidade; progressão e curadoria; Clube e operação comercial. Usar contratos compartilhados e evitar motores concorrentes. Estudar Diário como destino central, Registrar como ação e Clube como alternativa, sem alterar as cinco abas aprovadas até decisão explícita. Preservar preços, arquitetura, isolamento PDV e escopo MVP vigente. A descoberta vertical é hipótese de laboratório, não promessa comercial nem implementação aprovada.
+
+
+## Revisao estrategica v2.0
+As oito etapas aprovadas estao em [Guia Mestre v2.0](GUIA_MESTRE_B2C_V2.md), com [tasklist por frentes](B2C_TASKLIST_V2.md). Preservam-se contratos e historico C0-C14; divergencias estrategicas seguem a v2 apos integracao.

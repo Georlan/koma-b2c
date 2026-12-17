@@ -3,16 +3,17 @@
 import { useState } from 'react';
 import { KomandinhaLocal } from "@/components/ds/KomandinhaLocal";
 import {
-  ArrowUpRight, BookOpen, Bookmark, ChevronRight, Fingerprint, Heart, Layers,
-  LockKeyhole, MapPinned, PencilLine, Plus, ReceiptText, Settings2, UserRound, UsersRound,
+  ArrowUpRight, BookOpen, Bookmark, ChevronRight, Ellipsis, Heart, Layers,
+  LockKeyhole, PencilLine, ReceiptText, Settings, UsersRound,
 } from 'lucide-react';
 import { DISCOVERY_CREATORS } from '@koma-b2c/domain/discovery-feed';
 import { BADGES, BADGE_SERIES, type Identity } from '@koma-b2c/domain/identity-engine';
 import { getJournalDish, MAX_FAVORITES } from '@koma-b2c/domain/prototype-journal';
-import { LinkRow, Save, Status, StoreArt } from './common';
+import { LinkRow, Save, Sheet, Status, StoreArt } from './common';
 import { useKomi } from './context';
 import { BadgeArt, BadgeGallery, Passport, TasteProfile } from './IdentityProgress';
 import { Journal, Register } from './IdentityJournal';
+import { Boat, Seed, Sertao } from './IdentityPrint';
 import './identity.css';
 
 function Portrait({ avatar, name }: { avatar: string; name: string }) {
@@ -36,7 +37,7 @@ function EditProfile() {
           <button key={id} type="button" aria-label={BADGES.find(b => b.id === id)?.name ?? 'Padrão'}
             aria-pressed={id === avatar} onClick={() => setAvatar(id)}><Portrait avatar={id} name={name}/></button>)}
       </div>
-      <small>Usar uma ilustração aqui não concede a insígnia.</small>
+      <small>A ilustração não concede a insígnia.</small>
     </fieldset>
     <label className="ki-field">Apresentação
       <textarea rows={3} maxLength={120} value={bio} placeholder="O que sempre tem na sua mesa?"
@@ -53,12 +54,15 @@ function Showcase({ identity, preview = false }: { identity: Identity; preview?:
     ? identity.awards.slice(-3).map(a => a.id) : ['page', 'spice', 'corn'];
   if (preview && !pinned) return null;
   const content = <>
+    <Sertao/>
     <span className="ki-band-copy">
-      <span className="kr-label">{pinned ? 'Insígnias · Vitrine' : 'Insígnias'}</span>
+      <span className="kr-label">{preview ? 'Vitrine' : <>Insígnias · {identity.awards.length}/{BADGES.length}</>}</span>
       <strong>{BADGE_SERIES}</strong>
-      {!preview && <span>{identity.awards.length} de {BADGES.length} conquistadas</span>}
     </span>
-    <span className="ki-fan">{art.map(id => <BadgeArt id={id} key={id}/>)}</span>
+    <span className="ki-fan">
+      {art.map(id => <BadgeArt id={id} key={id}/>)}
+      {pinned && <span className="ki-reader">{art.map(id => BADGES.find(badge => badge.id === id)?.name).join(', ')}</span>}
+    </span>
   </>;
   return preview ? <div className="ki-band">{content}</div> :
     <button className="ki-band" onClick={() => go('badges')}>{content}</button>;
@@ -66,24 +70,29 @@ function Showcase({ identity, preview = false }: { identity: Identity; preview?:
 
 function Profile() {
   const { identity, name, isPublic, saved, discovery, go, route } = useKomi();
+  const [options, setOptions] = useState(false);
   const favorites = identity.favoriteStores.length + identity.favoriteDishes.length;
   const preview = route.id === 'public';
   if (route.id === 'edit') return <EditProfile/>;
   if (route.id === 'favorites') return <Favorites/>;
   if (route.id === 'following') return <Following/>;
-  return <div className="kr-stack">
+  return <div className="kr-stack ki-cover">
     <div className="kr-row ki-profile-head">
       <Portrait name={name} avatar={identity.avatar}/>
       <div className="ki-grow">
-        <span className="kr-label">{preview ? 'Prévia pública local' : isPublic ? 'Prévia pública' : 'Perfil privado'}</span>
+        {(preview || name) && <span className="kr-label">{preview ? 'Prévia pública local' : isPublic ? 'Prévia pública' : 'Perfil privado'}</span>}
         <h1 className="kr-title">{name || 'Visitante'}</h1>
+        {!preview && !name && <button className="ki-text-btn ki-login" onClick={() => go('login')}>Entrar <ArrowUpRight size={17}/></button>}
       </div>
-      {!preview && <button className="kr-icon" aria-label="Editar perfil" onClick={() => go('profile', 'edit')}><PencilLine size={20}/></button>}
+      {!preview && <div className="kr-row">
+        <button className="kr-icon" aria-label="Configurações" onClick={() => go('settings')}><Settings size={21}/></button>
+        <button className="kr-icon" aria-label="Mais opções do perfil" aria-haspopup="dialog" onClick={() => setOptions(true)}><Ellipsis/></button>
+      </div>}
     </div>
     {identity.bio && <p className="ki-bio">{identity.bio}</p>}
     {preview ? <>
       <Showcase identity={identity} preview/>
-      <p className="kr-muted">{isPublic ? 'Só o nome, a ilustração, a apresentação e a vitrine entram nesta prévia.' : 'Simulação do que apareceria se você ativasse a prévia pública.'} Nada foi publicado.</p>
+      <p className="kr-muted">{isPublic ? 'Apenas seu nome, ilustração, apresentação e vitrine aparecem aqui.' : 'Exemplo de perfil público.'} Nada foi publicado.</p>
       <LinkRow icon={<LockKeyhole/>} to="privacy">Privacidade</LinkRow>
     </> : <>
       <div className="ki-stats">
@@ -91,19 +100,21 @@ function Profile() {
         <button onClick={() => go('profile', 'favorites')}><strong>{favorites}</strong>Favoritos</button>
         <button onClick={() => go('saved')}><strong>{saved.length}</strong>Quero Provar</button>
       </div>
-      <button className="kr-btn" onClick={() => go('register')}><Plus size={20}/> Registrar no Diário</button>
       <Showcase identity={identity}/>
-      <div className="ki-links">
-        <LinkRow icon={<Fingerprint/>} to="dna">DNA gastronômico</LinkRow>
-        <LinkRow icon={<MapPinned/>} to="passport">Passaporte</LinkRow>
-        <LinkRow icon={<Layers/>} to="collections">Coleções</LinkRow>
-        <LinkRow icon={<UsersRound/>} onClick={() => go('profile', 'following')}>Seguindo · {discovery.following.length}</LinkRow>
-        <LinkRow icon={<ReceiptText/>} to="orders">Pedidos</LinkRow>
-        <LinkRow icon={<ArrowUpRight/>} onClick={() => go('profile', 'public')}>Prévia pública</LinkRow>
-        <LinkRow icon={<LockKeyhole/>} to="privacy">Privacidade</LinkRow>
-        <LinkRow icon={<Settings2/>} to="settings">Configurações</LinkRow>
-        {!name && <LinkRow icon={<UserRound/>} to="login">Entrar</LinkRow>}
+      <div className="ki-index">
+        <button onClick={() => go('dna')}><Seed/>DNA gastronômico<ArrowUpRight/></button>
+        <button onClick={() => go('passport')}><Boat/>Passaporte<ArrowUpRight/></button>
       </div>
+      {options && <Sheet title="Meu perfil" close={() => setOptions(false)}>
+        <div>
+          <LinkRow icon={<PencilLine/>} onClick={() => go('profile', 'edit')}>Editar perfil</LinkRow>
+          <LinkRow icon={<ReceiptText/>} to="orders">Pedidos</LinkRow>
+          <LinkRow icon={<Layers/>} to="collections">Coleções</LinkRow>
+          <LinkRow icon={<UsersRound/>} onClick={() => go('profile', 'following')}>Seguindo · {discovery.following.length}</LinkRow>
+          <LinkRow icon={<ArrowUpRight/>} onClick={() => go('profile', 'public')}>Prévia pública</LinkRow>
+          <LinkRow icon={<LockKeyhole/>} to="privacy">Privacidade</LinkRow>
+        </div>
+      </Sheet>}
     </>}
   </div>;
 }
@@ -112,12 +123,12 @@ function Following() {
   const { discovery, go } = useKomi();
   return <div className="kr-stack">
     <h1 className="kr-title">Seguindo</h1>
-    {discovery.following.length === 0 && <p>Você ainda não segue nenhum criador.</p>}
+    {discovery.following.length === 0 && <p>Ainda sem criadores por aqui.</p>}
     <div>{discovery.following.map(id => <LinkRow key={id} onClick={() => go('creator', id)} detail={DISCOVERY_CREATORS[id].bio}>
       {DISCOVERY_CREATORS[id].name}
     </LinkRow>)}</div>
     <button className="kr-btn secondary" onClick={() => go('explore')}>Descobrir criadores</button>
-    <small className="kr-muted">Sua lista fica neste dispositivo. A prévia não recebe seguidores.</small>
+    <small className="kr-muted">Lista privada neste dispositivo.</small>
   </div>;
 }
 
@@ -159,8 +170,8 @@ function Saved() {
         </button>
         <Save store={store}/>
       </div>)}
-    </div> : <div className="ki-empty"><Bookmark size={32}/><h2>{saved.length ? 'Catálogo indisponível' : 'Uma lista para a próxima saída'}</h2>
-      <p>{saved.length ? 'Seus salvos continuam guardados.' : 'Toque no marcador de um lugar para salvar aqui.'}</p>
+    </div> : <div className="ki-empty"><Bookmark size={32}/><h2>{saved.length ? 'Catálogo indisponível' : 'Próxima saída'}</h2>
+      <p>{saved.length ? 'Seus salvos continuam guardados.' : 'Use o marcador para guardar lugares aqui.'}</p>
     </div>}
     <button className="kr-btn" onClick={() => go('guide')}>Abrir Guia</button>
     {stores.length > 0 && <LinkRow icon={<BookOpen/>} to="collections">Organizar em coleções</LinkRow>}
@@ -168,9 +179,22 @@ function Saved() {
 }
 
 export function IdentityView() {
-  const { route } = useKomi();
+  const { route, go } = useKomi();
   const View = route.screen === 'register' ? Register : route.screen === 'journal' ? Journal :
     route.screen === 'badges' ? BadgeGallery : route.screen === 'dna' ? TasteProfile :
     route.screen === 'passport' ? Passport : route.screen === 'saved' ? Saved : Profile;
+  if (route.screen === 'journal' || (route.screen === 'profile' && !route.id)) {
+    return <div className="ki ki-volume" key={route.screen}>
+      <div className="kr-page ki-folio" role="region" tabIndex={0} aria-label={route.screen === 'journal' ? 'Diário' : 'Perfil'}>
+        <View/>
+      </div>
+      <div className="ki-sign">
+        <small><LockKeyhole size={14}/>Diário privado</small>
+        <button className="ki-write" aria-label="Registrar no Diário" onClick={() => go('register')}>
+          <PencilLine size={20}/>Registrar
+        </button>
+      </div>
+    </div>;
+  }
   return <div className="kr-page ki"><View key={JSON.stringify(route)}/></div>;
 }

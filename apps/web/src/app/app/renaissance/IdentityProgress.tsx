@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Check, Download, LockKeyhole, Map, Pin, Plus, Share2, Ticket, UsersRound } from 'lucide-react';
+import { Check, Download, LockKeyhole, Map, PencilLine, Pin, Share2, Ticket, UsersRound } from 'lucide-react';
 import {
   BADGES, BADGE_SERIES, FLAVORS, RULE_VERSION, SHOWCASE_LIMIT,
   badgeProgress, getTaste, type BadgeId,
 } from '@koma-b2c/domain/identity-engine';
 import { formatVisitDate, getJournalStore, getJournalVisitName } from '@koma-b2c/domain/prototype-journal';
 import { LinkRow } from './common';
+import { Mar } from './IdentityPrint';
 import { useKomi } from './context';
 
 export function BadgeArt({ id }: { id: string }) {
@@ -73,7 +74,7 @@ function BadgeDetail({ id }: { id: BadgeId }) {
     }
   }
   function toggle() {
-    if (!pinned && identity.showcase.length >= SHOWCASE_LIMIT) return notify('Retire uma das três insígnias em destaque primeiro.');
+    if (!pinned && identity.showcase.length >= SHOWCASE_LIMIT) return notify('Retire uma insígnia da vitrine primeiro.');
     const showcase = pinned ? identity.showcase.filter(key => key !== id) : [...identity.showcase, id];
     if (setIdentity({ ...identity, showcase })) notify(pinned ? 'Removida da vitrine' : 'Em destaque no Perfil');
   }
@@ -98,7 +99,7 @@ function BadgeDetail({ id }: { id: BadgeId }) {
           <Share2 size={18}/>Compartilhar
         </button>
       </div>
-      <small>O cartão e o texto de compartilhamento omitem seu nome, data e registros privados.</small>
+      <small>Sem nome, data ou registros privados.</small>
     </> : <button className="kr-btn" onClick={() => id === 'fruit' ? go('guide') : go('register')}>
       {id === 'fruit' ? 'Escolher favoritos' : 'Registrar no Diário'}
     </button>}
@@ -111,12 +112,13 @@ export function BadgeGallery() {
   if (selected) return <BadgeDetail id={selected.id}/>;
   const scores = badgeProgress(identity);
   return <div className="kr-stack">
-    <div><span className="kr-label">Insígnias · Coleção permanente</span>
+    <div className="ki-series">
+      <span className="kr-label">Insígnias permanentes</span>
       <h1 className="kr-title">{BADGE_SERIES}</h1>
-    </div>
-    <div className="kr-row kr-spread">
-      <strong>{identity.awards.length} de {BADGES.length} conquistadas</strong>
-      <span className="kr-muted">{identity.showcase.length}/{SHOWCASE_LIMIT} na vitrine</span>
+      <div className="kr-row kr-spread">
+        <strong>{identity.awards.length}/{BADGES.length} conquistadas</strong>
+        <span>{identity.showcase.length}/{SHOWCASE_LIMIT} na vitrine</span>
+      </div>
     </div>
     <div className="ki-badge-grid">{BADGES.map(badge => {
       const unlocked = identity.awards.some(award => award.id === badge.id);
@@ -128,7 +130,7 @@ export function BadgeGallery() {
           <span><LockKeyhole size={13}/><span className="ki-reader">Bloqueada, progresso </span>{scores[badge.id]} de {badge.target}</span>}
       </button>;
     })}</div>
-    <p className="kr-muted">Abra uma insígnia para ver o desafio ou destacar uma conquista no Perfil. O progresso fica neste dispositivo.</p>
+    <small>Progresso salvo neste dispositivo.</small>
   </div>;
 }
 
@@ -138,13 +140,19 @@ function Flower({ taste }: { taste: ReturnType<typeof getTaste> }) {
     {FLAVORS.map((flavor, index) => {
       const count = taste.flavors.find(item => item.name === flavor)?.count ?? 0;
       return <g key={flavor} transform={'rotate(' + (index * 360 / FLAVORS.length) + ')'}>
-        <path d="M0 -13Q-30 -48 0 -80Q30 -48 0 -13Z" fill="none" strokeWidth="2" stroke="var(--koma-r-cream)" opacity=".64"/>
-        {count > 0 && <path d="M0 -13Q-30 -48 0 -80Q30 -48 0 -13Z" fill={'var(--koma-r-' + ['corn','pistachio','orange'][index % 3] + ')'}
-          transform={'scale(' + (.65 + .35 * Math.sqrt(count / taste.tagged)) + ')'}/>}
+        <path d="M0 -11Q-35 -42 0 -80Q35 -42 0 -11Z" fill="none" strokeWidth="1.8" stroke="currentColor"/>
+        <path d="M0 -11Q-26 -42 0 -72Q26 -42 0 -11Z" fill={count ? 'var(--koma-r-' + ['corn','pistachio','orange'][index % 3] + ')' : 'none'}
+          stroke="currentColor" strokeWidth="1.2" transform={count ? 'scale(' + (.65 + .35 * Math.sqrt(count / taste.tagged)) + ')' : undefined}/>
+        <path d="M0 -13V-59M0 -32L9 -44M0 -32L-9 -44M0 -43L6 -53M0 -43L-6 -53M0 -23L7 -32M0 -23L-7 -32"
+          fill="none" stroke={count ? 'var(--koma-r-black)' : 'currentColor'} strokeWidth="1.3"/>
+        <g transform="rotate(25.71)" fill="currentColor">
+          <path d="M0 -27L-2.3 -57L0 -66L2.3 -57Z"/><circle cy="-72" r="2.7"/>
+        </g>
       </g>;
     })}
-    <circle r="14" fill="var(--koma-r-black)"/>
-    <circle r="10" fill="var(--koma-r-cream)"/>
+    <circle r="14" fill="var(--koma-r-palm)" stroke="currentColor" strokeWidth="1.6"/>
+    <circle r="10" fill="var(--koma-r-corn)"/>
+    <circle r="5" fill="var(--koma-r-palm)"/>
   </svg>;
 }
 
@@ -156,7 +164,7 @@ function Duo() {
     <div><span className="kr-label">Duelo de sabores</span><h1 className="kr-title">A dois</h1></div>
     {step < 2 ? <>
       <h2>{step ? 'Agora, passe a vez.' : 'Sua vez.'}</h2>
-      <p>Cada pessoa escolhe dois sabores neste aparelho. As escolhas somem ao sair.</p>
+      <p>Escolha dois sabores. A rodada some ao sair.</p>
       <div className="ki-chips">{FLAVORS.map(flavor => {
         const picked = choices[step].includes(flavor);
         return <button key={flavor} aria-pressed={picked} disabled={!picked && choices[step].length === 2}
@@ -189,7 +197,7 @@ function Retrospective() {
     {entries.length < 2 ? <div className="ki-empty ki-first">
       <BadgeArt id="words"/>
       <h2>Um ano de memórias</h2>
-      <p>Com pelo menos dois registros no mesmo ano, você poderá revisitar seus destaques.</p>
+      <p>Registre duas experiências no mesmo ano.</p>
     </div> : <>
       <article className="ki-year">
         <div>
@@ -221,12 +229,13 @@ export function TasteProfile() {
   if (route.id === 'year') return <Retrospective/>;
   const taste = getTaste(identity);
   return <div className="kr-stack">
-    <div><span className="kr-label">Do seu Diário</span><h1 className="kr-title">DNA gastronômico</h1></div>
+    <h1 className="kr-title">DNA gastronômico</h1>
     <div className="ki-taste">
       <Flower taste={taste}/>
       <div>
+        <span className="kr-label">Do seu Diário</span>
         <h2>{taste.ready ? 'Sua paleta' : 'Em formação'}</h2>
-        <p>{taste.ready ? 'Sabores de ' + taste.tagged + ' registros.' : taste.tagged + ' de 3 registros com sabores marcados.'}</p>
+        <p>{taste.tagged}{!taste.ready && ' de 3'} registros com sabores</p>
       </div>
     </div>
     {taste.flavors.length > 0 && <section className="ki-section">
@@ -236,15 +245,15 @@ export function TasteProfile() {
       </div>)}
     </section>}
     {!taste.ready && <>
-      <p className="kr-muted">Cada pétala representa um sabor escolhido por você. Registre mais impressões ou edite uma experiência do Diário.</p>
-      <button className="kr-btn" onClick={() => go('register')}><Plus size={18}/>Registrar</button>
+      <p>Marque sabores no Diário para preencher as pétalas.</p>
+      <button className="kr-btn" onClick={() => go('register', 'flavors')}><PencilLine size={18}/>Registrar sabores</button>
     </>}
     {taste.categories.length > 0 && <section className="ki-section">
       <h2>Cozinhas do Guia</h2>
       {taste.categories.map(category => <div key={category.name} className="kr-row kr-spread">{category.name}<strong>{category.count}</strong></div>)}
     </section>}
     <div>
-      <LinkRow icon={<UsersRound/>} onClick={() => go('dna', 'duo')} detail="Compare escolhas com outra pessoa">Duelo de sabores</LinkRow>
+      <LinkRow icon={<UsersRound/>} onClick={() => go('dna', 'duo')}>Duelo de sabores</LinkRow>
       <LinkRow icon={<Ticket/>} onClick={() => go('dna', 'year')}>Retrospectiva</LinkRow>
     </div>
   </div>;
@@ -256,10 +265,9 @@ export function Passport() {
   const regional = identity.entries.filter(entry => identity.details[entry.id]?.regional);
   const inMap = identity.entries.some(entry => !!getJournalStore(entry.restaurantId)?.marketplace?.location);
   return <div className="kr-stack">
-    <div><span className="kr-label">Expedição pessoal</span><h1 className="kr-title">Passaporte</h1></div>
+    <h1 className="kr-title">Passaporte</h1>
     <div className="ki-passport">
-      <span className="kr-label">KÔMI · Caderno de viagem</span>
-      <BadgeArt id="sail"/>
+      <div className="ki-sea"><Mar/><BadgeArt id="sail"/></div>
       <div className="ki-stats">
         <span><strong>{taste.cities.length}</strong>Cidades</span>
         <span><strong>{taste.places}</strong>Lugares</span>
@@ -267,9 +275,9 @@ export function Passport() {
       </div>
     </div>
     {taste.cities.length ? <div className="ki-stamps">{taste.cities.map(city =>
-      <span key={city}>{city}</span>)}</div> : <p>Preencha a cidade no Diário para carimbar seu passaporte.</p>}
+      <span key={city}>{city}</span>)}</div> : <p>Cada cidade no Diário rende um carimbo.</p>}
     {inMap && <button className="kr-btn" onClick={() => go('map', 'visited')}><Map size={20}/>Ver mapa pessoal</button>}
     {!inMap && <button className="kr-btn" onClick={() => go('register')}>Registrar experiência</button>}
-    <LinkRow icon={<BadgeArt id="sail"/>} onClick={() => go('badges', 'sail')} detail="Descubra duas cidades">Desafio Bons ventos</LinkRow>
+    <LinkRow icon={<BadgeArt id="sail"/>} onClick={() => go('badges', 'sail')} >Desafio Bons ventos</LinkRow>
   </div>;
 }

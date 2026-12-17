@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react';
-import { BookOpen, Camera, Heart, MapPin, PencilLine, Plus, RotateCcw, Star, Trash2 } from 'lucide-react';
+import { BookOpen, Camera, ChevronDown, Ellipsis, Heart, MapPin, PencilLine, RotateCcw, Star, Store, Trash2 } from 'lucide-react';
 import {
   BADGES, FLAVORS, deleteVisit, saveVisit, type Award, type VisitDetail,
 } from '@koma-b2c/domain/identity-engine';
@@ -11,21 +11,28 @@ import { useKomi } from './context';
 import { LinkRow, Sheet } from './common';
 import { BadgeArt } from './IdentityProgress';
 import { playCue } from './IdentitySound';
+import { Sketchbook } from './IdentityPrint';
 
 function Visit({ entry }: { entry: JournalEntry }) {
   const { identity, setIdentity, go, favorite, notify } = useKomi();
-  const [confirm, setConfirm] = useState(false);
+  const [panel, setPanel] = useState<'options' | 'confirm' | null>(null);
   const detail = identity.details[entry.id];
   const date = new Date(entry.date + 'T12:00:00');
   const store = getJournalStore(entry.restaurantId);
   const place = getJournalVisitName(entry);
+  const lovedStore = !!store && identity.favoriteStores.includes(store.id);
+  const lovedDish = identity.favoriteDishes.includes(journalDishKey(entry));
   return <article className="ki-entry">
     <time dateTime={entry.date}>
       <strong>{date.getDate()}</strong>
       {date.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '')}<br/>{date.getFullYear()}
     </time>
     <div className="ki-entry-body">
-      <h2>{entry.dishName || place}</h2>
+      <div className="kr-row kr-spread ki-entry-title">
+        <h2>{entry.dishName || place}</h2>
+        <button className="kr-icon" aria-label={'Opções do registro de ' + place} aria-haspopup="dialog"
+          onClick={() => setPanel('options')}><Ellipsis/></button>
+      </div>
       {entry.dishName && <p>{place}</p>}
       {(detail?.city || store) && <small className="kr-row"><MapPin size={14}/>{store?.city || detail?.city}</small>}
       {detail?.photo && <img loading="lazy" alt={'Registro de ' + (entry.dishName || place)} src={detail.photo}/>}
@@ -35,60 +42,65 @@ function Visit({ entry }: { entry: JournalEntry }) {
       </span>}
       {entry.note && <p className="ki-note">{entry.note}</p>}
       <small>{[...(detail?.flavors ?? []), detail?.regional ? 'Regional' : '', 'Não verificado'].filter(Boolean).join(' · ')}</small>
-      <div className="ki-actions">
-        <button className="kr-icon" aria-label={'Editar registro de ' + place}
-          onClick={() => go('register', undefined, undefined, entry.id)}><PencilLine size={19}/></button>
-        {store && <button className="kr-icon" aria-label={'Favoritar lugar ' + place}
-          aria-pressed={identity.favoriteStores.includes(store.id)} onClick={() => favorite(store.id)}>
-          <Heart size={18} fill={identity.favoriteStores.includes(store.id) ? 'currentColor' : 'none'}/>Lugar
-        </button>}
-        {entry.itemId && store && <button className="kr-icon" aria-label={'Favoritar prato ' + entry.dishName}
-          aria-pressed={identity.favoriteDishes.includes(journalDishKey(entry))} onClick={() => favorite(store.id, entry.itemId)}>
-          <Heart size={18} fill={identity.favoriteDishes.includes(journalDishKey(entry)) ? 'currentColor' : 'none'}/>Prato
-        </button>}
-        <button className="kr-icon" aria-label={'Excluir registro de ' + place}
-          onClick={() => setConfirm(true)}><Trash2 size={18}/></button>
-      </div>
-      {store && <button className="ki-text-btn" onClick={() => go('store', store.id)}>Ver restaurante</button>}
     </div>
-    {confirm && <Sheet title="Excluir registro?" close={() => setConfirm(false)}>
-      <p>A experiência de {formatVisitDate(entry.date)} em {place} e a foto serão apagadas deste perfil. As insígnias conquistadas ficam.</p>
+    {panel === 'options' && <Sheet title={entry.dishName || place} close={() => setPanel(null)}>
+      <div>
+        <LinkRow icon={<PencilLine/>} onClick={() => go('register', undefined, undefined, entry.id)}>Editar registro</LinkRow>
+        {store && <LinkRow icon={<Store/>} onClick={() => go('store', store.id)}>Ver restaurante</LinkRow>}
+        {store && <LinkRow icon={<Heart fill={lovedStore ? 'currentColor' : 'none'}/>}
+          onClick={() => { setPanel(null); favorite(store.id); }}>
+          {lovedStore ? 'Retirar lugar dos favoritos' : 'Favoritar lugar'}
+        </LinkRow>}
+        {entry.itemId && store && <LinkRow icon={<Heart fill={lovedDish ? 'currentColor' : 'none'}/>}
+          onClick={() => { setPanel(null); favorite(store.id, entry.itemId); }}>
+          {lovedDish ? 'Retirar prato dos favoritos' : 'Favoritar prato'}
+        </LinkRow>}
+        <LinkRow icon={<Trash2/>} onClick={() => setPanel('confirm')}>Excluir registro</LinkRow>
+      </div>
+    </Sheet>}
+    {panel === 'confirm' && <Sheet title="Excluir registro?" close={() => setPanel(null)}>
+      <p>{place} · {formatVisitDate(entry.date)}. Você perderá o registro{detail?.photo && ' e a foto'}. As insígnias ficam.</p>
       <button className="kr-btn" onClick={() => {
-        setConfirm(false);
+        setPanel(null);
         if (setIdentity(deleteVisit(identity, entry.id))) notify('Registro excluído');
       }}>Excluir registro</button>
-      <button className="kr-btn secondary" onClick={() => setConfirm(false)}>Cancelar</button>
+      <button className="kr-btn secondary" onClick={() => setPanel(null)}>Cancelar</button>
     </Sheet>}
   </article>;
 }
 
 export function Journal() {
-  const { identity, go } = useKomi();
+  const { identity } = useKomi();
+  const [options, setOptions] = useState(false);
   const [filter, setFilter] = useState<'all'|'repeat'|'rated'>('all');
   const entries = identity.entries.filter(entry =>
     filter === 'all' || (filter === 'repeat' ? identity.details[entry.id]?.repeat : !!entry.rating)
   ).sort((a, b) => b.date.localeCompare(a.date));
   return <div className="kr-stack">
-    <div className="kr-row kr-spread"><h1 className="kr-title">Diário</h1>
-      <button className="kr-btn" onClick={() => go('register')}><Plus size={19}/>Registrar</button>
+    <div className="kr-row kr-spread ki-journal-head">
+      <h1 className="kr-title">Diário</h1>
+      <button className="kr-icon" aria-label="Mais opções do Diário" aria-haspopup="dialog" onClick={() => setOptions(true)}><Ellipsis/></button>
     </div>
     {identity.entries.length > 0 ? <>
-      <div className="ki-chips" role="group" aria-label="Filtrar registros">
+      <div className="ki-filter" role="group" aria-label="Filtrar registros">
         {(['all', 'repeat', 'rated'] as const).map((key, index) =>
           <button key={key} aria-pressed={filter === key} onClick={() => setFilter(key)}>{['Todos', 'Repetiria', 'Com nota'][index]}</button>)}
       </div>
       <div>{entries.length ? entries.map(entry => <Visit entry={entry} key={entry.id}/>) :
         <div className="ki-empty"><p>Nenhum registro neste filtro.</p>
           <button className="ki-text-btn" onClick={() => setFilter('all')}>Mostrar todos</button></div>}</div>
-    </> : <section className="ki-empty ki-first">
-      <BadgeArt id="page"/><h2>Sua primeira página</h2>
-      <p>De um café em casa à feira da cidade. Guarde o prato, uma foto ou a lembrança de quem estava junto.</p>
+    </> : <section className="ki-leaf">
+      <div className="ki-landscape"><Sketchbook/><BadgeArt id="page"/></div>
+      <h2>Primeira página</h2>
+      <p>Que sabor você quer lembrar?</p>
     </section>}
-    <div>
-      <LinkRow to="badges" icon={<BadgeArt id="spice"/>}>Insígnias</LinkRow>
-      <LinkRow to="passport" icon={<BookOpen/>}>Passaporte</LinkRow>
-    </div>
-    <small className="kr-muted">Diário privado neste dispositivo. Sua nota não altera avaliações do Guia.</small>
+    {options && <Sheet title="Diário" close={() => setOptions(false)}>
+      <div>
+        <LinkRow to="badges" icon={<BadgeArt id="spice"/>}>Insígnias</LinkRow>
+        <LinkRow to="passport" icon={<BookOpen/>}>Passaporte</LinkRow>
+      </div>
+      <small>Registros locais e privados. Suas notas não alteram o Guia.</small>
+    </Sheet>}
   </div>;
 }
 
@@ -116,7 +128,7 @@ export function Register() {
   const { route, identity, setIdentity, catalog, go, notify, sound } = useKomi();
   const original = identity.entries.find(entry => entry.id === route.query);
   const prior = original && identity.details[original.id];
-  const [restaurantId, setRestaurantId] = useState(original?.restaurantId ?? route.id ?? '');
+  const [restaurantId, setRestaurantId] = useState(original?.restaurantId ?? (route.id === 'flavors' ? '' : route.id ?? ''));
   const store = catalog.find(item => item.id === restaurantId);
   const [place, setPlace] = useState(original?.restaurantName ?? '');
   const [itemId, setItemId] = useState(original?.itemId ?? route.item ?? '');
@@ -142,29 +154,38 @@ export function Register() {
     saving.current = true;
     if (!setIdentity(next)) { saving.current = false; return; }
     const added = next.awards.slice(identity.awards.length);
-    setGained(added);
     if (sound) playCue(added.length ? 'award' : 'save');
+    if (added.length) setGained(added);
+    else {
+      go('journal');
+      notify(original ? 'Registro atualizado' : 'Registro salvo');
+    }
   }
   const firstAward = BADGES.find(b => b.id === gained?.[0]?.id);
   if (gained) return <section className="ki-empty kr-stack" aria-live="polite">
-    {firstAward && <div className="ki-celebrate"><BadgeArt id={firstAward.id}/></div>}
+    <div className="ki-celebrate">{gained.slice(0, 3).map(award => <BadgeArt key={award.id} id={award.id}/>)}</div>
     <span className="kr-label">Diário privado</span>
     <h1 className="kr-title">{original ? 'Registro atualizado' : 'Registro salvo'}</h1>
     {firstAward && <p>Você conquistou <strong>{firstAward.name}</strong>{gained.length > 1 ? ' e mais ' + (gained.length - 1) : ''}.</p>}
     <button className="kr-btn" autoFocus onClick={() => go('journal')}>Ver Diário</button>
-    {firstAward && <button className="kr-btn secondary" onClick={() => go('badges', firstAward.id)}>Ver conquista</button>}
+    {firstAward && <button className="ki-text-btn" onClick={() => go('badges', firstAward.id)}>Ver conquista</button>}
   </section>;
   return <form className="kr-stack ki-form" onSubmit={submit}>
-    <div><span className="kr-label">Diário privado</span><h1 className="kr-title">{original ? 'Editar registro' : 'Registrar'}</h1></div>
-    {catalog.length > 0 && <label className="ki-field">Lugar do Guia
+    <div className="kr-row kr-spread ki-form-head">
+      <div><span className="kr-label">Diário privado</span><h1 className="kr-title">{original ? 'Editar registro' : 'Registrar'}</h1></div>
+      <label className="ki-field"><span className="ki-reader">Quando?</span>
+        <input type="date" required max={localVisitDate()} value={date} onChange={e => setDate(e.target.value)}/>
+      </label>
+    </div>
+    {catalog.length > 0 && <label className="ki-field"><span className="ki-reader">Lugar do Guia</span>
       <select value={restaurantId} onChange={event => { setRestaurantId(event.target.value); setItemId(''); }}>
-        <option value="">Outro lugar ou em casa</option>
+        <option value="">Em casa ou outro lugar</option>
         {catalog.map(item => <option key={item.id} value={item.id}>{item.name} · {item.city}</option>)}
       </select>
     </label>}
-    {!store && <div className="ki-columns">
+    {!store && <div className="ki-where">
       <label className="ki-field">Onde você comeu?
-        <input required maxLength={100} value={place} onChange={e => setPlace(e.target.value)} placeholder="Ex. Feira da praça"/>
+        <input required maxLength={100} value={place} onChange={e => setPlace(e.target.value)} placeholder="Feira da praça"/>
       </label>
       <label className="ki-field">Cidade
         <input maxLength={80} value={detail.city ?? ''} onChange={e => setDetail({ ...detail, city: e.target.value })} placeholder="Opcional"/>
@@ -179,48 +200,51 @@ export function Register() {
     {!itemId && <label className="ki-field">Prato ou bebida
       <input maxLength={100} value={dishName} onChange={e => setDishName(e.target.value)} placeholder="Ex. Tapioca com queijo"/>
     </label>}
-    <div className="ki-columns">
-      <label className="ki-field">Quando?
-        <input type="date" required max={localVisitDate()} value={date} onChange={e => setDate(e.target.value)}/>
-      </label>
-      <fieldset className="ki-field"><legend>Nota pessoal {rating ? '· ' + rating + '/5' : '· opcional'}</legend>
-        <div className="ki-stars">
-          {[1, 2, 3, 4, 5].map(n => <button type="button" key={n} aria-pressed={rating === n} aria-label={'Nota ' + n + ' de 5'}
-            onClick={() => setRating(rating === n ? null : n)}><Star size={24} fill={n <= (rating ?? 0) ? 'currentColor' : 'none'}/></button>)}
-        </div>
-      </fieldset>
-    </div>
+    <fieldset className="ki-field ki-rating">
+      <legend>Nota pessoal {rating && '· ' + rating + '/5'}</legend>
+      <div className="ki-stars">
+        {[1, 2, 3, 4, 5].map(n => <button type="button" key={n} aria-pressed={rating === n} aria-label={'Nota ' + n + ' de 5'}
+          onClick={() => setRating(rating === n ? null : n)}><Star size={24} fill={n <= (rating ?? 0) ? 'currentColor' : 'none'}/></button>)}
+      </div>
+    </fieldset>
     <label className="ki-field">Impressões
-      <textarea rows={3} maxLength={400} placeholder="Que detalhe você quer lembrar?" value={note}
+      <textarea rows={2} maxLength={400} placeholder="Que detalhe você quer lembrar?" value={note}
         onChange={e => setNote(e.target.value)}/>
     </label>
-    <fieldset className="ki-field"><legend>Sabores que marcaram</legend>
-      <div className="ki-chips">{FLAVORS.map(flavor => <button type="button" key={flavor} aria-pressed={flavors.includes(flavor)}
-        onClick={() => setDetail({ ...detail, flavors: flavors.includes(flavor) ? flavors.filter(f => f !== flavor) : [...flavors, flavor] })}>{flavor}</button>)}</div>
-    </fieldset>
-    <div className="ki-checks">
-      <label><input type="checkbox" checked={detail.regional ?? false} onChange={e => setDetail({ ...detail, regional: e.target.checked })}/>Cozinha regional</label>
-      <label><input type="checkbox" checked={detail.repeat ?? false} onChange={e => setDetail({ ...detail, repeat: e.target.checked })}/>Repetiria</label>
-    </div>
+    <details className="ki-extra" open={route.id === 'flavors' || !!prior?.flavors?.length || prior?.regional || prior?.repeat}>
+      <summary>Sabores e preferências<ChevronDown size={19}/></summary>
+      <fieldset className="ki-field"><legend className="ki-reader">Sabores que marcaram</legend>
+        <div className="ki-chips">{FLAVORS.map(flavor => <button type="button" key={flavor} aria-pressed={flavors.includes(flavor)}
+          onClick={() => setDetail({ ...detail, flavors: flavors.includes(flavor) ? flavors.filter(f => f !== flavor) : [...flavors, flavor] })}>{flavor}</button>)}</div>
+      </fieldset>
+      <div className="ki-checks">
+        <label><input type="checkbox" checked={detail.regional ?? false} onChange={e => setDetail({ ...detail, regional: e.target.checked })}/>Cozinha regional</label>
+        <label><input type="checkbox" checked={detail.repeat ?? false} onChange={e => setDetail({ ...detail, repeat: e.target.checked })}/>Repetiria</label>
+      </div>
+    </details>
     {detail.photo && <div className="kr-row"><img className="ki-thumb" src={detail.photo} alt="Foto selecionada"/>
       <button type="button" disabled={busy} className="ki-text-btn" onClick={() => setDetail({ ...detail, photo: undefined })}>Remover foto</button>
     </div>}
-    <label className="ki-photo kr-btn secondary">
-      <Camera size={20}/>{busy ? 'Preparando foto…' : detail.photo ? 'Trocar foto' : 'Adicionar foto'}
-      <input type="file" disabled={busy} accept="image/jpeg,image/png,image/webp" onChange={async event => {
-        const image = event.target.files?.[0];
-        if (!image) return;
-        event.target.value = '';
-        setBusy(true);
-        try {
-          const photo = await makePhoto(image);
-          setDetail(current => ({ ...current, photo }));
-        } catch { notify('Use uma foto menor em JPEG, PNG ou WebP de até 5 MB.'); }
-        finally { setBusy(false); }
-      }}/>
-    </label>
-    <small>Apenas neste dispositivo. Use uma imagem de teste, sem dados pessoais. Nenhum consumo será verificado.</small>
     {error && <p role="alert">{error}</p>}
-    <button disabled={busy} className="kr-btn">Salvar registro</button>
+    <div className="ki-form-footer">
+      <div className="kr-row ki-camera">
+        <label className="ki-photo kr-icon" title={detail.photo ? 'Trocar foto' : 'Adicionar foto'}>
+          <Camera size={22}/><span className="ki-reader">{busy ? 'Preparando foto…' : detail.photo ? 'Trocar foto' : 'Adicionar foto'}</span>
+          <input type="file" aria-describedby="ki-photo-note" disabled={busy} accept="image/jpeg,image/png,image/webp" onChange={async event => {
+            const image = event.target.files?.[0];
+            if (!image) return;
+            event.target.value = '';
+            setBusy(true);
+            try {
+              const photo = await makePhoto(image);
+              setDetail(current => ({ ...current, photo }));
+            } catch { notify('Use uma foto menor em JPEG, PNG ou WebP de até 5 MB.'); }
+            finally { setBusy(false); }
+          }}/>
+        </label>
+        <small id="ki-photo-note">{busy ? 'Preparando foto…' : 'Use foto de teste sem dados pessoais.'}<br/>Registro local, sem verificação.</small>
+      </div>
+      <button disabled={busy} className="kr-btn ki-submit">Salvar registro</button>
+    </div>
   </form>;
 }

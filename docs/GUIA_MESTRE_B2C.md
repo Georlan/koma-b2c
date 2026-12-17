@@ -117,3 +117,7 @@ completos. [Regras e limites da Home contextual](design/HOME_CONTEXTUAL.md).
 
 ### C8/C12 — Frentes propostas
 [Recomendação] Fundação e navegação; marketplace e Guia; diário e identidade; progressão e curadoria; Clube e operação comercial. Usar contratos compartilhados e evitar motores concorrentes. Estudar Diário como destino central, Registrar como ação e Clube como alternativa, sem alterar as cinco abas aprovadas até decisão explícita. Preservar preços, arquitetura, isolamento PDV e escopo MVP vigente. A descoberta vertical é hipótese de laboratório, não promessa comercial nem implementação aprovada.
+
+
+## Revisao estrategica v2.0
+As oito etapas aprovadas estao em [Guia Mestre v2.0](GUIA_MESTRE_B2C_V2.md), com [tasklist por frentes](B2C_TASKLIST_V2.md). Preservam-se contratos e historico C0-C14; divergencias estrategicas seguem a v2 apos integracao.

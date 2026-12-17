@@ -14,7 +14,7 @@ import { NativeKomiSearchField } from '../components/NativeKomiSearchField';
 import { NativeGuideFiltersSheet } from '../components/NativeGuideFiltersSheet';
 import { NativeDishRow } from '../components/NativeLocalMenu';
 import { catalog, useStudio, type Section } from './context';
-import { Action, Copy, design, Field, Page, Rail, StoreRow } from './ui';
+import { Action, Copy, design, Details, Field, LineLink, Page, Rail, StoreRow } from './ui';
 import { Feed } from './feed';
 
 const sections: Section[] = ['Para você', 'Guia', 'Mapa', 'Coleções'];
@@ -99,12 +99,13 @@ export function Creator({ reel }: { reel: DiscoveryReel }) {
     <Action label={following ? 'Deixar de seguir' : 'Seguir criador'} selected={following} onPress={() => update({
       following: following ? data.following.filter(id => id !== reel.creatorId) : [...data.following, reel.creatorId],
     })} />
-    <Copy kind="head">Sobre este vídeo</Copy>
-    <Copy>{reel.title} · Ilustração animada e trilha original.</Copy>
-    <Copy kind="meta">Você pode ocultar o criador ou simular uma denúncia. O registro fica neste aparelho, sem envio para moderação.</Copy>
-    {reported ? <Copy live>Denúncia local · {reported.reason}</Copy> : REPORT_REASONS.map(reason =>
-      <Action key={reason} label={'Sinalizar · ' + reason} onPress={() => update({ reports: [...data.reports, { reelId: reel.id, reason }] })} />)}
-    <Action label="Bloquear criador" onPress={() => { if (update({ blocked: [...data.blocked, reel.creatorId] })) back(); }} />
+    <Copy kind="meta">{reel.title} · Arte e trilha originais.</Copy>
+    {reported ? <Copy live>Denúncia local · {reported.reason}</Copy> : <Details label="Sinalizar vídeo">
+      <Copy kind="meta">Simulação no aparelho. Nada será enviado à moderação.</Copy>
+      {REPORT_REASONS.map(reason => <LineLink key={reason} label={reason} accessibilityLabel={'Sinalizar · ' + reason}
+        onPress={() => update({ reports: [...data.reports, { reelId: reel.id, reason }] })} />)}
+    </Details>}
+    <LineLink label="Bloquear criador" onPress={() => { if (update({ blocked: [...data.blocked, reel.creatorId] })) back(); }} />
   </>;
 }
 
@@ -123,7 +124,7 @@ function Map() {
   const store = eligible.find(s => s.id === selected) ?? eligible[0];
   return <ScrollView contentContainerStyle={design.scroll}>
     <Copy kind="title">Mapa de sabores</Copy>
-    <Copy kind="meta">Posições de demonstração em {region ?? city}. O traçado liga os pontos, sem calcular um caminho por ruas.</Copy>
+    <Copy kind="meta">{region ?? city} · Pontos ilustrativos, sem rota por ruas.</Copy>
     {cities.length > 1 && <Rail>{cities.map(c => <Action key={c} label={c} selected={c === region} onPress={() => setZone(c)} />)}</Rail>}
     <Rail>{['Todos', 'Salvos', 'Visitados'].map(value => <Action label={value} key={value} selected={value === mode} onPress={() => select(value)} />)}</Rail>
     {points.length ? <>
@@ -148,8 +149,13 @@ function Map() {
 }
 
 export function Collections() {
-  const { prefs, commit, stores, push } = useStudio();
-  const [name, setName] = useState('');
+  const { prefs, commit, stores, push, collectionDraft } = useStudio();
+  const [name, setName] = useState(() => collectionDraft.current);
+  const [open, setOpen] = useState(() => collectionDraft.current ? 'new' : '');
+  function rename(text: string) {
+    collectionDraft.current = text;
+    setName(text);
+  }
   const { collections } = prefs.discovery;
   const occasions = getExploreOccasions(stores);
   function update(next: Discovery['collections']) {
@@ -157,31 +163,38 @@ export function Collections() {
   }
   return <ScrollView contentContainerStyle={design.scroll} keyboardShouldPersistTaps="handled">
     <Copy kind="title">Coleções</Copy>
-    <Action label="Quero Provar" icon="bookmark" onPress={() => push({ type: 'saved' })} />
-    {occasions.map(group => <View style={design.group} key={group.id}>
-      <Copy kind="head">{group.label}</Copy>
+    <View>
+      <LineLink label="Quero Provar" icon="bookmark" onPress={() => push({ type: 'saved' })} />
+      <LineLink label="Nova coleção" icon="plus" expanded={open === 'new'} onPress={() => setOpen(open === 'new' ? '' : 'new')} />
+      {open === 'new' && <View style={{ gap: 8, paddingVertical: 12 }}>
+        <Field label="Nome da coleção" maxLength={48} placeholder="Um fim de semana no Vale" value={name} onChangeText={rename} />
+        <Action label="Criar coleção" primary disabled={!name.trim()} onPress={() => {
+          const id = 'lista-' + Date.now().toString(36);
+          if (update([{ name, id, storeIds: [] }, ...collections])) { rename(''); setOpen(id); }
+        }} />
+      </View>}
+      {collections.map(list => <View key={list.id}>
+        <LineLink label={list.name} hint={String(list.storeIds.length)} expanded={open === list.id}
+          onPress={() => setOpen(open === list.id ? '' : list.id)} />
+        {open === list.id && <View style={{ gap: 8, paddingVertical: 12 }}>
+          {list.storeIds.map(id => {
+            const store = catalog.find(item => item.id === id);
+            return store ? <StoreRow store={store} key={id} /> : null;
+          })}
+          <Copy kind="meta">Incluir ou retirar da coleção</Copy>
+          <Rail>{catalog.map(store => {
+            const active = list.storeIds.includes(store.id);
+            return <Action key={store.id} selected={active} icon={active ? 'minus' : 'plus'} label={store.name}
+              onPress={() => update(collections.map(item => item.id !== list.id ? item : {
+                ...list, storeIds: active ? list.storeIds.filter(id => id !== store.id) : [...list.storeIds, store.id],
+              }))} />;
+          })}</Rail>
+          {!list.storeIds.length && <LineLink label="Excluir lista vazia" onPress={() => update(collections.filter(item => item.id !== list.id))} />}
+        </View>}
+      </View>)}
+    </View>
+    {occasions.map(group => <Details key={group.id} label={group.label} hint={String(group.stores.length)}>
       {group.stores.map(store => <StoreRow key={store.id} store={store} />)}
-    </View>)}
-    <Copy kind="head">Minhas listas</Copy>
-    <Field label="Nome da coleção" maxLength={48} placeholder="Um fim de semana no Vale" value={name} onChangeText={setName} />
-    <Action label="Criar coleção" primary disabled={!name.trim()} onPress={() => {
-      if (update([{ name, id: 'lista-' + Date.now().toString(36), storeIds: [] }, ...collections])) setName('');
-    }} />
-    {collections.map(list => <View key={list.id} style={design.group}>
-      <Copy kind="head">{list.name}</Copy>
-      {list.storeIds.map(id => {
-        const store = catalog.find(item => item.id === id);
-        return store ? <StoreRow store={store} key={id} /> : null;
-      })}
-      <Copy kind="meta">Toque para incluir ou retirar um restaurante.</Copy>
-      <Rail>{catalog.map(store => {
-        const active = list.storeIds.includes(store.id);
-        return <Action key={store.id} selected={active} icon={active ? 'minus' : 'plus'} label={store.name}
-          onPress={() => update(collections.map(item => item.id !== list.id ? item : {
-            ...list, storeIds: active ? list.storeIds.filter(id => id !== store.id) : [...list.storeIds, store.id],
-          }))} />;
-      })}</Rail>
-      {!list.storeIds.length && <Action label="Excluir lista vazia" onPress={() => update(collections.filter(item => item.id !== list.id))} />}
-    </View>)}
+    </Details>)}
   </ScrollView>;
 }

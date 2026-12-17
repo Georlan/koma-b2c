@@ -1,6 +1,6 @@
-import { type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
-  Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
+  Image, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
   type TextInputProps, type TextStyle, type StyleProp, type ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -8,7 +8,6 @@ import Animated, { useAnimatedStyle, useReducedMotion, withTiming } from 'react-
 import { RENAISSANCE } from '@koma-b2c/design-tokens/renaissance';
 import { KOMI_EDITORIAL_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
 import { type PrototypeRestaurant } from '@koma-b2c/domain';
-import { ongoing } from './simulations';
 import { usePrototype } from '../PrototypeContext';
 import { useNativeEntryV2Handoff } from '../nativeEntryV2Handoff';
 import { KomaIcon, type KomaIconName } from '../components/KomaIcon';
@@ -82,16 +81,59 @@ export function Rail({ children }: { children: ReactNode }) {
 }
 
 export function StoreRow({ store }: { store: PrototypeRestaurant }) {
-  const { theme, push } = useStudio();
-  const { savedIds, toggleSaved } = usePrototype();
-  return <NativeHomeRestaurantRow restaurant={store} theme={theme} saved={savedIds.includes(store.id)} showCity
-    onSave={() => toggleSaved(store.id)} onOpen={() => push({ type: 'store', store })} />;
+  const { theme, push, savePlace } = useStudio();
+  const { city, savedIds } = usePrototype();
+  return <NativeHomeRestaurantRow compact restaurant={store} theme={theme} saved={savedIds.includes(store.id)} showCity={city !== store.city}
+    onSave={() => savePlace(store.id)} onOpen={() => push({ type: 'store', store })} />;
 }
 
-export function TopBar({ home }: { home?: boolean }) {
-  const { p, theme, navigate, push } = useStudio();
+export function LineLink({ label, hint, icon, onPress, disabled, expanded, accessibilityLabel }: {
+  label: string; hint?: string; icon?: KomaIconName; onPress: () => void; disabled?: boolean;
+  expanded?: boolean; accessibilityLabel?: string;
+}) {
+  const { p } = useStudio();
+  return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel || label}
+    accessibilityState={{ disabled, expanded }} accessibilityValue={hint ? { text: hint } : undefined} disabled={disabled} onPress={onPress}
+    style={({ pressed }) => [design.line, { borderBottomWidth: StyleSheet.hairlineWidth, borderColor: p.border,
+      minHeight: 50, paddingVertical: 8, opacity: disabled ? .52 : pressed ? .65 : 1 }]}>
+    {icon && <KomaIcon name={icon} color={p.accentText} size={21} treatment="outline" />}
+    <Copy kind="label" style={{ flex: 1 }}>{label}</Copy>
+    {!!hint && <Copy kind="meta">{hint}</Copy>}
+    <KomaIcon name={expanded === undefined ? 'chevron' : expanded ? 'minus' : 'plus'} color={p.textSecondary} size={18} />
+  </Pressable>;
+}
+
+export function Details({ label, children, icon, hint }: {
+  label: string; children: ReactNode; icon?: KomaIconName; hint?: string;
+}) {
+  const [open, toggle] = useState(false);
+  return <View>
+    <LineLink label={label} hint={hint} icon={icon} expanded={open} onPress={() => toggle(!open)} />
+    {open && <View style={{ gap: 8, paddingVertical: 8 }}>{children}</View>}
+  </View>;
+}
+
+export function Feedback() {
+  const { notice, dismiss, push, p } = useStudio();
+  if (!notice) return null;
+  const { badge, text } = notice;
+  return <View style={[design.line, { backgroundColor: p.accentSoft, minHeight: 44, paddingHorizontal: 12 }]}>
+    <KomaIcon name={badge ? 'verified' : 'checked'} color={p.accentText} size={21} />
+    <Copy live kind="label" color={p.accentText} style={{ flex: 1 }}>{text}</Copy>
+    {badge && <Pressable accessibilityRole="button" accessibilityLabel="Ver insígnia" style={design.touch}
+      onPress={() => { dismiss(); push({ type: 'badge', id: badge }); }}>
+      <Copy kind="label" color={p.accentText}>Ver</Copy>
+    </Pressable>}
+    <Pressable accessibilityRole="button" accessibilityLabel="Dispensar aviso" style={design.touch} onPress={dismiss}>
+      <KomaIcon name="close" color={p.textSecondary} size={18} />
+    </Pressable>
+  </View>;
+}
+
+export function TopBar({ home, orders }: { home?: boolean; orders?: boolean }) {
+  const { p, theme, navigate, push, identity, unread } = useStudio();
   const { city, bag, simulations } = usePrototype();
-  const active = simulations.receipts.some(receipt => ongoing(receipt.phase));
+  const activity = !!simulations.receipts.length || !!identity.awards.length;
   const handoff = useNativeEntryV2Handoff()?.headerOpacity;
   const brand = useNativeEntryV2Handoff()?.brand;
   const arrival = useAnimatedStyle(() => ({ opacity: handoff?.value ?? 1 }), [handoff]);
@@ -105,18 +147,65 @@ export function TopBar({ home }: { home?: boolean }) {
       <Copy kind="kicker">Demonstração</Copy>
       <View style={design.line}><KomaIcon name="pin" size={15} color={p.accentText} /><Copy kind="label">{city}</Copy></View>
     </Pressable>
-    {!bag && !active && <Pressable accessibilityRole="button" accessibilityLabel="Pedidos" onPress={() => navigate('/pedidos')} style={design.touch}>
+    {activity ? <Pressable accessibilityRole="button" accessibilityLabel="Avisos"
+      accessibilityValue={{ text: unread ? unread + (unread === 1 ? ' novo' : ' novos') : 'Em dia' }}
+      onPress={() => push({ type: 'activity' })} style={design.touch}>
+      <KomaIcon name="notifications" color={p.textPrimary} />
+      {!!unread && <View style={{ position: 'absolute', top: 0, right: 0, minWidth: 19, minHeight: 19,
+        alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: p.actionBg }}>
+        <Copy kind="label" color={p.actionText} style={{ fontSize: 11, lineHeight: 15 }}>{unread}</Copy>
+      </View>}
+    </Pressable> : !orders && !bag && <Pressable accessibilityRole="button" accessibilityLabel="Pedidos" onPress={() => navigate('/pedidos')} style={design.touch}>
       <KomaIcon name="orders" color={p.textPrimary} />
     </Pressable>}
   </View>;
 }
 
-export function Page({ children, home, scroll = true }: { children: ReactNode; home?: boolean; scroll?: boolean }) {
-  const { p } = useStudio();
+export function Page({ children, home, scroll = true, register, orders }: {
+  children: ReactNode; home?: boolean; scroll?: boolean; register?: boolean; orders?: boolean;
+}) {
+  const { p, push } = useStudio();
+  const [offset, measure] = useState(92);
   return <SafeAreaView edges={['left', 'top', 'right']} style={{ flex: 1, backgroundColor: p.page }}>
-    <TopBar home={home} />
-    {scroll ? <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={design.scroll}>{children}</ScrollView> : children}
+    <TopBar home={home} orders={orders} />
+    {scroll ? <ScrollView keyboardShouldPersistTaps="handled"
+      contentContainerStyle={[design.scroll, register && { paddingBottom: offset }]}>{children}</ScrollView> : children}
+    {register && <RegisterButton onPress={() => push({ type: 'register' })} measure={measure} />}
   </SafeAreaView>;
+}
+
+export function RegisterButton({ onPress, measure, label = 'Registrar experiência' }: {
+  onPress: () => void; measure: (height: number) => void; label?: string;
+}) {
+  const { p } = useStudio();
+  const [typing, setTyping] = useState(false);
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardDidShow', () => setTyping(true));
+    const hide = Keyboard.addListener('keyboardDidHide', () => setTyping(false));
+    return () => { show.remove(); hide.remove(); };
+  }, []);
+  if (typing) return null;
+  return <View pointerEvents="box-none" style={{ position: 'absolute', bottom: 14, alignSelf: 'center',
+      maxWidth: 690, width: '100%', paddingHorizontal: 16, alignItems: 'flex-end' }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={label}
+        onPress={onPress} onLayout={e => measure(e.nativeEvent.layout.height + 34)}
+        style={({ pressed }) => [design.touch, design.line, { borderRadius: 28, borderBottomRightRadius: 8,
+          backgroundColor: p.actionBg, elevation: 5, minHeight: 54, paddingHorizontal: 18, paddingVertical: 9,
+          opacity: pressed ? .8 : 1, borderColor: p.page, borderWidth: 2 }]}>
+        <KomaIcon name="plus" size={22} color={p.actionText} />
+        <Copy kind="label" color={p.actionText}>Registrar</Copy>
+      </Pressable>
+    </View>;
+}
+
+export function Mark({ icon, label, selected, onPress }: {
+  icon: KomaIconName; label: string; selected: boolean; onPress: () => void;
+}) {
+  const { p } = useStudio();
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected }} onPress={onPress}
+    style={({ pressed }) => [design.touch, { borderRadius: 22, backgroundColor: selected ? p.actionBg : p.raised, opacity: pressed ? .65 : 1 }]}>
+    <KomaIcon name={icon} size={21} color={selected ? p.actionText : p.textPrimary} />
+  </Pressable>;
 }
 
 export function DockItem({ name, label, selected, onPress, center }: {

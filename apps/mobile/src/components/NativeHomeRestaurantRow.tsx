@@ -11,8 +11,8 @@ import { NativeKomiSymbol, useConfirmedSymbolFeedback } from './NativeKomiSymbol
 import { KomaIcon } from './KomaIcon';
 import { formatLocalMoney } from './NativeLocalMenu';
 
-export function NativeHomeRestaurantRow({ theme, restaurant, saved, showCity = false, onOpen, onSave }: {
-  theme: LocalTheme; restaurant: PrototypeRestaurant; saved: boolean; showCity?: boolean; onOpen: (source: View | null) => void; onSave: () => boolean | void;
+export function NativeHomeRestaurantRow({ theme, restaurant, saved, showCity = false, compact = false, onOpen, onSave }: {
+  theme: LocalTheme; restaurant: PrototypeRestaurant; saved: boolean; showCity?: boolean; compact?: boolean; onOpen: (source: View | null) => void; onSave: () => boolean | void;
 }) {
   const p = KOMA_TOKENS[theme];
   const reduced = useReducedMotion();
@@ -24,6 +24,9 @@ export function NativeHomeRestaurantRow({ theme, restaurant, saved, showCity = f
     ? restaurant.verifiedRating.toLocaleString('pt-BR', { minimumFractionDigits: 1 }) : null;
   const deliveryLabel = !delivery ? null : feeCents === null ? 'Entrega' : feeCents === 0 ? 'Entrega grátis' : `Entrega ${formatLocalMoney(feeCents)}`;
   const availabilityExtras = [stateDetail, ...(status === 'pedidos' ? [estimate, deliveryLabel, pickup && 'Retirada', dineIn && 'Salão'] : [])].filter((label): label is string => Boolean(label));
+  const summary = compact && delivery && availability === 'pedidos'
+    ? [estimate, deliveryLabel].filter((value): value is string => !!value)
+    : availabilityExtras;
   const place = showCity ? restaurant.city : restaurant.neighborhood;
   const closed = availability === 'fechada';
   const stateColor = restaurantStateInk(availability, p);
@@ -44,7 +47,7 @@ export function NativeHomeRestaurantRow({ theme, restaurant, saved, showCity = f
           </View>
           <View style={styles.metaRow}>
             <View style={styles.state}><View style={[styles.stateDot, { backgroundColor: stateColor }]} /><Text style={[styles.meta, { color: stateColor, fontWeight: '700', flexShrink: 1 }]}>{stateLabel}</Text></View>
-            {availabilityExtras.map((value) => (
+            {summary.map((value) => (
               <Text key={value} style={[styles.meta, styles.tabular, { color: p.textMuted }]}>· {value}</Text>
             ))}
           </View>

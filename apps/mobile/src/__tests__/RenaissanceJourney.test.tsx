@@ -139,6 +139,7 @@ test('visita manual mantém rascunho em falha, preserva conquistas e não se tor
   expect(screen.getByText(/Confira o local e a data/)).toBeOnTheScreen();
   await fill('Data da visita', '10/12/2026');
   await tap('4');
+  await tap('Sabores e lembranças');
   await tap('Doce');
   await tap('Cozinha regional');
   await fill('Impressões', 'Casquinha crocante.');
@@ -161,6 +162,8 @@ test('visita manual mantém rascunho em falha, preserva conquistas e não se tor
   await tap('Destacar na vitrine');
   expect(screen.getByText('Vitrine · 1/3')).toBeOnTheScreen();
   await tap('Fechar tudo');
+  expect(screen.queryByRole('button', { name: 'Excluir' })).toBeNull();
+  await tap('Opções de Tapioca');
   await tap('Excluir');
   const dialog = jest.mocked(Alert.alert).mock.calls.at(-1);
   await act(() => { dialog?.[2]?.find(b => b.text === 'Excluir')?.onPress?.(); });
@@ -185,11 +188,13 @@ test('controle de vídeo, intenção compartilhada e moderação local não alte
   await tap(/Cozinha ilustrada/);
   expect(screen.queryByTestId('renaissance-player')).toBeNull();
   await tap('Seguir criador');
+  await tap('Sinalizar vídeo');
   await tap('Sinalizar · Informação incorreta');
   expect(screen.getByText('Denúncia local · Informação incorreta')).toBeOnTheScreen();
   await tap('Bloquear criador');
   expect(screen.getByText('Cores do almoço')).toBeOnTheScreen();
   await tab('Perfil');
+  await tap('Favoritos');
   expect(screen.getByText('Restaurantes · 0/4')).toBeOnTheScreen();
   await tap('Quero Provar (1)');
   expect(screen.getByText('Brasa do Vale Burger')).toBeOnTheScreen();
@@ -213,7 +218,12 @@ test('mapa filtra salvos e coleções locais permanecem separadas da lista Quero
   await tap('Salvos');
   expect(screen.getByText('Marmitaria Raiz')).toBeOnTheScreen();
   await tab('Coleções');
+  await tap('Nova coleção');
   await fill('Nome da coleção', 'Fim de semana');
+  await tab('Guia');
+  await tab('Coleções');
+  expect(screen.getByDisplayValue('Fim de semana')).toBeOnTheScreen();
+  expect([...mockFiles.values()].some(raw => raw.includes('Fim de semana'))).toBe(false);
   await tap('Criar coleção');
   await tap('Brasa do Vale Burger');
   await tab('Perfil');
@@ -296,7 +306,7 @@ test('checkout separa pagamento e preparo, respeita conflito, simula cancelament
     .mockRejectedValueOnce(new PrototypeOrderError('SIMULATION_STALE', 409))
     .mockResolvedValueOnce('pending').mockResolvedValueOnce('cancelled').mockResolvedValueOnce('accepted')
     .mockResolvedValueOnce('ready').mockResolvedValueOnce('complete');
-  await render(<Lab />);
+  const app = await render(<Lab />);
   await tap(/Ver cardápio de Brasa do Vale Burger/);
   await tap(/Smash Duplo da Casa.*Ver detalhes/);
   await fireEvent.press(screen.getByRole('radio', { name: /Duplo 180g/ }));
@@ -310,11 +320,19 @@ test('checkout separa pagamento e preparo, respeita conflito, simula cancelament
   await tap('Retirada');
   await tap(/Finalizar pedido/);
   expect(screen.getByText(/Aguardando aceite/)).toBeOnTheScreen();
+  await tab('Início');
+  expect(screen.getByText(/Pedido simulado · Aguardando aceite/)).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Avisos' }).props.accessibilityValue.text).toBe('1 novo');
+  await tap('Avisos');
+  await tap(/Aguardando aceite · Brasa do Vale Burger/);
+  expect(screen.getByRole('button', { name: 'Avisos' }).props.accessibilityValue.text).toBe('Em dia');
   const key = jest.mocked(simulatePrototypeOrder).mock.calls[0][2];
   await tap('Simular aceite');
   expect(screen.getByText(/O andamento mudou/)).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'Simular aceite' })).toBeNull();
   expect(screen.getByText(/Aguardando aceite/)).toBeOnTheScreen();
   await tap('Atualizar andamento');
+  await tap('Opções do pedido');
   await tap('Cancelar simulação');
   expect(simulateProgress).toHaveBeenLastCalledWith('http://127.0.0.1:8000', 'fixture-1', key, 'pending', 'cancel');
   expect([...mockFiles.values()].some(raw => raw.includes(key))).toBe(false);
@@ -324,9 +342,149 @@ test('checkout separa pagamento e preparo, respeita conflito, simula cancelament
   await tap(/Finalizar pedido/);
   await tap('Simular aceite');
   expect(screen.getByText(/Em preparo/)).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Avisos' }).props.accessibilityValue.text).toBe('2 novos');
+  await tap('Opções do pedido');
   expect(screen.queryByRole('button', { name: 'Cancelar simulação' })).toBeNull();
   await tap('Simular preparo concluído');
   await tap('Simular retirada ou consumo');
   expect(screen.getByText(/Concluído/)).toBeOnTheScreen();
   expect(screen.getByText(/sem pagamento, quitação/)).toBeOnTheScreen();
+  expect([...mockFiles.values()].some(raw => raw.includes('fixture-') || raw.includes(key))).toBe(false);
+  await app.unmount();
+  await render(<Lab initial={5} />);
+  expect(screen.getByText('Simulações anteriores')).toBeOnTheScreen();
+  expect(screen.getByText(/Concluído/)).toBeOnTheScreen();
+  expect(screen.getByText(/Cancelado/)).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: /Repetir na sacola|Atualizar andamento/ })).toBeNull();
+  await tab('Perfil');
+  await tap('Criar perfil local');
+  await fill('Identificador local', 'outro22');
+  await fill('Apelido', 'Outra pessoa');
+  await tap('Salvar perfil');
+  await tap('Pedidos');
+  expect(screen.queryByText('Simulações anteriores')).toBeNull();
+});
+
+test('o aviso de conquista substitui o alerta e a saída do editor protege alterações', async () => {
+  await render(<Lab initial={3} />);
+  await tap('Registrar experiência');
+  await fill('Nome do lugar', 'Cantina');
+  await tap('Voltar');
+  const dialog = jest.mocked(Alert.alert).mock.calls.at(-1);
+  expect(dialog?.[0]).toBe('Descartar alterações?');
+  expect(screen.getByDisplayValue('Cantina')).toBeOnTheScreen();
+  await tap('Salvar experiência');
+  expect(screen.getByText('Conquista · Primeira página')).toBeOnTheScreen();
+  expect(Alert.alert).toHaveBeenCalledTimes(1);
+  await tap('Ver insígnia');
+  expect(screen.getByText('Registre uma experiência no Diário.')).toBeOnTheScreen();
+  await tap('Voltar');
+  await tap('Opções de Cantina');
+  await tap('Editar');
+  await fill('Nome do lugar', 'Outra');
+  await tap('Voltar');
+  const discard = jest.mocked(Alert.alert).mock.calls.at(-1);
+  await act(() => { discard?.[2]?.find(b => b.text === 'Descartar')?.onPress?.(); });
+  expect(screen.getByText('Cantina')).toBeOnTheScreen();
+  expect(screen.queryByText('Outra')).toBeNull();
+  await tap('Avisos');
+  await tap('Primeira página');
+  expect(screen.getByText('Registre uma experiência no Diário.')).toBeOnTheScreen();
+});
+
+test('vídeo do Vale não oferece compra em cidade sem cobertura sem troca explícita', async () => {
+  await render(<Lab />);
+  await tap('Cidade, Limoeiro do Norte');
+  await tap('Tabuleiro do Norte');
+  expect(screen.queryByLabelText('Buscar prato ou restaurante')).toBeNull();
+  expect(screen.getByRole('button', { name: 'Registrar experiência' })).toBeOnTheScreen();
+  await tap(/Ver vídeo de demonstração/);
+  await fireEvent(screen.getByTestId('feed-viewport'), 'layout', { nativeEvent: { layout: { height: 384 } } });
+  await tap('Ver prato');
+  expect(screen.queryByRole('button', { name: /Adicionar à sacola/ })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Registrar no diário' })).toBeOnTheScreen();
+  await tap('Ver em Limoeiro do Norte');
+  expect(screen.getByRole('button', { name: /Adicionar à sacola/ })).toBeDisabled();
+  expect(screen.getByLabelText('Cidade, Limoeiro do Norte')).toBeOnTheScreen();
+});
+
+test('oculta filtros até o toque e confirma somente a gravação de Quero Provar', async () => {
+  await render(<Lab />);
+  expect(screen.queryByRole('button', { name: 'Abertos' })).toBeNull();
+  await tap('Filtros do início');
+  await tap('Abertos');
+  expect(screen.getByRole('button', { name: 'Abertos', selected: true })).toBeOnTheScreen();
+  await tap('Filtros do início');
+  expect(screen.getByRole('button', { name: 'Filtros do início', expanded: false, selected: true })).toBeOnTheScreen();
+  mockStorageFailure = true;
+  await tap('Salvar Brasa do Vale Burger em Quero Provar');
+  expect(screen.queryByText('Salvo em Quero Provar')).toBeNull();
+  mockStorageFailure = false;
+  await tap('Salvar Brasa do Vale Burger em Quero Provar');
+  expect(screen.getByText('Salvo em Quero Provar')).toBeOnTheScreen();
+  await tap('Dispensar aviso');
+  expect(screen.queryByText('Salvo em Quero Provar')).toBeNull();
+});
+
+test('falha na primeira escrita libera o nome vazio para nova tentativa e protege perfis ocupados', async () => {
+  await render(<Lab initial={4} />);
+  await tap('Criar perfil local');
+  await fill('Identificador local', 'feira23');
+  await fill('Apelido', 'Café fictício');
+  mockStorageFailure = true;
+  await tap('Salvar perfil');
+  expect(screen.getByDisplayValue('Café fictício')).toBeOnTheScreen();
+  expect([...mockFiles.keys()].some(file => file.includes('profile-feira23'))).toBe(false);
+  mockStorageFailure = false;
+  await tap('Salvar perfil');
+  expect(screen.getByText('Café fictício')).toBeOnTheScreen();
+  await tap('Sair do perfil');
+  const dialog = jest.mocked(Alert.alert).mock.calls.at(-1);
+  await act(() => { dialog?.[2]?.find(b => b.text === 'Sair')?.onPress?.(); });
+  await tap('Criar perfil local');
+  await fill('Identificador local', 'FEIRA23');
+  await fill('Apelido', 'Outro apelido');
+  await tap('Salvar perfil');
+  expect(screen.getByText(/Identificador em uso/)).toBeOnTheScreen();
+  expect([...mockFiles.values()].some(raw => raw.includes('Café fictício'))).toBe(true);
+  expect([...mockFiles.values()].some(raw => raw.includes('Outro apelido'))).toBe(false);
+});
+
+test('o sino de conquistas e o rascunho da coleção ficam no perfil atual', async () => {
+  await render(<Lab initial={3} />);
+  await tap('Registrar experiência');
+  await fill('Nome do lugar', 'Cantina de teste');
+  await tap('Salvar experiência');
+  await tab('Explorar');
+  await tab('Coleções');
+  await tap('Nova coleção');
+  await fill('Nome da coleção', 'Lista temporária');
+  await tab('Perfil');
+  expect(screen.getByRole('button', { name: 'Avisos' })).toBeOnTheScreen();
+  await tap('Criar perfil local');
+  await fill('Identificador local', 'feira24');
+  await fill('Apelido', 'Apelido fictício');
+  await tap('Salvar perfil');
+  expect(screen.queryByRole('button', { name: 'Avisos' })).toBeNull();
+  expect(screen.queryByText('Conquista · Primeira página')).toBeNull();
+  await tab('Explorar');
+  await tab('Coleções');
+  expect(screen.queryByDisplayValue('Lista temporária')).toBeNull();
+  await tab('Diário');
+  expect(screen.queryByText('Cantina de teste')).toBeNull();
+});
+
+test('busca do Diário usa o mesmo tratamento de acentos do Guia e reúne termos da mesma visita', async () => {
+  await render(<Lab initial={3} />);
+  for (const [place, dish] of [['Café da esquina', 'Pão'], ['Cantina', 'Tapioca'], ['Padaria', 'Caju'], ['Feira', 'Café']]) {
+    await tap('Registrar experiência');
+    await fill('Nome do lugar', place);
+    await fill('Prato (opcional)', dish);
+    await tap('Salvar experiência');
+  }
+  await fill('Buscar no Diário', 'pao CAFE');
+  expect(screen.getByText('Café da esquina')).toBeOnTheScreen();
+  expect(screen.queryByText('Feira')).toBeNull();
+  await fill('Buscar no Diário', 'pao tapioca');
+  expect(screen.getByText('Nenhuma visita encontrada.')).toBeOnTheScreen();
 });

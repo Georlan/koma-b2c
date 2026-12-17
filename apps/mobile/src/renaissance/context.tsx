@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Alert, Share, useColorScheme } from 'react-native';
 import { useFonts } from 'expo-font';
 import { useRouter } from 'expo-router';
@@ -19,9 +19,16 @@ export type Panel =
   | { type: 'dish'; store: PrototypeRestaurant; itemId: string }
   | { type: 'badge'; id: BadgeId }
   | { type: 'creator'; reel: DiscoveryReel }
-  | { type: 'login' | 'settings' | 'city' | 'welcome' | 'profile' | 'taste' | 'badges' | 'saved' | 'passport' | 'privacy' | 'public' };
+  | { type: 'activity' | 'login' | 'settings' | 'city' | 'welcome' | 'profile' | 'taste' | 'badges' | 'saved' | 'passport' | 'privacy' | 'public' };
 type Destination = '/' | '/pedidos' | '/perfil' | '/explorar' | '/registrar' | '/clube';
+type Notice = { text: string; badge?: BadgeId };
 type Model = {
+  notice?: Notice;
+  unread: number;
+  dismiss: () => void;
+  draft: { current: boolean };
+  collectionDraft: { current: string };
+  savePlace: (id: string) => boolean;
   theme: 'light' | 'dark';
   p: { [K in keyof typeof KOMI_TOKENS.light]: string };
   fonts: boolean;
@@ -37,7 +44,7 @@ type Model = {
   stores: PrototypeRestaurant[];
   prefs: Preferences;
   identity: Identity;
-  commit: (prefs: Partial<Preferences>, identity?: Identity) => boolean;
+  commit: (prefs: Partial<Preferences>, identity?: Identity, message?: string) => boolean;
   favorite: (id: string, itemId?: string) => void;
   sessionId: number;
   erase: () => void;
@@ -56,13 +63,22 @@ export function sharePublic(text: string) {
 
 export function Session({ children }: { children: ReactNode }) {
   const router = useRouter();
-  const { city, preferences, journal, saveRenaissance, eraseRenaissance } = usePrototype();
+  const { city, preferences, journal, savedIds, toggleSaved, simulations, saveRenaissance, eraseRenaissance } = usePrototype();
   const theme = useColorScheme() === 'dark' ? 'dark' : 'light';
   const [fonts] = useFonts({
     FrauncesBold: require('../../assets/renaissance/Fraunces_700Bold.ttf'),
     Inter: require('../../assets/renaissance/Inter_400Regular.ttf'),
     InterBold: require('../../assets/renaissance/Inter_700Bold.ttf'),
   });
+  const draft = useRef(false);
+  const collectionDraft = useRef('');
+  const [seen, markSeen] = useState<string[]>([]);
+  const [notice, setNotice] = useState<Notice>();
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(undefined), notice.badge ? 6500 : 3200);
+    return () => clearTimeout(timer);
+  }, [notice]);
   const [stack, setStack] = useState<Panel[]>([]);
   const [section, setSection] = useState<Section>('Para você');
   const [reelId, setReelId] = useState('');
@@ -71,6 +87,20 @@ export function Session({ children }: { children: ReactNode }) {
   const prefs = useMemo(() => readPreferences(preferences), [preferences]);
   const stores = useMemo(() => catalog.filter(store => store.city === city || city === 'Todas as cidades'), [city]);
 
+  // Order identifiers and read receipts stay in this profile's live session.
+  const events = [
+    ...simulations.receipts.slice(0, 3).map(({ order, phase }) => order.order_id + '/' + phase),
+    ...identity.awards.slice(-3).map(award => award.id),
+  ];
+  const unread = events.filter(event => !seen.includes(event)).length;
+  function pop(all: boolean) {
+    const leave = () => setStack(list => all ? [] : list.slice(0, -1));
+    if (!draft.current || stack.at(-1)?.type !== 'register') return leave();
+    Alert.alert('Descartar alterações?', 'A visita ainda não foi salva.', [
+      { text: 'Continuar escrevendo', style: 'cancel' },
+      { text: 'Descartar', style: 'destructive', onPress: leave },
+    ]);
+  }
   function navigate(to: Destination) {
     setStack([]);
     router.navigate(to);
@@ -80,19 +110,19 @@ export function Session({ children }: { children: ReactNode }) {
     setReelId(reel);
     navigate('/explorar');
   }
-  function commit(patch: Partial<Preferences>, next = identity) {
+  function commit(patch: Partial<Preferences>, next = identity, message?: string) {
     const validated = grantAwards(readIdentity(next));
     const saved = saveRenaissance(validated, readPreferences({ ...prefs, ...patch }));
     if (!saved) {
+      setNotice(undefined);
       Alert.alert('Não foi possível salvar', 'Confira o espaço no aparelho e tente novamente. O rascunho continua aqui.');
       return false;
     }
     const earned = BADGES.filter(b => validated.awards.some(a => a.id === b.id) && !identity.awards.some(a => a.id === b.id));
     if (earned.length) {
-      Alert.alert('Conquista no Diário', earned.map(b => b.name).join(' · '), [
-        { text: 'Continuar' }, { text: 'Ver insígnia', onPress: () => setStack([{ type: 'badge', id: earned[0].id }]) },
-      ]);
-    }
+      const extra = earned.length > 1 ? ' +' + (earned.length - 1) : '';
+      setNotice({ text: 'Conquista · ' + earned[0].name + extra, badge: earned[0].id });
+    } else if (message) setNotice({ text: message });
     return true;
   }
   function favorite(id: string, itemId?: string) {
@@ -102,13 +132,22 @@ export function Session({ children }: { children: ReactNode }) {
       Alert.alert('Quatro favoritos', 'Remova um favorito antes de escolher outro.');
       return;
     }
-    commit({}, { ...identity, [kind]: toggleJournalFavorite(identity[kind], key) });
+    commit({}, { ...identity, [kind]: toggleJournalFavorite(identity[kind], key) },
+      identity[kind].includes(key) ? 'Removido dos favoritos' : 'Nos seus favoritos');
+  }
+  function savePlace(id: string) {
+    if (!toggleSaved(id)) { setNotice(undefined); return false; }
+    setNotice({ text: savedIds.includes(id) ? 'Removido de Quero Provar' : 'Salvo em Quero Provar' });
+    return true;
   }
   function erase() {
     if (!eraseRenaissance()) {
       Alert.alert('Exclusão incompleta', 'Confira o armazenamento, aguarde a simulação terminar e tente novamente.');
       return;
     }
+    setNotice(undefined);
+    markSeen([]);
+    collectionDraft.current = '';
     setSessionId(value => value + 1);
     setSection('Para você');
     setReelId('');
@@ -116,7 +155,13 @@ export function Session({ children }: { children: ReactNode }) {
   }
   return <Context.Provider value={{
     p: { ...KOMI_TOKENS[theme], ...RENAISSANCE[theme] }, stack, theme, fonts, prefs, identity, stores, favorite, commit,
+    notice, unread, dismiss: () => setNotice(undefined), draft, collectionDraft, savePlace,
     section, reelId, explore, navigate, sessionId, erase, panel: stack.at(-1),
-    push: panel => setStack(list => [...list, panel]), back: () => setStack(list => list.slice(0, -1)), close: () => setStack([]),
+    push: panel => {
+      if (panel.type === 'activity') markSeen(events);
+      setNotice(undefined);
+      setStack(list => [...list, panel]);
+    },
+    back: () => pop(false), close: () => pop(true),
   }}>{children}</Context.Provider>;
 }

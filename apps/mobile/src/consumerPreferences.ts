@@ -14,6 +14,7 @@ interface ConsumerPreferences {
   journal: JournalState;
   homePersonal?: HomePersonal;
   preferences?: Preferences;
+  history?: unknown;
 }
 
 export const VISITOR = 'visitor';
@@ -39,6 +40,7 @@ function readSlot(slot: number, profile: string): ConsumerPreferences | null {
       !LOCAL_CITIES.includes(value.city) || !Array.isArray(value.savedIds) || !value.journal) return null;
     return {
       revision: value.revision,
+      ...(renaissanceQA && Array.isArray(value.history) ? { history: value.history } : {}),
       city: value.city,
       savedIds: [...new Set<string>(value.savedIds.filter((id: unknown): id is string =>
         typeof id === 'string' && Boolean(getJournalStore(id))))],
@@ -65,9 +67,16 @@ export function saveConsumerPreferences(value: ConsumerPreferences, profile = VI
   try {
     // Preserve the previous valid snapshot if the current write is interrupted.
     const file = preferenceFile(value.revision % 2, profile);
-    if (!file.exists) file.create();
-    file.write(JSON.stringify(value));
-    return true;
+    const fresh = !file.exists;
+    if (fresh) file.create();
+    try {
+      file.write(JSON.stringify(value));
+      return true;
+    } catch {
+      // Release only an empty slot created by this failed first write. An existing alias is never disposable.
+      if (renaissanceQA && fresh && profile !== VISITOR && value.revision === 1 && file.textSync() === '') file.delete();
+      return false;
+    }
   } catch {
     return false;
   }

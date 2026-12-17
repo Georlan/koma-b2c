@@ -97,7 +97,8 @@ function ConsumerSession({ children, profile, changeProfile }: {
   children: ReactNode; profile: string; changeProfile: (profile: string) => void;
 }) {
   const [persisted] = useState(() => restoreConsumerPreferences(profile));
-  const simulations = useSimulations();
+  const simulations = useSimulations(persisted?.history);
+  const history = simulations.history?.length ? simulations.history : undefined;
   const revision = useRef(persisted?.revision ?? 0);
   const [city, setCity] = useState<LocalCity>(persisted?.city ?? LOCAL_CITIES[0]);
   const [savedIds, setSavedIds] = useState(persisted?.savedIds ?? (renaissanceQA ? [] : ['rest-01']));
@@ -117,18 +118,18 @@ function ConsumerSession({ children, profile, changeProfile }: {
   const [preferences, setPreferences] = useState(persisted?.preferences);
   const [journal, setJournal] = useState<JournalState>(persisted?.journal ?? EMPTY_JOURNAL);
   const [journalSelection, setJournalSelection] = useState<PrototypeState['journalSelection']>(null);
-  const committed = useRef({ city, journal, homePersonal });
+  const committed = useRef({ city, journal, homePersonal, history });
   useEffect(() => {
     const prior = committed.current;
-    if (renaissanceQA && prior.city === city && prior.journal === journal && prior.homePersonal === homePersonal) return;
+    if (renaissanceQA && prior.city === city && prior.journal === journal && prior.homePersonal === homePersonal && prior.history === history) return;
     const next = revision.current + 1;
-    if (saveConsumerPreferences({ revision: next, city, savedIds: savedIdsRef.current, journal, homePersonal, preferences }, profile)) {
+    if (saveConsumerPreferences({ revision: next, city, savedIds: savedIdsRef.current, journal, homePersonal, preferences, history }, profile)) {
       revision.current = next;
-      committed.current = { city, journal, homePersonal };
+      committed.current = { city, journal, homePersonal, history };
     } else if (renaissanceQA) {
       Alert.alert('Armazenamento local', 'Esta alteração só vale até fechar o aplicativo.');
     }
-  }, [city, journal, homePersonal, preferences, profile]);
+  }, [city, journal, homePersonal, preferences, profile, history]);
   const bagRef = useRef<Bag | null>(null);
   const lastTap = useRef<{ id: string; at: number } | null>(null);
   const changingStore = useRef(false);
@@ -139,8 +140,8 @@ function ConsumerSession({ children, profile, changeProfile }: {
     if (!renaissanceQA) return false;
     const epoch = revision.current + 1;
     if (!saveConsumerPreferences({ revision: epoch, city, savedIds: savedIdsRef.current,
-      journal: identity, preferences: prefs, homePersonal }, profile)) return false;
-    committed.current = { city, journal: identity, homePersonal };
+      journal: identity, preferences: prefs, homePersonal, history }, profile)) return false;
+    committed.current = { city, journal: identity, homePersonal, history };
     revision.current = epoch;
     setJournal(identity);
     setPreferences(prefs);
@@ -149,7 +150,7 @@ function ConsumerSession({ children, profile, changeProfile }: {
 
   function eraseRenaissance() {
     if (!renaissanceQA || checkoutLock.current || changingStore.current || simulations.moving || !eraseRenaissancePreferences(profile)) return false;
-    committed.current = { city: LOCAL_CITIES[0], journal: EMPTY_JOURNAL, homePersonal: EMPTY_HOME_PERSONAL };
+    committed.current = { city: LOCAL_CITIES[0], journal: EMPTY_JOURNAL, homePersonal: EMPTY_HOME_PERSONAL, history: undefined };
     revision.current = 0;
     savedIdsRef.current = [];
     setSavedIds([]);
@@ -172,7 +173,7 @@ function ConsumerSession({ children, profile, changeProfile }: {
     const saved = previous.includes(id);
     const next = saved ? previous.filter(entry => entry !== id) : [...previous, id];
     const epoch = revision.current + 1;
-    if (!saveConsumerPreferences({ revision: epoch, city, savedIds: next, journal, homePersonal, preferences }, profile)) {
+    if (!saveConsumerPreferences({ revision: epoch, city, savedIds: next, journal, homePersonal, preferences, history }, profile)) {
       Alert.alert('Quero Provar', 'Não foi possível atualizar a lista. Tente novamente.');
       return false;
     }

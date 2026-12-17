@@ -89,6 +89,7 @@ jobs:
     runs-on: ubuntu-latest
     # Demo query switches are compiled only in this isolated E2E build.
     env:
+      KOMI_RENAISSANCE_QA: "1"
       NEXT_PUBLIC_KOMI_CLUB_DEMO: "1"
       PLAYWRIGHT_KOMI_CLUB_DEMO: "1"
       NEXT_PUBLIC_KOMI_QA_CAMPAIGNS: "1"

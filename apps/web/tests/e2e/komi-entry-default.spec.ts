@@ -3,6 +3,12 @@ import { expect, test } from '@playwright/test';
 test.describe('abertura padrão do KÔMI', () => {
   test.skip(process.env.PLAYWRIGHT_KOMI_ENTRY_DEFAULT !== '1', 'Usa um build com a abertura padrão habilitada.');
 
+  test('não abre a experiência isolada Renaissance no build normal', async ({ page }) => {
+    const response = await page.goto('/app/renaissance?qa=1#home');
+    expect(response?.status()).toBe(404);
+    await expect(page.getByRole('navigation', { name: 'Navegação principal' })).toHaveCount(0);
+  });
+
   for (const colorScheme of ['light', 'dark'] as const) {
     test(`mostra a abertura V2.1 sem parâmetro em ${colorScheme} e entrega a Home`, async ({ page }) => {
       await page.emulateMedia({ colorScheme, reducedMotion: 'no-preference' });

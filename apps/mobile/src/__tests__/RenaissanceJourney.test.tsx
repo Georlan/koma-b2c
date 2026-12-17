@@ -1,0 +1,332 @@
+import React, { useState } from 'react';
+import { Alert, AppState } from 'react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { type BottomTabBarProps } from '@react-navigation/bottom-tabs';
+import { simulatePrototypeOrder, simulateProgress, PrototypeOrderError, type PrototypeOrderResult } from '@koma-b2c/api-client';
+import { PrototypeProvider } from '../PrototypeContext';
+import { Session } from '../renaissance/context';
+import { Dock, Panels } from '../renaissance/shell';
+import Home from '../../app/(tabs)/index';
+import Explore from '../../app/(tabs)/explorar';
+import Club from '../../app/(tabs)/clube';
+import Diary from '../../app/(tabs)/registrar';
+import Profile from '../../app/(tabs)/perfil';
+import Orders from '../../app/(tabs)/pedidos';
+
+const mockFiles = new Map<string, string>();
+let mockStorageFailure = false;
+let mockReduced = true;
+let mockNavigate: (route: string) => void;
+const previousState = AppState.currentState;
+const mockPlayer = {
+  muted: true,
+  addListener: jest.fn(() => ({ remove: jest.fn() })),
+  play: jest.fn(),
+  pause: jest.fn(),
+};
+jest.mock('../renaissance/gate', () => ({ ...jest.requireActual('../renaissance/gate'), renaissanceQA: true }));
+jest.mock('expo-file-system', () => ({
+  Paths: { document: 'sandbox' },
+  File: class {
+    name: string;
+    constructor(_path: string, name: string) { this.name = name; }
+    get exists() { return mockFiles.has(this.name); }
+    create() { mockFiles.set(this.name, ''); }
+    write(value: string) {
+      if (mockStorageFailure) throw new Error('Saturated storage');
+      mockFiles.set(this.name, value);
+    }
+    textSync() { return mockFiles.get(this.name); }
+    delete() { mockFiles.delete(this.name); }
+  },
+}));
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ navigate: (route: string) => mockNavigate(route) }),
+  useLocalSearchParams: () => ({}),
+  useFocusEffect: (effect: () => void) => require('react').useEffect(effect, [effect]),
+}));
+jest.mock('expo-font', () => ({ useFonts: () => [true] }));
+jest.mock('expo-video', () => ({
+  useVideoPlayer: (_source: unknown, configure: (player: unknown) => void) => {
+    require('react').useState(() => configure(mockPlayer));
+    return mockPlayer;
+  },
+  VideoView: require('react-native').View,
+}));
+jest.mock('react-native-safe-area-context', () => ({
+  SafeAreaView: require('react-native').View,
+  useSafeAreaInsets: () => ({ top: 34, bottom: 22, left: 0, right: 0 }),
+}));
+jest.mock('react-native-reanimated', () => {
+  const { View, Text } = require('react-native');
+  const entry = { duration: () => entry, delay: () => entry, withInitialValues: () => entry, reduceMotion: () => undefined };
+  return {
+    __esModule: true, default: { View, Text, createAnimatedComponent: (c: unknown) => c }, createAnimatedComponent: (c: unknown) => c, useReducedMotion: () => mockReduced,
+    useSharedValue: (value: unknown) => require('react').useRef({ value }).current,
+    cancelAnimation: jest.fn(), Easing: { linear: jest.fn() }, runOnJS: (fn: unknown) => fn,
+    useAnimatedStyle: () => ({}), withTiming: (value: unknown) => value, FadeIn: entry, FadeInUp: entry,
+    ReduceMotion: { System: 0 },
+  };
+});
+jest.mock('@koma-b2c/api-client', () => ({
+  ...jest.requireActual('@koma-b2c/api-client'),
+  simulatePrototypeOrder: jest.fn(), simulateProgress: jest.fn(),
+}));
+jest.mock('expo-haptics', () => ({
+  ImpactFeedbackStyle: { Light: 'light' }, impactAsync: jest.fn(async () => {}),
+  NotificationFeedbackType: { Success: 'success' }, notificationAsync: jest.fn(async () => {}),
+}));
+
+const routes = ['index', 'explorar', 'clube', 'registrar', 'perfil', 'pedidos'].map(name => ({ key: name, name }));
+const pages = [Home, Explore, Club, Diary, Profile, Orders];
+
+function Lab({ initial = 0 }: { initial?: number }) {
+  const [index, setIndex] = useState(initial);
+  const Screen = pages[index];
+  mockNavigate = route => setIndex(routes.findIndex(tab => tab.name === (route.replace('/', '') || 'index')));
+  const state = { index, routes } as BottomTabBarProps['state'];
+  const navigation = { navigate: mockNavigate, emit: () => ({}) } as unknown as BottomTabBarProps['navigation'];
+  return <PrototypeProvider><Session>
+    <Screen />
+    <Dock state={state} navigation={navigation} />
+    <Panels />
+  </Session></PrototypeProvider>;
+}
+
+const tap = (name: string | RegExp) => fireEvent.press(screen.getByRole('button', { name }));
+const tab = (name: string) => fireEvent.press(screen.getByRole('tab', { name }));
+const fill = (name: string, value: string) => fireEvent.changeText(screen.getByLabelText(name), value);
+
+beforeEach(() => {
+  mockStorageFailure = false;
+  mockReduced = true;
+  mockFiles.clear();
+  mockPlayer.play.mockClear();
+  mockPlayer.pause.mockClear();
+  jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  AppState.currentState = 'active';
+});
+afterEach(() => {
+  AppState.currentState = previousState;
+  jest.restoreAllMocks();
+});
+
+test('a dock deixa Clube no centro e pedidos fora das cinco abas, inclusive sem cobertura', async () => {
+  await render(<Lab />);
+  expect(screen.getAllByRole('tab').map(button => button.props.accessibilityLabel))
+    .toEqual(['Início', 'Explorar', 'Clube', 'Diário', 'Perfil']);
+  await tap('Cidade, Limoeiro do Norte');
+  await tap('Tabuleiro do Norte');
+  expect(screen.getByText('Ainda sem parceiros em Tabuleiro do Norte')).toBeOnTheScreen();
+  await tab('Clube');
+  expect(screen.getByText('Sem cobertura em Tabuleiro do Norte.')).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: /Assinar|Resgatar/ })).toBeNull();
+  await tap('Ver condições previstas');
+  expect(screen.getByText(/19,90 \/ mês/)).toBeOnTheScreen();
+  await tap('Pedidos');
+  expect(screen.getByText('Sacola vazia.')).toBeOnTheScreen();
+  await tap('Explorar restaurantes');
+  expect(screen.getByText('O Guia de Tabuleiro do Norte ainda não tem lugares cadastrados.')).toBeOnTheScreen();
+});
+
+test('visita manual mantém rascunho em falha, preserva conquistas e não se torna avaliação verificada', async () => {
+  const app = await render(<Lab initial={3} />);
+  await tap('Registrar experiência');
+  await fill('Nome do lugar', 'Café de teste');
+  await fill('Prato (opcional)', 'Tapioca');
+  await fill('Data da visita', '31/02/2026');
+  await tap('Salvar experiência');
+  expect(screen.getByText(/Confira o local e a data/)).toBeOnTheScreen();
+  await fill('Data da visita', '10/12/2026');
+  await tap('4');
+  await tap('Doce');
+  await tap('Cozinha regional');
+  await fill('Impressões', 'Casquinha crocante.');
+  mockStorageFailure = true;
+  await tap('Salvar experiência');
+  expect(Alert.alert).toHaveBeenCalledWith('Não foi possível salvar', expect.any(String));
+  expect(screen.getByDisplayValue('Casquinha crocante.')).toBeOnTheScreen();
+  mockStorageFailure = false;
+  await tap('Salvar experiência');
+  expect(screen.getByText('4/5 · Consumo não verificado')).toBeOnTheScreen();
+  expect(screen.getByText('Tapioca')).toBeOnTheScreen();
+  await app.unmount();
+  await render(<Lab initial={3} />);
+  expect(screen.getByText('Casquinha crocante.')).toBeOnTheScreen();
+  await tap('Meu DNA');
+  expect(screen.getByText('Em formação · 1/3')).toBeOnTheScreen();
+  await tap('Voltar');
+  await tap('Insígnias');
+  await tap('Da terra, conquistada');
+  await tap('Destacar na vitrine');
+  expect(screen.getByText('Vitrine · 1/3')).toBeOnTheScreen();
+  await tap('Fechar tudo');
+  await tap('Excluir');
+  const dialog = jest.mocked(Alert.alert).mock.calls.at(-1);
+  await act(() => { dialog?.[2]?.find(b => b.text === 'Excluir')?.onPress?.(); });
+  expect(screen.queryByText('Tapioca')).toBeNull();
+  await tap('Insígnias');
+  expect(screen.getByRole('button', { name: 'Da terra, conquistada' })).toBeOnTheScreen();
+});
+
+test('controle de vídeo, intenção compartilhada e moderação local não alteram favoritos ou Diário', async () => {
+  await render(<Lab initial={1} />);
+  await fireEvent(screen.getByTestId('feed-viewport'), 'layout', { nativeEvent: { layout: { height: 384 } } });
+  expect(screen.getByText('Duplo na chapa')).toBeOnTheScreen();
+  expect(screen.queryByTestId('renaissance-player')).toBeNull();
+  await tap('Reproduzir');
+  expect(mockPlayer.play).toHaveBeenCalledTimes(1);
+  expect(mockPlayer.muted).toBe(true);
+  await tap('Ativar som');
+  expect(mockPlayer.muted).toBe(false);
+  await tap('Pausar');
+  expect(mockPlayer.pause).toHaveBeenCalled();
+  await tap('Quero Provar');
+  await tap(/Cozinha ilustrada/);
+  expect(screen.queryByTestId('renaissance-player')).toBeNull();
+  await tap('Seguir criador');
+  await tap('Sinalizar · Informação incorreta');
+  expect(screen.getByText('Denúncia local · Informação incorreta')).toBeOnTheScreen();
+  await tap('Bloquear criador');
+  expect(screen.getByText('Cores do almoço')).toBeOnTheScreen();
+  await tab('Perfil');
+  expect(screen.getByText('Restaurantes · 0/4')).toBeOnTheScreen();
+  await tap('Quero Provar (1)');
+  expect(screen.getByText('Brasa do Vale Burger')).toBeOnTheScreen();
+  await tap('Voltar');
+  await tap('Privacidade');
+  expect(screen.getByText(/0 seguindo · 1 bloqueados/)).toBeOnTheScreen();
+  await tap('Desbloquear Cozinha ilustrada');
+  await tap('Voltar');
+  await tab('Diário');
+  expect(screen.getByText('Privado · 0 registros')).toBeOnTheScreen();
+});
+
+test('mapa filtra salvos e coleções locais permanecem separadas da lista Quero Provar', async () => {
+  await render(<Lab initial={1} />);
+  await tab('Mapa');
+  await tap('Salvos');
+  expect(screen.getByText('Nenhum local com posição neste recorte.')).toBeOnTheScreen();
+  await tap('Todos');
+  await tap('Selecionar Marmitaria Raiz');
+  await tap('Salvar Marmitaria Raiz em Quero Provar');
+  await tap('Salvos');
+  expect(screen.getByText('Marmitaria Raiz')).toBeOnTheScreen();
+  await tab('Coleções');
+  await fill('Nome da coleção', 'Fim de semana');
+  await tap('Criar coleção');
+  await tap('Brasa do Vale Burger');
+  await tab('Perfil');
+  await tap('Quero Provar (1)');
+  expect(screen.getByText('Marmitaria Raiz')).toBeOnTheScreen();
+  expect(screen.queryByText('Brasa do Vale Burger')).toBeNull();
+});
+
+test('cardápio exige configuração e a sacola só chama a API local de simulação', async () => {
+  jest.mocked(simulatePrototypeOrder).mockRejectedValueOnce(new Error('Laboratório desconectado'));
+  await render(<Lab />);
+  await tap(/Ver cardápio de Brasa do Vale Burger/);
+  await tap('Avaliações');
+  expect(screen.getByText(/catálogo sintético/)).toBeOnTheScreen();
+  await tap('Cardápio');
+  await tap(/Smash Duplo da Casa.*Ver detalhes/);
+  expect(screen.getByRole('button', { name: /Adicionar à sacola/ })).toBeDisabled();
+  await fireEvent.press(screen.getByRole('radio', { name: /Duplo 180g/ }));
+  await tap(/Adicionar à sacola/);
+  await waitFor(() => expect(screen.getByRole('button', { name: /Ver sacola/ })).toBeOnTheScreen());
+  await tap(/Ver sacola/);
+  await tap('Retirada');
+  await tap(/Finalizar pedido/);
+  expect(simulatePrototypeOrder).toHaveBeenCalledWith('http://127.0.0.1:8000', expect.objectContaining({
+    restaurant_id: 'rest-01', fulfillment_modality: 'retirada', expected_total_cents: 3000,
+  }), expect.any(String));
+  expect(screen.getByText(/A simulação está indisponível/)).toBeOnTheScreen();
+  expect(screen.getByText(/1× Smash Duplo/)).toBeOnTheScreen();
+});
+
+test('isola visitante, criação, saída e retorno ao perfil local, sem apagar outro escopo', async () => {
+  await render(<Lab initial={4} />);
+  await tab('Início');
+  await tap('Salvar Brasa do Vale Burger em Quero Provar');
+  await tab('Perfil');
+  await tap('Criar perfil local');
+  await fill('Identificador local', '../cafe');
+  await fill('Apelido', 'Café de teste');
+  expect(screen.getByRole('button', { name: 'Salvar perfil' })).toBeDisabled();
+  await fill('Identificador local', 'cafe');
+  await tap('Salvar perfil');
+  expect(screen.getByText('Café de teste')).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Quero Provar (0)' })).toBeOnTheScreen();
+  await tab('Início');
+  await tap('Salvar Marmitaria Raiz em Quero Provar');
+  await tab('Perfil');
+  await tap('Sair do perfil');
+  const dialog = jest.mocked(Alert.alert).mock.calls.at(-1);
+  await act(() => { dialog?.[2]?.find(b => b.text === 'Sair')?.onPress?.(); });
+  expect(screen.queryByText('Café de teste')).toBeNull();
+  await tap('Quero Provar (1)');
+  expect(screen.getByText('Brasa do Vale Burger')).toBeOnTheScreen();
+  expect(screen.queryByText('Marmitaria Raiz')).toBeNull();
+  await tap('Voltar');
+  await tap('Entrar em perfil local');
+  await fill('Identificador local', 'cafe');
+  await tap('Entrar');
+  await tap('Quero Provar (1)');
+  expect(screen.getByText('Marmitaria Raiz')).toBeOnTheScreen();
+  expect(screen.queryByText('Brasa do Vale Burger')).toBeNull();
+  await tap('Voltar');
+  await tap('Privacidade');
+  await tap('Apagar demonstração');
+  const deletion = jest.mocked(Alert.alert).mock.calls.at(-1);
+  await act(() => { deletion?.[2]?.find(b => b.text === 'Apagar')?.onPress?.(); });
+  expect([...mockFiles.keys()].every(file => file.startsWith('komi-renaissance-qa-v1-visitor-'))).toBe(true);
+  await tab('Perfil');
+  await tap('Quero Provar (1)');
+  expect(screen.getByText('Brasa do Vale Burger')).toBeOnTheScreen();
+});
+
+test('checkout separa pagamento e preparo, respeita conflito, simula cancelamento e repete na sacola', async () => {
+  const order: PrototypeOrderResult = {
+    order_id: 'fixture-1', restaurant_id: 'rest-01', fulfillment_modality: 'retirada', simulated: true, total_cents: 3000,
+    payment_status: 'SIMULATED_CONFIRMED', fulfillment_status: 'AWAITING_RESTAURANT_ACCEPTANCE', payment_executed: false,
+    lines: [{ item_id: 'item-01', size_id: 'sz-simples', quantity: 1, addon_ids: [], unit_price_cents: 3000, line_total_cents: 3000 }],
+  };
+  jest.mocked(simulatePrototypeOrder).mockReset().mockResolvedValueOnce(order).mockResolvedValueOnce({ ...order, order_id: 'fixture-2' });
+  jest.mocked(simulateProgress).mockReset()
+    .mockRejectedValueOnce(new PrototypeOrderError('SIMULATION_STALE', 409))
+    .mockResolvedValueOnce('pending').mockResolvedValueOnce('cancelled').mockResolvedValueOnce('accepted')
+    .mockResolvedValueOnce('ready').mockResolvedValueOnce('complete');
+  await render(<Lab />);
+  await tap(/Ver cardápio de Brasa do Vale Burger/);
+  await tap(/Smash Duplo da Casa.*Ver detalhes/);
+  await fireEvent.press(screen.getByRole('radio', { name: /Duplo 180g/ }));
+  await tap(/Adicionar à sacola/);
+  await waitFor(() => expect(screen.getByRole('button', { name: /Ver sacola/ })).toBeOnTheScreen());
+  await tap(/Ver sacola/);
+  expect(screen.getByRole('button', { name: /Finalizar pedido/ })).toBeDisabled();
+  await tap('Aumentar Smash Duplo da Casa');
+  expect(screen.getByText(/Total dos itens · .*60,00/)).toBeOnTheScreen();
+  await tap('Diminuir Smash Duplo da Casa');
+  await tap('Retirada');
+  await tap(/Finalizar pedido/);
+  expect(screen.getByText(/Aguardando aceite/)).toBeOnTheScreen();
+  const key = jest.mocked(simulatePrototypeOrder).mock.calls[0][2];
+  await tap('Simular aceite');
+  expect(screen.getByText(/O andamento mudou/)).toBeOnTheScreen();
+  expect(screen.getByText(/Aguardando aceite/)).toBeOnTheScreen();
+  await tap('Atualizar andamento');
+  await tap('Cancelar simulação');
+  expect(simulateProgress).toHaveBeenLastCalledWith('http://127.0.0.1:8000', 'fixture-1', key, 'pending', 'cancel');
+  expect([...mockFiles.values()].some(raw => raw.includes(key))).toBe(false);
+  expect(screen.getByText(/Cancelado/)).toBeOnTheScreen();
+  await tap('Repetir na sacola com preços atuais');
+  expect(simulatePrototypeOrder).toHaveBeenCalledTimes(1);
+  await tap(/Finalizar pedido/);
+  await tap('Simular aceite');
+  expect(screen.getByText(/Em preparo/)).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'Cancelar simulação' })).toBeNull();
+  await tap('Simular preparo concluído');
+  await tap('Simular retirada ou consumo');
+  expect(screen.getByText(/Concluído/)).toBeOnTheScreen();
+  expect(screen.getByText(/sem pagamento, quitação/)).toBeOnTheScreen();
+});

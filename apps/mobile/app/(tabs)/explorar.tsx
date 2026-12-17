@@ -1,3 +1,4 @@
+import { renaissanceQA } from '../../src/renaissance/gate';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { NativeKomiSearchField } from '../../src/components/NativeKomiSearchField';
 import { AccessibilityInfo, findNodeHandle, Image, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useColorScheme, useWindowDimensions } from 'react-native';
@@ -27,6 +28,14 @@ const occasionArt = {
 } as const;
 
 export default function ExplorarScreen() {
+  if (renaissanceQA) {
+    const { Explore } = require('../../src/renaissance/explore') as typeof import('../../src/renaissance/explore');
+    return <Explore />;
+  }
+  return <StandardExplorarScreen />;
+}
+
+function StandardExplorarScreen() {
   const theme = useColorScheme() === 'light' ? 'light' : 'dark';
   const p = KOMI_TOKENS[theme];
   const { width } = useWindowDimensions();

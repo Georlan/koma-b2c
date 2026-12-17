@@ -1,3 +1,4 @@
+import { renaissanceQA } from '../../src/renaissance/gate';
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, findNodeHandle, Pressable, ScrollView, Text, View, useColorScheme } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -11,6 +12,14 @@ import { NativeQaBuildInfo } from '../../src/components/NativeQaBuildInfo';
 import { NativeLocalMenu, type LocalSelection } from '../../src/components/NativeLocalMenu';
 
 export default function PerfilScreen() {
+  if (renaissanceQA) {
+    const { Profile } = require('../../src/renaissance/identity') as typeof import('../../src/renaissance/identity');
+    return <Profile />;
+  }
+  return <StandardPerfilScreen />;
+}
+
+function StandardPerfilScreen() {
   const theme = useColorScheme() === 'light' ? 'light' : 'dark';
   const palette = KOMI_TOKENS[theme];
   const router = useRouter();

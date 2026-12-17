@@ -1,3 +1,7 @@
+import { restoreOrder, useSimulations } from './renaissance/simulations';
+import { qaApi, renaissanceQA } from './renaissance/gate';
+import type { Preferences } from './renaissance/preferences';
+import type { Identity } from '@koma-b2c/domain/identity-engine';
 import { getStoreStatus } from '@koma-b2c/domain/prototype-explore';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { Alert, Platform } from 'react-native';
@@ -16,14 +20,15 @@ import {
   type PrototypeRestaurant,
 } from '@koma-b2c/domain';
 
-import { LOCAL_CITIES, restoreConsumerPreferences, saveConsumerPreferences, type LocalCity } from './consumerPreferences';
+import { LOCAL_CITIES, VISITOR, eraseRenaissancePreferences, restoreConsumerPreferences, saveConsumerPreferences, type LocalCity } from './consumerPreferences';
 import { cityFromCompletedOrder } from '@koma-b2c/domain/prototype-browse-location';
 import { activeDeliveryAddress, EMPTY_HOME_PERSONAL, recordRecent, type GuideIntent, type HomePersonal } from '@koma-b2c/domain/prototype-home-personal';
 
 export { LOCAL_CITIES, type LocalCity } from './consumerPreferences';
 
 export const fulfillmentOptions = { Delivery: 'delivery', Retirada: 'retirada', Salão: 'presencial' } as const;
-const apiBase = process.env.EXPO_PUBLIC_B2C_API_URL ||
+// QA uses only the isolated reverse-USB development server, even if a deployment URL exists.
+const apiBase = renaissanceQA ? qaApi : process.env.EXPO_PUBLIC_B2C_API_URL ||
   (Platform.OS === 'android' ? 'http://10.0.2.2:8000' : 'http://127.0.0.1:8000');
 
 interface CartLine {
@@ -47,6 +52,9 @@ interface PrototypeState {
   bag: Bag | null;
   addToCart: (restaurant: PrototypeRestaurant, item: PrototypeMenuItem, configuration: PrototypeConfiguration, quantity?: number) => boolean;
   removeLine: (id: string) => void;
+  quantity: (id: string, step: 1 | -1) => void;
+  reorder: (store: PrototypeRestaurant, order: PrototypeOrderResult) => void;
+  simulations: ReturnType<typeof useSimulations>;
   modality: PrototypeFulfillmentModality;
   setModality: (value: PrototypeFulfillmentModality) => void;
   checkout: () => Promise<void>;
@@ -61,6 +69,11 @@ interface PrototypeState {
   guideIntent: GuideIntent | null;
   setGuideIntent: (intent: GuideIntent | null) => void;
   journal: JournalState;
+  preferences?: Preferences;
+  signedIn: boolean;
+  changeProfile: (profile: string) => void;
+  saveRenaissance: (identity: Identity, prefs: Preferences) => boolean;
+  eraseRenaissance: () => boolean;
   journalSelection: { restaurantId: string; itemId: string } | null;
   setJournalSelection: (selection: { restaurantId: string; itemId: string } | null) => void;
   addVisit: (draft: JournalDraft) => boolean;
@@ -75,10 +88,19 @@ function newRequestKey() {
 }
 
 export function PrototypeProvider({ children }: { children: ReactNode }) {
-  const [persisted] = useState(restoreConsumerPreferences);
+  const [profile, changeProfile] = useState(VISITOR);
+  return <ConsumerSession key={profile} profile={profile} changeProfile={changeProfile}>{children}</ConsumerSession>;
+}
+
+// A new tree is intentional. No pending cart, saved address, receipt, draft or modal crosses profile boundaries.
+function ConsumerSession({ children, profile, changeProfile }: {
+  children: ReactNode; profile: string; changeProfile: (profile: string) => void;
+}) {
+  const [persisted] = useState(() => restoreConsumerPreferences(profile));
+  const simulations = useSimulations();
   const revision = useRef(persisted?.revision ?? 0);
   const [city, setCity] = useState<LocalCity>(persisted?.city ?? LOCAL_CITIES[0]);
-  const [savedIds, setSavedIds] = useState(persisted?.savedIds ?? ['rest-01']);
+  const [savedIds, setSavedIds] = useState(persisted?.savedIds ?? (renaissanceQA ? [] : ['rest-01']));
   const savedIdsRef = useRef(savedIds);
   const [bag, setBag] = useState<Bag | null>(null);
   const [modality, setModality] = useState<PrototypeFulfillmentModality>('delivery');
@@ -92,24 +114,65 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
   }), []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [preferences, setPreferences] = useState(persisted?.preferences);
   const [journal, setJournal] = useState<JournalState>(persisted?.journal ?? EMPTY_JOURNAL);
   const [journalSelection, setJournalSelection] = useState<PrototypeState['journalSelection']>(null);
+  const committed = useRef({ city, journal, homePersonal });
   useEffect(() => {
+    const prior = committed.current;
+    if (renaissanceQA && prior.city === city && prior.journal === journal && prior.homePersonal === homePersonal) return;
     const next = revision.current + 1;
-    if (saveConsumerPreferences({ revision: next, city, savedIds: savedIdsRef.current, journal, homePersonal })) revision.current = next;
-  }, [city, journal, homePersonal]);
+    if (saveConsumerPreferences({ revision: next, city, savedIds: savedIdsRef.current, journal, homePersonal, preferences }, profile)) {
+      revision.current = next;
+      committed.current = { city, journal, homePersonal };
+    } else if (renaissanceQA) {
+      Alert.alert('Armazenamento local', 'Esta alteração só vale até fechar o aplicativo.');
+    }
+  }, [city, journal, homePersonal, preferences, profile]);
   const bagRef = useRef<Bag | null>(null);
   const lastTap = useRef<{ id: string; at: number } | null>(null);
   const changingStore = useRef(false);
   const checkoutLock = useRef(false);
   const retry = useRef<{ request: string; key: string } | null>(null);
 
+  function saveRenaissance(identity: Identity, prefs: Preferences) {
+    if (!renaissanceQA) return false;
+    const epoch = revision.current + 1;
+    if (!saveConsumerPreferences({ revision: epoch, city, savedIds: savedIdsRef.current,
+      journal: identity, preferences: prefs, homePersonal }, profile)) return false;
+    committed.current = { city, journal: identity, homePersonal };
+    revision.current = epoch;
+    setJournal(identity);
+    setPreferences(prefs);
+    return true;
+  }
+
+  function eraseRenaissance() {
+    if (!renaissanceQA || checkoutLock.current || changingStore.current || simulations.moving || !eraseRenaissancePreferences(profile)) return false;
+    committed.current = { city: LOCAL_CITIES[0], journal: EMPTY_JOURNAL, homePersonal: EMPTY_HOME_PERSONAL };
+    revision.current = 0;
+    savedIdsRef.current = [];
+    setSavedIds([]);
+    setCity(LOCAL_CITIES[0]);
+    setHomePersonal(EMPTY_HOME_PERSONAL);
+    setJournal(EMPTY_JOURNAL);
+    setPreferences(undefined);
+    setGuideIntent(null);
+    setJournalSelection(null);
+    changeBag(null);
+    setOrder(null);
+    simulations.clear();
+    setViewOrderReceipt(false);
+    changeProfile(VISITOR);
+    return true;
+  }
+
   function toggleSaved(id: string) {
     const previous = savedIdsRef.current;
     const saved = previous.includes(id);
     const next = saved ? previous.filter(entry => entry !== id) : [...previous, id];
     const epoch = revision.current + 1;
-    if (!saveConsumerPreferences({ revision: epoch, city, savedIds: next, journal, homePersonal })) {
+    if (!saveConsumerPreferences({ revision: epoch, city, savedIds: next, journal, homePersonal, preferences }, profile)) {
       Alert.alert('Quero Provar', 'Não foi possível atualizar a lista. Tente novamente.');
       return false;
     }
@@ -194,11 +257,40 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
     changeBag(lines.length ? { ...current, lines } : null);
   }
 
+  function quantity(id: string, step: 1 | -1) {
+    const current = bagRef.current;
+    if (!current || checkoutLock.current || changingStore.current || !renaissanceQA) return;
+    const line = current.lines.find(value => value.id === id);
+    if (!line || line.quantity + step < 1) return;
+    const amount = current.lines.reduce((total, item) => total + (item.item.id === line.item.id ? item.quantity : 0), 0);
+    if (step > 0 && amount + step > getPrototypeQuantityLimit(line.item)) {
+      setError('A quantidade disponível já está na sacola.');
+      return;
+    }
+    changeBag({ ...current, lines: current.lines.map(item => item.id === id ? { ...item, quantity: item.quantity + step } : item) });
+  }
+
+  function reorder(store: PrototypeRestaurant, receipt: PrototypeOrderResult) {
+    if (!renaissanceQA || bagRef.current || checkoutLock.current || changingStore.current) return;
+    const next = restoreOrder(store, receipt);
+    if (!next) {
+      Alert.alert('Cardápio alterado', 'Algum item está indisponível. Escolha outra opção no cardápio.');
+      return;
+    }
+    const offered = store.modalities.map(value => fulfillmentOptions[value]);
+    setModality(offered.includes(receipt.fulfillment_modality) ? receipt.fulfillment_modality : offered[0]);
+    confirmAddition(next);
+  }
+
   async function checkout() {
     const current = bagRef.current;
     if (!current || checkoutLock.current || changingStore.current) return;
     if (getStoreStatus(current.restaurant) !== 'pedidos') {
       setError('Pedidos indisponíveis neste restaurante. Sua sacola continua salva.');
+      return;
+    }
+    if (renaissanceQA && modality === 'delivery' && activeDeliveryAddress(homePersonal)?.city !== current.restaurant.city) {
+      setError('Escolha um endereço de demonstração na cidade do restaurante.');
       return;
     }
     checkoutLock.current = true;
@@ -221,6 +313,7 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
       const confirmed = await simulatePrototypeOrder(apiBase, payload, key);
       changeBag(null);
       setOrder(confirmed);
+      if (renaissanceQA) simulations.record(confirmed, key);
       const orderCity = cityFromCompletedOrder(modality, current.restaurant.city, activeDeliveryAddress(homePersonal)?.city);
       setHomePersonal(previous => ({ ...previous, lastOrderCity: orderCity }));
     } catch (reason) {
@@ -259,8 +352,9 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
 
   return (
     <PrototypeContext.Provider value={{ city, setCity,
-      savedIds, toggleSaved, bag, addToCart, removeLine, modality, setModality,
+      savedIds, toggleSaved, bag, addToCart, removeLine, quantity, reorder, simulations, modality, setModality,
       checkout, busy, error, order, viewOrderReceipt, setViewOrderReceipt, homePersonal, setHomePersonal,
+      signedIn: profile !== VISITOR, changeProfile, preferences, saveRenaissance, eraseRenaissance,
       rememberRestaurant, guideIntent, setGuideIntent, journal, journalSelection, setJournalSelection, addVisit, toggleFavorite,
     }}>
       {children}

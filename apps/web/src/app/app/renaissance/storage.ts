@@ -1,0 +1,61 @@
+import { SYNTHETIC_RESTAURANTS } from '@koma-b2c/domain';
+import { EMPTY_IDENTITY, readIdentity, type Identity } from '@koma-b2c/domain/identity-engine';
+import { EMPTY_DISCOVERY, readDiscovery, type Discovery } from '@koma-b2c/domain/discovery-state';
+import { SIMULATION_STATES, type SimulationState, type PrototypeOrderResult } from '@koma-b2c/api-client';
+import { readHomePreferences } from '@koma-b2c/domain/prototype-home-discovery';
+import { DELIVERY_CITIES } from '@koma-b2c/domain/prototype-home-personal';
+
+export const DEVICE = 'komi-renaissance:v1';
+export const CITIES = [...DELIVERY_CITIES];
+export const categories = [...new Set(SYNTHETIC_RESTAURANTS.map(s => s.category))];
+export type Ticket = { order: PrototypeOrderResult; proof:string; state: SimulationState; date: string; payment: string; address: string };
+export type Member = { id: string; name: string };
+export type Data = {
+  identity: Identity;
+  saved: string[];
+  discovery: Discovery;
+  city: string;
+  preferences: string[];
+  personal: boolean;
+  sound: boolean;
+  dataSaver: boolean;
+  isPublic: boolean;
+  tickets: Ticket[];
+  drafts: string[];
+};
+export const EMPTY_DATA: Data = {
+  identity: EMPTY_IDENTITY, saved: [], discovery: EMPTY_DISCOVERY, city: 'Limoeiro do Norte',
+  preferences: [], personal: false, sound: false, dataSaver: false, isPublic: false,
+  tickets: [], drafts: [],
+};
+export const dataKey = (id: string) => DEVICE + ':' + id;
+export function profiles() {
+  const raw = JSON.parse(localStorage.getItem(DEVICE) || '{}') ?? {};
+  const members: Member[] = Array.isArray(raw.members) ? raw.members.filter((m: Member) =>
+    typeof m?.name === 'string' && typeof m?.id === 'string' && /^[a-f0-9-]{36}$/.test(m.id)) : [];
+  const current = members.find(m => m.id === raw.current) ?? { id: 'guest', name: '' };
+  return { members, current };
+}
+function validTicket(t: Ticket) {
+  const o = t?.order;
+  const store = SYNTHETIC_RESTAURANTS.find(s => s.id === o?.restaurant_id);
+  return store && o?.simulated === true && o.payment_executed === false && typeof o.order_id === 'string'
+    && ['delivery','retirada','presencial'].includes(o.fulfillment_modality)
+    && SIMULATION_STATES.includes(t.state) && typeof t.proof === 'string'
+    && typeof t.date === 'string' && Number.isFinite(Date.parse(t.date)) && Number.isSafeInteger(o.total_cents)
+    && typeof t.payment === 'string' && typeof t.address === 'string'
+    && Array.isArray(o.lines) && o.lines.length > 0 && o.lines.every(line =>
+      store.menu.some(i => i.id === line?.item_id) && Number.isInteger(line.quantity) && Array.isArray(line.addon_ids));
+}
+export function readData(id: string): Data {
+  const raw = JSON.parse(localStorage.getItem(dataKey(id)) || '{}') ?? {};
+  return {
+    city: CITIES.find(c => c === raw.city) ?? EMPTY_DATA.city,
+    identity: readIdentity(raw.identity), discovery: readDiscovery(raw.discovery),
+    preferences: readHomePreferences(raw.preferences, categories),
+    saved: SYNTHETIC_RESTAURANTS.filter(s => Array.isArray(raw.saved) && raw.saved.includes(s.id)).map(s => s.id),
+    personal: raw.personal === true, isPublic: raw.isPublic === true, sound: raw.sound === true, dataSaver: raw.dataSaver === true,
+    drafts: Array.isArray(raw.drafts) ? raw.drafts.filter((v: unknown) => typeof v === 'string') : [],
+    tickets: Array.isArray(raw.tickets) ? raw.tickets.filter(validTicket) : [],
+  };
+}

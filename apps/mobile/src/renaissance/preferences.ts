@@ -1,0 +1,22 @@
+import { readDiscovery, type Discovery } from '@koma-b2c/domain/discovery-state';
+
+export type Preferences = {
+  name: string;
+  onboarded: boolean;
+  dataSaver: boolean;
+  sound: boolean;
+  preview: boolean;
+  discovery: Discovery;
+};
+
+export function readPreferences(value: unknown): Preferences {
+  const prefs: Partial<Preferences> = value && typeof value === 'object' ? value : {};
+  return {
+    name: typeof prefs.name === 'string' ? prefs.name.trim().slice(0, 32) : '',
+    onboarded: prefs.onboarded === true,
+    dataSaver: prefs.dataSaver === true,
+    sound: prefs.sound === true,
+    preview: prefs.preview === true,
+    discovery: readDiscovery(prefs.discovery),
+  };
+}

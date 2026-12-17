@@ -1,0 +1,143 @@
+/* Personal pages share the QA shell. The colored art belongs to the permanent series. */
+.ki { font-size: 15px; }
+.ki .kr-label { display: block; margin-bottom: 5px; }
+.ki .ki-grow { flex: 1; min-width: 0; text-align: left; }
+.ki small { color: var(--koma-r-muted); font-size: 13px; }
+.ki-section { display: grid; gap: 10px; }
+.ki-accent, .ki-actions [aria-pressed=true] { color: var(--koma-r-accent); }
+.ki-profile-head { gap: 14px; }
+.ki-portrait {
+  flex: none; display: grid; place-items: center; width: 76px; height: 76px; border-radius: 50%;
+  background: var(--koma-r-corn); color: var(--koma-r-black);
+  font: italic 660 42px/1 var(--koma-r-serif);
+}
+.ki-portrait:has(img) { background: none; }
+.ki .ki-art { width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; }
+.ki .kr-linkrow > .ki-art { width: 40px; }
+.ki .kr-linkrow > .kr-storeart { flex: none; }
+.ki .kr-linkrow > svg:first-child { width: 21px; height: 21px; }
+.ki-bio { white-space: pre-wrap; }
+.ki-stats {
+  display: grid; grid-template-columns: 1fr 1fr 1.2fr; padding: 12px 0;
+  border-block: 1px solid var(--koma-r-line); align-items: center; text-align: center;
+}
+.ki-stats :is(button, span) { font-size: 13px; line-height: 1.24; font-weight: 570; padding: 0 2px; }
+.ki-stats :is(button, span) + :is(button, span) { border-left: 1px solid var(--koma-r-line); }
+.ki-stats strong { display: block; font: 650 25px/1.1 var(--koma-r-serif); margin-bottom: 4px; }
+.ki-band {
+  display: flex; justify-content: space-between; align-items: center; padding: 19px 16px; text-align: left;
+  background: var(--koma-r-black); color: var(--koma-r-cream); border-radius: var(--koma-r-radius); gap: 8px;
+  border: 1px solid var(--koma-r-line);
+}
+.ki-band-copy { font-size: 12px; line-height: 1.3; }
+.ki-band-copy strong { display: block; font: italic 610 clamp(20px, 6.3vw, 34px)/1.05 var(--koma-r-serif); margin-bottom: 6px; letter-spacing: -.035em; }
+.ki-band .kr-label, .ki-poster .kr-label, .ki-passport .kr-label { color: var(--koma-r-corn); }
+.ki-fan { display: flex; flex: 0 0 48%; max-width: 250px; justify-content: flex-end; padding-right: 3px; }
+.ki-fan .ki-art { width: 41%; transform: rotate(7deg); }
+.ki-fan .ki-art:not(:last-child) { margin-right: -12%; transform: rotate(-11deg); }
+.ki-fan .ki-art:nth-child(2):not(:last-child) { transform: translateY(-9%) rotate(-1deg); }
+.ki-links { margin-top: -6px; }
+.ki-saved { padding: 12px 0; border-bottom: 1px solid var(--koma-r-line); }
+.ki-saved :is(small, .kr-status) { display: block; margin-top: 2px; }
+.ki-empty { padding: 38px 12px; align-items: center; text-align: center; }
+.ki-empty h2 { margin-block: 10px; }
+.ki-empty p { max-width: 39ch; margin-inline: auto; }
+.ki-first { padding: 30px 20px; background: var(--koma-r-tint); border-radius: var(--koma-r-radius); }
+.ki-first .ki-art { max-width: 140px; margin-inline: auto; transform: rotate(-7deg); }
+.ki-text-btn { color: var(--koma-r-accent); font-weight: 700; font-size: 14px; }
+.ki-reader { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* One column for manual visits, paired fields when the date and five 44px stars both fit. */
+.ki-field { display: grid; gap: 6px; min-width: 0; padding: 0; border: 0; font-size: 14px; font-weight: 670; }
+.ki-field legend { margin-bottom: 6px; padding: 0; }
+.ki-field :where(input, textarea, select, small) { font-weight: 450; }
+.ki-field textarea { resize: vertical; }
+.ki-field select { text-overflow: ellipsis; }
+.ki-field input::placeholder, .ki-field textarea::placeholder { color: var(--koma-r-muted); opacity: 1; }
+.ki-grid-art { display: grid; grid-template-columns: repeat(auto-fit, minmax(65px, 1fr)); gap: 4px; }
+.ki-grid-art button { display: grid; place-items: center; padding: 5px 2px; border-radius: 10px; }
+.ki-grid-art [aria-pressed=true] { background: var(--koma-r-tint); box-shadow: inset 0 0 0 2px var(--koma-r-accent); }
+.ki-grid-art .ki-portrait { width: 54px; height: 54px; font-size: 28px; }
+.ki-columns { display: grid; gap: 16px; grid-template-columns: 1fr; }
+.ki-stars, .ki-checks, .ki-chips, .ki-actions { display: flex; flex-wrap: wrap; align-items: center; }
+.ki-stars { color: var(--koma-r-accent); gap: 2px; }
+.ki-stars button { display: grid; place-items: center; }
+.ki-checks { gap: 0 18px; }
+.ki-checks label { display: flex; align-items: center; min-height: 44px; gap: 9px; cursor: pointer; font-weight: 550; font-size: 14px; }
+.ki-chips { gap: 6px; }
+.ki-chips button { border: 1px solid var(--koma-r-line); border-radius: 22px; padding: 8px 14px; font-size: 13px; font-weight: 620; }
+.ki-chips [aria-pressed=true] { color: var(--koma-r-bg); background: var(--koma-r-ink); border-color: var(--koma-r-ink); }
+.ki-photo { position: relative; overflow: hidden; cursor: pointer; }
+.ki-photo:focus-within { outline: 3px solid var(--koma-r-accent); outline-offset: 1px; }
+.ki-photo input { position: absolute; inset: 0; height: 100%; opacity: 0; cursor: pointer; }
+.ki-thumb { width: 82px; height: 82px; border-radius: 12px; }
+.ki-entry { display: grid; gap: 16px; grid-template-columns: 50px minmax(0, 1fr); padding-block: 22px; border-top: 1px solid var(--koma-r-line); }
+.ki-entry time { font: 600 12px/1.35 var(--koma-font-body); color: var(--koma-r-accent); text-transform: uppercase; text-align: center; }
+.ki-entry time strong { font: 670 27px/1.1 var(--koma-r-serif); display: block; }
+.ki-entry-body { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.ki-entry-body > img { border-radius: var(--koma-r-radius); margin-block: 8px; max-height: 350px; object-fit: contain; }
+.ki-entry-body .kr-row { gap: 5px; }
+.ki-note { margin-block: 5px; white-space: pre-wrap; }
+.ki-actions { margin-inline-start: -11px; }
+.ki-actions .kr-icon { gap: 4px; padding-inline: 5px; font-size: 13px; font-weight: 620; border-radius: 10px; }
+.ki-celebrate .ki-art { margin-inline: auto; max-width: 188px; animation: ki-stamp 520ms var(--koma-r-ease); }
+@keyframes ki-stamp {
+  0% { transform: scale(1.26) rotate(-14deg) translateY(-15%); opacity: 0; }
+  52% { transform: scale(.93) rotate(-5deg); opacity: 1; }
+  74% { transform: scale(1.04) rotate(3deg); }
+}
+
+/* The collection reads like an illustrated sheet, including locked criteria and personal pins. */
+.ki-badge-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 6px; padding-block: 10px; }
+.ki-badge-grid button { display: grid; grid-template-rows: auto 1fr auto; justify-items: center; gap: 6px; line-height: 1.22; font-size: 14px; }
+.ki-badge-grid .ki-art { width: 92%; max-width: 134px; transition: transform 200ms var(--koma-r-ease); }
+.ki-badge-grid button > span { display: flex; justify-content: center; align-items: center; gap: 4px; color: var(--koma-r-muted); font-size: 12px; }
+.ki-badge-grid button > .ki-award { color: var(--koma-r-green); }
+.ki-poster, .ki-passport {
+  display: grid; justify-items: center; gap: 12px; text-align: center; padding: 25px 18px;
+  border-radius: var(--koma-r-radius); color: var(--koma-r-cream); background: var(--koma-r-black);
+  outline: 1px solid var(--koma-r-corn); outline-offset: -8px;
+}
+.ki-poster .ki-art { width: clamp(150px, 47vw, 242px); }
+.ki-poster .kr-title { font-style: italic; }
+.ki-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ki-pair .kr-btn { padding-inline: 6px; gap: 6px; }
+.ki-passport { background: var(--koma-r-palm); }
+.ki-passport .ki-art { max-width: 144px; }
+.ki-passport .ki-stats { width: 100%; grid-template-columns: repeat(3, 1fr); border: none; }
+.ki-stamps { display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; padding-block: 16px; }
+.ki-stamps span { border: 4px double; border-radius: 50%; padding: 16px; color: var(--koma-r-green); text-transform: uppercase; font-size: 12px; font-weight: 740; letter-spacing: .08em; transform: rotate(-5deg); max-width: 210px; }
+.ki-stamps span:nth-child(even) { color: var(--koma-r-accent); transform: rotate(6deg); }
+.ki-taste { display: flex; align-items: center; gap: 16px; background: var(--koma-r-black); color: var(--koma-r-cream); padding: 22px 16px; border-radius: var(--koma-r-radius); }
+.ki-taste h2 { margin-bottom: 8px; }
+.ki-flower { width: 44%; max-width: 186px; flex: none; }
+.ki-bar { display: grid; align-items: center; grid-template-columns: 88px 1fr 36px; gap: 12px; }
+.ki-bar meter { width: 100%; accent-color: var(--koma-r-green); }
+.ki-bar meter::-webkit-meter-optimum-value { background: var(--koma-r-green); }
+.ki-bar meter::-webkit-meter-bar { background: var(--koma-r-tint); border: 0; }
+.ki-bar strong { text-align: right; }
+@media (hover: hover) {
+  .ki-badge-grid button:hover .ki-art, .ki-badge-grid button:focus-visible .ki-art { transform: rotate(-3deg) translateY(-2px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ki-badge-grid button:is(:hover, :focus-visible) .ki-art { transform: none; }
+}
+@media (max-width: 359px) {
+  .ki-badge-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ki-pair { grid-template-columns: 1fr; }
+  .ki-band { padding-inline: 12px; }
+  .ki-fan { flex-basis: 44%; }
+  .ki-profile-head { gap: 10px; }
+  .ki-profile-head .ki-portrait { width: 60px; height: 60px; }
+  .ki-entry { gap: 8px; grid-template-columns: 42px minmax(0, 1fr); }
+}
+@media (min-width: 590px) {
+  .ki-columns, .ki-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; }
+  .ki-band { padding: 22px 28px; }
+  .ki-links .kr-linkrow { min-height: 60px; }
+}
+.ki-portrait .local-mascot { width: 88%; height: auto; }
+.ki-year { display: flex; align-items: center; justify-content: space-between; padding: 24px 18px; gap: 10px; border-radius: var(--koma-r-radius); color: var(--koma-r-cream); background: var(--koma-r-berry); }
+.ki-year .kr-label { color: var(--koma-r-corn); }
+.ki-year h2 { font-size: clamp(44px, 12vw, 74px); font-style: italic; }
+.ki-year .ki-art { width: min(42%, 180px); transform: rotate(6deg); }

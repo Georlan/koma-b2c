@@ -1,0 +1,122 @@
+import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
+import { Alert, Share, useColorScheme } from 'react-native';
+import { useFonts } from 'expo-font';
+import { useRouter } from 'expo-router';
+import { SYNTHETIC_RESTAURANTS, type PrototypeRestaurant } from '@koma-b2c/domain';
+import { BADGES, grantAwards, readIdentity, type Identity, type BadgeId } from '@koma-b2c/domain/identity-engine';
+import { type DiscoveryReel } from '@koma-b2c/domain/discovery-feed';
+import { MAX_FAVORITES, toggleJournalFavorite } from '@koma-b2c/domain/prototype-journal';
+import { KOMI_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
+import { RENAISSANCE } from '@koma-b2c/design-tokens/renaissance';
+import { usePrototype } from '../PrototypeContext';
+import { readPreferences, type Preferences } from './preferences';
+
+export const catalog = SYNTHETIC_RESTAURANTS.filter(store => store.id !== 'rest-06');
+export type Section = 'Para você' | 'Guia' | 'Mapa' | 'Coleções';
+export type Panel =
+  | { type: 'register'; store?: PrototypeRestaurant; itemId?: string; visitId?: string }
+  | { type: 'store'; store: PrototypeRestaurant }
+  | { type: 'dish'; store: PrototypeRestaurant; itemId: string }
+  | { type: 'badge'; id: BadgeId }
+  | { type: 'creator'; reel: DiscoveryReel }
+  | { type: 'login' | 'settings' | 'city' | 'welcome' | 'profile' | 'taste' | 'badges' | 'saved' | 'passport' | 'privacy' | 'public' };
+type Destination = '/' | '/pedidos' | '/perfil' | '/explorar' | '/registrar' | '/clube';
+type Model = {
+  theme: 'light' | 'dark';
+  p: { [K in keyof typeof KOMI_TOKENS.light]: string };
+  fonts: boolean;
+  panel?: Panel;
+  stack: Panel[];
+  push: (panel: Panel) => void;
+  back: () => void;
+  close: () => void;
+  navigate: (to: Destination) => void;
+  explore: (section: Section, id?: string) => void;
+  section: Section;
+  reelId: string;
+  stores: PrototypeRestaurant[];
+  prefs: Preferences;
+  identity: Identity;
+  commit: (prefs: Partial<Preferences>, identity?: Identity) => boolean;
+  favorite: (id: string, itemId?: string) => void;
+  sessionId: number;
+  erase: () => void;
+};
+const Context = createContext<Model | null>(null);
+export function useStudio() {
+  const context = useContext(Context);
+  if (!context) throw new Error('Renaissance requires the isolated QA session.');
+  return context;
+}
+
+export function sharePublic(text: string) {
+  void Share.share({ message: 'KÔMI · Demonstração\n' + text })
+    .catch(() => Alert.alert('Compartilhamento indisponível', 'Tente novamente no aparelho.'));
+}
+
+export function Session({ children }: { children: ReactNode }) {
+  const router = useRouter();
+  const { city, preferences, journal, saveRenaissance, eraseRenaissance } = usePrototype();
+  const theme = useColorScheme() === 'dark' ? 'dark' : 'light';
+  const [fonts] = useFonts({
+    FrauncesBold: require('../../assets/renaissance/Fraunces_700Bold.ttf'),
+    Inter: require('../../assets/renaissance/Inter_400Regular.ttf'),
+    InterBold: require('../../assets/renaissance/Inter_700Bold.ttf'),
+  });
+  const [stack, setStack] = useState<Panel[]>([]);
+  const [section, setSection] = useState<Section>('Para você');
+  const [reelId, setReelId] = useState('');
+  const [sessionId, setSessionId] = useState(0);
+  const identity = useMemo(() => readIdentity(journal), [journal]);
+  const prefs = useMemo(() => readPreferences(preferences), [preferences]);
+  const stores = useMemo(() => catalog.filter(store => store.city === city || city === 'Todas as cidades'), [city]);
+
+  function navigate(to: Destination) {
+    setStack([]);
+    router.navigate(to);
+  }
+  function explore(next: Section, reel = '') {
+    setSection(next);
+    setReelId(reel);
+    navigate('/explorar');
+  }
+  function commit(patch: Partial<Preferences>, next = identity) {
+    const validated = grantAwards(readIdentity(next));
+    const saved = saveRenaissance(validated, readPreferences({ ...prefs, ...patch }));
+    if (!saved) {
+      Alert.alert('Não foi possível salvar', 'Confira o espaço no aparelho e tente novamente. O rascunho continua aqui.');
+      return false;
+    }
+    const earned = BADGES.filter(b => validated.awards.some(a => a.id === b.id) && !identity.awards.some(a => a.id === b.id));
+    if (earned.length) {
+      Alert.alert('Conquista no Diário', earned.map(b => b.name).join(' · '), [
+        { text: 'Continuar' }, { text: 'Ver insígnia', onPress: () => setStack([{ type: 'badge', id: earned[0].id }]) },
+      ]);
+    }
+    return true;
+  }
+  function favorite(id: string, itemId?: string) {
+    const key = itemId ? id + '/' + itemId : id;
+    const kind = itemId ? 'favoriteDishes' : 'favoriteStores';
+    if (identity[kind].length >= MAX_FAVORITES && !identity[kind].includes(key)) {
+      Alert.alert('Quatro favoritos', 'Remova um favorito antes de escolher outro.');
+      return;
+    }
+    commit({}, { ...identity, [kind]: toggleJournalFavorite(identity[kind], key) });
+  }
+  function erase() {
+    if (!eraseRenaissance()) {
+      Alert.alert('Exclusão incompleta', 'Confira o armazenamento, aguarde a simulação terminar e tente novamente.');
+      return;
+    }
+    setSessionId(value => value + 1);
+    setSection('Para você');
+    setReelId('');
+    navigate('/');
+  }
+  return <Context.Provider value={{
+    p: { ...KOMI_TOKENS[theme], ...RENAISSANCE[theme] }, stack, theme, fonts, prefs, identity, stores, favorite, commit,
+    section, reelId, explore, navigate, sessionId, erase, panel: stack.at(-1),
+    push: panel => setStack(list => [...list, panel]), back: () => setStack(list => list.slice(0, -1)), close: () => setStack([]),
+  }}>{children}</Context.Provider>;
+}

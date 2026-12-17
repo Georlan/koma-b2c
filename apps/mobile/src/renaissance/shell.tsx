@@ -1,0 +1,122 @@
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Tabs } from 'expo-router';
+import { type BottomTabBarProps } from '@react-navigation/bottom-tabs';
+import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
+import { ongoing } from './simulations';
+import { usePrototype } from '../PrototypeContext';
+import { formatLocalMoney } from '../components/NativeLocalMenu';
+import { KomaIcon } from '../components/KomaIcon';
+import { Session, useStudio, type Panel } from './context';
+import { Copy, design, DockItem } from './ui';
+import { CityPicker, Welcome } from './home';
+import { Creator } from './explore';
+import { Detail, Restaurant } from './store';
+import { Account, Login, BadgeDetail, Badges, Passport, Privacy, PublicPreview, Register, Saved, Settings, Taste } from './identity';
+
+const destinations = [
+  ['index', 'Início', 'home'],
+  ['explorar', 'Explorar', 'explore'],
+  ['clube', 'Clube', 'club-pass'],
+  ['registrar', 'Diário', 'journal'],
+  ['perfil', 'Perfil', 'profile'],
+] as const;
+
+export function Dock({ state, navigation }: Pick<BottomTabBarProps, 'state' | 'navigation'>) {
+  const { p, navigate } = useStudio();
+  const { bag, simulations } = usePrototype();
+  const active = simulations.receipts.some(receipt => ongoing(receipt.phase));
+  const count = bag?.lines.reduce((sum, line) => sum + line.quantity, 0) ?? 0;
+  const total = bag?.lines.reduce((sum, line) => sum + line.quantity * line.unitPriceCents, 0) ?? 0;
+  const current = state.routes[state.index]?.name;
+  return <SafeAreaView edges={['bottom', 'left', 'right']} style={{ backgroundColor: p.panel, borderColor: p.border, borderTopWidth: 1 }}>
+    {current !== 'pedidos' && (bag || active) && <Pressable accessibilityRole="button" style={[design.line, design.touch, { backgroundColor: p.actionBg }]}
+      onPress={() => navigate('/pedidos')}>
+      <KomaIcon name={bag ? 'bag' : 'orders'} color={p.actionText} size={20} />
+      <Copy kind="label" color={p.actionText}>{bag ? 'Ver sacola (' + count + ') · ' + formatLocalMoney(total) : 'Pedido simulado · ver andamento'}</Copy>
+    </Pressable>}
+    <View style={{ flexDirection: 'row', width: '100%', maxWidth: 680, alignSelf: 'center' }}>
+      {destinations.map(([name, label, icon]) => {
+        const route = state.routes.find(tab => tab.name === name);
+        return <DockItem key={name} name={icon} label={label} selected={current === name} center={name === 'clube'}
+          onPress={() => {
+            if (!route) return;
+            const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+            if (!event.defaultPrevented && current !== name) navigation.navigate(name);
+          }} />;
+      })}
+    </View>
+  </SafeAreaView>;
+}
+
+function PanelBody({ screen }: { screen: Panel }) {
+  switch (screen.type) {
+    case 'city': return <CityPicker />;
+    case 'welcome': return <Welcome />;
+    case 'store': return <Restaurant store={screen.store} />;
+    case 'dish': return <Detail store={screen.store} itemId={screen.itemId} />;
+    case 'creator': return <Creator reel={screen.reel} />;
+    case 'register': return <Register {...screen} />;
+    case 'profile': return <Account />;
+    case 'login': return <Login />;
+    case 'public': return <PublicPreview />;
+    case 'settings': return <Settings />;
+    case 'privacy': return <Privacy />;
+    case 'taste': return <Taste />;
+    case 'saved': return <Saved />;
+    case 'passport': return <Passport />;
+    case 'badges': return <Badges />;
+    case 'badge': return <BadgeDetail id={screen.id} />;
+  }
+}
+
+export function Panels() {
+  const { p, back, close, stack } = useStudio();
+  const reduced = useReducedMotion();
+  if (!stack.length) return null;
+  return <Modal visible onRequestClose={back} animationType={reduced ? 'none' : 'fade'}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: p.page }} accessibilityViewIsModal>
+      <View style={design.topbar}>
+        <Pressable style={design.touch} accessibilityLabel="Voltar" accessibilityRole="button" onPress={back}>
+          <KomaIcon name="back" color={p.textPrimary} />
+        </Pressable>
+        <Copy kind="kicker" style={{ flex: 1, textAlign: 'center' }}>KÔMI · Demonstração</Copy>
+        {stack.length > 1 ? <Pressable style={design.touch} accessibilityLabel="Fechar tudo" accessibilityRole="button" onPress={close}>
+          <KomaIcon name="close" color={p.textPrimary} />
+        </Pressable> : <View style={{ width: 44 }} />}
+      </View>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        {stack.map((screen, index) => {
+          const covered = index !== stack.length - 1;
+          return <Animated.View key={index + '-' + screen.type} entering={reduced ? undefined : FadeIn.duration(150)}
+            accessibilityElementsHidden={covered} importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}
+            pointerEvents={covered ? 'none' : 'auto'} style={[StyleSheet.absoluteFill, { backgroundColor: p.page }]}>
+            <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={design.scroll}>
+              <PanelBody screen={screen} />
+            </ScrollView>
+          </Animated.View>;
+        })}
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  </Modal>;
+}
+
+function Navigator() {
+  const { p, sessionId } = useStudio();
+  return <>
+    <Tabs key={sessionId} backBehavior="history" tabBar={props => <Dock {...props} />}
+      screenOptions={{ headerShown: false, animation: 'none', sceneStyle: { backgroundColor: p.page } }}>
+      <Tabs.Screen name="index" options={{ title: 'Início' }} />
+      <Tabs.Screen name="explorar" options={{ title: 'Explorar' }} />
+      <Tabs.Screen name="clube" options={{ title: 'Clube' }} />
+      <Tabs.Screen name="registrar" options={{ title: 'Diário' }} />
+      <Tabs.Screen name="perfil" options={{ title: 'Perfil' }} />
+      <Tabs.Screen name="pedidos" options={{ title: 'Pedidos' }} />
+    </Tabs>
+    <Panels />
+  </>;
+}
+
+export function RenaissanceTabs() {
+  return <Session><Navigator /></Session>;
+}

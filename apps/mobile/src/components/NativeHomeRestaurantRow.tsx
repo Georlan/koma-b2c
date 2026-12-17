@@ -56,8 +56,10 @@ export function NativeHomeRestaurantRow({ theme, restaurant, saved, showCity = f
       </Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel={`${saved ? 'Remover' : 'Salvar'} ${restaurant.name} em Quero Provar`}
         accessibilityState={{ selected: saved }} onPress={saveFeedback.trigger} style={styles.save}>
-        <NativeKomiSymbol name={saved ? 'guardar' : 'desmarcar'} signal={saveFeedback.signal}
-          color={saved ? p.accentText : p.textMuted} detail={p.accentSoft} size={17} />
+        <View style={[styles.saveMark, saved && { backgroundColor: p.accentSoft }]}>
+          <NativeKomiSymbol name={saved ? 'guardar' : 'desmarcar'} signal={saveFeedback.signal}
+            color={saved ? p.accentText : p.textMuted} detail={p.accentSoft} size={20} />
+        </View>
       </Pressable>
     </View>
   );
@@ -74,5 +76,6 @@ const styles = StyleSheet.create({
   state: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1 },
   stateDot: { width: 6, height: 6, borderRadius: 3 },
   tabular: { fontVariant: ['tabular-nums'] },
+  saveMark: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   save: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
 });

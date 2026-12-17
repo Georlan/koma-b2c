@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { selectKomiCity } from './support/komi-city';
 
-test('cidade sem catálogo: mascote, navegação e registro somente com resposta do backend', async ({ page }) => {
+test('cidade sem catálogo: mascote, navegação e registro somente com resposta do backend', async ({ page }, testInfo) => {
+  await page.emulateMedia({ colorScheme: testInfo.project.name === 'mobile-390' ? 'dark' : 'light', reducedMotion: 'no-preference' });
   let outcome: 503 | 201 = 503, calls = 0;
   await page.route('**/api/campaigns/leads', async route => {
     calls++;
@@ -14,7 +15,16 @@ test('cidade sem catálogo: mascote, navegação e registro somente com resposta
   await page.goto('/app');
   await selectKomiCity(page, 'Tabuleiro do Norte');
   const empty = page.getByRole('region', { name: 'Ainda não chegamos a Tabuleiro do Norte' });
-  await expect(empty.locator('img')).toHaveAttribute('src', '/brand/abertura/wave-03.png');
+  const stamp = empty.locator('.komi-city-postmark');
+  await expect(stamp.locator('img')).toHaveCount(2);
+  await expect(stamp.locator('img').first()).toHaveAttribute('src', '/brand/entry-v2/face.png');
+  await expect(stamp.locator('img').last()).toHaveAttribute('src', '/brand/entry-v2/smoke.png');
+  await expect.poll(() => stamp.locator('img').evaluateAll(images => images.every(img => (img as HTMLImageElement).naturalWidth > 0))).toBe(true);
+  await expect(stamp.locator('img').first()).toHaveCSS('animation-name', 'komi-city-peek');
+  await expect(stamp.locator('img').last()).toHaveCSS('animation-iteration-count', '1');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(stamp.locator('img').first()).toHaveCSS('animation-name', 'none');
+  await expect.poll(() => stamp.evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0);
   await expect(page.getByRole('group', { name: 'Filtros de restaurantes' })).toHaveCount(0);
   await expect(page.locator('.komi-discovery-items')).toHaveCount(0);
   await empty.getByRole('button', { name: 'Quero o KÔMI na minha cidade' }).click();

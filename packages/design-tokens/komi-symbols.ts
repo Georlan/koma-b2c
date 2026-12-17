@@ -34,7 +34,8 @@ const komiServingPlate = [
 const bookmark = [
   { key: 'fill', path: 'M9 6.8h16v21.1l-8-4.3-8 4.3Z', ink: 'detail', mode: 'fill', opacity: 1, origin: '50% 66%' },
   { key: 'edge', path: 'M9 6.8h16v21.1l-8-4.3-8 4.3Zm4 5.2h8', ink: 'primary', mode: 'stroke', opacity: 1, origin: '50% 66%', strokeWidth: 1.9 },
-  { key: 'ack', path: 'M27.4 8.4l2.2 2.3 3.1-4', ink: 'primary', mode: 'stroke', opacity: 0, origin: '80% 30%', strokeWidth: 1.65 },
+  // A short diagonal from KÔMI's wordmark: a seal, not a generic check.
+  { key: 'ack', path: 'M26.1 10.8l3.4-3.4m-.4 5.8 2.1-2.1', ink: 'primary', mode: 'stroke', opacity: 0, origin: '83% 30%', strokeWidth: 2.1 },
 ] as const satisfies readonly SymbolLayer[];
 
 const bell = [
@@ -84,21 +85,21 @@ export const KOMI_SYMBOLS = {
   },
   guardar: {
     title: 'Quero Provar · Guardado',
-    detail: 'O miolo preenche de baixo para cima; o detalhe confirma uma vez.',
-    duration: 260, layers: bookmark,
+    detail: 'O marcador se comprime como um carimbo. O recorte diagonal confirma o encaixe uma única vez.',
+    duration: 340, layers: bookmark,
     tracks: {
-      fill: [[0, 0, 0, 1, .10, 0, 0], [.19, 0, 0, 1, .10, 0, .12], [.63, 0, 0, 1, 1.07, 0, 1], settle],
-      edge: [rest, [.23, 0, .4, .94, .96, -4, 1], [.63, 0, -.4, 1.03, 1.04, 2, 1], settle],
-      ack: [quietStart, [.38, -.5, .4, .74, .72, 2, 0], [.68, 0, 0, 1, 1, 0, .9], quiet],
+      fill: [[0, 0, 0, 1, .14, 0, 0], [.22, 0, 0, .96, .22, 0, .24], [.53, 0, -.65, 1.08, 1.12, 0, 1], [.78, 0, .25, .98, .97, 0, 1], settle],
+      edge: [rest, [.22, 0, .8, 1.07, .81, -3, 1], [.53, 0, -.85, 1.09, 1.14, 3, 1], [.78, 0, .22, .985, .97, 0, 1], settle],
+      ack: [quietStart, [.34, -1, 1.1, .7, .7, -5, 0], [.53, 0, 0, 1, 1, 0, 1], [.70, .55, -.45, 1.08, 1.08, 0, .88], [1, 1, -1.2, 1, 1, 0, 0]],
     },
   },
   desmarcar: {
     title: 'Quero Provar · Removido',
     detail: 'O preenchimento recua; o contorno permanece, sem sinal de celebração.',
-    duration: 190, layers: bookmark.map(layer => layer.key === 'fill' ? { ...layer, opacity: 0 } : layer),
+    duration: 205, layers: bookmark.map(layer => layer.key === 'fill' ? { ...layer, opacity: 0 } : layer),
     tracks: {
-      fill: [rest, [.44, 0, .35, .89, .53, 4, .6], [1, 0, 0, .82, .12, 0, 0]],
-      edge: [rest, [.43, 0, .3, .96, .95, 4, .86], settle],
+      fill: [rest, [.40, 0, 1.1, .94, .61, 0, .62], [1, 0, 1.5, .90, .12, 0, 0]],
+      edge: [rest, [.42, 0, .55, .98, .87, 0, 1], settle],
     },
   },
   aviso: {

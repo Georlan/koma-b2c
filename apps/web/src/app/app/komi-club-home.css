@@ -71,11 +71,32 @@
 .komi-detail-status strong { color:var(--koma-text-primary); }
 .komi-detail-offers { margin-block:12px; }
 .komi-home-detail .komi-detail-footnote { font-size:12px; }
-.komi-city-empty { display:grid; grid-template-columns:62px minmax(0,1fr); gap:10px; align-items:center; padding-block:9px; }
-.komi-city-empty img { display:block; width:62px; height:62px; object-fit:contain; image-rendering:pixelated; }
-.komi-city-empty h1 { margin:0; font:700 21px/1.12 var(--koma-font-display); }
+.komi-city-empty {
+  display:grid; grid-template-columns:76px minmax(0,1fr); gap:14px; align-items:center;
+  margin-block:4px; padding:16px 0;
+  border-block:1px solid var(--koma-border-default);
+}
+.komi-city-postmark {
+  position:relative; width:76px; height:76px; overflow:hidden;
+  border-radius:14px 3px 14px 3px; background:var(--koma-editorial-ink);
+}
+.komi-city-postmark img { position:absolute; left:-20px; top:8px; width:128px; height:auto; max-width:none; }
+.komi-city-empty h1 { margin:0; font:700 21px/1.12 var(--koma-font-display); text-wrap:balance; }
 .komi-city-empty p { margin:5px 0; font-size:13px; line-height:1.4; color:var(--koma-text-secondary); }
 .komi-city-empty button { min-height:44px; text-align:start; }
+@media (prefers-reduced-motion:no-preference) {
+  .komi-city-postmark-face { animation:komi-city-peek 390ms cubic-bezier(.22,1,.36,1) both; }
+  .komi-city-postmark-steam { animation:komi-city-steam 280ms 140ms cubic-bezier(.22,1,.36,1) both; }
+}
+@keyframes komi-city-peek {
+  from { transform:translateY(6px) rotate(-7deg); }
+  65% { transform:translateY(-1px) rotate(2deg); }
+  to { transform:none; }
+}
+@keyframes komi-city-steam {
+  from { transform:translateY(3px) scale(.93); opacity:0; }
+  to { transform:none; opacity:1; }
+}
 .komi-city-interest .koma-card { padding:0; background:none; border:0; box-shadow:none; }
 .komi-city-interest :is(input:not([type="checkbox"]),button) { min-height:44px; }
 .komi-city-interest label:has(input[type="checkbox"]) { min-height:44px; align-items:center; }

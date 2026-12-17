@@ -5,12 +5,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from .campaigns_router import router as campaigns_router
 from .db import Base, engine
 from .environments_router import router as environments_router
-from .models import PrototypeOrder
+from .models import PrototypeOrder, PrototypeOrderEvent
 from .prototype_router import prototype_enabled, router as prototype_router
 
 tables = Base.metadata.sorted_tables
 if not prototype_enabled():
-    tables = [table for table in tables if table is not PrototypeOrder.__table__]
+    tables = [table for table in tables if table not in (PrototypeOrder.__table__, PrototypeOrderEvent.__table__)]
 Base.metadata.create_all(bind=engine, tables=tables)
 
 app = FastAPI(title="KÔMA Local B2C API", version="1.1.0")
@@ -21,6 +21,7 @@ app.add_middleware(
         "http://127.0.0.1:3000",
         "http://localhost:3100",
         "http://127.0.0.1:3100",
+        *(["http://127.0.0.1:3263", "http://localhost:3263"] if prototype_enabled() else []),
         "http://localhost:3102",
         "http://127.0.0.1:3102",
         "https://komafood.com.br",

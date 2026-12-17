@@ -13,7 +13,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from .db import get_db
-from .models import PrototypeOrder
+from .models import PrototypeOrder, PrototypeOrderEvent
 
 
 def prototype_enabled() -> bool:
@@ -294,3 +294,48 @@ def simulate_order(
         return replay_order(existing_order, fingerprint)
 
     return response
+
+
+class SimulationAction(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    action: Literal["refresh", "advance", "cancel"]
+    expected: Literal["pending", "accepted", "ready", "out", "complete", "cancelled"]
+
+
+@router.post("/orders/{order_id}/simulation")
+def move_simulation(
+    order_id: str,
+    payload: SimulationAction,
+    idempotency_key: Annotated[str, Header(min_length=16, max_length=128, pattern=r"^[A-Za-z0-9_-]+$")],
+    db: Annotated[Session, Depends(get_db)],
+):
+    """Local QA only. No operator, payment provider or PDV participates in this state machine."""
+    key = sha256(idempotency_key.encode()).hexdigest()
+    order = db.get(PrototypeOrder, key)
+    if order is None or order.response["order_id"] != order_id:
+        raise HTTPException(status_code=404, detail="Not found")
+    latest = (db.query(PrototypeOrderEvent).filter_by(order_hash=key)
+              .order_by(PrototypeOrderEvent.sequence.desc()).first())
+    state = latest.state if latest else "pending"
+    if payload.action != "refresh":
+        if state != payload.expected:
+            conflict("SIMULATION_STALE")
+        delivery = order.response["fulfillment_modality"] == "delivery"
+        transitions = {"pending": "accepted", "accepted": "ready",
+                       "ready": "out" if delivery else "complete", "out": "complete"}
+        if payload.action == "cancel":
+            if state != "pending":
+                conflict("SIMULATION_CANNOT_CANCEL")
+            state = "cancelled"
+        elif state in transitions:
+            state = transitions[state]
+        else:
+            conflict("SIMULATION_ENDED")
+        db.add(PrototypeOrderEvent(order_hash=key, sequence=latest.sequence + 1 if latest else 1, state=state))
+        try:
+            db.commit()
+        except IntegrityError:
+            db.rollback()
+            conflict("SIMULATION_STALE")
+    return {"order_id": order_id, "state": state, "simulated": True, "payment_executed": False}

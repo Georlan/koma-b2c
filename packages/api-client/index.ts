@@ -117,3 +117,19 @@ export async function simulatePrototypeOrder(
 
   return body;
 }
+
+export const SIMULATION_STATES = ['pending','accepted','ready','out','complete','cancelled'] as const;
+export type SimulationState = typeof SIMULATION_STATES[number];
+export type SimulationAction = 'advance'|'cancel'|'refresh';
+
+export async function simulateProgress(baseUrl:string, orderId:string, key:string, expected:SimulationState, action:SimulationAction):Promise<SimulationState> {
+  const res = await fetch(baseUrl.replace(/\/$/,'')+'/api/prototype/orders/'+encodeURIComponent(orderId)+'/simulation', {
+    method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':key},
+    body:JSON.stringify({expected,action}),
+  });
+  const body = await res.json().catch(()=>null);
+  if(!res.ok || body?.simulated!==true || body?.payment_executed!==false || body?.order_id!==orderId || !SIMULATION_STATES.includes(body?.state)){
+    throw new PrototypeOrderError(body?.detail?.error ?? 'SIMULATION_UNAVAILABLE',res.status);
+  }
+  return body.state;
+}

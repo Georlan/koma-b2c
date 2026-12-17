@@ -1,3 +1,4 @@
+import { renaissanceQA } from '../../src/renaissance/gate';
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -14,6 +15,14 @@ import { fulfillmentOptions, usePrototype } from '../../src/PrototypeContext';
 const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 
 export default function PedidosScreen() {
+  if (renaissanceQA) {
+    const { Orders } = require('../../src/renaissance/orders') as typeof import('../../src/renaissance/orders');
+    return <Orders />;
+  }
+  return <StandardPedidosScreen />;
+}
+
+function StandardPedidosScreen() {
   const theme = useColorScheme() === 'light' ? 'light' : 'dark';
   const p = KOMA_TOKENS[theme];
   const router = useRouter();

@@ -1,3 +1,4 @@
+import { renaissanceQA } from '../../src/renaissance/gate';
 import { useEffect, useState } from 'react';
 import { ScrollView, Text, TextInput, View, useColorScheme } from 'react-native';
 import { KOMI_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
@@ -8,6 +9,14 @@ import { usePrototype } from '../../src/PrototypeContext';
 import { JourneyAction, JourneyHeading, journeyStyles as styles } from '../../src/components/NativeJourney';
 
 export default function RegistrarScreen() {
+  if (renaissanceQA) {
+    const { Diary } = require('../../src/renaissance/identity') as typeof import('../../src/renaissance/identity');
+    return <Diary />;
+  }
+  return <StandardRegistrarScreen />;
+}
+
+function StandardRegistrarScreen() {
   const palette = KOMI_TOKENS[useColorScheme() === 'light' ? 'light' : 'dark'];
   const { journal, journalSelection, setJournalSelection, addVisit } = usePrototype();
   const [restaurantId, setRestaurantId] = useState('');

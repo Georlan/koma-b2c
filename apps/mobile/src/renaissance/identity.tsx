@@ -1,0 +1,453 @@
+import { useEffect, useState } from 'react';
+import { Alert, Image, Pressable, View } from 'react-native';
+import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
+import {
+  BADGES, BADGE_SERIES, EMPTY_IDENTITY, FLAVORS, SHOWCASE_LIMIT, badgeProgress, deleteVisit, getTaste,
+  saveVisit, type BadgeId,
+} from '@koma-b2c/domain/identity-engine';
+import { DISCOVERY_CREATORS } from '@koma-b2c/domain/discovery-feed';
+import {
+  formatVisitDate, getJournalDish, getJournalStore, getJournalVisitName,
+  getVisitedStores, localVisitDate, type JournalEntry,
+} from '@koma-b2c/domain/prototype-journal';
+import { KOMI_EDITORIAL_TOKENS as inks, KOMI_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
+import { type PrototypeRestaurant } from '@koma-b2c/domain';
+import { NativeQaBuildInfo } from '../components/NativeQaBuildInfo';
+import { VISITOR, createRenaissanceProfile, profileScope, restoreConsumerPreferences } from '../consumerPreferences';
+import { readPreferences } from './preferences';
+import { usePrototype } from '../PrototypeContext';
+import { catalog, sharePublic, useStudio } from './context';
+import { Action, Copy, design, Field, Page, Rail, StoreRow } from './ui';
+
+const badges: Record<BadgeId, number> = {
+  page: require('../../assets/renaissance/page.png'), words: require('../../assets/renaissance/words.png'),
+  spice: require('../../assets/renaissance/spice.png'), corn: require('../../assets/renaissance/corn.png'),
+  fruit: require('../../assets/renaissance/fruit.png'), sail: require('../../assets/renaissance/sail.png'),
+};
+
+function Stamp({ id, size = 72, locked }: { id: string; size?: number; locked?: boolean }) {
+  const badge = BADGES.find(item => item.id === id);
+  return badge ? <Image source={badges[badge.id]} accessibilityLabel={badge.name} resizeMode="contain"
+    style={{ width: size, height: size, opacity: locked ? .36 : 1 }} /> : null;
+}
+
+function Avatar() {
+  const { identity, prefs, p } = useStudio();
+  return <View style={[design.line, { gap: 14 }]}>
+    {identity.avatar ? <Stamp id={identity.avatar} size={74} /> :
+      <View style={[design.touch, { width: 70, height: 70, borderRadius: 24, backgroundColor: p.accentSoft }]}>
+        <Copy kind="title" color={p.accentText}>{prefs.name.charAt(0).toUpperCase() || 'K'}</Copy>
+      </View>}
+    <View style={{ flex: 1 }}>
+      <Copy kind="title">{prefs.name || 'Visitante'}</Copy>
+      <Copy kind="meta">{identity.bio || 'Um gosto em construção.'}</Copy>
+    </View>
+  </View>;
+}
+
+function Showcase({ publicView }: { publicView?: boolean }) {
+  const { identity, push } = useStudio();
+  if (!identity.showcase.length) return null;
+  return <View style={design.wrap}>
+    {identity.showcase.map(id => publicView ? <Stamp key={id} id={id} /> : <Pressable key={id} accessibilityRole="button"
+      accessibilityLabel={BADGES.find(b => b.id === id)?.name} onPress={() => push({ type: 'badge', id: id as BadgeId })}>
+      <Stamp id={id} />
+    </Pressable>)}
+  </View>;
+}
+
+export function Profile() {
+  const { identity, prefs, push, navigate, explore, p } = useStudio();
+  const { savedIds, signedIn, changeProfile, busy, simulations } = usePrototype();
+  const taste = getTaste(identity);
+  return <Page>
+    <Avatar />
+    <View style={[design.line, { justifyContent: 'space-evenly', paddingVertical: 12, borderColor: p.border, borderTopWidth: 1, borderBottomWidth: 1 }]}>
+      {[[identity.entries.length, 'Registros'], [taste.places, 'Lugares'], [identity.awards.length, 'Insígnias']].map(([value, label]) =>
+        <View key={label} style={{ alignItems: 'center' }}>
+          <Copy kind="head">{value}</Copy>
+          <Copy kind="meta">{label}</Copy>
+        </View>)}
+    </View>
+    <Action label="Registrar experiência" primary icon="plus" onPress={() => push({ type: 'register' })} />
+    <Showcase />
+    <Rail>
+      <Action label="Meu DNA" onPress={() => push({ type: 'taste' })} />
+      <Action label="Insígnias" onPress={() => push({ type: 'badges' })} />
+      <Action label="Passaporte" onPress={() => push({ type: 'passport' })} />
+    </Rail>
+    <Copy kind="head">Na minha lista</Copy>
+    <Action label={'Quero Provar (' + savedIds.length + ')'} icon="bookmark" onPress={() => push({ type: 'saved' })} />
+    <Action label="Coleções" icon="explore" onPress={() => explore('Coleções')} />
+    <Copy kind="head">Meus favoritos</Copy>
+    <Copy kind="kicker">Restaurantes · {identity.favoriteStores.length}/4</Copy>
+    {!identity.favoriteStores.length && <Copy kind="meta">Para destacar um lugar, toque em Favoritar na página dele.</Copy>}
+    {identity.favoriteStores.map(id => {
+      const store = getJournalStore(id);
+      return store && <StoreRow key={store.id} store={store} />;
+    })}
+    <Copy kind="kicker">Pratos · {identity.favoriteDishes.length}/4</Copy>
+    {!identity.favoriteDishes.length && <Copy kind="meta">Seus pratos favoritos aparecem aqui.</Copy>}
+    {identity.favoriteDishes.map(key => {
+      const dish = getJournalDish(key);
+      return dish && <Action key={key} label={dish.item.name} icon="star" onPress={() => push({ type: 'dish', store: dish.restaurant, itemId: dish.item.id })} />;
+    })}
+    <Copy kind="head">Conta local</Copy>
+    <Action label="Pedidos" icon="orders" onPress={() => navigate('/pedidos')} />
+    {!signedIn && <Action label="Entrar em perfil local" onPress={() => push({ type: 'login' })} />}
+    <Action label={signedIn ? 'Editar perfil local' : 'Criar perfil local'} onPress={() => push({ type: 'profile' })} />
+    <Action label="Configurações" onPress={() => push({ type: 'settings' })} />
+    <Action label="Privacidade" onPress={() => push({ type: 'privacy' })} />
+    {signedIn && <Action label="Sair do perfil" disabled={busy || simulations.moving}
+      onPress={() => Alert.alert('Voltar ao visitante?', 'A sacola e o histórico desta sessão serão fechados. Seu Diário fica salvo neste aparelho.', [
+        { text: 'Ficar', style: 'cancel' }, { text: 'Sair', onPress: () => changeProfile(VISITOR) },
+      ])} />}
+  </Page>;
+}
+
+function AccessField({ value, update }: { value: string; update: (name: string) => void }) {
+  return <>
+    <Field autoCapitalize="none" autoCorrect={false} value={value} label="Identificador local" maxLength={24}
+      placeholder="Exemplo: cafe23" onChangeText={update} />
+    <Copy kind="meta">Use de 3 a 24 letras sem acentos ou números. A demonstração não autentica usuários. Quem souber este identificador consegue abrir o perfil neste aparelho.</Copy>
+  </>;
+}
+
+export function Login() {
+  const { busy, simulations, changeProfile } = usePrototype();
+  const [alias, setAlias] = useState('');
+  const [error, show] = useState('');
+  return <>
+    <Copy kind="title">Entrar no aparelho</Copy>
+    <AccessField value={alias} update={setAlias} />
+    <Copy>O perfil abre sem transferir suas listas de visitante. A sacola e os pedidos encerram com a troca de perfil.</Copy>
+    {!!error && <Copy live>{error}</Copy>}
+    <Action label="Entrar" primary disabled={busy || simulations.moving || !profileScope(alias)} onPress={() => {
+      const profile = profileScope(alias);
+      if (!profile || !restoreConsumerPreferences(profile)) {
+        show('Não foi possível abrir esse perfil neste aparelho.');
+        return;
+      }
+      changeProfile(profile);
+    }} />
+  </>;
+}
+
+export function Account() {
+  const { identity, prefs, commit, close, p } = useStudio();
+  const { signedIn, changeProfile, busy, simulations } = usePrototype();
+  const [alias, setAlias] = useState('');
+  const [error, show] = useState('');
+  const [name, setName] = useState(prefs.name);
+  const [bio, setBio] = useState(identity.bio);
+  const [avatar, choose] = useState(identity.avatar);
+  return <>
+    <Copy kind="title">{prefs.name ? 'Editar perfil' : 'Seu perfil local'}</Copy>
+    {!signedIn && <>
+      <AccessField value={alias} update={setAlias} />
+      <Copy kind="meta">Cria um perfil separado. Os dados do visitante permanecem com o visitante. A sacola e os pedidos desta sessão serão fechados.</Copy>
+    </>}
+    <Copy kind="meta">Use dados fictícios. O apelido pode aparecer na prévia pública.</Copy>
+    <Field label="Apelido" value={name} placeholder="Como quer ser chamado?" maxLength={32} onChangeText={setName} />
+    <Field label="Apresentação" value={bio} placeholder="O que você gosta de provar?" multiline maxLength={120} onChangeText={setBio} />
+    <Copy kind="head">Escolha seu avatar</Copy>
+    <View style={design.wrap}>{BADGES.map(badge => <Pressable key={badge.id} accessibilityRole="button"
+      accessibilityState={{ selected: avatar === badge.id }} accessibilityLabel={'Avatar · ' + badge.name}
+      style={{ borderWidth: 2, borderRadius: 16, borderColor: avatar === badge.id ? p.accentText : p.border }}
+      onPress={() => choose(avatar === badge.id ? '' : badge.id)}>
+      <Stamp id={badge.id} size={65} />
+    </Pressable>)}</View>
+    <Copy kind="meta">O avatar usa a arte da coleção. As conquistas dependem dos critérios do Diário.</Copy>
+    {!!error && <Copy live>{error}</Copy>}
+    <Action label="Salvar perfil" disabled={!name.trim() || (!signedIn && (!profileScope(alias) || busy || simulations.moving))} primary onPress={() => {
+      if (signedIn) {
+        if (commit({ name, onboarded: true }, { ...identity, bio, avatar })) close();
+        return;
+      }
+      const profile = profileScope(alias);
+      const fresh = { ...EMPTY_IDENTITY, bio: bio.trim(), avatar };
+      if (!profile || !createRenaissanceProfile(profile, fresh, readPreferences({ name, onboarded: true }))) {
+        show('Identificador em uso ou gravação indisponível. Confira o nome e o espaço livre.');
+        return;
+      }
+      changeProfile(profile);
+    }} />
+  </>;
+}
+
+export function Settings() {
+  const { prefs, commit, push, theme } = useStudio();
+  return <>
+    <Copy kind="title">Configurações</Copy>
+    <Copy>Tema do aparelho · {theme === 'dark' ? 'Escuro' : 'Claro'}</Copy>
+    <Action label={prefs.sound ? 'Silenciar vídeos' : 'Ativar som nos vídeos'} selected={prefs.sound}
+      onPress={() => commit({ sound: !prefs.sound })} />
+    <Action label={prefs.dataSaver ? 'Desativar economia de dados' : 'Ativar economia de dados'} selected={prefs.dataSaver}
+      onPress={() => commit({ dataSaver: !prefs.dataSaver })} />
+    <Copy kind="meta">Com economia de dados ou movimento reduzido, o vídeo só começa após um toque.</Copy>
+    <Action label="Rever boas-vindas" onPress={() => push({ type: 'welcome' })} />
+    <Action label="Privacidade" onPress={() => push({ type: 'privacy' })} />
+    <NativeQaBuildInfo palette={KOMI_TOKENS[theme]} />
+  </>;
+}
+
+export function Privacy() {
+  const { prefs, commit, erase, push } = useStudio();
+  const { discovery } = prefs;
+  return <>
+    <Copy kind="title">Privacidade</Copy>
+    <Copy>O Diário, as avaliações, o endereço e os pedidos ficam fora do perfil compartilhável.</Copy>
+    <Action selected={prefs.preview} label={prefs.preview ? 'Desativar prévia pública' : 'Ativar prévia pública local'}
+      onPress={() => commit({ preview: !prefs.preview })} />
+    {prefs.preview && <Action label="Ver prévia" onPress={() => push({ type: 'public' })} />}
+    <Copy kind="meta">Nada é publicado. A prévia fica neste aparelho e o compartilhamento abre o seletor do sistema.</Copy>
+    <Copy kind="head">Criadores</Copy>
+    <Copy kind="meta">{discovery.following.length} seguindo · {discovery.blocked.length} bloqueados · {discovery.reports.length} denúncias locais</Copy>
+    {discovery.blocked.map(id => <Action key={id} label={'Desbloquear ' + DISCOVERY_CREATORS[id].name}
+      onPress={() => commit({ discovery: { ...discovery, blocked: discovery.blocked.filter(item => item !== id) } })} />)}
+    <Copy kind="head">Dados locais</Copy>
+    <Copy kind="meta">Apaga as cópias do perfil atual, listas, registros, endereços e preferências locais. Outros perfis permanecem salvos. A sacola e o último pedido saem da tela.</Copy>
+    <Action label="Apagar demonstração" onPress={() => Alert.alert('Apagar dados locais?', 'Esta ação é irreversível para a demonstração.', [
+      { text: 'Cancelar', style: 'cancel' }, { text: 'Apagar', style: 'destructive', onPress: erase },
+    ])} />
+  </>;
+}
+
+export function PublicPreview() {
+  const { prefs, identity } = useStudio();
+  if (!prefs.preview) return <Copy>Prévia desativada.</Copy>;
+  const names = identity.showcase.map(id => BADGES.find(b => b.id === id)?.name);
+  return <>
+    <Copy kind="kicker">Prévia local · sem publicação</Copy>
+    <Avatar />
+    <Showcase publicView />
+    <Copy>Ao compartilhar, você envia seu apelido, apresentação e os nomes das insígnias da vitrine.</Copy>
+    <Action label="Compartilhar texto do perfil" primary onPress={() => sharePublic([
+      prefs.name || 'Visitante', identity.bio, ...names,
+    ].filter(Boolean).join(' · '))} />
+  </>;
+}
+
+export function Saved() {
+  const { explore } = useStudio();
+  const { savedIds } = usePrototype();
+  return <>
+    <Copy kind="title">Quero Provar</Copy>
+    {!savedIds.length && <Copy>Guarde um lugar no Guia ou nos vídeos para voltar depois.</Copy>}
+    {savedIds.map(id => {
+      const store = catalog.find(item => item.id === id);
+      return store && <StoreRow key={id} store={store} />;
+    })}
+    <Action label="Abrir Guia" primary onPress={() => explore('Guia')} />
+  </>;
+}
+
+function RecordRow({ entry }: { entry: JournalEntry }) {
+  const { p, identity, push, commit } = useStudio();
+  const detail = identity.details[entry.id];
+  const store = getJournalStore(entry.restaurantId);
+  return <View style={[design.group, { borderColor: p.border, borderTopWidth: 1, paddingTop: 16 }]}>
+    <Copy kind="kicker">{formatVisitDate(entry.date)} · {store?.city || detail?.city || 'Local manual'}</Copy>
+    <Copy kind="head">{entry.dishName || getJournalVisitName(entry)}</Copy>
+    {!!entry.dishName && <Copy kind="label">{getJournalVisitName(entry)}</Copy>}
+    {!!entry.note && <Copy>{entry.note}</Copy>}
+    {!!detail?.flavors?.length && <Copy kind="meta">{detail.flavors.join(' · ')}</Copy>}
+    <Copy kind="meta">{entry.rating ? entry.rating + '/5 · ' : ''}Consumo não verificado{detail?.repeat ? ' · Quero repetir' : ''}</Copy>
+    <Rail>
+      <Action label="Editar" onPress={() => push({ type: 'register', visitId: entry.id })} />
+      {store && <Action label="Ver lugar" onPress={() => push({ type: 'store', store })} />}
+      <Action label="Excluir" onPress={() => Alert.alert('Excluir experiência?', 'As insígnias já conquistadas continuam no seu perfil.', [
+        { text: 'Manter', style: 'cancel' },
+        { text: 'Excluir', style: 'destructive', onPress: () => commit({}, deleteVisit(identity, entry.id)) },
+      ])} />
+    </Rail>
+  </View>;
+}
+
+export function Diary() {
+  const { push, identity, p } = useStudio();
+  const { journalSelection, setJournalSelection } = usePrototype();
+  useEffect(() => {
+    if (journalSelection) {
+      const store = catalog.find(item => item.id === journalSelection.restaurantId);
+      push({ type: 'register', store, itemId: journalSelection.itemId });
+      setJournalSelection(null);
+    }
+  }, [journalSelection]);
+  return <Page>
+    <Copy kind="title">Diário</Copy>
+    <Copy kind="meta">Privado · {identity.entries.length} registros</Copy>
+    <Action label="Registrar experiência" primary icon="plus" onPress={() => push({ type: 'register' })} />
+    {!identity.entries.length && <View style={[design.block, { backgroundColor: p.raised }]}>
+      <Stamp id="page" size={120} />
+      <Copy kind="head">Sua primeira página</Copy>
+      <Copy>Vale aquele café fora do Guia e até o almoço que você fez em casa.</Copy>
+    </View>}
+    <Rail>
+      <Action label="Insígnias" onPress={() => push({ type: 'badges' })} />
+      <Action label="Meu DNA" onPress={() => push({ type: 'taste' })} />
+      <Action label="Passaporte" onPress={() => push({ type: 'passport' })} />
+    </Rail>
+    {identity.entries.map(entry => <RecordRow key={entry.id} entry={entry} />)}
+  </Page>;
+}
+
+export function Register({ store, visitId, itemId }: { store?: PrototypeRestaurant; visitId?: string; itemId?: string }) {
+  const { identity, commit, navigate } = useStudio();
+  const { city } = usePrototype();
+  const original = identity.entries.find(entry => entry.id === visitId);
+  const info = visitId ? identity.details[visitId] : undefined;
+  const [id] = useState(() => visitId ?? Date.now().toString(36) + '-' + Math.random().toString(36).slice(2));
+  const [restaurantId, choose] = useState(original?.restaurantId ?? store?.id ?? '');
+  const [name, setName] = useState(original?.restaurantName ?? '');
+  const [town, setTown] = useState(info?.city ?? (city === 'Todas as cidades' ? '' : city));
+  const [dish, setDish] = useState(original?.itemId ?? itemId ?? '');
+  const [dishName, setDishName] = useState(original?.dishName ?? '');
+  const [date, setDate] = useState(formatVisitDate(original?.date ?? localVisitDate()));
+  const [rating, rate] = useState<number | null>(original?.rating ?? null);
+  const [note, setNote] = useState(original?.note ?? '');
+  const [flavors, tag] = useState<string[]>(info?.flavors ?? []);
+  const [regional, setRegional] = useState(!!info?.regional);
+  const [repeat, setRepeat] = useState(!!info?.repeat);
+  const [error, setError] = useState('');
+  const restaurant = catalog.find(item => item.id === restaurantId);
+  function pickStore(value: string) {
+    if (restaurantId === value) return;
+    choose(value);
+    setDish('');
+    setDishName('');
+  }
+  function submit() {
+    const isoDate = /^\d{2}\/\d{2}\/\d{4}$/.test(date) ? date.split('/').reverse().join('-') : 'invalid';
+    const value = saveVisit(identity, {
+      restaurantId, restaurantName: name, dishName, itemId: dish, date: isoDate, rating, note,
+    }, { ...info, regional, repeat, flavors, city: restaurant?.city || town }, id);
+    if (!value) {
+      setError('Confira o local e a data. A visita precisa ter acontecido até hoje.');
+      return;
+    }
+    if (commit({ onboarded: true }, value)) navigate('/registrar');
+  }
+  return <>
+    <Copy kind="title">{original ? 'Editar visita' : 'Registrar visita'}</Copy>
+    <Copy kind="meta">Diário privado no aparelho. Use dados fictícios.</Copy>
+    <Copy kind="head">Onde?</Copy>
+    <Rail>
+      <Action label="Fora do Guia" selected={!restaurant} onPress={() => pickStore('')} />
+      {catalog.map(item => <Action key={item.id} label={item.name} selected={item.id === restaurantId} onPress={() => pickStore(item.id)} />)}
+    </Rail>
+    {restaurant ? <Copy kind="label">{restaurant.name} · {restaurant.city}</Copy> : <>
+      <Field label="Nome do lugar" value={name} maxLength={100} onChangeText={setName} />
+      <Field label="Cidade" value={town} maxLength={80} onChangeText={setTown} />
+    </>}
+    {!!restaurant?.menu.length && <Rail>
+      <Action label="Outro prato" selected={!dish} onPress={() => { setDish(''); setDishName(''); }} />
+      {restaurant.menu.map(item => <Action label={item.name} key={item.id} selected={dish === item.id} onPress={() => setDish(item.id)} />)}
+    </Rail>}
+    {!dish && <Field label="Prato (opcional)" value={dishName} maxLength={100} onChangeText={setDishName} />}
+    <Field label="Data da visita" placeholder="DD/MM/AAAA" maxLength={10} value={date} onChangeText={setDate} />
+    <Copy kind="head">Como foi?</Copy>
+    <Copy kind="meta">Nota opcional. Toque de novo para retirar.</Copy>
+    <View style={design.wrap}>{[1, 2, 3, 4, 5].map(n =>
+      <Action key={n} label={String(n)} selected={n === rating} onPress={() => rate(n === rating ? null : n)} />)}</View>
+    <Field label="Impressões" value={note} multiline maxLength={400} onChangeText={setNote} />
+    <Copy kind="label">Sabores que ficaram</Copy>
+    <View style={design.wrap}>{FLAVORS.map(value => <Action key={value} label={value} selected={flavors.includes(value)}
+      onPress={() => tag(flavors.includes(value) ? flavors.filter(item => item !== value) : [...flavors, value])} />)}</View>
+    <View style={design.wrap}>
+      <Action label="Cozinha regional" selected={regional} onPress={() => setRegional(!regional)} />
+      <Action label="Quero repetir" selected={repeat} onPress={() => setRepeat(!repeat)} />
+    </View>
+    {!!error && <Copy live>{error}</Copy>}
+    <Action label="Salvar experiência" primary disabled={!restaurant && !name.trim()} onPress={submit} />
+  </>;
+}
+
+export function Taste() {
+  const { identity, p, push } = useStudio();
+  const taste = getTaste(identity);
+  return <>
+    <Copy kind="title">DNA gastronômico</Copy>
+    {!taste.ready ? <>
+      <Copy kind="head">Em formação · {taste.tagged}/3</Copy>
+      <Copy>Marque sabores em três experiências para visualizar seu perfil. Você pode completar registros anteriores.</Copy>
+    </> : <>
+      <Copy kind="head">Sabores mais lembrados</Copy>
+      <Copy kind="meta">Frequência nas {taste.tagged} experiências em que você marcou sabores.</Copy>
+      {taste.flavors.map(({ name, count }) => <View key={name} style={{ gap: 6 }}>
+        <Copy kind="label">{name} · {count}</Copy>
+        <View style={{ backgroundColor: p.raised, borderRadius: 5 }}>
+          <View style={{ height: 10, width: `${100 * count / taste.tagged}%`, borderRadius: 5, backgroundColor: p.actionBg }} />
+        </View>
+      </View>)}
+    </>}
+    {!!taste.categories.length && <Copy kind="head">Cozinhas do Guia</Copy>}
+    {taste.categories.map(entry => <Copy key={entry.name}>{entry.name} · {entry.count}</Copy>)}
+    <Action label="Registrar experiência" icon="journal" onPress={() => push({ type: 'register' })} />
+  </>;
+}
+
+export function Passport() {
+  const { identity, explore } = useStudio();
+  const taste = getTaste(identity);
+  return <>
+    <View style={[design.block, { backgroundColor: inks.ink }]}>
+      <Stamp id="sail" size={100} />
+      <Copy kind="title" color={inks.paper}>Passaporte</Copy>
+      <Copy color={inks.paper}>{taste.places} lugares · {taste.cities.length} cidades</Copy>
+    </View>
+    {taste.cities.map(city => <Copy key={city} kind="head">{city}</Copy>)}
+    {!taste.cities.length && <Copy>Inclua a cidade ao registrar sua visita para guardar essa parada.</Copy>}
+    {getVisitedStores(identity.entries).map(id => {
+      const store = getJournalStore(id);
+      return store && <StoreRow store={store} key={id} />;
+    })}
+    <Action label="Ver mapa do Guia" onPress={() => explore('Mapa')} />
+  </>;
+}
+
+export function Badges() {
+  const { identity, push, p } = useStudio();
+  const progress = badgeProgress(identity);
+  return <>
+    <Copy kind="kicker">Coleção permanente · {identity.awards.length}/{BADGES.length}</Copy>
+    <Copy kind="title">{BADGE_SERIES}</Copy>
+    <View style={[design.wrap, { justifyContent: 'space-between', rowGap: 20 }]}>
+      {BADGES.map(badge => {
+        const won = identity.awards.some(a => a.id === badge.id);
+        return <Pressable key={badge.id} accessibilityRole="button" accessibilityLabel={badge.name + (won ? ', conquistada' : ', bloqueada')}
+          style={{ width: '48%', alignItems: 'center', gap: 5 }} onPress={() => push({ type: 'badge', id: badge.id })}>
+          <Stamp id={badge.id} size={118} locked={!won} />
+          <Copy kind="label">{badge.name}</Copy>
+          <Copy kind="meta" color={won ? p.accentText : p.textMuted}>{won ? 'Conquistada' : progress[badge.id] + '/' + badge.target}</Copy>
+        </Pressable>;
+      })}
+    </View>
+  </>;
+}
+
+export function BadgeDetail({ id }: { id: BadgeId }) {
+  const { identity, commit } = useStudio();
+  const reduced = useReducedMotion();
+  const badge = BADGES.find(b => b.id === id)!;
+  const award = identity.awards.find(a => a.id === id);
+  const selected = identity.showcase.includes(id);
+  return <>
+    <Animated.View style={[design.block, { backgroundColor: inks.ink, alignItems: 'center' }]}
+      entering={!reduced && award ? FadeIn.duration(270) : undefined}>
+      <Copy kind="kicker" color={inks.mint}>{BADGE_SERIES}</Copy>
+      <Stamp id={id} size={212} locked={!award} />
+      <Copy kind="head" color={inks.paper}>{badge.name}</Copy>
+    </Animated.View>
+    <Copy>{badge.criteria}</Copy>
+    {award ? <>
+      <Copy kind="meta">Conquistada em {formatVisitDate(award.date)} · regra v{award.version}</Copy>
+      <Action label={selected ? 'Retirar da vitrine' : 'Destacar na vitrine'} primary
+        disabled={!selected && identity.showcase.length >= SHOWCASE_LIMIT} onPress={() => commit({}, {
+          ...identity, showcase: selected ? identity.showcase.filter(item => item !== id) : [...identity.showcase, id],
+        })} />
+      <Copy kind="meta">Vitrine · {identity.showcase.length}/{SHOWCASE_LIMIT}</Copy>
+      <Action label="Compartilhar conquista" onPress={() => sharePublic(badge.name + ' · ' + BADGE_SERIES)} />
+    </> : <Copy>Em progresso · {badgeProgress(identity)[id]}/{badge.target}</Copy>}
+  </>;
+}

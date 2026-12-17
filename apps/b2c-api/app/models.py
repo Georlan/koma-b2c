@@ -90,3 +90,13 @@ class PrototypeOrder(Base):
     request_fingerprint: Mapped[str] = mapped_column(String(64))
     response: Mapped[dict] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class PrototypeOrderEvent(Base):
+    """An append-only sequence for the simulator. Never update the commercial snapshot."""
+
+    __tablename__ = "prototype_order_events"
+    order_hash: Mapped[str] = mapped_column(ForeignKey("prototype_orders.idempotency_key_hash"), primary_key=True)
+    sequence: Mapped[int] = mapped_column(Integer, primary_key=True)
+    state: Mapped[str] = mapped_column(String(16))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

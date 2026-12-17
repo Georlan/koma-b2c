@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" stroke="#231718" stroke-linecap="round" stroke-linejoin="round" fill="#fffbdf">
+<title>Dois temperos</title>
+<path id="recorte" d="M14 44L17 35L12 18L34 21L54 13L80 3L105 14L126 18L144 14L152 28L140 39L154 70L154 97L130 130L95 156L56 151L9 137L13 124L4 111L3 71Z" stroke="#fffbdf" stroke-width="6"/>
+<g id="sol">
+<path d="M19 45L56 17L80 7L103 19L135 39L149 72L149 95L127 126L94 151L56 146L26 133L9 108L8 73Z" stroke-width="5" fill="#ffce4a"/>
+<path d="M25 49L58 23L80 14L99 24L130 44L143 73L142 93L123 121L92 144L57 139L31 128L16 106L15 71Z" stroke-width="2.5" fill="none"/>
+<path d="M80 19L84 30L95 34L84 38L80 49L76 38L65 34L76 30ZM24 70L28 80L38 84L28 87L24 97L20 87L16 84L20 80ZM124 77L128 87L138 91L128 94L124 104L120 94L110 91L120 87Z" stroke-width="2.5"/>
+<path d="M52 27L60 36M47 33l9 9M100 30l6-6M92 115l9 18M87 120l7 15M82 124l6 13" fill="none" stroke-width="2.5"/>
+</g>
+<g id="pimenta-verde" stroke-width="5">
+<path d="M36 45C14 73 78 88 62 120C100 95 59 41 36 45Z" fill="#287064"/>
+<path d="M52 51Q35 54 35 68L28 58L17 60L25 48Q31 35 20 23C36 23 33 39 37 41Q45 39 52 51Z"/>
+<path d="M45 61Q54 64 61 77" stroke="#fffbdf" stroke-width="4" fill="none"/>
+</g>
+<g id="pimenta-vermelha">
+<path d="M128 52Q136 78 106 110Q66 150 14 133C63 126 58 86 88 58Q102 45 128 52Z" stroke-width="5" fill="#e74626"/>
+<path d="M87 58Q92 39 108 40Q117 36 125 24T145 23Q145 25 143 28Q135 26 130 33L121 45Q132 46 133 69L120 63L115 75L104 58L96 65Z" fill="#287064" stroke-width="5"/>
+<path d="M77 91Q82 79 92 73M60 114L68 105" stroke="#fffbdf" stroke-width="5" fill="none"/>
+<path d="M77 124l14-22M68 127l10-14M94 112l11-16M108 96l8-12M124 53l4 7M103 46l-7 5" stroke-width="2.6"/>
+</g>
+</svg>

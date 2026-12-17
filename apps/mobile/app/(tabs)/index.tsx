@@ -1,3 +1,4 @@
+import { renaissanceQA } from '../../src/renaissance/gate';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { NativeKomiSearchField } from '../../src/components/NativeKomiSearchField';
 import { Tabs, useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
@@ -77,6 +78,14 @@ function FloatingBag({ theme, quantity, totalCents, onPress }: {
 }
 
 export default function InicioScreen() {
+  if (renaissanceQA) {
+    const { Home } = require('../../src/renaissance/home') as typeof import('../../src/renaissance/home');
+    return <Home />;
+  }
+  return <StandardInicioScreen />;
+}
+
+function StandardInicioScreen() {
   const compactCategories = useWindowDimensions().width < 360;
   const theme = useColorScheme() === 'light' ? 'light' : 'dark';
   const palette = KOMA_TOKENS[theme];

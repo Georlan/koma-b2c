@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" stroke="#231718" stroke-linecap="round" stroke-linejoin="round" fill="#fffbdf">
+<title>Da terra</title>
+<path id="recorte" d="M26 30L80 4L138 29L155 79L127 130L82 153L67 149L64 154L40 145L35 129L6 76Z" stroke="#fffbdf" stroke-width="6"/>
+<g id="estandarte">
+<path d="M30 33L80 9L134 32L150 79L123 126L82 147L38 127L11 77Z" fill="#f16b23" stroke-width="5"/>
+<path d="M36 39L80 17L128 37L142 79L117 120L82 139L43 121L19 77Z" fill="none" stroke-width="2"/>
+<path d="M34 67L48 55M44 49L55 61M38 54L48 65M31 78L51 70M65 31L66 48M123 63L134 69M128 59L133 61" stroke-width="3"/>
+<path d="M50 26L54 37L65 41L54 45L50 56L46 45L35 41L46 37ZM120 47L123 55L131 57L123 60L120 67L117 60L109 57L117 55Z" stroke-width="2"/>
+</g>
+<g id="espiga" transform="rotate(17 80 80)">
+<path fill="#ffce4a" d="M55 107Q55 17 80 17T105 108L81 138Z" stroke-width="5"/>
+<path d="M67 101Q65 24 80 17Q95 28 93 102M80 17V106M64 32Q80 39 96 32M60 45Q80 53 100 45M58 59Q80 67 102 59M56 73Q80 82 104 73M56 88Q80 96 104 88" fill="none" stroke-width="3"/>
+<path d="M63 46L65 40M61 57L62 52M60 69L61 66M73 46L74 41M72 58L73 54" stroke-width="3.5" stroke="#fffbdf"/>
+<g id="palha" fill="#287064" stroke-width="5">
+<path d="M70 127L68 147L89 150L91 126Z"/>
+<path d="M89 133C46 130 37 109 29 65Q80 84 89 133Z"/>
+<path d="M70 133Q73 87 131 54Q136 129 70 133Z"/>
+</g>
+<path d="M82 124Q93 103 116 80M102 114L117 101M107 84L94 100M90 124L96 120M69 118L47 86M53 105L61 115M73 141L77 140" fill="none" stroke-width="3"/>
+<path d="M80 114Q88 94 101 86" fill="none" stroke-width="3.5" stroke="#fffbdf"/>
+</g></svg>

@@ -110,7 +110,7 @@ function Choice({ theme, option, checked, optional, onPress }: {
   );
 }
 
-function DishForm({ theme, restaurant, item, onAdd, onRegister }: {
+export function DishForm({ theme, restaurant, item, onAdd, onRegister }: {
   theme: LocalTheme;
   restaurant: PrototypeRestaurant;
   item: PrototypeMenuItem;

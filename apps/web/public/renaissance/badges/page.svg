@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" fill="#fffbdf" stroke="#231718" stroke-linecap="round" stroke-linejoin="round">
+<title>Primeira página</title>
+<path d="M5 115L13 63Q13 58 16 57C16 28 45 3 80 3C115 3 144 28 144 57Q147 58 147 63L155 115Q155 123 145 124L122 126L80 153L57 139L35 134L35 126L15 124Q5 123 5 115Z" stroke="#fffbdf" stroke-width="5"/>
+<path d="M20 117V58A60 51 0 0 1 140 58V117L80 149Z" fill="#f16b23" stroke-width="5"/>
+<path d="M26 70V59A54 45 0 0 1 134 59V69" fill="none" stroke-width="2"/>
+<path d="M34 57l22 5M40 41l20 15M57 25l6 15M103 25l-6 15M119 40l-19 16M126 56l-19 6M80 19v11" stroke-width="4"/>
+<path d="M36 50L53 58M47 35l9 10M124 48l-13 7M112 33l-10 12M70 25l2 8M90 25l-2 8" stroke-width="2"/>
+<g id="livro" stroke-width="4.5">
+<path fill="#287064" d="M9 116L17 66L80 86L143 66L151 116Q149 120 137 120L99 126L80 137L61 126L16 120Z"/>
+<path d="M15 111L21 65L80 86L139 65L145 111Q105 112 80 127Q56 112 15 111Z"/>
+<path d="M20 104L26 60Q54 61 80 83Q104 61 134 60L140 104Q105 105 80 122Q51 105 20 104Z"/>
+<path d="M80 88V119" stroke-width="3"/>
+<path d="M32 80Q54 82 69 93M31 88Q54 91 69 101M30 96Q54 99 69 109M128 80Q106 82 91 93M129 88Q106 91 91 101M130 96Q106 99 91 109" stroke-width="2.7"/>
+<path fill="#f16b23" d="M41 108L40 128L48 124L54 132L55 112Z" stroke-width="3"/>
+</g>
+<g id="cafe">
+<path d="M100 54C124 42 124 76 100 70" fill="none" stroke-width="11"/>
+<path d="M100 54C124 42 124 76 100 70" fill="none" stroke-width="4" stroke="#ffce4a"/>
+<path fill="#ffce4a" d="M55 48Q54 84 80 84Q106 84 105 48Z" stroke-width="5"/>
+<ellipse cx="80" cy="48" rx="25" ry="7" fill="#231718" stroke-width="3"/>
+<path d="M64 60Q66 72 75 75" fill="none" stroke="#fffbdf" stroke-width="4"/>
+<path d="M96 59l-5 9M90 60l-3 5" stroke-width="2"/>
+<path d="M76 45Q81 39 74 32T78 16M86 43Q92 39 87 33T89 23" fill="none" stroke="#fffbdf" stroke-width="5"/>
+</g></svg>

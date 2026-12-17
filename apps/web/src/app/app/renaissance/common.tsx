@@ -1,0 +1,48 @@
+import { useEffect, useRef, type ReactNode } from 'react';
+import { Bookmark, ChevronRight, X, ArrowLeft } from 'lucide-react';
+import { useKomi, type Screen } from './context';
+import type { PrototypeRestaurant } from '@koma-b2c/domain';
+import { getStoreStatus } from '@koma-b2c/domain/prototype-explore';
+import { KomaIcon } from '@/components/ds/KomaIcon';
+
+export function Heading({children, eyebrow, tools}: {children: ReactNode; eyebrow?: string; tools?: ReactNode}) {
+  const {back} = useKomi();
+  return <div className="kr-row kr-heading">
+    <button className="kr-icon" aria-label="Voltar" onClick={back}><ArrowLeft/></button>
+    <div>{eyebrow && <span className="kr-label">{eyebrow}</span>}<h1 className="kr-title">{children}</h1></div>
+    {tools}
+  </div>;
+}
+export function LinkRow({icon,children,to,onClick,detail}: {icon?: ReactNode;children:ReactNode;to?:Screen;onClick?:()=>void;detail?:string}) {
+  const {go} = useKomi();
+  return <button className="kr-row kr-linkrow" onClick={onClick ?? (()=>to && go(to))}>
+    {icon}<span>{children}{detail && <small className="kr-muted">{detail}</small>}</span><ChevronRight size={18}/>
+  </button>;
+}
+export function Save({store}: {store: PrototypeRestaurant}) {
+  const {toggleSaved, saved} = useKomi();
+  const selected = saved.includes(store.id);
+  return <button className="kr-icon kr-save" aria-pressed={selected} aria-label={(selected?'Remover ':'Salvar ')+store.name+' em Quero Provar'} onClick={()=>toggleSaved(store.id)}>
+    <Bookmark key={String(selected)} size={21} fill={selected?'currentColor':'none'}/>
+  </button>;
+}
+export function StoreArt({store}: {store: PrototypeRestaurant}) {
+  return <span className="kr-storeart" data-venue={store.id}>
+    {store.heroImageUrl ? <img src={store.heroImageUrl} alt=""/> :
+      <KomaIcon name={store.category === 'Marmitaria'?'marmita':'regional'} size={33} treatment="outline"/>}
+  </span>;
+}
+export function Status({store}: {store: PrototypeRestaurant}) {
+  const status = getStoreStatus(store);
+  return <span className="kr-status" data-state={status}>{status==='pedidos'?'Aceita pedidos':status==='guia'?'Só no Guia':store.marketplace?.onlineOrdersPaused?'Pedidos pausados':'Fechado'}</span>;
+}
+export function Sheet({title, close, children}: {title:string;close:()=>void;children:ReactNode}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(()=>{const node = ref.current!;node.showModal();return ()=>node.close()},[]);
+  return <dialog ref={ref} className="kr-sheet" aria-label={title} onCancel={e=>{e.preventDefault();close()}} onClick={e=>{if(e.target===e.currentTarget)close()}}>
+    <div className="kr-page kr-stack">
+      <div className="kr-row kr-spread"><h2>{title}</h2><button className="kr-icon" aria-label="Fechar" onClick={close}><X/></button></div>
+      {children}
+    </div>
+  </dialog>;
+}

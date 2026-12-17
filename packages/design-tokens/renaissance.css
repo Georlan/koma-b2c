@@ -1,0 +1,41 @@
+/* Consumer QA. The palettes for the campaign artwork never set status colors. */
+.kr, .kr-sheet {
+  --koma-r-bg: #fffaf1;
+  --koma-r-paper: #fffefa;
+  --koma-r-ink: #211d19;
+  --koma-r-muted: #685e55;
+  --koma-r-line: #e3d9c9;
+  --koma-r-orange: #ff752f;
+  --koma-r-accent: #a2380d;
+  --koma-r-tint: #f5ecde;
+  --koma-r-green: #216142;
+  --koma-r-red: #a13222;
+  --koma-r-black: #211b17;
+  --koma-r-cream: #fff6e7;
+  --koma-r-tomato: #b6331b;
+  --koma-r-corn: #ffce69;
+  --koma-r-palm: #124d42;
+  --koma-r-pistachio: #ccdc97;
+  --koma-r-berry: #562335;
+  --koma-r-seriffallback: Georgia, serif;
+  --koma-r-serif: 'Fraunces K', var(--koma-r-seriffallback);
+  --koma-r-gap: clamp(14px, 4.6vw, 28px);
+  --koma-r-header: calc(60px + env(safe-area-inset-top, 0px));
+  --koma-r-dock: calc(76px + env(safe-area-inset-bottom, 0px));
+  --koma-r-ease: cubic-bezier(.16,.72,.3,1);
+  --koma-r-radius: 14px;
+  --koma-r-short: 140ms;
+  --koma-r-dim: rgb(26 16 8 / 50%);
+  --koma-r-float: 0 6px 20px rgb(44 27 16 / 14%);
+}
+html[data-koma-theme=dark] :is(.kr,.kr-sheet) {
+  --koma-r-bg: #191815;
+  --koma-r-paper: #23221e;
+  --koma-r-ink: #fff6e7;
+  --koma-r-muted: #c5bbaf;
+  --koma-r-line: #433e36;
+  --koma-r-accent: #ff9e68;
+  --koma-r-tint: #342d26;
+  --koma-r-green: #91dcaf;
+  --koma-r-red: #ff9682;
+}

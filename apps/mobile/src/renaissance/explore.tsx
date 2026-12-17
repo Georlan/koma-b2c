@@ -1,0 +1,187 @@
+import { useEffect, useState } from 'react';
+import { Pressable, ScrollView, View } from 'react-native';
+import Svg, { Line, Path } from 'react-native-svg';
+import { DISCOVERY_CREATORS, discoveryMap, type DiscoveryReel } from '@koma-b2c/domain/discovery-feed';
+import { REPORT_REASONS, type Discovery } from '@koma-b2c/domain/discovery-state';
+import {
+  countGuideFilters, EMPTY_GUIDE_FILTERS, getExploreOccasions, getExploreResults, getGuideFilterOptions,
+  guideFiltersFromCollection, type GuideFilters,
+} from '@koma-b2c/domain/prototype-explore';
+import { getVisitedStores } from '@koma-b2c/domain/prototype-journal';
+import { KOMI_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
+import { usePrototype } from '../PrototypeContext';
+import { NativeKomiSearchField } from '../components/NativeKomiSearchField';
+import { NativeGuideFiltersSheet } from '../components/NativeGuideFiltersSheet';
+import { NativeDishRow } from '../components/NativeLocalMenu';
+import { catalog, useStudio, type Section } from './context';
+import { Action, Copy, design, Field, Page, Rail, StoreRow } from './ui';
+import { Feed } from './feed';
+
+const sections: Section[] = ['Para você', 'Guia', 'Mapa', 'Coleções'];
+export function Explore() {
+  const { section, explore, p } = useStudio();
+  const { guideIntent } = usePrototype();
+  useEffect(() => {
+    if (guideIntent && section !== 'Guia') explore('Guia');
+  }, [guideIntent]);
+  return <Page scroll={false}>
+    <View style={{ flexDirection: 'row', paddingHorizontal: 4, width: '100%', maxWidth: 690, alignSelf: 'center' }}>
+      {sections.map(value => <Pressable key={value} accessibilityRole="tab" accessibilityLabel={value}
+        accessibilityState={{ selected: section === value }} onPress={() => explore(value)}
+        style={[design.touch, { flex: value === 'Guia' || value === 'Mapa' ? .85 : 1.18, borderBottomWidth: 3,
+          borderColor: section === value ? p.accentText : p.border }]}>
+        <Copy kind="label" color={section === value ? p.accentText : p.textMuted} style={{ fontSize: 13 }}>{value}</Copy>
+      </Pressable>)}
+    </View>
+    {section === 'Para você' ? <Feed /> : section === 'Guia' ? <Guide /> : section === 'Mapa' ? <Map /> : <Collections />}
+  </Page>;
+}
+
+function Guide() {
+  const { theme, stores, push, identity } = useStudio();
+  const { city, savedIds, guideIntent, setGuideIntent } = usePrototype();
+  const [query, setQuery] = useState('');
+  const [filters, apply] = useState<GuideFilters>(EMPTY_GUIDE_FILTERS);
+  const [draft, setDraft] = useState<GuideFilters | null>(null);
+  const visitedIds = getVisitedStores(identity.entries);
+  const options = getGuideFilterOptions(stores, savedIds, visitedIds);
+  const params = { query, collection: 'todas' as const, occasion: null, savedIds, visitedIds };
+  const { matches, dishes } = getExploreResults(stores, { ...params, advanced: filters });
+  const count = countGuideFilters(filters);
+  useEffect(() => { apply(EMPTY_GUIDE_FILTERS); setQuery(''); setDraft(null); }, [city]);
+  useEffect(() => {
+    if (!guideIntent) return;
+    setQuery(guideIntent.query ?? '');
+    apply(guideFiltersFromCollection(guideIntent.collection ?? 'todas'));
+    setGuideIntent(null);
+  }, [guideIntent, setGuideIntent]);
+  return <>
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={design.scroll}>
+      <Copy kind="title">Guia local</Copy>
+      <NativeKomiSearchField theme={theme} variant="guide" value={query} onChange={setQuery}
+        label="Buscar no Guia" placeholder="Prato, restaurante ou bairro" />
+      <View style={design.line}>
+        <View style={{ flex: 1 }}><Copy kind="meta" live>{matches.length} {matches.length === 1 ? 'lugar' : 'lugares'} · {city}</Copy></View>
+        {!!stores.length && <Action label={count ? 'Filtros (' + count + ')' : 'Filtros'} selected={!!count} onPress={() => setDraft(filters)} />}
+      </View>
+      {matches.map(store => <StoreRow key={store.id} store={store} />)}
+      {dishes.length > 0 && <Copy kind="head">Pratos</Copy>}
+      {dishes.map(({ item, restaurant, notice }) => <NativeDishRow key={restaurant.id + item.id} theme={theme}
+        item={item} restaurantName={restaurant.name} availabilityNotice={notice ?? undefined}
+        onPress={() => push({ type: 'dish', store: restaurant, itemId: item.id })} />)}
+      {!matches.length && (!stores.length ? <>
+        <Copy>O Guia de {city} ainda não tem lugares cadastrados.</Copy>
+        <Action label="Escolher outra cidade" onPress={() => push({ type: 'city' })} />
+        <Action label="Registrar onde comi" onPress={() => push({ type: 'register' })} />
+      </> : <>
+        <Copy>Nenhum resultado com estes critérios.</Copy>
+        <Action label="Limpar busca e filtros" onPress={() => { setQuery(''); apply(EMPTY_GUIDE_FILTERS); }} />
+      </>)}
+    </ScrollView>
+    {draft && <NativeGuideFiltersSheet palette={KOMI_TOKENS[theme]} draft={draft} options={options} dishesMode={false}
+      countLabel={'Ver resultados (' + getExploreResults(stores, { ...params, advanced: draft }).matches.length + ')'}
+      onRemoveOccasion={() => setDraft({ ...draft, categories: [] })} onChange={setDraft}
+      onApply={() => { apply(draft); setDraft(null); }} onClear={() => setDraft(EMPTY_GUIDE_FILTERS)} onCancel={() => setDraft(null)} />}
+  </>;
+}
+
+export function Creator({ reel }: { reel: DiscoveryReel }) {
+  const { prefs, commit, back } = useStudio();
+  const data = prefs.discovery;
+  const creator = DISCOVERY_CREATORS[reel.creatorId];
+  const following = data.following.includes(reel.creatorId);
+  const reported = data.reports.find(r => r.reelId === reel.id);
+  const update = (patch: Partial<Discovery>) => commit({ discovery: { ...data, ...patch } });
+  return <>
+    <Copy kind="kicker">Criador de demonstração</Copy>
+    <Copy kind="title">{creator.name}</Copy>
+    <Copy>{creator.bio}</Copy>
+    <Action label={following ? 'Deixar de seguir' : 'Seguir criador'} selected={following} onPress={() => update({
+      following: following ? data.following.filter(id => id !== reel.creatorId) : [...data.following, reel.creatorId],
+    })} />
+    <Copy kind="head">Sobre este vídeo</Copy>
+    <Copy>{reel.title} · Ilustração animada e trilha original.</Copy>
+    <Copy kind="meta">Você pode ocultar o criador ou simular uma denúncia. O registro fica neste aparelho, sem envio para moderação.</Copy>
+    {reported ? <Copy live>Denúncia local · {reported.reason}</Copy> : REPORT_REASONS.map(reason =>
+      <Action key={reason} label={'Sinalizar · ' + reason} onPress={() => update({ reports: [...data.reports, { reelId: reel.id, reason }] })} />)}
+    <Action label="Bloquear criador" onPress={() => { if (update({ blocked: [...data.blocked, reel.creatorId] })) back(); }} />
+  </>;
+}
+
+function Map() {
+  const { stores, push, p, identity } = useStudio();
+  const { savedIds, city } = usePrototype();
+  const [mode, select] = useState('Todos');
+  const [selected, focus] = useState('');
+  const [zone, setZone] = useState('');
+  const visited = getVisitedStores(identity.entries);
+  const cities = [...new Set(stores.map(s => s.city))];
+  const region = cities.includes(zone) ? zone : cities[0];
+  const eligible = stores.filter(s => s.city === region
+    && (mode === 'Todos' || (mode === 'Salvos' ? savedIds : visited).includes(s.id)));
+  const points = discoveryMap(eligible);
+  const store = eligible.find(s => s.id === selected) ?? eligible[0];
+  return <ScrollView contentContainerStyle={design.scroll}>
+    <Copy kind="title">Mapa de sabores</Copy>
+    <Copy kind="meta">Posições de demonstração em {region ?? city}. O traçado liga os pontos, sem calcular um caminho por ruas.</Copy>
+    {cities.length > 1 && <Rail>{cities.map(c => <Action key={c} label={c} selected={c === region} onPress={() => setZone(c)} />)}</Rail>}
+    <Rail>{['Todos', 'Salvos', 'Visitados'].map(value => <Action label={value} key={value} selected={value === mode} onPress={() => select(value)} />)}</Rail>
+    {points.length ? <>
+      <View style={{ width: '100%', aspectRatio: 1.35, backgroundColor: p.raised, borderRadius: 20, overflow: 'hidden' }}>
+        <Svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none">
+          {[10, 30, 50, 70, 90].map(value => <Path key={value} d={`M${value} 0v100M0 ${value}h100`} stroke={p.border} strokeWidth=".32" />)}
+          {points.slice(1).map((pt, i) => <Line key={pt.id} x1={points[i].x} y1={points[i].y} x2={pt.x} y2={pt.y}
+            stroke={p.accentText} strokeWidth={1} strokeDasharray="2 2" />)}
+        </Svg>
+        {points.map((pt, i) => <Pressable accessibilityRole="button" key={pt.id} accessibilityState={{ selected: store?.id === pt.id }}
+          accessibilityLabel={'Selecionar ' + catalog.find(s => s.id === pt.id)?.name} onPress={() => focus(pt.id)}
+          style={[design.touch, { position: 'absolute', top: `${pt.y}%`, left: `${pt.x}%`, marginLeft: -22, marginTop: -22,
+            borderRadius: 22, borderColor: p.actionBg, borderWidth: 2, backgroundColor: store?.id === pt.id ? p.actionBg : p.panel }]}>
+          <Copy kind="label" color={store?.id === pt.id ? p.actionText : p.accentText}>{i + 1}</Copy>
+        </Pressable>)}
+      </View>
+      {store && <StoreRow store={store} />}
+      {points.length > 1 && <Copy kind="meta">{points.map((point, i) => (i + 1) + '. ' + eligible.find(s => s.id === point.id)?.name).join('  →  ')}</Copy>}
+    </> : <><Copy>Nenhum local com posição neste recorte.</Copy>
+      <Action label="Escolher cidade" onPress={() => push({ type: 'city' })} /></>}
+  </ScrollView>;
+}
+
+export function Collections() {
+  const { prefs, commit, stores, push } = useStudio();
+  const [name, setName] = useState('');
+  const { collections } = prefs.discovery;
+  const occasions = getExploreOccasions(stores);
+  function update(next: Discovery['collections']) {
+    return commit({ discovery: { ...prefs.discovery, collections: next } });
+  }
+  return <ScrollView contentContainerStyle={design.scroll} keyboardShouldPersistTaps="handled">
+    <Copy kind="title">Coleções</Copy>
+    <Action label="Quero Provar" icon="bookmark" onPress={() => push({ type: 'saved' })} />
+    {occasions.map(group => <View style={design.group} key={group.id}>
+      <Copy kind="head">{group.label}</Copy>
+      {group.stores.map(store => <StoreRow key={store.id} store={store} />)}
+    </View>)}
+    <Copy kind="head">Minhas listas</Copy>
+    <Field label="Nome da coleção" maxLength={48} placeholder="Um fim de semana no Vale" value={name} onChangeText={setName} />
+    <Action label="Criar coleção" primary disabled={!name.trim()} onPress={() => {
+      if (update([{ name, id: 'lista-' + Date.now().toString(36), storeIds: [] }, ...collections])) setName('');
+    }} />
+    {collections.map(list => <View key={list.id} style={design.group}>
+      <Copy kind="head">{list.name}</Copy>
+      {list.storeIds.map(id => {
+        const store = catalog.find(item => item.id === id);
+        return store ? <StoreRow store={store} key={id} /> : null;
+      })}
+      <Copy kind="meta">Toque para incluir ou retirar um restaurante.</Copy>
+      <Rail>{catalog.map(store => {
+        const active = list.storeIds.includes(store.id);
+        return <Action key={store.id} selected={active} icon={active ? 'minus' : 'plus'} label={store.name}
+          onPress={() => update(collections.map(item => item.id !== list.id ? item : {
+            ...list, storeIds: active ? list.storeIds.filter(id => id !== store.id) : [...list.storeIds, store.id],
+          }))} />;
+      })}</Rail>
+      {!list.storeIds.length && <Action label="Excluir lista vazia" onPress={() => update(collections.filter(item => item.id !== list.id))} />}
+    </View>)}
+  </ScrollView>;
+}

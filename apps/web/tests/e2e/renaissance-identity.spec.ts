@@ -1,0 +1,44 @@
+import { expect, test } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+test.skip(process.env.KOMI_RENAISSANCE_QA !== '1', 'Apenas a versão isolada de QA disponibiliza o caderno.');
+
+test('separa memória, nota, perfil público e conquistas permanentes', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/app/renaissance#profile');
+  const main = page.getByRole('main');
+  const button = (name: string | RegExp) => main.getByRole('button', { name, exact: typeof name === 'string' });
+  const dock = page.getByRole('navigation', { name: 'Navegação principal' });
+  await button('Registrar no Diário').press('Enter');
+  await main.getByLabel('Onde você comeu?').fill('Feira de teste');
+  await main.getByLabel('Prato ou bebida').fill('Tapioca');
+  await main.getByLabel('Impressões').fill('Anotação privada');
+  await button('Salgado').click();
+  await button('Doce').click();
+  await button('Salvar registro').click();
+  await button('Ver Diário').click();
+  await expect(main.getByRole('article')).toContainText('Não verificado');
+  await button('Com nota').click();
+  await expect(main.getByRole('article')).toHaveCount(0);
+  await dock.getByRole('button', { name: 'Perfil' }).click();
+  await expect(button(/Favoritos/)).toContainText('0');
+  await expect(button(/Quero Provar/)).toContainText('0');
+  await button(/Insígnias/i).click();
+  await button(/Primeira página/).click();
+  await button('Destacar no Perfil').click();
+  await expect(button('Retirar da vitrine')).toHaveAttribute('aria-pressed', 'true');
+  await page.reload();
+  await expect(button('Retirar da vitrine')).toBeVisible();
+  await dock.getByRole('button', { name: 'Perfil' }).click();
+  await button('Prévia pública').click();
+  await expect(main).not.toContainText('Anotação privada');
+  await expect(main).not.toContainText('Feira de teste');
+  await dock.getByRole('button', { name: 'Diário' }).click();
+  await button(/Excluir registro de/).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Excluir registro', exact: true }).click();
+  await expect(main.getByRole('article')).toHaveCount(0);
+  await button('Insígnias').click();
+  await expect(button(/Primeira página/)).toContainText('Na vitrine');
+  const axe = await new AxeBuilder({ page }).include('.ki').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(axe.violations.map(v => v.id)).toEqual([]);
+});

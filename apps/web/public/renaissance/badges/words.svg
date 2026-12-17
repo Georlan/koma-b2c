@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" fill="#fffbdf" stroke="#231718" stroke-linecap="round" stroke-linejoin="round">
+<title>De memória</title>
+<path id="recorte" d="M4 81L30 31L38 15L111 10L134 4L155 11L142 50L151 69L111 150L40 156L9 121Z" stroke="#fffbdf" stroke-width="6"/>
+<g id="moldura">
+<path d="M9 82L41 19L113 15L145 70L107 145L43 151L14 118Z" stroke-width="5" fill="#287064"/>
+<path d="M16 83L45 26L110 22L137 70L103 138L46 144L21 116Z" stroke-width="2" fill="none"/>
+<path d="M29 82l18-35M23 92l22-42M30 106l15 17M27 110l17 19M95 123l23-6M99 127l13-3" stroke-width="2.5"/>
+</g>
+<g id="comanda" stroke-width="4.5">
+<path d="M34 53L47 38L58 48L66 36L78 45L87 33L98 41L110 29L126 111L55 127Z" fill="#ffce4a"/>
+<path d="M31 43L43 33L55 42L63 30L75 38L84 26L96 35L106 24L119 104L48 120Z"/>
+<path d="M45 56l22-5M47 67l30-7M49 78l20-5M51 89l15-4" stroke-width="3"/>
+<path d="M61 103C70 88 75 105 81 96S97 101 103 92" fill="none" stroke-width="3" stroke="#d94429"/>
+<path d="M48 123l6 9l4-13" fill="#ffce4a" stroke-width="3"/>
+</g>
+<g id="pena">
+<path d="M77 91Q86 62 89 47L99 46L94 38Q112 7 136 8L150 14C142 43 144 51 124 64L113 61L115 70Q104 79 77 91Z" stroke-width="5" fill="#f16b23"/>
+<path d="M68 102Q78 86 99 62T131 28M93 69l3-13M105 54l3-15M117 42l2-11M101 60l10-2M112 47l15-4M86 79l10-2" fill="none" stroke-width="3"/>
+<path d="M104 33Q113 20 127 17" stroke="#fffbdf" stroke-width="4" fill="none"/>
+</g>
+<g id="estrela" fill="#ffce4a" stroke-width="3"><path d="M119 79L124 91L136 94L124 99L122 112L116 101L102 99L114 92Z"/></g>
+</svg>

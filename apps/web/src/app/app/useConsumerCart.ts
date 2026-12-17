@@ -1,6 +1,7 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { rebuildBag } from './cartDraft';
+import { useRef, useState, useEffect } from 'react';
 import { PrototypeOrderError, simulatePrototypeOrder, type PrototypeOrderResult } from '@koma-b2c/api-client';
 import {
   checkPrototypeConfiguration, getPrototypeQuantityLimit, getPrototypeUnitPriceCents, type PrototypeFulfillmentModality,
@@ -19,7 +20,7 @@ interface CartLine extends ConfiguredDish {
   summary: string;
 }
 
-interface Bag {
+export interface Bag {
   restaurant: PrototypeRestaurant;
   lines: CartLine[];
 }
@@ -43,7 +44,7 @@ function countItem(lines: CartLine[], itemId: string) {
   return lines.reduce((total, line) => line.itemId === itemId ? total + line.quantity : total, 0);
 }
 
-export function useConsumerCart(notify: (message: string) => void) {
+export function useConsumerCart(notify: (message: string) => void, draftKey?: string, orderApi = apiBase) {
   const [bag, setBag] = useState<Bag | null>(null);
   const bagRef = useRef<Bag | null>(null);
   const [replacement, setReplacement] = useState<Bag | null>(null);
@@ -53,15 +54,44 @@ export function useConsumerCart(notify: (message: string) => void) {
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const receiptKey = useRef('');
   const inFlight = useRef(false);
   const retry = useRef<{ request: string; key: string } | null>(null);
   const lastTap = useRef<{ key: string; time: number } | null>(null);
+
+  const alertStorage = useRef(notify);
+  alertStorage.current = notify;
+
+  useEffect(() => {
+    if (!draftKey) return;
+    try {
+      const saved = JSON.parse(localStorage.getItem(draftKey) || 'null');
+      if (!saved) return;
+      const draft = rebuildBag(saved.restaurant, saved.lines);
+      if (!draft) { alertStorage.current('A sacola anterior precisa ser refeita. Confira o cardápio.'); return; }
+      bagRef.current = draft;
+      setBag(draft);
+      setModality(draft.restaurant.modalities.map(mode => deliveryModes[mode]).includes(saved.modality)
+        ? saved.modality : deliveryModes[draft.restaurant.modalities[0]]);
+      if (typeof saved.retry?.request === 'string' && typeof saved.retry?.key === 'string') retry.current = saved.retry;
+    } catch { alertStorage.current('Não foi possível recuperar a sacola.'); }
+  }, [draftKey]);
+
+  function persist(next: Bag | null, mode: PrototypeFulfillmentModality) {
+    if (!draftKey) return;
+    try {
+      if (!next) localStorage.removeItem(draftKey);
+      else localStorage.setItem(draftKey, JSON.stringify({ restaurant: next.restaurant.id, modality: mode, retry: retry.current,
+        lines: next.lines.map(({itemId,quantity,configuration})=>({itemId,quantity,configuration})) }));
+    } catch { notify('Não foi possível guardar a sacola neste dispositivo.'); }
+  }
 
   function changeBag(next: Bag | null) {
     bagRef.current = next;
     setBag(next);
     setError('');
     retry.current = null;
+    persist(next, modality);
   }
 
   function guardTap(key: string) {
@@ -112,6 +142,7 @@ export function useConsumerCart(notify: (message: string) => void) {
     setShowConfirmation(false);
     setPulse((previous) => previous + 1);
     notify(`${line.quantity}× ${line.name} na sacola`);
+    return true;
   }
 
   function acceptReplacement() {
@@ -172,7 +203,9 @@ export function useConsumerCart(notify: (message: string) => void) {
     try {
       const key = retry.current?.request === request ? retry.current.key : crypto.randomUUID();
       retry.current = { request, key };
-      const confirmed = await simulatePrototypeOrder(apiBase, payload, key);
+      persist(current, modality);
+      const confirmed = await simulatePrototypeOrder(orderApi, payload, key);
+      receiptKey.current=key;
       changeBag(null);
       setOrder(confirmed);
       setShowConfirmation(true);
@@ -199,8 +232,26 @@ export function useConsumerCart(notify: (message: string) => void) {
   const totalCount = bag?.lines.reduce((total, line) => total + line.quantity, 0) ?? 0;
 
   return {
-    bag, totalCount, totalCents, pulse, replacement, order, showConfirmation, busy, error, modality,
+    receiptKey, bag, totalCount, totalCents, pulse, replacement, order, showConfirmation, busy, error, modality,
     placeItem, acceptReplacement, cancelReplacement: () => setReplacement(null),
-    updateQuantity, checkout, setModality, showLastOrder: () => setShowConfirmation(true), dismissConfirmation: () => setShowConfirmation(false),
+    updateQuantity, checkout,
+    setModality(mode: PrototypeFulfillmentModality) {
+      if (inFlight.current) return;
+      setModality(mode);
+      if (mode !== modality) retry.current = null;
+      persist(bagRef.current,mode);
+    },
+    repeatOrder(previous: PrototypeOrderResult) {
+      if (inFlight.current) return false;
+      const draft = rebuildBag(previous.restaurant_id, previous.lines.map(line => ({
+        itemId:line.item_id, quantity:line.quantity, configuration:{sizeId:line.size_id ?? undefined, addonIds:line.addon_ids}
+      })));
+      if (!draft) {notify('O cardápio mudou. Revise os itens no restaurante.'); return false;}
+      if (bagRef.current) {setReplacement(draft);return false;}
+      changeBag(draft);
+      setModality(deliveryModes[draft.restaurant.modalities[0]]);
+      return true;
+    },
+    showLastOrder: () => setShowConfirmation(true), dismissConfirmation: () => setShowConfirmation(false),
   };
 }

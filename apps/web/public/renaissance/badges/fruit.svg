@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" stroke="#231718" stroke-linecap="round" stroke-linejoin="round" fill="#fffbdf">
+<title>Par perfeito</title>
+<path id="recorte" d="M5 41L21 30L19 11Q32 18 50 7Q62 2 86 7L136 7L132 28L155 43L155 108L117 139L80 155L43 141L5 107Z" stroke="#fffbdf" stroke-width="6"/>
+<g id="escudo">
+<path d="M10 43L43 23L80 25L116 20L150 45L150 106L116 135L80 151L45 136L10 105Z" fill="#287064" stroke-width="5"/>
+<path d="M17 48L46 31L80 32L114 28L143 49L143 103L112 129L80 143L49 130L17 102Z" stroke-width="2" fill="none"/>
+<path d="M47 121L62 130M40 121L54 130M111 120L101 128M120 117L107 127" stroke-width="2.5"/>
+</g>
+<g id="folhas" stroke-width="4.5">
+<path d="M58 56Q63 43 82 42L91 15Q70 2 54 13T25 17Q25 42 59 43Z" fill="#fffbdf"/>
+<path d="M69 42C87 2 105 13 130 13Q123 40 95 40L110 55L94 59Q90 40 69 42Z" fill="#fffbdf"/>
+<path d="M77 39Q90 25 111 21M83 41Q68 24 47 25M65 27L63 21M56 27L48 33M100 24L110 28" fill="none" stroke-width="2.5"/>
+</g>
+<g id="cajus" stroke-width="5">
+<path d="M32 106C10 88 30 76 41 58C52 34 76 44 76 63S89 92 74 103Q54 115 32 106Z" fill="#ffce4a"/>
+<path d="M41 108C29 120 49 130 59 117Q52 115 55 109Z" fill="#a15130"/>
+<path d="M89 103C70 91 86 72 84 60S106 34 119 61Q123 70 135 83C147 110 106 117 89 103Z" fill="#e74626"/>
+<path d="M116 109Q127 121 107 122Q99 121 100 114Q108 116 104 109Z" fill="#ffce4a"/>
+<path d="M41 80L53 60M91 84L96 61" fill="none" stroke="#fffbdf" stroke-width="5"/>
+<path d="M57 100L68 92M51 97L63 89M119 100L130 92M115 96L125 89" stroke-width="2.5"/>
+</g>
+<path id="coracao" fill="#fffbdf" d="M80 116C65 99 47 89 60 77Q70 69 80 81Q91 70 101 78C114 89 95 99 80 116Z" stroke-width="4.5"/>
+<path d="M77 131L80 124L83 131L80 135Z" fill="#ffce4a" stroke-width="2"/>
+</svg>

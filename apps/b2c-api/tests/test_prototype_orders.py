@@ -173,3 +173,42 @@ def test_online_pause_blocks_checkout_even_when_the_restaurant_is_open(monkeypat
     result = post_order(order_payload())
     assert result.status_code == 409
     assert result.json()["detail"]["error"] == "STORE_CLOSED"
+
+
+@pytest.mark.parametrize("mode", ["delivery", "retirada", "presencial"])
+def test_simulated_progress_is_separate_from_initial_receipt(mode, monkeypatch):
+    key = uuid4().hex
+    req = order_payload(modality=mode)
+    receipt = post_order(req, key).json()
+    url = "/api/prototype/orders/" + receipt["order_id"] + "/simulation"
+
+    def act(action, state, proof=key):
+        return client.post(url, headers={"Idempotency-Key": proof}, json={"action": action, "expected": state})
+
+    assert act("refresh", "pending", uuid4().hex).status_code == 404
+    assert act("advance", "pending").json()["state"] == "accepted"
+    assert act("advance", "pending").status_code == 409
+    assert act("cancel", "accepted").status_code == 409
+    assert act("advance", "accepted").json()["state"] == "ready"
+    if mode == "delivery":
+        assert act("advance", "ready").json()["state"] == "out"
+        final = act("advance", "out")
+    else:
+        final = act("advance", "ready")
+    assert final.json()["state"] == "complete"
+    assert final.json()["payment_executed"] is False
+    assert act("advance", "complete").status_code == 409
+    assert post_order(req, key).json() == receipt
+    assert act("refresh", "pending").json()["state"] == "complete"
+    monkeypatch.setenv("KOMA_ENV", "production")
+    assert act("refresh", "pending").status_code == 404
+
+
+def test_simulation_can_only_be_cancelled_while_pending():
+    key = uuid4().hex
+    receipt = post_order(order_payload(), key).json()
+    url = "/api/prototype/orders/" + receipt["order_id"] + "/simulation"
+    headers = {"Idempotency-Key": key}
+    assert client.post(url, headers=headers, json={"action": "cancel", "expected": "pending"}).json()["state"] == "cancelled"
+    assert client.post(url, headers=headers, json={"action": "advance", "expected": "cancelled"}).status_code == 409
+    assert client.post(url, headers=headers, json={"action": "cancel", "expected": "pending"}).status_code == 409

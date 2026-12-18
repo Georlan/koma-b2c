@@ -3,6 +3,7 @@ import { AppState, Image, Pressable, ScrollView, View, type LayoutRectangle } fr
 import { useFocusEffect } from 'expo-router';
 import { KOMA_CLUBE_PLANS } from '@koma-b2c/domain';
 import { restaurantHome } from '@koma-b2c/domain/restaurant-home';
+import { RENAISSANCE_CUISINE_ART } from '@koma-b2c/design-tokens/renaissance-cuisines';
 import { buildPrototypeClubHome, CLUB_HOME_COPY } from '@koma-b2c/domain/prototype-club-home';
 import { HOME_FILTERS, matchesHomeFilters, toggleHomeFilter, type HomeFilter } from '@koma-b2c/domain/prototype-home-filters';
 import { localEditorialMinute } from '@koma-b2c/domain/prototype-home-editorial';
@@ -50,7 +51,7 @@ export function Home() {
 }
 
 function CityHome() {
-  const { stores, p, theme, push, explore } = useStudio();
+  const { stores, p, theme, fonts, push, explore } = useStudio();
   const { city, savedIds, simulations } = usePrototype();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('');
@@ -114,11 +115,27 @@ function CityHome() {
     <RestaurantPosters campaigns={filters.length ? [] : home.campaigns}
       visible={visible && !focused && !interacting && !open}
       onLayout={layout => { viewport.current.poster = layout; measure(); }} />
-    {home.categories.length > 1 && <Rail>
-      <Action small label="Todas" selected={!category} onPress={() => setCategory('')} />
-      {home.categories.map(({ id, label }) =>
-        <Action small key={id} label={label} selected={id === category} onPress={() => setCategory(id === category ? '' : id)} />)}
-    </Rail>}
+    <Rail>
+      {[{id:'',label:'Todas',art:'all' as const}, ...home.categories].map(item=>{
+        const art = RENAISSANCE_CUISINE_ART[item.art];
+        const selected = item.id === category;
+        return <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={item.label}
+          accessibilityState={{ selected }} onPress={() => setCategory(selected ? '' : item.id)}
+          style={({ pressed }) => [{ width: 73, minHeight: 74, alignItems: 'center', padding: 4, gap: 4,
+            borderRadius: 13, borderWidth: 1, borderColor: selected ? p.accentText : 'transparent',
+            backgroundColor: selected ? p.accentSoft : p.page, opacity: pressed ? .8 : 1 }]}>
+          <View style={{ width: 44, height: 42, borderRadius: 14, backgroundColor: art.paper,
+            alignItems: 'center', justifyContent: 'center' }}>
+            <KomaIcon name={art.icon} size={29} color={art.ink} treatment="outline"/>
+          </View>
+          <Copy kind="label" color={p.textPrimary}
+            style={{ fontFamily: fonts ? art.type === 'serif' ? 'FrauncesBold' : 'InterBold' : undefined,
+              fontSize: art.type === 'serif' ? 12 : 11, lineHeight: 15, letterSpacing: art.spacing, textAlign: 'center' }}>
+            {item.label}
+          </Copy>
+        </Pressable>;
+      })}
+    </Rail>
     {!home.canOrder && <Copy kind="meta">Guia informativo · Sem pedidos disponíveis agora.</Copy>}
     {sections.map(({ title, stores: list }, index) => <View key={title}>
       <View style={design.line}>
@@ -132,7 +149,7 @@ function CityHome() {
       {list.map(store => <StoreRow key={store.id} store={store} compact={false} />)}
     </View>)}
     {!sections.length && <>
-      <Copy live>Nenhum restaurante encontrado em {city}.</Copy>
+      <Copy live>{category && !query ? 'Sem restaurantes desta categoria aqui.' : 'Nenhum restaurante encontrado em ' + city + '.'}</Copy>
       <Action label="Limpar busca e filtros" onPress={() => { setQuery(''); setCategory(''); setFilters([]); toggle(false); }} />
       <Action label="Ver Guia" icon="explore" onPress={() => explore('Guia')} />
     </>}

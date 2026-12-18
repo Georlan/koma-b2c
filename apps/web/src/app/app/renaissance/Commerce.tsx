@@ -1,3 +1,4 @@
+import { activeDeliveryAddress, deliveryAddressLine } from '@koma-b2c/domain/prototype-home-personal';
 import { useState } from 'react';
 import { BookOpen, ChevronRight, ShoppingBag, Store, ReceiptText, RefreshCw, XCircle, ArrowRight, Check, Bike } from 'lucide-react';
 import { PrototypeOrderError, simulateProgress, type SimulationAction, type SimulationState } from '@koma-b2c/api-client';
@@ -37,11 +38,17 @@ function Purchase({checkout}:{checkout:boolean}){
   const {go,notify,city}=useKomi();
   const [editing,setEditing]=useState(false);
   const [lastTotal,setLastTotal]=useState<number>();
-  const [address,setAddress]=useState('');
+  const [addressChoice,setAddressChoice]=useState<string>();
   const [method,setMethod]=useState('Pix de teste');
   const {bag,modality}=cart;
   if(!bag)return <EmptyCart/>;
   const store=bag.restaurant;
+  const savedAddresses=data.homePersonal.addresses.filter(item=>item.city===store.city);
+  const selected=activeDeliveryAddress(data.homePersonal);
+  const defaultAddress=selected?.city===store.city?'saved:'+selected.id:'';
+  const address=addressChoice??defaultAddress;
+  const addressText=address.startsWith('saved:') ? savedAddresses.find(item=>'saved:'+item.id===address) : undefined;
+  const deliveryAddress=addressText?addressText.label+' · '+deliveryAddressLine(addressText):address.startsWith('saved:')?'':address;
   if(checkout && store.city!==city)return <div className="kr-page kr-stack"><Heading>Confirmar cidade</Heading>
     <p>Esta sacola é de {store.city}. O pedido de teste será feito nessa cidade.</p>
     <button className="kr-btn" onClick={()=>update({city:store.city})}>Mudar para {store.city}</button></div>;
@@ -55,7 +62,7 @@ function Purchase({checkout}:{checkout:boolean}){
     setLastTotal(cart.totalCents);
     const result=await cart.checkout();
     if(!result)return;
-    const ticket:Ticket={order:result,proof:cart.receiptKey.current,state:'pending',date:new Date().toISOString(),payment:method,address:modality==='delivery'?address:''};
+    const ticket:Ticket={order:result,proof:cart.receiptKey.current,state:'pending',date:new Date().toISOString(),payment:method,address:modality==='delivery'?deliveryAddress:''};
     const saved=update({tickets:[ticket,...data.tickets.filter(t=>t.order.order_id!==result.order_id)]});
     if(saved)go('orders',result.order_id);
     else notify('Pedido simulado sem cobrança. Não foi possível registrar o histórico neste aparelho.');
@@ -81,8 +88,9 @@ function Purchase({checkout}:{checkout:boolean}){
     </div>:<><h2>Como vai receber?</h2>{options}</>}
     {editing&&<Sheet title="Como vai receber?" close={()=>setEditing(false)}>{options}</Sheet>}
     {checkout && modality==='delivery' && <label className="kr-field">Endereço fictício de entrega
-      <select value={address} onChange={e=>setAddress(e.target.value)} disabled={cart.busy}>
+      <select value={address} onChange={e=>setAddressChoice(e.target.value)} disabled={cart.busy}>
         <option value="">Escolha um endereço de teste</option>
+        {savedAddresses.map(item=><option key={item.id} value={'saved:'+item.id}>{item.label} · {deliveryAddressLine(item)}</option>)}
         {['Casa · Rua Exemplo, 12','Trabalho · Av. Modelo, 45'].map(a=><option key={a}>{a} · {store.city}</option>)}
       </select>
     </label>}
@@ -101,7 +109,7 @@ function Purchase({checkout}:{checkout:boolean}){
         <b>{formatMoney(cart.totalCents)}</b>
       </div>
       <small className="kr-muted">Simulação sem cobrança nem envio à loja.</small>
-      <button className="kr-btn kr-floor" disabled={cart.busy || (checkout && modality==='delivery' && !address)}
+      <button className="kr-btn kr-floor" disabled={cart.busy || (checkout && modality==='delivery' && !deliveryAddress)}
         onClick={()=>checkout?void send():go('checkout')}>{cart.busy?'Conferindo valores…':checkout?priceChanged?'Confirmar novo total':cart.error?'Tentar novamente':'Simular pedido':'Continuar'} <ArrowRight size={18}/></button>
     </div>
   </section>;

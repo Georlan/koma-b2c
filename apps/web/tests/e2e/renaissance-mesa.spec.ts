@@ -55,7 +55,7 @@ test('rodada sem combinação, reinício, recarga e cidade sem cobertura', async
   await expect(page.locator('.kr-plate')).toHaveCount(0);
   await button(page, /Jogar de novo/).click();
   await expect(button(page, /^Terminei/)).toBeDisabled();
-  await button(page, /^Cidade, demonstração/).click();
+  await button(page, /^Sua localização/).click();
   await button(page, /Tabuleiro do Norte/).click();
   await page.goto('/app/renaissance#mesa');
   await expect(page.locator('.kr-plate')).toHaveCount(0);

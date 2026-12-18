@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import {
-  Image, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
+  Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
   type TextInputProps, type TextStyle, type StyleProp, type ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -9,7 +9,7 @@ import { RENAISSANCE } from '@koma-b2c/design-tokens/renaissance';
 import { KOMI_EDITORIAL_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
 import { type PrototypeRestaurant } from '@koma-b2c/domain';
 import { usePrototype } from '../PrototypeContext';
-import { useNativeEntryV2Handoff } from '../nativeEntryV2Handoff';
+import { ClubMascot, NativeLocationHeader } from './location-header';
 import { KomaIcon, type KomaIconName } from '../components/KomaIcon';
 import { NativeHomeRestaurantRow } from '../components/NativeHomeRestaurantRow';
 import { useStudio } from './context';
@@ -134,22 +134,11 @@ export function Feedback() {
 }
 
 export function TopBar({ home, orders }: { home?: boolean; orders?: boolean }) {
-  const { p, theme, navigate, push, identity, unread } = useStudio();
-  const { city, bag, simulations } = usePrototype();
-  const activity = !!simulations.receipts.length || !!identity.awards.length;
-  const handoff = useNativeEntryV2Handoff()?.headerOpacity;
-  const brand = useNativeEntryV2Handoff()?.brand;
-  const arrival = useAnimatedStyle(() => ({ opacity: handoff?.value ?? 1 }), [handoff]);
+  const { p, navigate, push, identity, unread } = useStudio();
+  const { bag, simulations } = usePrototype();
+  const activity = home || !!simulations.receipts.length || !!identity.awards.length;
   return <View style={design.topbar}>
-    {home && <Animated.View ref={brand} collapsable={false} accessible accessibilityLabel="KÔMI" style={arrival}>
-      <Image source={theme === 'dark' ? require('../../assets/brand/komi-wordmark-dark.png') : require('../../assets/brand/komi-wordmark-light.png')}
-        resizeMode="contain" accessible={false} style={{ width: 72, height: 33 }} />
-    </Animated.View>}
-    <Pressable style={[design.touch, { flex: 1, alignItems: 'flex-start', paddingHorizontal: 5 }]}
-      accessibilityRole="button" accessibilityLabel={'Cidade, ' + city} onPress={() => push({ type: 'city' })}>
-      <Copy kind="kicker">Demonstração</Copy>
-      <View style={design.line}><KomaIcon name="pin" size={15} color={p.accentText} /><Copy kind="label">{city}</Copy></View>
-    </Pressable>
+    <NativeLocationHeader home={home}/>
     {activity ? <Pressable accessibilityRole="button" accessibilityLabel="Avisos"
       accessibilityValue={{ text: unread ? unread + (unread === 1 ? ' novo' : ' novos') : 'Em dia' }}
       onPress={() => push({ type: 'activity' })} style={design.touch}>
@@ -161,6 +150,7 @@ export function TopBar({ home, orders }: { home?: boolean; orders?: boolean }) {
     </Pressable> : !orders && !bag && <Pressable accessibilityRole="button" accessibilityLabel="Pedidos" onPress={() => navigate('/pedidos')} style={design.touch}>
       <KomaIcon name="orders" color={p.textPrimary} />
     </Pressable>}
+    {home && <ClubMascot/>}
   </View>;
 }
 

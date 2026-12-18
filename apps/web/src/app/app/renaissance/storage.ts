@@ -5,7 +5,7 @@ import { EMPTY_IDENTITY, readIdentity, type Identity } from '@koma-b2c/domain/id
 import { EMPTY_DISCOVERY, readDiscovery, type Discovery } from '@koma-b2c/domain/discovery-state';
 import { SIMULATION_STATES, type SimulationState, type PrototypeOrderResult } from '@koma-b2c/api-client';
 import { readHomePreferences } from '@koma-b2c/domain/prototype-home-discovery';
-import { DELIVERY_CITIES } from '@koma-b2c/domain/prototype-home-personal';
+import { DELIVERY_CITIES, EMPTY_HOME_PERSONAL, readHomePersonal, type HomePersonal } from '@koma-b2c/domain/prototype-home-personal';
 
 export const DEVICE = 'komi-renaissance:v1';
 export const CITIES = [...DELIVERY_CITIES];
@@ -13,6 +13,7 @@ export const categories = [...new Set(RENAISSANCE_CATALOG.map(s => s.category))]
 export type Ticket = { order: PrototypeOrderResult; proof:string; state: SimulationState; date: string; payment: string; address: string };
 export type Member = LocalProfile;
 export type Data = {
+  homePersonal: HomePersonal;
   identity: Identity;
   saved: string[];
   discovery: Discovery;
@@ -29,6 +30,7 @@ export type Data = {
   seen: string[];
 };
 export const EMPTY_DATA: Data = {
+  homePersonal: EMPTY_HOME_PERSONAL,
   identity: EMPTY_IDENTITY, saved: [], discovery: EMPTY_DISCOVERY, city: 'Limoeiro do Norte',
   followingOnly: false, preferences: [], personal: false, sound: false, dataSaver: false, staticBanners: false, isPublic: false,
   tickets: [], drafts: [], seen: [],
@@ -56,6 +58,7 @@ function validTicket(t: Ticket) {
 export function readData(id: string): Data {
   const raw = JSON.parse(localStorage.getItem(dataKey(id)) || '{}') ?? {};
   return {
+    homePersonal: readHomePersonal(raw.homePersonal),
     city: CITIES.find(c => c === raw.city) ?? EMPTY_DATA.city,
     identity: readIdentity(raw.identity), discovery: readDiscovery(raw.discovery),
     preferences: readHomePreferences(raw.preferences, categories),

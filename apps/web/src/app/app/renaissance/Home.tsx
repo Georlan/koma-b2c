@@ -6,6 +6,9 @@ import { localEditorialMinute } from '@koma-b2c/domain/prototype-home-editorial'
 import { restaurantHome } from '@koma-b2c/domain/restaurant-home';
 import { formatMoney } from '@/components/ds/formatMoney';
 import { useKomi, useSession } from './context';
+import { KomaIcon } from '@/components/ds/KomaIcon';
+import { RENAISSANCE_CUISINE_ART } from '@koma-b2c/design-tokens/renaissance-cuisines';
+import type { CSSProperties } from 'react';
 import { Save, Status, StoreArt } from './common';
 import { useExploreField } from './ExploreShared';
 import { RestaurantPosters } from './RestaurantPosters';
@@ -78,11 +81,17 @@ function CityHome() {
         <button className="kr-icon" onClick={() => go('map')} aria-label="Abrir mapa"><Map size={20}/></button>}
     </div>
     {!!campaigns.length && <RestaurantPosters campaigns={campaigns}/>}
-    {categories.length > 1 && <div ref={kitchens} className="kr-kitchens" role="group" aria-label="Tipos de cozinha">
-      <button aria-pressed={!category} onClick={() => setCategory('')}>Todas</button>
-      {categories.map(c => <button key={c.id} aria-pressed={category === c.id}
-        onClick={() => setCategory(category === c.id ? '' : c.id)}>{c.label}</button>)}
-    </div>}
+    <div ref={kitchens} className="kr-kitchens" role="group" aria-label="Tipos de cozinha">
+      {[{id:'',label:'Todas',art:'all' as const}, ...categories].map(c=>{
+        const art=RENAISSANCE_CUISINE_ART[c.art];
+        return <button key={c.id} aria-pressed={category===c.id} data-cuisine-type={art.type}
+          style={{'--cuisine-paper':art.paper,'--cuisine-ink':art.ink,'--cuisine-spacing':art.spacing+'px'} as CSSProperties}
+          onClick={()=>setCategory(category===c.id?'':c.id)}>
+          <span className="kr-cuisine-art"><KomaIcon name={art.icon} size={29} treatment="outline"/></span>
+          <span>{c.label}</span>
+        </button>;
+      })}
+    </div>
     {!canOrder && <p className="kr-muted">Guia informativo · Sem pedidos disponíveis agora.</p>}
     {filtered && <span role="status" className="kr-read">{sections[0]?.stores.length ?? 0} restaurantes encontrados</span>}
     {sections.map(({ title, stores, editorial }, i) => <section key={title} className="kr-places" data-editorial={editorial || undefined} aria-label={title}>
@@ -93,7 +102,7 @@ function CityHome() {
       {stores.map(store => <Venue key={store.id} store={store} editorial={editorial}/>)}
     </section>)}
     {!sections.length && <section className="kr-stack">
-      <h1>Nenhum restaurante encontrado</h1>
+      <h1>{category && !query ? 'Sem restaurantes desta categoria aqui' : 'Nenhum restaurante encontrado'}</h1>
       <button className="kr-btn secondary" onClick={() => { setQuery(''); setCategory(''); input.current?.focus(); }}>Limpar busca e filtros</button>
       <button className="kr-textlink" onClick={() => go('guide')}>Ver Guia <ArrowUpRight size={16}/></button>
     </section>}

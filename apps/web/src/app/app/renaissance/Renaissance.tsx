@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, useCallback, type ReactNode } from 'react';
-import { ChevronDown, ArrowLeft, X, Bell, ReceiptText, ShoppingBag, BookOpen, Compass } from 'lucide-react';
+import { ArrowLeft, X, Bell, ReceiptText, ShoppingBag, BookOpen, Compass } from 'lucide-react';
 import { RENAISSANCE_CATALOG } from '@koma-b2c/domain/renaissance-catalog';
 import { BADGES, CASHEW, grantAwards } from '@koma-b2c/domain/identity-engine';
 import { toggleJournalFavorite } from '@koma-b2c/domain/prototype-journal';
@@ -22,6 +22,7 @@ import { Commerce } from './Commerce';
 import { Account } from './Account';
 import { Explore } from './Explore';
 import { IdentityView } from './Identity';
+import { LocationSelector } from './LocationSelector';
 
 const tabs = [
   ['home','Início', <KomaIcon key="home" name="home"/>],
@@ -84,21 +85,24 @@ function Inbox(){
   </>;
 }
 function Header(){
-  const {route, go, back, city} = useKomi();
+  const {route, go, back} = useKomi();
   const {cart} = useSession();
   const showBack = personal.includes(route.screen) && (!['profile','journal'].includes(route.screen)||route.id)
     || route.screen==='creator'||route.screen==='mesa';
   const showBag = cart.totalCount>0 && !['home','explore'].includes(route.screen);
   return <header className="kr-header local-header">
-    {showBack ? <button className="kr-icon" aria-label="Voltar" onClick={back}><ArrowLeft/></button>:
-      <button className="kr-brand" aria-label="KÔMI, ir ao início" onClick={()=>go('home')}><span className="komi-wordmark"/></button>}
-    <button className="kr-city" onClick={()=>go('city')} aria-label={'Cidade, demonstração '+city}>
-      <span><small>Demonstração </small><strong>{city}</strong></span><ChevronDown size={15}/>
-    </button>
+    {showBack && <button className="kr-icon" aria-label="Voltar" onClick={back}><ArrowLeft/></button>}
+    <LocationSelector/>
     {showBag && <button className="kr-icon" aria-label={'Sacola, '+cart.totalCount+' itens'} onClick={()=>go('cart')}>
       <ShoppingBag size={22}/><b key={cart.pulse} className="kr-count">{cart.totalCount}</b>
     </button>}
     <Inbox key={route.screen}/>
+    {route.screen==='home' && <button className="kr-icon kr-club-mascot" aria-label="Marmitinha, abrir Clube KÔMI" onClick={()=>go('club')}>
+      <span className="kr-marmitinha" aria-hidden="true">
+        <img src="/brand/entry-v2/smoke.png" alt=""/>
+        <img src="/brand/entry-v2/face.png" alt=""/>
+      </span>
+    </button>}
   </header>;
 }
 

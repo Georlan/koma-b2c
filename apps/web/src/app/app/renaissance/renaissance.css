@@ -37,8 +37,6 @@ body:has(.kr dialog[open]){overflow:hidden}
 .kr-linkrow small{display:block;font-size:13px;font-weight:450;margin-top:2px}
 .kr-header,.kr-dock{display:flex;align-items:center;z-index:35;width:100%;max-width:780px}
 .kr-header{position:sticky;top:0;height:var(--koma-r-header);padding:env(safe-area-inset-top) calc(var(--koma-r-gap) - 6px) 0 var(--koma-r-gap);background:var(--koma-r-bg)}
-.kr-brand{width:clamp(62px,19vw,89px);flex:none}
-.kr-brand span{display:block;width:100%;aspect-ratio:320/146;background:var(--koma-consumer-wordmark) center / contain no-repeat}
 .kr-city{display:flex;align-items:center;justify-content:center;gap:5px;flex:1;min-width:0;padding:0 4px}
 .kr-city span{display:grid;gap:1px;text-align:left}
 .kr-city small{font-size:10px;line-height:1.1;color:var(--koma-r-muted);font-weight:540}
@@ -85,7 +83,6 @@ body:has(.kr dialog[open]){overflow:hidden}
 .kr-street>.kr-horizon{width:100%;color:var(--front-ink)}
 .kr-street>svg:last-child{position:absolute;bottom:0;width:100%;height:20%}
 .kr[data-screen=explore] .kr-header{position:absolute;z-index:20;color:var(--koma-r-cream);background:linear-gradient(to bottom,var(--koma-r-black),transparent)}
-.kr[data-screen=explore] .kr-brand span{background-image:url(/brand/komi/komi-wordmark-dark.png)}
 .kr[data-screen=explore] .kr-city small{color:inherit}
 .kr-notice>button:not(.kr-icon){font-weight:780;text-decoration:underline;text-underline-offset:4px}
 .kr .kr-notice .kr-icon:hover,.kr[data-screen=explore] .kr-header .kr-icon:hover{background:transparent}
@@ -105,3 +102,22 @@ body:has(.kr dialog[open]){overflow:hidden}
 .kr-dock button[data-tab=club]{color:var(--koma-r-ink)}
 .kr-dock button[data-tab=club][aria-current]{color:var(--koma-r-accent)}
 .kr-read{position:absolute;clip-path:inset(50%);height:1px;width:1px;white-space:nowrap;overflow:hidden}
+
+.kr .kr-location-trigger{justify-content:flex-start;gap:8px;padding-inline:1px 6px;text-align:left}
+.kr-location-trigger>span{min-width:0;overflow:hidden}
+.kr .kr-location-trigger :is(strong,small,em){display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kr .kr-location-trigger strong{font-size:clamp(15px,4vw,18px);font-weight:800}
+.kr .kr-location-trigger small{font-size:11px}
+.kr-location-trigger em{font-style:normal;font-weight:700;font-size:11px;color:var(--koma-r-accent)}
+.kr-location-pin{flex:none;display:grid;place-items:center;width:34px;height:34px;background:var(--koma-r-tint);color:var(--koma-r-accent);border-radius:11px}
+.kr-marmitinha{display:block;position:relative;isolation:isolate;overflow:hidden;width:36px;height:38px;
+  border-radius:13px;background:var(--koma-r-black)}
+.kr .kr-marmitinha img{position:absolute;max-width:none;width:80px;height:36.5px;left:-17px;top:1px;pointer-events:none}
+.kr-location-warning{padding:11px;border:1px solid var(--koma-r-accent);border-radius:12px}
+.kr-location-warning p{margin:7px 0;font-size:13px}
+.kr-location-saved{border-bottom:1px solid var(--koma-r-line)}
+.kr-location-fields{display:grid;grid-template-columns:minmax(0,3fr) minmax(68px,1fr);gap:8px}
+@media(prefers-reduced-motion:no-preference){
+  .kr-club-mascot .kr-marmitinha{animation:kr-mascot-hop 1s ease-in-out .35s both}
+}
+@keyframes kr-mascot-hop{0%,100%{transform:none}26%{transform:translateY(-5px) rotate(-6deg)}51%{transform:translateY(0) rotate(4deg)}71%{transform:translateY(-2px)}}

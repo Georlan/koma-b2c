@@ -67,7 +67,7 @@ jest.mock('react-native-reanimated', () => {
     __esModule: true, default: { View, Text, createAnimatedComponent: (c: unknown) => c }, createAnimatedComponent: (c: unknown) => c, useReducedMotion: () => mockReduced,
     useSharedValue: (value: unknown) => require('react').useRef({ value }).current,
     cancelAnimation: jest.fn(), Easing: { linear: jest.fn() }, runOnJS: (fn: unknown) => fn,
-    useEvent: () => jest.fn(), useAnimatedStyle: () => ({}), withTiming: (value: unknown) => value, FadeIn: entry, FadeInUp: entry,
+    useEvent: () => jest.fn(), useAnimatedStyle: () => ({}), withTiming: (value: unknown) => value, withSequence: (...values: unknown[]) => values.at(-1), FadeIn: entry, FadeInUp: entry,
     ReduceMotion: { System: 0 },
   };
 });
@@ -565,7 +565,7 @@ test('Início filtra restaurantes por nome e cozinha e o Guia é informativo sem
   expect(screen.getByText('Brasa do Vale Burger')).toBeOnTheScreen();
   expect(screen.queryByText('Marmitaria Raiz')).toBeNull();
   await tap('Limpar busca de restaurantes');
-  await tap('Marmitas');
+  await tap('Marmitaria');
   expect(screen.getByRole('button', { name: /Destaque, Marmitaria/ })).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: /Próximo cartaz|Ver cardápio de Brasa/ })).toBeNull();
   await tap('Cidade, Limoeiro do Norte');
@@ -692,4 +692,18 @@ test('navegar entre casas preserva a sacola e só substitui itens após confirma
     expect(screen.queryByText(size === 'M' ? /1× Marmita M/ : /1× Smash Duplo/)).toBeNull();
     await tab('Início');
   }
+});
+
+test('seletor salva apelido e mascote abre o Clube sem mudar opções de pedidos', async () => {
+  await render(<Lab />);
+  await tap('Cidade, Limoeiro do Norte');
+  await tap('Endereços salvos');
+  await tap('Novo endereço');
+  await fill('Apelido', 'Casa');
+  await fill('Rua', 'Rua Exemplo');
+  await fill('Número', '25');
+  await tap('Salvar endereço');
+  expect(screen.getByText('Casa')).toBeOnTheScreen();
+  await tap('Marmitinha, abrir Clube KÔMI');
+  expect(screen.getByText('Clube KÔMI')).toBeOnTheScreen();
 });

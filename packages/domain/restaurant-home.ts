@@ -1,6 +1,7 @@
-import { CATEGORIES, type PrototypeRestaurant } from './index';
+import { type PrototypeRestaurant } from './index';
 import { getStoreStatus, MARKET_CATEGORY_LABELS, matchesCatalogFields, normalizeExplore } from './prototype-explore';
-import { homeDiscover, homePreferenceOptions } from './prototype-home-discovery';
+import { homeDiscover } from './prototype-home-discovery';
+import { FOOD_CUISINES, foodCuisine } from './renaissance-cuisines';
 
 const prints = [
   { id: 'rest-01', art: 'brasa', lines: ['Brasa do', 'Vale Burger'] },
@@ -18,13 +19,14 @@ export function restaurantHome(catalog: readonly PrototypeRestaurant[], {
 }: HomeOptions) {
   const local = catalog.filter(s => city === 'Todas' || city === 'Todas as cidades' || s.city === city);
   const orderable = new Set(local.filter(s => getStoreStatus(s) === 'pedidos').map(s => s.category));
-  const categories = homePreferenceOptions(local).map(({ id, label }) => ({
-    id, label: CATEGORIES.find(c => c.id === id)?.label ?? label,
-  })).sort((a, b) => Number(orderable.has(b.id)) - Number(orderable.has(a.id)));
+  const categories = FOOD_CUISINES;
   const term = normalizeExplore(query);
   const filtered = !!(term || category);
-  const matches = local.filter(s => (!category || s.category === category) &&
-    matchesCatalogFields(term, [s.name, s.category, MARKET_CATEGORY_LABELS[s.category] ?? '', categories.find(c => c.id === s.category)?.label ?? '']));
+  const matches = local.filter(s => {
+    const cuisine = foodCuisine(s.category);
+    return (!category || category === (cuisine?.id ?? s.category)) &&
+      matchesCatalogFields(term, [s.name, s.category, MARKET_CATEGORY_LABELS[s.category] ?? '', cuisine?.label ?? '', ...(cuisine?.aliases ?? [])]);
+  });
   const open = matches.filter(s => getStoreStatus(s) === 'pedidos');
   const canOrder = orderable.size > 0;
   const context = { city, minute, saved, preferences, exclude: [] };

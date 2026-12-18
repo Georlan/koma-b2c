@@ -1,9 +1,9 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { LOCATION_MESSAGES, browseChoiceKey, gpsBrowseChoice, recordBrowseChoice, resolveBrowsePosition, type BrowseChoice, type BrowsePosition } from '@koma-b2c/domain/prototype-browse-location';
+import { LOCATION_MESSAGES, browseChoiceKey, gpsBrowseChoice, distanceMeters, recordBrowseChoice, resolveBrowsePosition, type BrowseChoice, type BrowsePosition } from '@koma-b2c/domain/prototype-browse-location';
 
-export function useBrowseLocation({ active, enabled, city, onUse }: {
-  active: boolean; enabled: boolean; city: string; onUse: (location: BrowsePosition) => void;
+export function useBrowseLocation({ active, enabled, city, onUse, monitor = false }: {
+  active: boolean; enabled: boolean; city: string; monitor?: boolean; onUse: (location: BrowsePosition) => void;
 }) {
   const [choice, setChoice] = useState<BrowseChoice>();
   const [history, setHistory] = useState<BrowseChoice[]>([]);
@@ -14,10 +14,12 @@ export function useBrowseLocation({ active, enabled, city, onUse }: {
   const request = useRef(0);
   const lastCheck = useRef(0);
   const current = useRef({ active, enabled, city, onUse });
+  const gpsAnchor = useRef<BrowsePosition | undefined>(undefined);
   current.current = { active, enabled, city, onUse };
 
   const clear = useCallback(() => {
     request.current++;
+    gpsAnchor.current = undefined;
     setChoice(undefined); setPosition(undefined); setSuggestion(undefined); setMessage(''); setPending(false);
   }, []);
 
@@ -56,11 +58,12 @@ export function useBrowseLocation({ active, enabled, city, onUse }: {
       setMessage('');
       const next = result.location;
       if (manual) {
+        gpsAnchor.current = next;
         setPosition(next); setSuggestion(undefined);
         const pick = gpsBrowseChoice(next);
         setChoice(pick); setHistory(previous => recordBrowseChoice(previous, pick));
         current.current.onUse(next);
-      } else if (next.city !== current.current.city) {
+      } else if (next.city !== current.current.city || (monitor && gpsAnchor.current && distanceMeters(gpsAnchor.current.point, next.point) >= 350)) {
         setSuggestion(next);
         setPosition(undefined);
       } else {
@@ -71,7 +74,7 @@ export function useBrowseLocation({ active, enabled, city, onUse }: {
       setPending(false); setPosition(undefined); setSuggestion(undefined);
       if (manual) setMessage(LOCATION_MESSAGES[reason.code === 1 ? 'denied' : reason.code === 3 ? 'timeout' : 'unavailable']);
     }, { enableHighAccuracy: true, timeout: 9000, maximumAge: 0 });
-  }, [clear]);
+  }, [clear, monitor]);
 
   useEffect(() => {
     if (!active || !enabled) return;
@@ -79,17 +82,20 @@ export function useBrowseLocation({ active, enabled, city, onUse }: {
     refresh();
     window.addEventListener('focus', refresh);
     document.addEventListener('visibilitychange', refresh);
+    const timer = monitor ? window.setInterval(refresh, 30_000) : undefined;
     return () => {
+      window.clearInterval(timer);
       window.removeEventListener('focus', refresh);
       document.removeEventListener('visibilitychange', refresh);
     };
-  }, [active, enabled, locate]);
+  }, [active, enabled, locate, monitor]);
   useEffect(() => {
     if (!active) { request.current++; setPending(false); }
   }, [active]);
 
   const accept = () => {
     if (!suggestion) return;
+    gpsAnchor.current = suggestion;
     setPosition(suggestion); setSuggestion(undefined);
     const pick = gpsBrowseChoice(suggestion);
     setChoice(pick); setHistory(previous => recordBrowseChoice(previous, pick));

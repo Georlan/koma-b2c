@@ -42,10 +42,15 @@
 .kr-positions{display:flex;gap:4px;position:absolute;left:50%;transform:translateX(-50%);pointer-events:none}
 .kr-positions i{width:7px;height:7px;border-radius:6px;background:var(--koma-r-muted)}
 .kr-positions i[data-current=true]{background:var(--koma-r-accent);width:24px}
-.kr-kitchens{display:flex;align-items:center;gap:7px;overflow-x:auto;margin:-4px calc(-1 * var(--koma-r-gap));padding:4px var(--koma-r-gap);
-  scroll-padding-inline:var(--koma-r-gap);scrollbar-width:thin}
-.kr-kitchens button{flex:none;font-size:13px;white-space:nowrap;font-weight:620;padding:0 16px;border-radius:30px;border:1px solid var(--koma-r-line)}
-.kr-kitchens button[aria-pressed=true]{color:var(--koma-r-bg);background:var(--koma-r-ink);border-color:var(--koma-r-ink)}
+.kr-kitchens{display:flex;align-items:stretch;gap:4px;overflow-x:auto;margin:-3px calc(-1 * var(--koma-r-gap));
+  padding:4px var(--koma-r-gap);scroll-padding-inline:var(--koma-r-gap);scrollbar-width:none}
+.kr-kitchens button{flex:none;display:grid;justify-items:center;align-content:start;gap:4px;width:73px;min-height:72px;
+  padding:4px 1px;border:1px solid transparent;border-radius:13px;font-size:11px;line-height:1.15;font-weight:760;
+  letter-spacing:var(--cuisine-spacing);text-align:center;white-space:normal;overflow-wrap:anywhere}
+.kr-kitchens button[data-cuisine-type=serif]{font-family:var(--koma-r-serif);font-size:12px}
+.kr-cuisine-art{display:grid;place-items:center;width:44px;height:42px;border-radius:14px;
+  background:var(--cuisine-paper);color:var(--cuisine-ink)}
+.kr-kitchens button[aria-pressed=true]{background:var(--koma-r-tint);border-color:var(--koma-r-accent);color:var(--koma-r-ink)}
 .kr-places h1,.kr-home h2,.kr-nocity h1{font-size:clamp(25px,7vw,34px);letter-spacing:-.05em}
 .kr-places>.kr-row{min-height:44px;margin-top:3px}
 .kr-textlink{display:inline-flex;justify-content:center;gap:4px;align-items:center;color:var(--koma-r-accent);font-size:13px;font-weight:700}
@@ -63,6 +68,7 @@
   .kr-home .kr-places{display:grid;grid-template-columns:1fr 1fr;gap:0 22px}
   .kr-places>.kr-row{grid-column:1/-1}
   .kr-cover-text{gap:min(2.5cqw,15px)}
+  .kr-kitchens button{width:clamp(64px,calc((100% - 36px)/10),73px)}
 }
 @media(hover:hover){
   .kr-venue button:hover strong,.kr-cover-tools button:hover{color:var(--koma-r-accent)}

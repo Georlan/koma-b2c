@@ -23,3 +23,10 @@ Valide o recorte dos cartazes, a ordem das seções e o retorno da loja em 320/3
 Evidência local da retomada: 155 cenários Playwright Renaissance aprovados, nos cinco perfis de 320/360/390/430/1366 px. Após o ajuste de pausa por foco, a bateria focal da Home passou 25/25 nos mesmos perfis. TypeScript Web/Expo passou; Jest passou 210/210 (42 suítes). Isso é teste da prévia com dados sintéticos, não prova de pedido, cobrança ou dispositivo em produção.
 
 Retomada visual: 30 testes focais Web nas cinco larguras, incluindo comprovação de movimento em trilhas independentes e ausência de animação com movimento reduzido; 210 testes Expo e TypeScript Web/Expo. Nenhum aparelho Android físico homologado.
+
+### Cabeçalho, endereços e cozinhas
+
+- No Início, localização e apelido ganham o lado esquerdo; sino e a Marmitinha oficial ficam à direita. O mascote faz um salto breve e abre o Clube, sem mudar sua disponibilidade.
+- GPS é opt-in. Após autorização, a prévia confere a posição em primeiro plano usando os limites locais do catálogo. Se detectar outra cidade ou um deslocamento desde o último ponto GPS da sessão, oferece uma troca explícita. Não grava latitude/longitude, não consulta geocodificador externo, não altera endereço da sacola e não deduz rua/número do GPS. Com sinal insuficiente ou permissão negada, a edição manual continua disponível.
+- Apelidos e endereços fictícios são gravados no perfil/dispositivo de QA, não em servidor. O checkout só oferece os endereços salvos compatíveis com a cidade da loja. Web e Expo reaproveitam as regras de validação dos endereços.
+- A faixa de cozinhas usa pictogramas KÔMI e estilos tipográficos compartilhados. Açaí e Sushi podem aparecer como filtros mesmo sem oferta; nesse caso mostram estado vazio, sem lojas inventadas.

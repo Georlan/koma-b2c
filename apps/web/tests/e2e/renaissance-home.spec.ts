@@ -12,13 +12,21 @@ test('busca só de restaurantes, filtro reversível, um cartaz e volta ao contex
   const search = main.getByRole('searchbox');
   const rows = main.locator('.kr-venue');
   await expect(rows).toHaveCount(7);
+  const cuisines = main.getByRole('group', { name: 'Tipos de cozinha' });
+  for (const name of ['Açaí', 'Sushi', 'Marmitaria', 'Pizza', 'Hambúrguer']) {
+    await expect(cuisines.getByRole('button', {name, exact:true}).locator('svg')).toHaveCount(1);
+  }
+  await btn(page, 'Sushi').click();
+  await expect(main).toContainText('Sem restaurantes desta categoria aqui');
+  await expect(rows).toHaveCount(0);
+  await btn(page, 'Todas').click();
   await expect(main.locator('video')).toHaveCount(0);
   await expect(main).not.toContainText(/Ver vídeo|O que comer|Smash Duplo|R\$/);
-  await btn(page, 'Burgers').click();
+  await btn(page, 'Hambúrguer').click();
   await expect(rows).toHaveCount(1);
   await expect(main.locator('.kr-cover')).toHaveAttribute('data-theme', 'brasa');
   await expect(btn(page, /Próximo cartaz|Pausar rotação/)).toHaveCount(0);
-  await btn(page, 'Burgers').click();
+  await btn(page, 'Hambúrguer').click();
   await search.fill('frango');
   await expect(rows).toHaveCount(0);
   await expect(btn(page, 'Limpar busca e filtros')).toBeVisible();
@@ -42,13 +50,13 @@ test('busca só de restaurantes, filtro reversível, um cartaz e volta ao contex
 test('guia sem pedidos, cidade vazia e recuperação sem oferta regional', async ({ page }) => {
   await page.goto(home);
   const main = page.getByRole('main');
-  await btn(page, /Cidade, demonstração/).click();
+  await btn(page, /Sua localização/).click();
   await btn(page, /Russas/).click();
   await expect(main).toContainText('Guia informativo');
   await expect(main).toContainText('Só no Guia');
   await expect(main).toContainText('Fechado');
   await expect(main).not.toContainText(/Aceita pedidos|Ver cardápio|Adicionar/);
-  await btn(page, /Cidade, demonstração/).click();
+  await btn(page, /Sua localização/).click();
   await btn(page, /Tabuleiro do Norte/).click();
   await expect(main).toContainText('Ainda não temos restaurantes');
   await expect(main.locator('.kr-cover,video,.kr-venue')).toHaveCount(0);
@@ -105,7 +113,7 @@ test('rotação exige exposição, pausa, foco e movimento reduzido são respeit
   await running(false);
   await advance();
   await expect(cover).toHaveAttribute('data-theme', current!);
-  await btn(page, /Cidade, demonstração/).focus();
+  await btn(page, /Sua localização/).focus();
   await running(true);
   await expect(poster.getByRole('button', { name: /pausar|retomar|reproduzir/i })).toHaveCount(0);
   await page.goto('/app/renaissance#settings');

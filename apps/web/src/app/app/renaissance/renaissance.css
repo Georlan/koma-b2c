@@ -111,18 +111,22 @@ body:has(.kr dialog[open]){overflow:hidden}
 /* The complete silhouette, including steam, is centered on the header row. */
 .kr-marmitinha{display:block;position:relative;isolation:isolate;overflow:visible;width:36px;height:38px;
   background:transparent}
-.kr .kr-club-mascot:hover{background:transparent}
-.kr .kr-marmitinha img{position:absolute;max-width:none;width:44px;height:20.075px;left:3.5px;top:6px;pointer-events:none}
+.kr .kr-header-action{inline-size:44px;block-size:44px;border-radius:50%;
+  background:color-mix(in srgb,var(--koma-r-accent) 13%,var(--koma-r-bg));
+  border:1px solid color-mix(in srgb,var(--koma-r-accent) 25%,var(--koma-r-bg))}
+.kr .kr-club-mascot{margin-inline-start:5px}
+@media(hover:hover){.kr .kr-header-action:hover{background:color-mix(in srgb,var(--koma-r-accent) 20%,var(--koma-r-bg))}}
+.kr .kr-marmitinha img{position:absolute;max-width:none;width:44px;height:20.075px;left:6px;top:6.8px;pointer-events:none}
 /* The face has wide transparent margins: size for its visible ink (25px), not the PNG canvas. */
-.kr .kr-marmitinha img:last-child{width:96px;height:43.8px;left:-24.3px;top:-8px}
+.kr .kr-marmitinha img:last-child{width:96px;height:43.8px;left:-24.3px;top:-10.85px}
 [data-koma-theme=light] .kr .kr-marmitinha img:last-child{filter:brightness(.17)}
 .kr-location-saved{border-bottom:1px solid var(--koma-r-line)}
 .kr-location-form{gap:8px}
 .kr-location-form-actions .kr-btn{flex:1}
 .kr-location-form-actions .kr-textlink{min-height:44px}
 .kr-location-fields{display:grid;grid-template-columns:minmax(0,3fr) minmax(68px,1fr);gap:8px}
-.kr-club-cue{position:absolute;z-index:1;top:100%;right:0;width:max-content;pointer-events:none;
-  padding:5px 9px;border-radius:10px;background:var(--koma-r-accent);color:var(--koma-r-bg);
+.kr-club-cue{position:absolute;z-index:1;top:calc(100% - 4px);right:0;width:max-content;
+  padding:3px 9px;border-radius:10px;background:var(--koma-r-accent);color:var(--koma-r-bg);
   font-size:11px;font-weight:750;line-height:14px}
 .kr-club-cue::before{position:absolute;right:17px;top:-4px;width:9px;height:9px;rotate:45deg;
   background:inherit;border-radius:2px;content:""}

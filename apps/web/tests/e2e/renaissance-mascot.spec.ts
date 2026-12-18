@@ -11,7 +11,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     const sprite = mascot.locator('.kr-marmitinha');
     const transparent = 'rgba(0, 0, 0, 0)';
     await expect(mascot).toBeVisible();
-    await expect(mascot).toHaveCSS('background-color', transparent);
+    await expect(mascot).not.toHaveCSS('background-color', transparent);
     await expect(sprite).toHaveCSS('background-color', transparent);
 
     const layers = sprite.locator('img');
@@ -51,18 +51,23 @@ for (const colorScheme of ['light', 'dark'] as const) {
       expect(layer.visible).toBeGreaterThan(100);
     }
 
-    const bell=await page.getByRole('button',{name:'Avisos e pedidos'}).locator('svg').boundingBox();
+    const bellButton=page.getByRole('button',{name:'Avisos e pedidos'});
+    const bellBox=await bellButton.boundingBox();
+    const mascotBox=await mascot.boundingBox();
+    expect([bellBox?.y,bellBox?.width,bellBox?.height]).toEqual([mascotBox?.y,44,44]);
+    await expect(mascot).toHaveCSS('background-color',await bellButton.evaluate(node=>getComputedStyle(node).backgroundColor));
+    const bell=await bellButton.locator('svg').boundingBox();
     expect(bell).not.toBeNull();
     expect(alpha[1]!.inkWidth).toBeGreaterThanOrEqual(24);
     await expect(mascot).toHaveCSS('min-width','44px');
     const bellCenter=bell!.y+bell!.height/2;
     const outlineCenter=(Math.min(...alpha.map(layer=>layer.inkTop))+Math.max(...alpha.map(layer=>layer.inkBottom)))/2;
     expect(Math.abs(outlineCenter-bellCenter)).toBeLessThan(1.5);
-    expect(Math.abs(alpha[1]!.inkCenterY-bellCenter)).toBeLessThan(3.5);
+    expect(Math.abs(alpha[1]!.inkCenterY-bellCenter)).toBeLessThan(1.5);
 
     if (await page.evaluate(() => matchMedia('(hover: hover)').matches)) {
       await mascot.hover();
-      await expect(mascot).toHaveCSS('background-color', transparent);
+      await expect(sprite).toHaveCSS('background-color', transparent);
     }
     await mascot.screenshot({ path: testInfo.outputPath(`marmitinha-${colorScheme}.png`) });
     const navigation = page.getByRole('navigation', { name: 'Navegação principal' });
@@ -118,7 +123,7 @@ test('favicon responde e as duas faces Fraunces carregam de arquivos locais', as
   expect(fonts.every(url => new URL(url).origin === new URL(page.url()).origin)).toBe(true);
 });
 
-test('dica do Clube nasce na Marmitinha sem deslocar ou notificar o sino', async ({page})=>{
+test('dica do Clube persiste até abrir o Clube sem deslocar ou notificar o sino', async ({page})=>{
   await page.clock.install();
   await page.goto('/app/renaissance#home');
   const mascot=page.getByRole('button',{name:'Marmitinha, abrir Clube KÔMI'});
@@ -130,8 +135,14 @@ test('dica do Clube nasce na Marmitinha sem deslocar ou notificar o sino', async
   expect(await mascot.boundingBox()).toEqual(bounds);
   expect(await bell.boundingBox()).toEqual(bellBounds);
   await expect(bell.locator('.kr-count')).toHaveCount(0);
-  await page.clock.fastForward(6000);
-  await expect(mascot.locator('.kr-club-cue')).toHaveCount(0);
+  await page.clock.fastForward(60_000);
+  await expect(mascot.locator('.kr-club-cue')).toBeVisible();
+  await page.reload();
+  await page.clock.fastForward(1500);
+  await expect(mascot.locator('.kr-club-cue')).toBeVisible();
+  await mascot.locator('.kr-club-cue').click();
+  await expect(page).toHaveURL(/#club$/);
+  await page.getByRole('button',{name:'Início',exact:true}).click();
   await page.reload();
   await page.clock.fastForward(1500);
   await expect(mascot.locator('.kr-club-cue')).toHaveCount(0);

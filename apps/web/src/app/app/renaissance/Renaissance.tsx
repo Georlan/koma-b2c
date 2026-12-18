@@ -64,7 +64,7 @@ function Inbox(){
   const unread=keys.filter(k=>!data.seen.includes(k)).length;
   function visit(screen:Screen,id?:string){setOpen(false);go(screen,id)}
   return <>
-    <button className="kr-icon" aria-label={'Avisos e pedidos'+(unread?', '+unread+' novos':'')}
+    <button className="kr-icon kr-header-action" aria-label={'Avisos e pedidos'+(unread?', '+unread+' novos':'')}
       aria-haspopup="dialog" onClick={()=>{setOpen(true);if(unread)update({seen:keys})}}>
       <Bell size={22}/>{!!unread && <b className="kr-count">{unread}</b>}
     </button>
@@ -85,19 +85,19 @@ function Inbox(){
   </>;
 }
 function ClubMascot({open}: {open: () => void}){
-  const [cue,setCue]=useState(false);
+  const {data,update}=useSession();
+  const [ready,setReady]=useState(false);
+  const cue=ready && !data.clubCueOpened;
   useEffect(()=>{
-    const key=DEVICE+':club-cue';
-    try { if(sessionStorage.getItem(key)) return; } catch { return; }
-    const show=window.setTimeout(()=>{
-      try { sessionStorage.setItem(key,'1'); } catch { return; }
-      setCue(true);
-    },800);
-    const hide=window.setTimeout(()=>setCue(false),5000);
-    return ()=>{window.clearTimeout(show);window.clearTimeout(hide);};
+    const show=window.setTimeout(()=>setReady(true),650);
+    return ()=>window.clearTimeout(show);
   },[]);
-  return <button className="kr-icon kr-club-mascot" data-cue={cue || undefined}
-    aria-label="Marmitinha, abrir Clube KÔMI" onClick={open}>
+  function openClub(){
+    if(!data.clubCueOpened)update({clubCueOpened:true});
+    open();
+  }
+  return <button className="kr-icon kr-header-action kr-club-mascot" data-cue={cue || undefined}
+    aria-label="Marmitinha, abrir Clube KÔMI" onClick={openClub}>
     <span className="kr-marmitinha" aria-hidden="true">
       <img src="/brand/entry-v2/smoke.png" alt=""/>
       <img src="/brand/entry-v2/face.png" alt=""/>

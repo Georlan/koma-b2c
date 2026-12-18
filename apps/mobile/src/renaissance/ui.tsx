@@ -22,6 +22,7 @@ export const design = StyleSheet.create({
   strip: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 2 },
   field: { minHeight: 48, borderRadius: 10, borderWidth: 1, paddingVertical: 10, paddingHorizontal: 12, fontSize: 16 },
   block: { borderRadius: 18, padding: 18, overflow: 'hidden', gap: 12 },
+  headerAction: { width:44,height:44,borderRadius:22,alignItems:'center',justifyContent:'center' },
   topbar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 13, gap: 5, zIndex: 2, minHeight: 56, width: '100%', maxWidth: 690, alignSelf: 'center' },
   thumb: { width: 70, height: 86, borderRadius: 12 },
 });
@@ -139,7 +140,7 @@ export function TopBar({ home, orders }: { home?: boolean; orders?: boolean }) {
     <NativeLocationHeader home={home}/>
     {activity ? <Pressable accessibilityRole="button" accessibilityLabel="Avisos"
       accessibilityValue={{ text: unread ? unread + (unread === 1 ? ' novo' : ' novos') : 'Em dia' }}
-      onPress={() => push({ type: 'activity' })} style={design.touch}>
+      onPress={() => push({ type: 'activity' })} style={[design.headerAction,{backgroundColor:p.accentSoft}]}>
       <KomaIcon name="notifications" color={p.textPrimary} />
       {!!unread && <View style={{ position: 'absolute', top: 0, right: 0, minWidth: 19, minHeight: 19,
         alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: p.actionBg }}>

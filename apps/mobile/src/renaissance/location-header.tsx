@@ -49,39 +49,43 @@ export function NativeLocationHeader({ home }: { home?: boolean }) {
   </>;
 }
 
-let seenClubCue = false;
-
 export function ClubMascot() {
-  const { navigate, p, theme } = useStudio();
+  const { navigate, p, theme, prefs, commit } = useStudio();
   const reduced = useReducedMotion();
   const beat=useSharedValue(1);
-  const [cue,setCue]=useState(false);
+  const [ready,setReady]=useState(false);
+  const cue=ready && !prefs.clubCueOpened;
   const imageStyle=useAnimatedStyle(()=>({transform:[{scale:beat.value}]}));
   useEffect(()=>{
-    if(seenClubCue)return;
+    if(prefs.clubCueOpened)return;
     const intro=setTimeout(()=>{
-      seenClubCue=true;
-      setCue(true);
+      setReady(true);
       if(!reduced)beat.value=withSequence(withTiming(1.08,{duration:180}),withTiming(.98,{duration:200}),
         withTiming(1.04,{duration:120}),withTiming(1,{duration:160}));
-    },800);
-    const hide=setTimeout(()=>setCue(false),5000);
-    return ()=>{clearTimeout(intro);clearTimeout(hide);cancelAnimation(beat);};
-  },[beat,reduced]);
-  return <Pressable accessibilityRole="button" accessibilityLabel="Marmitinha, abrir Clube KÔMI"
-    onPress={()=>navigate('/clube')} style={design.touch}>
-    <Animated.View style={[imageStyle,{width:36,height:38,overflow:'visible'}]}>
-      <Image source={require('../../../web/public/brand/entry-v2/smoke.png')} accessible={false} resizeMode="stretch"
-        style={{position:'absolute',width:44,height:20.075,left:3.5,top:6}}/>
-      <Image source={require('../../../web/public/brand/entry-v2/face.png')} accessible={false} resizeMode="stretch"
-        style={{position:'absolute',width:96,height:43.8,left:-24.3,top:-8,tintColor:theme==='light'?p.textPrimary:undefined}}/>
-    </Animated.View>
-    {cue && <View pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
-      style={{position:'absolute',top:44,right:0,width:110,paddingHorizontal:8,paddingVertical:5,borderRadius:10,
+    },650);
+    return ()=>{clearTimeout(intro);cancelAnimation(beat);};
+  },[beat,reduced,prefs.clubCueOpened]);
+  function openClub(){
+    if(!prefs.clubCueOpened)commit({clubCueOpened:true});
+    navigate('/clube');
+  }
+  return <>
+    <Pressable accessibilityRole="button" accessibilityLabel="Marmitinha, abrir Clube KÔMI"
+      onPress={openClub} style={[design.headerAction,{backgroundColor:p.accentSoft}]}>
+      <Animated.View style={[imageStyle,{width:36,height:38,overflow:'visible'}]}>
+        <Image source={require('../../../web/public/brand/entry-v2/smoke.png')} accessible={false} resizeMode="stretch"
+          style={{position:'absolute',width:44,height:20.075,left:6,top:6.8}}/>
+        <Image source={require('../../../web/public/brand/entry-v2/face.png')} accessible={false} resizeMode="stretch"
+          style={{position:'absolute',width:96,height:43.8,left:-24.3,top:-10.85,tintColor:theme==='light'?p.textPrimary:undefined}}/>
+      </Animated.View>
+    </Pressable>
+    {cue && <Pressable accessibilityRole="button" accessibilityLabel="Conheça o Clube"
+      onPress={openClub}
+      style={{position:'absolute',top:44,right:13,width:110,paddingHorizontal:8,paddingVertical:3,borderRadius:10,
         alignItems:'center',backgroundColor:p.actionBg}}>
-      <View style={{position:'absolute',width:9,height:9,top:-4,right:17,borderRadius:2,
+      <View pointerEvents="none" style={{position:'absolute',width:9,height:9,top:-4,right:17,borderRadius:2,
         backgroundColor:p.actionBg,transform:[{rotate:'45deg'}]}}/>
       <Copy kind="label" color={p.actionText} style={{fontSize:11,lineHeight:14}}>Conheça o Clube</Copy>
-    </View>}
-  </Pressable>;
+    </Pressable>}
+  </>;
 }

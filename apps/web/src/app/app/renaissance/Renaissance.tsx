@@ -106,7 +106,7 @@ function ClubMascot({open}: {open: () => void}){
     </span>
     {cue && <span className="kr-club-cue" aria-hidden="true">
       <span className="kr-club-cue-label">Conheça o Clube</span>
-      <span className="kr-club-spark">!</span>
+      <span className="kr-club-spark"/>
     </span>}
   </button>;
 }

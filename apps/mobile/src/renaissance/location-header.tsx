@@ -92,10 +92,7 @@ export function ClubMascot() {
       <View pointerEvents="none" style={{position:'absolute',width:9,height:9,top:-4,right:17,borderRadius:2,
         backgroundColor:p.actionBg,transform:[{rotate:'45deg'}]}}/>
       <Animated.View pointerEvents="none" accessible={false}
-        style={[sparkStyle,{position:'absolute',left:-15,top:-6,width:16,height:16,borderRadius:8,
-          alignItems:'center',justifyContent:'center',backgroundColor:p.page,borderColor:p.accentText,borderWidth:1}]}>
-        <Copy kind="label" color={p.accentText} style={{fontSize:10,lineHeight:12}}>!</Copy>
-      </Animated.View>
+        style={[sparkStyle,{position:'absolute',left:-11,top:-6,width:9,height:9,borderRadius:5,backgroundColor:p.accentText}]}/>
       <Copy kind="label" color={p.actionText} style={{fontSize:11,lineHeight:14}}>Conheça o Clube</Copy>
     </Pressable>}
   </>;

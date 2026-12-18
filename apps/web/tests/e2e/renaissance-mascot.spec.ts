@@ -173,6 +173,7 @@ test('Marmitinha mexe em mais de um ciclo sem mover os botões e respeita movime
   expect(samples?.rest).toBe(0);
   expect(samples?.second).toBeLessThan(-3.5);
   const spark=mascot.locator('.kr-club-spark');
+  await expect(spark).toHaveText('');
   const sparkRise=await spark.evaluate(node=>{
     const motion=node.getAnimations().find(anim=>anim instanceof CSSAnimation && anim.animationName==='kr-club-spark-out')!;
     motion.pause();

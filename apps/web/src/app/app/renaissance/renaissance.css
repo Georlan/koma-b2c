@@ -128,9 +128,9 @@ body:has(.kr dialog[open]){overflow:hidden}
 .kr-club-cue{position:absolute;z-index:1;top:calc(100% + 3px);right:0;width:max-content;
   font-size:11px;font-weight:750;line-height:14px}
 .kr-club-cue-label{display:block;padding:3px 10px;border-radius:10px;background:var(--koma-r-accent);color:var(--koma-r-bg)}
-.kr-club-spark{display:grid;place-items:center;position:absolute;top:-6px;left:-15px;width:16px;height:16px;
-  border-radius:50%;background:var(--koma-r-bg);color:var(--koma-r-accent);border:1px solid currentColor;
-  pointer-events:none;font-size:11px;font-weight:850}
+.kr-club-spark{display:grid;place-items:center;position:absolute;top:-6px;left:-11px;width:9px;height:9px;
+  border-radius:50%;background:var(--koma-r-accent);color:var(--koma-r-accent);
+  pointer-events:none}
 .kr-club-spark::after{content:"";position:absolute;inset:-1px;border:1px solid currentColor;border-radius:50%;opacity:0}
 .kr-club-cue::before{position:absolute;right:17px;top:-4px;width:9px;height:9px;rotate:45deg;
   background:var(--koma-r-accent);border-radius:2px;content:""}

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { AccessibilityInfo, Alert, AppState, Share } from 'react-native';
 import * as Location from 'expo-location';
+import * as Haptics from 'expo-haptics';
 import { State } from 'react-native-gesture-handler';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 import { HOME_CAMPAIGN_HOLD_MS } from '@koma-b2c/domain/prototype-home-carousel';
@@ -82,6 +83,7 @@ jest.mock('@koma-b2c/api-client', () => ({
   simulatePrototypeOrder: jest.fn(), simulateProgress: jest.fn(),
 }));
 jest.mock('expo-haptics', () => ({
+  selectionAsync: jest.fn(async () => {}),
   ImpactFeedbackStyle: { Light: 'light' }, impactAsync: jest.fn(async () => {}),
   NotificationFeedbackType: { Success: 'success' }, notificationAsync: jest.fn(async () => {}),
 }));
@@ -110,6 +112,7 @@ beforeEach(() => {
   mockStorageFailure = false;
   mockReduced = true;
   mockFiles.clear();
+  jest.mocked(Haptics.selectionAsync).mockClear();
   mockPlayer.play.mockClear();
   mockPlayer.pause.mockClear();
   jest.spyOn(Alert, 'alert').mockImplementation(() => {});
@@ -130,6 +133,9 @@ test('a dock deixa Clube no centro e pedidos fora das cinco abas, inclusive sem 
   await tap('Tabuleiro do Norte');
   expect(screen.getByText('Ainda não há restaurantes em Tabuleiro do Norte.')).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: 'Trocar de cidade' })).toBeOnTheScreen();
+  expect(screen.getByTestId('city-empty-mascot', { includeHiddenElements: true }).props.accessible).toBe(false);
+  expect(screen.queryByTestId('home-catalog-tools')).toBeNull();
+  expect(screen.queryByTestId('restaurant-posters')).toBeNull();
   await tab('Clube');
   expect(screen.getByText('Sem cobertura em Tabuleiro do Norte.')).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: /Assinar|Resgatar/ })).toBeNull();
@@ -654,9 +660,9 @@ test('cartaz só avança em repouso, com visibilidade e sem foco, sem controle d
   await fireEvent(position(2), 'blur');
   const list = screen.getByTestId('restaurant-list');
   // The cover still intersects the plain viewport, but more than half is concealed behind the sticky strip.
-  await fireEvent(screen.getByTestId('home-catalog-tools'),'layout',{nativeEvent:{layout:{height:128}}});
-  await fireEvent(screen.getByTestId('restaurant-posters'),'layout',{nativeEvent:{layout:{height:222,width:358,y:144}}});
-  await fireEvent(list,'scroll',{nativeEvent:{contentOffset:{y:155}}});
+  await fireEvent(screen.getByTestId('home-catalog-tools'),'layout',{nativeEvent:{layout:{height:128,y:100}}});
+  await fireEvent(screen.getByTestId('restaurant-posters'),'layout',{nativeEvent:{layout:{height:222,width:358,y:244}}});
+  await fireEvent(list,'scroll',{nativeEvent:{contentOffset:{y:255}}});
   await tick();
   expect(position(2)).toBeOnTheScreen();
   await fireEvent(list, 'scroll', { nativeEvent: { contentOffset: { y: 420 } } });
@@ -791,7 +797,13 @@ test('Home nativa mantém uma única busca e faixa de cozinhas no cabeçalho pre
   await render(<Lab />);
   const list=screen.getByTestId('restaurant-list');
   const tools=screen.getByTestId('home-catalog-tools');
-  expect(list.props.stickyHeaderIndices).toEqual([0]);
+  expect(list.props.stickyHeaderIndices).toEqual([1]);
+  const identity=within(list).getByTestId('home-identity');
+  expect(within(identity).getByRole('button',{name:'Cidade, Limoeiro do Norte'})).toBeOnTheScreen();
+  expect(within(identity).getByRole('button',{name:'Avisos'})).toBeOnTheScreen();
+  expect(within(identity).getByRole('button',{name:'Marmitinha, abrir Clube KÔMI'})).toBeOnTheScreen();
+  expect(within(identity).getByRole('button',{name:'Benefícios do Clube'})).toBeOnTheScreen();
+  expect(within(tools).queryByRole('button',{name:'Avisos'})).toBeNull();
   expect(screen.getAllByLabelText('Buscar restaurante ou cozinha')).toHaveLength(1);
   expect(screen.getAllByRole('button',{name:'Marmitaria'})).toHaveLength(1);
   expect(within(tools).getByLabelText('Buscar restaurante ou cozinha')).toBeOnTheScreen();
@@ -799,6 +811,12 @@ test('Home nativa mantém uma única busca e faixa de cozinhas no cabeçalho pre
   await fireEvent.scroll(list,{nativeEvent:{contentOffset:{x:0,y:250}}});
   await tap('Marmitaria');
   expect(screen.getByRole('button',{name:'Marmitaria',selected:true})).toBeOnTheScreen();
+  expect(Haptics.selectionAsync).toHaveBeenCalledTimes(1);
+  await tap('Marmitaria');
+  expect(screen.getByRole('button',{name:'Todas',selected:true})).toBeOnTheScreen();
+  await tap('Todas');
+  expect(Haptics.selectionAsync).toHaveBeenCalledTimes(2);
+  await tap('Marmitaria');
   expect(screen.getByRole('button',{name:/^Ver cardápio de Marmitaria Raiz/})).toBeOnTheScreen();
   expect(screen.queryByRole('button',{name:/^Ver cardápio de Brasa do Vale Burger/})).toBeNull();
   expect(screen.getByTestId('restaurant-posters')).toBeOnTheScreen();

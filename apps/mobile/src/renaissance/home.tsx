@@ -1,6 +1,8 @@
 import { useCallback, useRef, useState } from 'react';
-import { AppState, Image, Pressable, ScrollView, View, type LayoutRectangle } from 'react-native';
+import { AppState, Image, Platform, Pressable, ScrollView, View, type LayoutRectangle } from 'react-native';
 import { useFocusEffect } from 'expo-router';
+import * as Haptics from 'expo-haptics';
+import { useReducedMotion } from 'react-native-reanimated';
 import { KOMA_CLUBE_PLANS } from '@koma-b2c/domain';
 import { restaurantHome } from '@koma-b2c/domain/restaurant-home';
 import { renaissanceHomeCampaigns } from '@koma-b2c/domain/renaissance-home-campaigns';
@@ -15,9 +17,10 @@ import { formatLocalMoney } from '../components/NativeLocalMenu';
 import { NativeKomiSearchField } from '../components/NativeKomiSearchField';
 import { Impressao } from './impressao';
 import { RestaurantPosters } from './restaurant-posters';
+import { MarmitinhaArt } from './location-header';
 import { KomaIcon } from '../components/KomaIcon';
 import { catalog, useStudio } from './context';
-import { Action, Copy, design, Details, LineLink, Page, StoreRow } from './ui';
+import { Action, Copy, design, Details, LineLink, Page, StoreRow, TopBar } from './ui';
 
 const mascot = require('../../../web/public/brand/entry-v2/face.png');
 
@@ -49,14 +52,20 @@ export function Welcome() {
 
 export function Home() {
   const { city } = usePrototype();
-  return <Page home scroll={false}><CityHome key={city} /></Page>;
+  return <Page hideTopBar scroll={false}><CityHome key={city} /></Page>;
 }
 
 function CityHome() {
-  const { stores, p, theme, fonts, push, explore } = useStudio();
+  const { stores, p, theme, push, explore } = useStudio();
   const { city, savedIds, simulations } = usePrototype();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('');
+  function chooseCuisine(id: string) {
+    const next = id === category ? '' : id;
+    if (next === category) return;
+    setCategory(next);
+    if (Platform.OS === 'android' || Platform.OS === 'ios') void Haptics.selectionAsync().catch(() => {});
+  }
   const [open, toggle] = useState(false);
   const [filters, setFilters] = useState<HomeFilter[]>([]);
   const [minute, setMinute] = useState(() => localEditorialMinute(new Date()));
@@ -76,35 +85,46 @@ function CityHome() {
     ...section, stores: section.stores.filter(store => matchesHomeFilters(store, filters)),
   })).filter(section => section.stores.length) : home.sections;
 
-  // Coordinates are relative to this scroll view, independent of the header and dock.
-  const viewport = useRef({ top: 0, height: 0, stickyHeight: 0, poster: null as LayoutRectangle | null });
+  // Layout coordinates are relative to the same scrolling content.
+  const viewport = useRef({ top: 0, height: 0, identityEnd: Infinity, tools: null as LayoutRectangle | null,
+    poster: null as LayoutRectangle | null });
+  const [identityVisible, setIdentityVisible] = useState(true);
   const [visible, setVisible] = useState(false);
   const [interacting, setInteracting] = useState(false);
   const [focused, setFocused] = useState(false);
   function measure() {
-    const { top, height, stickyHeight, poster } = viewport.current;
-    // The fixed controls can cover the banner while it scrolls underneath.
-    const visibleTop = top + stickyHeight;
+    const { top, height, identityEnd, tools, poster } = viewport.current;
+    setIdentityVisible(top < identityEnd);
+    const visibleTop = tools ? Math.max(top, tools.y) + tools.height : top;
     setVisible(!!poster && poster.height > 0 && height > 0 &&
       Math.min(top + height, poster.y + poster.height) - Math.max(visibleTop, poster.y) >= poster.height / 2);
   }
-  if (!home.hasCatalog) return <ScrollView contentContainerStyle={design.scroll}>
-    <Image source={mascot} resizeMode="contain" accessible={false} style={{ width: 116, height: 64 }} />
-    <Copy kind="head">Ainda não há restaurantes em {city}.</Copy>
-    <Action label="Trocar de cidade" primary icon="pin" onPress={() => push({ type: 'city' })} />
-    <Action label="Explorar o Guia" icon="explore" onPress={() => explore('Guia')} />
+  if (!home.hasCatalog) return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[design.scroll, { paddingTop: 0 }]}>
+    <View style={{ marginHorizontal: -13 }}><TopBar home /></View>
+    <View style={{ alignItems: 'center', paddingVertical: 14, gap: 12 }}>
+      <MarmitinhaArt testID="city-empty-mascot" scale={2} />
+      <Copy kind="head" style={{ textAlign: 'center' }}>Ainda não há restaurantes em {city}.</Copy>
+      <View style={[design.wrap, { justifyContent: 'center' }]}>
+        <Action label="Trocar de cidade" primary icon="pin" onPress={() => push({ type: 'city' })} />
+        <Action label="Explorar o Guia" icon="explore" onPress={() => explore('Guia')} />
+      </View>
+    </View>
   </ScrollView>;
 
-  return <ScrollView testID="restaurant-list" stickyHeaderIndices={[0]} removeClippedSubviews={false}
-    keyboardShouldPersistTaps="handled" contentContainerStyle={[design.scroll, { gap: 10 }]}
+  return <ScrollView testID="restaurant-list" stickyHeaderIndices={[1]} removeClippedSubviews={false}
+    keyboardShouldPersistTaps="handled" contentContainerStyle={[design.scroll, { gap: 10, paddingTop: 0 }]}
     onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
     onTouchStart={() => setInteracting(true)} onTouchEnd={() => setInteracting(false)} onTouchCancel={() => setInteracting(false)}
     onScrollBeginDrag={() => setInteracting(true)} onScrollEndDrag={() => setInteracting(false)}
     onMomentumScrollBegin={() => setInteracting(true)} onMomentumScrollEnd={() => setInteracting(false)}
     onLayout={event => { viewport.current.height = event.nativeEvent.layout.height; measure(); }}
     onScroll={event => { viewport.current.top = event.nativeEvent.contentOffset.y; measure(); }} scrollEventThrottle={64}>
-    <View testID="home-catalog-tools" style={{ backgroundColor: p.page, gap: 8, paddingBottom: 4 }}
-      onLayout={event => { viewport.current.stickyHeight = event.nativeEvent.layout.height; measure(); }}>
+    <View testID="home-identity" style={{ marginHorizontal: -13 }}
+      onLayout={event => { const { y, height } = event.nativeEvent.layout; viewport.current.identityEnd = y + height; measure(); }}>
+      <TopBar home visible={identityVisible} />
+    </View>
+    <View testID="home-catalog-tools" style={{ backgroundColor: p.page, gap: 8, paddingVertical: 4 }}
+      onLayout={event => { viewport.current.tools = event.nativeEvent.layout; measure(); }}>
       <View style={design.line}>
         <View style={{ flex: 1 }}>
           <NativeKomiSearchField theme={theme} value={query} onChange={setQuery}
@@ -122,24 +142,8 @@ function CityHome() {
       </View>}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
         contentContainerStyle={[design.strip, { gap: 12 }]} style={{ flexGrow: 0 }}>
-        {[{id:'',label:'Todas',art:'all' as const}, ...home.categories].map(item=>{
-          const art = RENAISSANCE_CUISINE_ART[item.art];
-          const selected = item.id === category;
-          return <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={item.label}
-            accessibilityState={{ selected }} onPress={() => setCategory(selected ? '' : item.id)}
-            style={({ pressed }) => [{ width: 72, minHeight: 72, alignItems: 'center', padding: 5, gap: 4,
-              borderRadius: 13, backgroundColor: selected ? p.accentSoft : p.raised, opacity: pressed ? .8 : 1 }]}>
-            <View style={{ width: 44, height: 42, borderRadius: 14, backgroundColor: theme === 'dark' || selected ? 'transparent' : art.paper,
-              alignItems: 'center', justifyContent: 'center' }}>
-              <KomaIcon name={art.icon} size={29} color={theme === 'dark' || selected ? p.accentText : art.ink} treatment="outline"/>
-            </View>
-            <Copy kind="label" color={selected ? p.accentText : p.textPrimary}
-              style={{ fontFamily: fonts ? art.type === 'serif' ? 'FrauncesBold' : 'InterBold' : undefined,
-                fontSize: art.type === 'serif' ? 12 : 11, lineHeight: 15, letterSpacing: art.spacing, textAlign: 'center' }}>
-              {item.label}
-            </Copy>
-          </Pressable>;
-        })}
+        {[{ id: '', label: 'Todas', art: 'all' as const }, ...home.categories].map(item =>
+          <CuisineButton key={item.id} item={item} selected={item.id === category} onPress={() => chooseCuisine(item.id)} />)}
       </ScrollView>
     </View>
     <RestaurantPosters campaigns={campaigns}
@@ -170,6 +174,36 @@ function CityHome() {
       ? <LineLink icon="bookmark" label={'Quero Provar (' + savedIds.length + ')'} onPress={() => push({ type: 'saved' })} />
       : <LineLink icon="explore" label="Roteiros e coleções" onPress={() => explore('Coleções')} />)}
   </ScrollView>;
+}
+
+function CuisineButton({ item, selected, onPress }: {
+  item: { label: string; art: keyof typeof RENAISSANCE_CUISINE_ART }; selected: boolean; onPress: () => void;
+}) {
+  const { p, theme, fonts } = useStudio();
+  const reduced = useReducedMotion();
+  const [focused, setFocused] = useState(false);
+  const art = RENAISSANCE_CUISINE_ART[item.art];
+  return <Pressable accessibilityRole="button" accessibilityLabel={item.label} accessibilityState={{ selected }}
+    onPress={onPress} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
+    style={({ pressed }) => ({
+      width: 72, minHeight: 74, alignItems: 'center', padding: 4, gap: 4, borderRadius: 13, borderWidth: 1,
+      borderColor: focused || selected ? p.accentText : p.border,
+      backgroundColor: selected || pressed ? p.accentSoft : p.raised,
+    })}>
+    {({ pressed }) => <>
+      <View pointerEvents="none" style={{ width: 44, height: 42, borderRadius: 14,
+        backgroundColor: theme === 'dark' || selected ? 'transparent' : art.paper,
+        alignItems: 'center', justifyContent: 'center',
+        transform: !reduced && pressed ? [{ scale: .94 }] : undefined }}>
+        <KomaIcon name={art.icon} size={29} color={theme === 'dark' || selected ? p.accentText : art.ink} treatment="outline" />
+      </View>
+      <Copy kind="label" color={selected ? p.accentText : p.textPrimary}
+        style={{ fontFamily: fonts ? art.type === 'serif' ? 'FrauncesBold' : 'InterBold' : undefined,
+          fontSize: art.type === 'serif' ? 12 : 11, lineHeight: 15, letterSpacing: art.spacing, textAlign: 'center' }}>
+        {item.label}
+      </Copy>
+    </>}
+  </Pressable>;
 }
 
 export function Club() {

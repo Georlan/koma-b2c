@@ -132,12 +132,12 @@ export function Feedback() {
   </View>;
 }
 
-export function TopBar({ home, orders }: { home?: boolean; orders?: boolean }) {
+export function TopBar({ home, orders, visible = true }: { home?: boolean; orders?: boolean; visible?: boolean }) {
   const { p, navigate, push, identity, unread, prefs, stores, commit, panel } = useStudio();
   const { bag, city, simulations } = usePrototype();
   const activity = home || !!simulations.receipts.length || !!identity.awards.length;
   const invitePending = Boolean(home && shouldShowClubHomeInvite(city, stores, prefs.clubCueRevision));
-  const motion = useClubHomeMotion(invitePending && !panel);
+  const motion = useClubHomeMotion(invitePending && !panel && visible);
   function openClub() {
     if (invitePending) commit({ clubCueRevision: CLUB_HOME_INVITE_REVISION });
     navigate('/clube');
@@ -162,13 +162,13 @@ export function TopBar({ home, orders }: { home?: boolean; orders?: boolean }) {
   </>;
 }
 
-export function Page({ children, home, scroll = true, register, orders }: {
-  children: ReactNode; home?: boolean; scroll?: boolean; register?: boolean; orders?: boolean;
+export function Page({ children, hideTopBar, scroll = true, register, orders }: {
+  children: ReactNode; hideTopBar?: boolean; scroll?: boolean; register?: boolean; orders?: boolean;
 }) {
   const { p, push } = useStudio();
   const [offset, measure] = useState(92);
   return <SafeAreaView edges={['left', 'top', 'right']} style={{ flex: 1, backgroundColor: p.page }}>
-    <TopBar home={home} orders={orders} />
+    {!hideTopBar && <TopBar orders={orders} />}
     {scroll ? <ScrollView keyboardShouldPersistTaps="handled"
       contentContainerStyle={[design.scroll, register && { paddingBottom: offset }]}>{children}</ScrollView> : children}
     {register && <RegisterButton onPress={() => push({ type: 'register' })} measure={measure} />}

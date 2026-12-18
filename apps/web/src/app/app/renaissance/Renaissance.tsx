@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, useCallback, useTransition, type ReactNode } from 'react';
 import { ArrowLeft, ChevronRight, X, Bell, ReceiptText, ShoppingBag, BookOpen, Compass } from 'lucide-react';
+import { MarmitinhaArt } from './MarmitinhaArt';
 import { CLUB_HOME_INVITE_LABEL, CLUB_HOME_INVITE_REVISION, shouldShowClubHomeInvite } from '@koma-b2c/domain/prototype-club-home';
 import { RENAISSANCE_CATALOG } from '@koma-b2c/domain/renaissance-catalog';
 import { BADGES, CASHEW, grantAwards } from '@koma-b2c/domain/identity-engine';
@@ -100,10 +101,7 @@ function ClubMascot({open,invite}: {open:()=>void;invite:boolean}){
     <button type="button" className="kr-icon kr-header-action kr-club-mascot"
       data-cue={invite && ready || undefined} data-ready={ready || undefined}
       aria-label="Marmitinha, abrir Clube KÔMI" onClick={openClub}>
-      <span className="kr-marmitinha" aria-hidden="true">
-        <img src="/brand/entry-v2/smoke.png" alt=""/>
-        <img src="/brand/entry-v2/face.png" alt=""/>
-      </span>
+      <MarmitinhaArt/>
     </button>
     {invite && <button type="button" className="kr-club-cue" data-ready={ready || undefined} onClick={openClub}>
       <span className="kr-club-cue-shine" aria-hidden="true"/>
@@ -119,7 +117,7 @@ function Header({clubInvite}:{clubInvite:boolean}){
   const showBack = personal.includes(route.screen) && (!['profile','journal'].includes(route.screen)||route.id)
     || route.screen==='creator'||route.screen==='mesa';
   const showBag = cart.totalCount>0 && !['home','explore'].includes(route.screen);
-  return <header className="kr-header local-header">
+  return <header className="kr-header local-header" role="banner">
     {showBack && <button className="kr-icon" aria-label="Voltar" onClick={back}><ArrowLeft/></button>}
     <LocationSelector/>
     {showBag && <button className="kr-icon" aria-label={'Sacola, '+cart.totalCount+' itens'} onClick={()=>go('cart')}>
@@ -130,8 +128,8 @@ function Header({clubInvite}:{clubInvite:boolean}){
   </header>;
 }
 
-function renderScreen(screen:Screen,pendingCity:boolean): ReactNode {
-  if (screen==='home') return <Home pendingCity={pendingCity}/>;
+function renderScreen(screen:Screen,pendingCity:boolean,clubInvite:boolean): ReactNode {
+  if (screen==='home') return <Home pendingCity={pendingCity} header={<Header clubInvite={clubInvite}/>}/>;
   if (screen==='mesa') return <Table/>;
   if (market.includes(screen)) return <Commerce/>;
   if (exploration.includes(screen)) return <Explore/>;
@@ -291,8 +289,8 @@ function App({seed,setSeed}:{seed:Seed;setSeed:(s:Seed)=>void}){
     <KomiContext.Provider value={{route,go,back,city,catalog:RENAISSANCE_CATALOG,name:member.name,identity,setIdentity,saved,toggleSaved,favorite,discovery,setDiscovery:next=>update({discovery:next}),share,notify,sound,dataSaver,isPublic}}>
       <div className="kr" data-screen={route.screen}
         data-club-invite={clubInvite || undefined}>
-        {!market.includes(route.screen) && !['welcome','login','signup','city','settings','privacy','claim'].includes(route.screen) && <Header clubInvite={clubInvite}/>}
-        <main tabIndex={-1} ref={main}>{renderScreen(route.screen,pendingCity)}</main>
+        {!market.includes(route.screen) && !['welcome','login','signup','city','settings','privacy','claim','home'].includes(route.screen) && <Header clubInvite={clubInvite}/>}
+        <main tabIndex={-1} ref={main}>{renderScreen(route.screen,pendingCity,clubInvite)}</main>
         {route.screen!=='welcome' && <Dock/>}
         {notice.message && <div className="kr-notice">
           <span role="status">{notice.message}</span>

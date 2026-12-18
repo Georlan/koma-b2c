@@ -85,8 +85,21 @@ export function useClubHomeMotion(active: boolean) {
 
 type ClubMotion = ReturnType<typeof useClubHomeMotion>;
 
-export function ClubMascot({ motion, onPress }: { motion: ClubMotion; onPress: () => void }) {
+// The Home and the no-coverage state use the same official two-layer character art.
+export function MarmitinhaArt({ scale = 1, testID }: { scale?: number; testID?: string }) {
   const { p, theme } = useStudio();
+  return <View testID={testID} pointerEvents="none" accessible={false} accessibilityElementsHidden
+    importantForAccessibility="no-hide-descendants" style={{ width: 36 * scale, height: 38 * scale, overflow: 'hidden' }}>
+    <Image source={require('../../../web/public/brand/entry-v2/smoke.png')} accessible={false} resizeMode="stretch"
+      style={{ position: 'absolute', width: 44 * scale, height: 20.075 * scale, left: .1 * scale, top: 5.1 * scale }}/>
+    <Image source={require('../../../web/public/brand/entry-v2/face.png')} accessible={false} resizeMode="stretch"
+      style={{ position: 'absolute', width: 96 * scale, height: 43.8 * scale, left: -24.3 * scale, top: -9.45 * scale,
+        tintColor: theme === 'light' ? p.textPrimary : undefined }}/>
+  </View>;
+}
+
+export function ClubMascot({ motion, onPress }: { motion: ClubMotion; onPress: () => void }) {
+  const { p } = useStudio();
   const [focused, setFocused] = useState(false);
   return <Pressable accessibilityRole="button" accessibilityLabel="Marmitinha, abrir Clube KÔMI"
     onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
@@ -94,12 +107,8 @@ export function ClubMascot({ motion, onPress }: { motion: ClubMotion; onPress: (
       backgroundColor: p.accentSoft, opacity: pressed ? .78 : 1,
       outlineColor: p.accentText, outlineWidth: focused ? 2 : 0, outlineOffset: 1,
     }]}>
-    <Animated.View pointerEvents="none" style={[motion.imageStyle, { width: 36, height: 38, overflow: 'hidden' }]}>
-      <Image source={require('../../../web/public/brand/entry-v2/smoke.png')} accessible={false} resizeMode="stretch"
-        style={{ position: 'absolute', width: 44, height: 20.075, left: .1, top: 5.1 }}/>
-      <Image source={require('../../../web/public/brand/entry-v2/face.png')} accessible={false} resizeMode="stretch"
-        style={{ position: 'absolute', width: 96, height: 43.8, left: -24.3, top: -9.45,
-          tintColor: theme === 'light' ? p.textPrimary : undefined }}/>
+    <Animated.View pointerEvents="none" style={motion.imageStyle}>
+      <MarmitinhaArt />
     </Animated.View>
   </Pressable>;
 }
@@ -111,25 +120,25 @@ export function ClubHomeInvite({ motion, onPress }: { motion: ClubMotion; onPres
     <Pressable accessibilityRole="button" accessibilityLabel={CLUB_HOME_INVITE_LABEL}
       onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} onPress={onPress}
       onLayout={event => { motion.width.value = event.nativeEvent.layout.width; }}
-      style={({ pressed }) => [design.touch, design.line, clubStyles.invite, {
-        backgroundColor: p.actionBg, opacity: pressed ? .8 : 1,
-        outlineColor: p.accentText, outlineWidth: focused ? 2 : 0, outlineOffset: 2,
-      }]}>
-      <View pointerEvents="none" style={[clubStyles.tail, { backgroundColor: p.actionBg }]}/>
-      {!motion.reduced && !focused && <View pointerEvents="none" style={clubStyles.sheenClip}>
-        <Animated.View style={[clubStyles.sheen, { backgroundColor: p.actionText }, motion.sheenStyle]}/>
-      </View>}
-      <Copy kind="label" color={p.actionText} numberOfLines={1} style={clubStyles.inviteCopy}>{CLUB_HOME_INVITE_LABEL}</Copy>
-      <KomaIcon name="chevron" color={p.actionText} size={17}/>
+      style={({ pressed }) => [design.touch, { maxWidth: '100%', borderRadius: 24, opacity: pressed ? .8 : 1,
+        outlineColor: p.accentText, outlineWidth: focused ? 2 : 0, outlineOffset: 2 }]}>
+      <View pointerEvents="none" style={[design.line, clubStyles.invite, { backgroundColor: p.actionBg }]}>
+        <View style={[clubStyles.tail, { backgroundColor: p.actionBg }]}/>
+        {!motion.reduced && !focused && <View style={clubStyles.sheenClip}>
+          <Animated.View style={[clubStyles.sheen, { backgroundColor: p.actionText }, motion.sheenStyle]}/>
+        </View>}
+        <Copy kind="label" color={p.actionText} numberOfLines={1} style={clubStyles.inviteCopy}>{CLUB_HOME_INVITE_LABEL}</Copy>
+        <KomaIcon name="chevron" color={p.actionText} size={17}/>
+      </View>
     </Pressable>
   </View>;
 }
 
 const clubStyles = StyleSheet.create({
   lane: { width: '100%', maxWidth: 690, alignSelf: 'center', paddingHorizontal: 13, paddingBottom: 4, alignItems: 'flex-end' },
-  invite: { maxWidth: '100%', paddingLeft: 14, paddingRight: 11, paddingVertical: 6, borderRadius: 24 },
+  invite: { maxWidth: '100%', paddingLeft: 13, paddingRight: 9, paddingVertical: 5, borderRadius: 24 },
   inviteCopy: { fontSize: 13 },
-  tail: { position: 'absolute', top: -4, right: 15, width: 13, height: 13, borderRadius: 3, transform: [{ rotate: '45deg' }] },
+  tail: { position: 'absolute', top: -4, right: 16, width: 12, height: 12, borderRadius: 3, transform: [{ rotate: '45deg' }] },
   sheenClip: { ...StyleSheet.absoluteFillObject, borderRadius: 24, overflow: 'hidden' },
   sheen: { width: 50, height: '100%', opacity: .12 },
 });

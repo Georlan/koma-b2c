@@ -9,7 +9,8 @@ import { formatMoney } from '@/components/ds/formatMoney';
 import { useKomi, useSession } from './context';
 import { KomaIcon } from '@/components/ds/KomaIcon';
 import { RENAISSANCE_CUISINE_ART } from '@koma-b2c/design-tokens/renaissance-cuisines';
-import type { CSSProperties } from 'react';
+import type { CSSProperties, FocusEvent, ReactNode } from 'react';
+import { MarmitinhaArt } from './MarmitinhaArt';
 import { Save, Status, StoreArt } from './common';
 import { useExploreField } from './ExploreShared';
 import { RestaurantPosters } from './RestaurantPosters';
@@ -42,7 +43,7 @@ function Venue({ store, editorial }: { store: PrototypeRestaurant; editorial: bo
         <span><Status store={store}/>{deliveryInfo && <span>{deliveryInfo}</span>}</span>
       </span>
     </button>
-    <Save store={store}/>
+    <Save store={store} stamp/>
   </div>;
 }
 
@@ -77,7 +78,10 @@ function CityHome() {
     city, minute, query, category, saved, completed, preferences: data.preferences,
   });
   if (!hasCatalog) return <section className="kr-stack kr-nocity">
-    <div className="kr-row"><img src="/brand/abertura/wave-01@4x.png" alt="Komandinha"/><h1>{city}</h1></div>
+    <div className="kr-row">
+      <span className="kr-city-mascot" aria-hidden="true"><Map size={22}/><MarmitinhaArt/></span>
+      <h1>{city}</h1>
+    </div>
     <p>Ainda não temos restaurantes aqui.</p>
     <button className="kr-btn" onClick={() => go('city')}>Trocar de cidade <ArrowRight size={18}/></button>
     <button className="kr-textlink" onClick={() => go('guide')}>Explorar o Guia <ArrowUpRight size={16}/></button>
@@ -138,12 +142,36 @@ export function HomeSkeleton({initial=false}: {initial?:boolean}){
   </div>;
 }
 
-export function Home({pendingCity=false}: {pendingCity?:boolean}={}) {
+export function Home({pendingCity=false,header}: {pendingCity?:boolean;header:ReactNode}) {
   const { city, go } = useKomi();
   const { data, cart } = useSession();
   const active = data.tickets.find(t => !['cancelled', 'complete'].includes(t.state));
+  const frame=useRef<number>(0);
+  useEffect(()=>()=>cancelAnimationFrame(frame.current),[]);
+  function revealFocus(event:FocusEvent<HTMLDivElement>){
+    const target=event.target;
+    const list=event.currentTarget;
+    if(!target.matches(':focus-visible') || target.closest('.kr-header,.kr-home-filters,dialog'))return;
+    cancelAnimationFrame(frame.current);
+    frame.current=requestAnimationFrame(()=>{
+      if(document.activeElement!==target)return;
+      const inner=list.hasAttribute('data-scroll-page');
+      const listBounds=list.getBoundingClientRect();
+      const filter=list.querySelector('.kr-home-filters')?.getBoundingClientRect();
+      const dock=list.closest('.kr')?.querySelector('.kr-dock')?.getBoundingClientRect();
+      const view=window.visualViewport;
+      const limits={top:Math.max(view?.offsetTop??0,inner?listBounds.top:0,filter?.bottom??0)+5,
+        bottom:Math.min((view?.offsetTop??0)+(view?.height??innerHeight),inner?listBounds.bottom:innerHeight,dock?.top??innerHeight)-5};
+      const rect=target.getBoundingClientRect();
+      if(limits.bottom<=limits.top)return;
+      const delta=rect.top<limits.top ? rect.top-limits.top
+        : rect.bottom>limits.bottom ? Math.min(rect.bottom-limits.bottom,rect.top-limits.top) : 0;
+      if(Math.abs(delta)>1)(inner ? list : window).scrollBy({top:delta,behavior:'instant'});
+    });
+  }
   return <div className={cart.totalCount ? 'kr-bagged' : undefined}>
-    <div className="kr-page kr-home" data-scroll-page={cart.totalCount > 0 || undefined}>
+    <div className="kr-page kr-home" data-scroll-page={cart.totalCount > 0 || undefined} onFocusCapture={revealFocus}>
+      {header}
       {active && <button className="kr-active" onClick={() => go('orders', active.order.order_id)}>
         <ReceiptText size={18}/><span>{titles[active.state]} · Simulação</span><ChevronRight size={16}/>
       </button>}

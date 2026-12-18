@@ -11,15 +11,19 @@
 .kr-resume{display:flex;align-items:center;gap:14px;padding:16px;text-align:left;color:var(--koma-r-cream);background:var(--koma-r-palm);border-radius:12px}
 .kr-resume span{display:grid;gap:3px;flex:1;font:600 20px/1.2 var(--koma-r-serif)}
 .kr-nocity{padding:10px 0}
-.kr-nocity img{width:74px;height:74px;object-fit:contain;image-rendering:pixelated}
+.kr-nocity .kr-row{gap:12px}
+.kr-city-mascot{position:relative;display:grid;place-items:center;width:64px;height:62px;flex:none;
+  background:var(--koma-r-tint);border-radius:16px;color:var(--koma-r-accent)}
+.kr-city-mascot .kr-marmitinha{scale:1.2;translate:-5px 0}
+.kr-city-mascot>svg{position:absolute;inset:auto 7px 9px auto}
 .kr-home{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:14px;padding-top:4px}
-/* The campaign scrolls normally. A single set of controls stays reachable below the real header. */
-.kr-home-filters{position:sticky;top:var(--kr-home-header-size,var(--koma-r-header));z-index:24;
+/* Keep the identity row in the same flow as the restaurants, including when the bag owns scrolling. */
+.kr-home>.kr-header{position:relative;top:auto;z-index:auto;width:auto;
+  margin:-4px calc(-1 * var(--koma-r-gap)) -14px}
+.kr-home-filters{position:sticky;top:env(safe-area-inset-top,0px);z-index:24;
   display:grid;min-width:0;gap:9px;margin:-4px calc(-1 * var(--koma-r-gap)) 0;padding:4px var(--koma-r-gap) 6px;
   background:var(--koma-r-bg)}
-.kr-bagged .kr-home{scroll-padding-block-start:140px}
-.kr-bagged .kr-home-filters{top:0}
-html:has(.kr[data-screen=home]){scroll-padding-block-start:220px}
+html:has(.kr[data-screen=home]){scroll-padding-block-end:calc(var(--koma-r-dock,76px) + 6px)}
 .kr-home-search{min-height:44px;border-radius:21px;background:color-mix(in srgb,var(--koma-r-tint) 91%,var(--koma-r-ink));padding-inline:14px 3px;gap:5px;color:var(--koma-r-muted)}
 .kr-home-search input{color:var(--koma-r-ink);background:none;border:none;flex:1;min-height:44px;padding:0 5px;font-size:16px}
 .kr-home-search input::placeholder{color:var(--koma-r-muted);font-size:clamp(13px,3.7vw,15px)}
@@ -73,7 +77,12 @@ html:has(.kr[data-screen=home]){scroll-padding-block-start:220px}
   padding:4px var(--koma-r-gap);scroll-padding-inline:var(--koma-r-gap);scrollbar-width:none}
 .kr-kitchens button{flex:none;display:grid;justify-items:center;align-content:start;gap:4px;width:72px;min-width:72px;min-height:72px;
   padding:5px 2px;border:none;border-radius:13px;background:var(--koma-r-paper);font-size:11px;line-height:1.15;font-weight:760;
-  letter-spacing:var(--cuisine-spacing);text-align:center;white-space:normal;overflow-wrap:anywhere}
+  letter-spacing:var(--cuisine-spacing);text-align:center;white-space:normal;overflow-wrap:anywhere;
+  box-shadow:inset 0 -3px 0 color-mix(in srgb,var(--koma-r-ink) 12%,transparent)}
+.kr-kitchens button[aria-pressed=true]{box-shadow:inset 0 -3px 0 color-mix(in srgb,var(--koma-r-accent) 58%,transparent)}
+.kr-kitchens button:active{box-shadow:inset 0 -1px 0 var(--koma-r-accent)}
+@media(prefers-reduced-motion:no-preference){.kr .kr-kitchens button:active{transform:translateY(2px)}}
+@media(prefers-reduced-motion:reduce){.kr .kr-kitchens button:active{transform:none}}
 .kr-kitchens button[data-cuisine-type=serif]{font-family:var(--koma-r-serif);font-size:12px}
 .kr-cuisine-art{display:grid;place-items:center;width:44px;height:42px;border-radius:14px;
   background:var(--cuisine-paper);color:var(--cuisine-ink)}

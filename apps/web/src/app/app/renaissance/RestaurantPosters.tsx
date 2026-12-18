@@ -22,18 +22,20 @@ function useExposure(ready: boolean) {
     let down = false;
     function refresh() {
       setReduced(media.matches);
+      const active = document.activeElement;
+      // Identity controls now share the scroll container, but their focus does not pause campaigns.
+      const browsingWithFocus = active?.closest('.kr-home') && !active.closest('.kr-header');
       setExposed(visible && !down && document.hasFocus() && !document.hidden &&
-        !document.querySelector('dialog[open]') && !node.closest('.kr-home')?.matches(':focus-within'));
+        !document.querySelector('dialog[open]') && !browsingWithFocus);
     }
     function start() { down = true; refresh(); }
     function finish() { down = false; refresh(); }
     function blur() { down = false; setExposed(false); }
-    const header=node.closest('.kr')?.querySelector<HTMLElement>('.kr-header');
     const filters=node.closest('.kr-home')?.querySelector<HTMLElement>('.kr-home-filters');
     let observer:IntersectionObserver|undefined;
     let occluded=-1;
     function observe(){
-      const inset=(header?.offsetHeight??60)+(filters?.offsetHeight??0);
+      const inset=filters ? filters.offsetHeight+(parseFloat(getComputedStyle(filters).top)||0) : 0;
       if(inset===occluded)return;
       occluded=inset;
       observer?.disconnect();
@@ -45,7 +47,6 @@ function useExposure(ready: boolean) {
     }
     observe();
     const resize=new ResizeObserver(observe);
-    if(header)resize.observe(header);
     if(filters)resize.observe(filters);
     const events = ['visibilitychange', 'focusin', 'focusout', SHEET_CHANGE];
     events.forEach(name => document.addEventListener(name, refresh));

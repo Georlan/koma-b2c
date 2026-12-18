@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Tabs } from 'expo-router';
+import { RENAISSANCE_HOME_INKS } from '@koma-b2c/design-tokens/renaissance';
 import { type BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import { ongoing, phaseLabels } from './simulations';
@@ -26,14 +27,15 @@ const destinations = [
 ] as const;
 
 export function Dock({ state, navigation }: Pick<BottomTabBarProps, 'state' | 'navigation'>) {
-  const { p, navigate, panel } = useStudio();
+  const { p, theme, navigate, panel } = useStudio();
+  const inks = RENAISSANCE_HOME_INKS[theme];
   const { bag, simulations } = usePrototype();
   const active = simulations.receipts.find(receipt => ongoing(receipt.phase));
   const count = bag?.lines.reduce((sum, line) => sum + line.quantity, 0) ?? 0;
   const total = bag?.lines.reduce((sum, line) => sum + line.quantity * line.unitPriceCents, 0) ?? 0;
   const current = state.routes[state.index]?.name;
   return <SafeAreaView edges={{ bottom: 'maximum', left: 'additive', right: 'additive' }}
-    style={{ paddingBottom: 6, backgroundColor: p.panel, borderColor: p.border, borderTopWidth: 1 }}>
+    style={{ paddingBottom: 6, backgroundColor: inks.paper, borderColor: inks.line, borderTopWidth: 1 }}>
     {!panel && <Feedback />}
     {current !== 'pedidos' && (bag || active) && <Pressable accessibilityRole="button" style={[design.line, design.touch, { backgroundColor: p.actionBg }]}
       onPress={() => { if (active) simulations.select(active.order.order_id); navigate('/pedidos'); }}>

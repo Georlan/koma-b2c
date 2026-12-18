@@ -6,10 +6,9 @@ import { useReducedMotion } from 'react-native-reanimated';
 import { KOMA_CLUBE_PLANS } from '@koma-b2c/domain';
 import { restaurantHome } from '@koma-b2c/domain/restaurant-home';
 import { renaissanceHomeCampaigns } from '@koma-b2c/domain/renaissance-home-campaigns';
+import { RENAISSANCE_HOME_INKS } from '@koma-b2c/design-tokens/renaissance';
 import { RENAISSANCE_CUISINE_ART } from '@koma-b2c/design-tokens/renaissance-cuisines';
 import { buildPrototypeClubHome, CLUB_HOME_COPY } from '@koma-b2c/domain/prototype-club-home';
-import { HOME_FILTERS, matchesHomeFilters, toggleHomeFilter, type HomeFilter } from '@koma-b2c/domain/prototype-home-filters';
-import { getStoreStatus } from '@koma-b2c/domain/prototype-explore';
 import { localEditorialMinute } from '@koma-b2c/domain/prototype-home-editorial';
 import { KOMI_EDITORIAL_TOKENS as inks } from '@koma-b2c/design-tokens/komi-consumer';
 import { LOCAL_CITIES, usePrototype } from '../PrototypeContext';
@@ -56,7 +55,8 @@ export function Home() {
 }
 
 function CityHome() {
-  const { stores, p, theme, push, explore } = useStudio();
+  const { p, theme, push, explore } = useStudio();
+  const palette = RENAISSANCE_HOME_INKS[theme];
   const { city, savedIds, simulations } = usePrototype();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('');
@@ -66,8 +66,6 @@ function CityHome() {
     setCategory(next);
     if (Platform.OS === 'android' || Platform.OS === 'ios') void Haptics.selectionAsync().catch(() => {});
   }
-  const [open, toggle] = useState(false);
-  const [filters, setFilters] = useState<HomeFilter[]>([]);
   const [minute, setMinute] = useState(() => localEditorialMinute(new Date()));
   useFocusEffect(useCallback(() => {
     const refresh = () => setMinute(localEditorialMinute(new Date()));
@@ -80,10 +78,6 @@ function CityHome() {
   const completed = simulations.history?.filter(item => item.phase === 'complete').map(item => item.restaurantId);
   const campaigns = renaissanceHomeCampaigns(catalog, city);
   const home = restaurantHome(catalog, { city, minute, query, category, saved: savedIds, completed });
-  const available = HOME_FILTERS.filter(filter => home.canOrder && stores.some(s => matchesHomeFilters(s, [filter.id])));
-  const sections = filters.length ? home.sections.map(section => ({
-    ...section, stores: section.stores.filter(store => matchesHomeFilters(store, filters)),
-  })).filter(section => section.stores.length) : home.sections;
 
   // Layout coordinates are relative to the same scrolling content.
   const viewport = useRef({ top: 0, height: 0, identityEnd: Infinity, tools: null as LayoutRectangle | null,
@@ -123,21 +117,10 @@ function CityHome() {
     </View>
     <View testID="home-catalog-tools" style={{ backgroundColor: p.page, gap: 8, paddingVertical: 4 }}
       onLayout={event => { viewport.current.tools = event.nativeEvent.layout; measure(); }}>
-      <View style={design.line}>
-        <View style={{ flex: 1 }}>
-          <NativeKomiSearchField theme={theme} value={query} onChange={setQuery}
-            label="Buscar restaurante ou cozinha" placeholder="Restaurante ou cozinha" onFocusChange={setFocused} />
-        </View>
-        {!!available.length && <Pressable accessibilityRole="button" accessibilityLabel="Filtros do início"
-          accessibilityState={{ expanded: open, selected: !!filters.length }} onPress={() => toggle(!open)}
-          style={[design.touch, design.line, { maxWidth: '36%', backgroundColor: filters.length || open ? p.accentSoft : p.raised, borderRadius: 11 }]}>
-          <Copy kind="label" color={p.accentText} style={{ paddingHorizontal: 8 }}>{filters.length ? 'Filtros · ' + filters.length : 'Filtros'}</Copy>
-        </Pressable>}
-      </View>
-      {open && <View style={design.wrap}>
-        {available.map(({ id, label }) =>
-          <Action label={label} key={id} selected={filters.includes(id)} onPress={() => setFilters(toggleHomeFilter(filters, id))} />)}
-      </View>}
+      <NativeKomiSearchField theme={theme} value={query} onChange={setQuery}
+        label="Buscar restaurante ou cozinha" placeholder="Restaurante ou cozinha" onFocusChange={setFocused}
+        homeSurface={{ background: palette.search, muted: palette.muted, ink: p.textPrimary, line: palette.line }}
+        mapAction={() => explore('Mapa')} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
         contentContainerStyle={[design.strip, { gap: 12 }]} style={{ flexGrow: 0 }}>
         {[{ id: '', label: 'Todas', art: 'all' as const }, ...home.categories].map(item =>
@@ -145,30 +128,28 @@ function CityHome() {
       </ScrollView>
     </View>
     <RestaurantPosters campaigns={campaigns}
-      visible={visible} paused={focused || scrolling || open}
+      visible={visible} paused={focused || scrolling}
       onLayout={layout => { viewport.current.poster = layout; measure(); }} />
     {!home.canOrder && <Copy kind="meta">Guia informativo · Sem pedidos disponíveis agora.</Copy>}
-    {sections.map(({ title, stores: list, editorial }, index) => {
-      const guideOnly = editorial || list.every(store => getStoreStatus(store) === 'guia');
-      return <View key={title} style={guideOnly && { backgroundColor: p.panel, marginHorizontal: -6,
-        paddingHorizontal: 6, borderRadius: 12 }}>
+    {home.sections.map(({ title, stores: list, editorial }, index) => {
+      return <View key={title}>
         <View style={design.line}>
-          <Copy kind="head" style={{ flex: 1 }}>{title}</Copy>
+          <Copy kind="head" style={{ flex: 1, fontSize: 27, lineHeight: 32, letterSpacing: -1.15 }}>{title}</Copy>
           {!index && <Pressable accessibilityRole="button" accessibilityLabel="Guia local" onPress={() => explore('Guia')}
             style={[design.line, design.touch]}>
             <Copy kind="label" color={p.accentText}>Ver Guia</Copy>
             <KomaIcon name="arrow" size={17} color={p.accentText} />
           </Pressable>}
         </View>
-        {list.map(store => <StoreRow key={store.id} store={store} compact={false} />)}
+        {list.map(store => <StoreRow key={store.id} store={store} homeVisual={editorial ? 'editorial' : 'venue'} />)}
       </View>;
     })}
-    {!sections.length && <>
+    {!home.sections.length && <>
       <Copy live>{category && !query ? 'Sem restaurantes desta categoria aqui.' : 'Nenhum restaurante encontrado em ' + city + '.'}</Copy>
-      <Action label="Limpar busca e filtros" onPress={() => { setQuery(''); setCategory(''); setFilters([]); toggle(false); }} />
+      <Action label="Limpar busca e filtros" onPress={() => { setQuery(''); setCategory(''); }} />
       <Action label="Ver Guia" icon="explore" onPress={() => explore('Guia')} />
     </>}
-    {!home.filtered && !filters.length && (savedIds.length
+    {!home.filtered && (savedIds.length
       ? <LineLink icon="bookmark" label={'Quero Provar (' + savedIds.length + ')'} onPress={() => push({ type: 'saved' })} />
       : <LineLink icon="explore" label="Roteiros e coleções" onPress={() => explore('Coleções')} />)}
   </ScrollView>;
@@ -181,12 +162,15 @@ function CuisineButton({ item, selected, onPress }: {
   const reduced = useReducedMotion();
   const [focused, setFocused] = useState(false);
   const art = RENAISSANCE_CUISINE_ART[item.art];
+  const palette = RENAISSANCE_HOME_INKS[theme];
   return <Pressable accessibilityRole="button" accessibilityLabel={item.label} accessibilityState={{ selected }}
     onPress={onPress} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
     style={({ pressed }) => ({
-      width: 72, minHeight: 74, alignItems: 'center', padding: 4, gap: 4, borderRadius: 13, borderWidth: 1,
-      borderColor: focused || selected ? p.accentText : p.border,
-      backgroundColor: selected || pressed ? p.accentSoft : p.raised,
+      width: 72, minHeight: 72, alignItems: 'center', paddingTop: 4, paddingHorizontal: 2, paddingBottom: 4,
+      gap: 3, borderRadius: 13, borderWidth: 1, borderBottomWidth: 3,
+      borderColor: focused ? p.accentText : (selected || pressed ? palette.selected : palette.paper),
+      borderBottomColor: focused ? p.accentText : selected ? palette.selectedRidge : palette.ridge,
+      backgroundColor: selected || pressed ? palette.selected : palette.paper,
     })}>
     {({ pressed }) => <>
       <View pointerEvents="none" style={{ width: 44, height: 42, borderRadius: 14,

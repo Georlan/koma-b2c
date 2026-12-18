@@ -463,14 +463,15 @@ test('vídeo do Vale não oferece compra em cidade sem cobertura sem troca expl�
   expect(screen.getByLabelText('Cidade, Limoeiro do Norte')).toBeOnTheScreen();
 });
 
-test('oculta filtros até o toque e confirma somente a gravação de Quero Provar', async () => {
+test('Home oferece mapa no lugar dos filtros e confirma somente a gravação de Quero Provar', async () => {
   await render(<Lab />);
-  expect(screen.queryByRole('button', { name: 'Abertos' })).toBeNull();
-  await tap('Filtros do início');
-  await tap('Abertos');
-  expect(screen.getByRole('button', { name: 'Abertos', selected: true })).toBeOnTheScreen();
-  await tap('Filtros do início');
-  expect(screen.getByRole('button', { name: 'Filtros do início', expanded: false, selected: true })).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'Filtros do início' })).toBeNull();
+  await fill('Buscar restaurante ou cozinha', 'Brasa');
+  expect(screen.queryByRole('button', { name: 'Abrir mapa' })).toBeNull();
+  await tap('Limpar busca de restaurantes');
+  await tap('Abrir mapa');
+  expect(screen.getByText('Mapa de sabores')).toBeOnTheScreen();
+  await tab('Início');
   mockStorageFailure = true;
   await tap('Salvar Brasa do Vale Burger em Quero Provar');
   expect(screen.queryByText('Salvo em Quero Provar')).toBeNull();

@@ -238,15 +238,18 @@ export function RestaurantPosters({ campaigns, visible, paused = false, onLayout
       </GestureDetector>
     </View>
     {multiple && <View style={[design.line, { justifyContent: 'flex-end' }]}>
-      <View accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden
-        style={{ position: 'absolute', left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', gap: 5 }}>
-        {slides.map((item, i) => <View key={item.key} style={{ width: i === index ? 22 : 7, height: 7, borderRadius: 5,
+      <View accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden pointerEvents="none"
+        style={{ position: 'absolute', left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', gap: 4 }}>
+        {slides.map((item, i) => <View key={item.key} style={{ width: i === index ? 24 : 7, height: 7, borderRadius: 6,
           backgroundColor: i === index ? p.accentText : p.textMuted }}/>)}
       </View>
       <Pressable accessibilityRole="button" accessibilityLabel={'Próximo cartaz, ' + (index + 1) + ' de ' + slides.length}
-        {...focusProps('next')} onPress={() => select(next)} style={[design.line, design.touch, ring('next')]}>
-        <Copy kind="label">{index + 1} / {slides.length}</Copy>
-        <KomaIcon name="arrow" size={18} color={p.accentText} />
+        {...focusProps('next')} onPress={() => select(next)}
+        style={[design.line, design.touch, { justifyContent: 'flex-end', gap: 5 }, ring('next')]}>
+        <Copy kind="label" numberOfLines={1} style={{ fontSize: 12, lineHeight: 16 }}>{index + 1} / {slides.length}</Copy>
+        <View pointerEvents="none" style={{ transform: [{ rotate: '-90deg' }] }}>
+          <KomaIcon name="chevron" size={17} color={p.textPrimary}/>
+        </View>
       </Pressable>
     </View>}
   </View>;

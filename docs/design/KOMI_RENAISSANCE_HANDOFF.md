@@ -75,3 +75,9 @@ Validação desta rodada: 60 cenários focais Web, mais 36 das suítes de regres
 - Entrada da arte e avanço automático têm condições separadas. Na Web, arrasto, botão Próximo e foco causado pelo ponteiro não congelam a entrada. A rotação espera o fim do gesto, a saída do cursor e o foco de teclado não estar lendo o conteúdo. Visibilidade real da arte, modal, aba em segundo plano e preferência de movimento continuam respeitados.
 - No Expo, a posição da lista determina exposição; gestos horizontais gerenciam seu próprio início/fim/cancelamento e não dependem de `touchEnd` do ScrollView. Busca, rolagem vertical e foco podem suspender a troca automática sem impedir a entrada do slide escolhido. A preferência por cartazes estáticos continua valendo.
 - Exercitar com clique/toque em Próximo, swipe horizontal e cancelado, gesto vertical que não troca de cartaz, espera pela próxima rotação e foco por teclado. Conferir avanço do tempo da animação, não só a troca do índice ou uma captura estática.
+
+### Paridade visual da Home no Android
+
+- A tela do navegador aprovada é a referência visual: busca arredondada com mapa integrado, cozinhas táteis com camada inferior, fachadas distintas por restaurante, cartões editoriais individuais, indicadores discretos de campanha e ticket elevado no centro da barra inferior.
+- No Expo, o atalho de mapa do Início leva ao Mapa existente. Os filtros adicionais continuam no Guia. Não trocar a implementação por uma WebView nem inferir que a inspeção do commit garante conformidade visual.
+- Antes de aprovar uma instalação, comparar captura do APK em aparelho físico com a prévia Web em largura e tema semelhantes; confirmar versão instalada, assinatura, navegação e estoque/agenda sem alterar dados de QA.

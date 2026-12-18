@@ -1,15 +1,20 @@
 import { CLUB_HOME_INVITE_REVISION, shouldShowClubHomeInvite } from '@koma-b2c/domain/prototype-club-home';
 import { useEffect, useState, type ReactNode } from 'react';
 import {
-  Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
+  Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View,
   type TextInputProps, type TextStyle, type StyleProp, type ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { type PrototypeRestaurant } from '@koma-b2c/domain';
+import { getHomeRestaurantRow } from '@koma-b2c/domain/prototype-home-restaurant-row';
+import { RENAISSANCE, RENAISSANCE_HOME_INKS } from '@koma-b2c/design-tokens/renaissance';
 import { usePrototype } from '../PrototypeContext';
 import { ClubHomeInvite, ClubMascot, NativeLocationHeader, useClubHomeMotion } from './location-header';
 import { KomaIcon, type KomaIconName } from '../components/KomaIcon';
 import { NativeHomeRestaurantRow } from '../components/NativeHomeRestaurantRow';
+import { NativeKomiSymbol, useConfirmedSymbolFeedback } from '../components/NativeKomiSymbol';
+import { formatLocalMoney } from '../components/NativeLocalMenu';
+import { HomeAccentIcon, HomeDockMark, HomeDockTicket, HomeFacade } from './home-art';
 import { useStudio } from './context';
 
 export const design = StyleSheet.create({
@@ -82,12 +87,96 @@ export function Rail({ children }: { children: ReactNode }) {
     contentContainerStyle={design.strip} style={{ flexGrow: 0 }}>{children}</ScrollView>;
 }
 
-export function StoreRow({ store, compact = true }: { store: PrototypeRestaurant; compact?: boolean }) {
+export function StoreRow({ store, compact = true, homeVisual }: {
+  store: PrototypeRestaurant; compact?: boolean; homeVisual?: 'editorial' | 'venue';
+}) {
   const { theme, push, savePlace } = useStudio();
   const { city, savedIds } = usePrototype();
-  return <NativeHomeRestaurantRow compact={compact} restaurant={store} theme={theme} saved={savedIds.includes(store.id)} showCity={city !== store.city}
-    onSave={() => savePlace(store.id)} onOpen={() => push({ type: 'store', store })} />;
+  const saved = savedIds.includes(store.id);
+  const onOpen = () => push({ type: 'store', store });
+  const onSave = () => savePlace(store.id);
+  if (homeVisual) return <HomeVenueRow store={store} editorial={homeVisual === 'editorial'} saved={saved}
+    onSave={onSave} onOpen={onOpen}/>;
+  return <NativeHomeRestaurantRow compact={compact} restaurant={store} theme={theme} saved={saved} showCity={city !== store.city}
+    onSave={onSave} onOpen={onOpen} />;
 }
+
+export function HomeVenueRow({ store, editorial, saved, onOpen, onSave }: {
+  store: PrototypeRestaurant; editorial: boolean; saved: boolean; onOpen: () => void; onSave: () => boolean;
+}) {
+  const { theme } = useStudio();
+  const inks = RENAISSANCE_HOME_INKS[theme];
+  const { width } = useWindowDimensions();
+  const [focus, setFocus] = useState<'open' | 'save'>();
+  const { trigger, signal } = useConfirmedSymbolFeedback(() => {
+    const confirmed = onSave();
+    return confirmed && !saved;
+  });
+  const row = getHomeRestaurantRow(store);
+  const name = row.availability === 'pedidos' ? 'Aceita pedidos' : row.availability === 'guia' && !store.isPartner
+    ? 'Só no Guia' : row.stateLabel;
+  const statusInk = row.availability === 'pedidos' ? inks.positive
+    : row.availability === 'guia' && editorial ? inks.ink : row.availability === 'guia' ? inks.muted : inks.negative;
+  const delivery = row.availability !== 'pedidos' ? row.availability === 'fechada' ? row.stateDetail : null
+    : row.delivery ? [row.estimate, row.feeCents === 0 ? 'Entrega grátis'
+      : row.feeCents === null ? 'Entrega' : 'Entrega ' + formatLocalMoney(row.feeCents)].filter(Boolean).join(' · ')
+      : row.pickup ? row.dineIn ? 'Retirada' : 'Só retirada' : row.dineIn ? 'Salão' : null;
+  const rating = row.hasRating && store.verifiedRating !== null ? store.verifiedRating.toFixed(1).replace('.', ',') : null;
+  const detail = [name, store.category, store.neighborhood, rating ? `Nota ${rating} de 5` : null,
+    delivery, row.availability === 'guia' ? row.stateDetail : null].filter(Boolean).join('. ');
+  const widthArt = editorial ? Math.min(115, Math.max(84, width * .26)) : Math.min(68, Math.max(52, width * .16));
+  function ring(which: 'open' | 'save') {
+    return focus === which && { outlineWidth: 2, outlineColor: inks.accent, outlineOffset: -2 };
+  }
+  return <View testID={editorial ? 'home-editorial-card' : 'home-marketplace-row'}
+    style={[venueStyles.row, { borderColor: inks.line }, editorial && [venueStyles.editorial, { backgroundColor: inks.editorial }]]}>
+    <Pressable accessibilityRole="button"
+      accessibilityLabel={`${row.status === 'guia' ? 'Ver detalhes' : 'Ver cardápio'} de ${store.name}. ${detail}`}
+      onFocus={() => setFocus('open')} onBlur={() => setFocus(undefined)} onPress={onOpen}
+      style={({ pressed }) => [venueStyles.open, ring('open'), pressed && { opacity: .72 }]}>
+      <HomeFacade id={store.id} width={widthArt} editorial={editorial}/>
+      <View style={venueStyles.copy}>
+        <View style={venueStyles.meta}>
+          <Copy kind={editorial ? 'head' : 'label'} color={inks.ink}
+            style={editorial ? venueStyles.editorialName : { fontSize: 16, lineHeight: 19 }}>{store.name}</Copy>
+          {rating && <View style={venueStyles.rating}>
+            <HomeAccentIcon name="star" size={12} color={inks.accent}/>
+            <Copy kind="label" color={inks.ink} style={venueStyles.small}>{rating}</Copy>
+          </View>}
+        </View>
+        <Copy kind="meta" color={inks.muted} style={venueStyles.small}>{store.category} · {store.neighborhood}</Copy>
+        <View style={venueStyles.meta}>
+          <View style={[venueStyles.status, row.availability === 'guia'
+            ? { backgroundColor: inks.tint, borderColor: inks.line, borderWidth: 1, borderRadius: 12, paddingHorizontal: 7, paddingVertical: 1 }
+            : undefined]}>
+            <View style={[venueStyles.dot, { backgroundColor: statusInk }]}/>
+            <Copy kind="label" color={statusInk} style={venueStyles.small}>{name}</Copy>
+          </View>
+          {delivery && <Copy kind="meta" color={inks.muted} style={venueStyles.small}>{delivery}</Copy>}
+        </View>
+      </View>
+    </Pressable>
+    <Pressable accessibilityRole="button" accessibilityLabel={`${saved ? 'Remover' : 'Salvar'} ${store.name} em Quero Provar`}
+      accessibilityState={{ selected: saved }} onPress={trigger} onFocus={() => setFocus('save')} onBlur={() => setFocus(undefined)}
+      style={({ pressed }) => [design.touch, venueStyles.bookmark, ring('save'), pressed && { backgroundColor: inks.tint }]}>
+      <NativeKomiSymbol name={saved ? 'guardar' : 'desmarcar'} signal={signal} color={saved ? inks.accent : inks.ink} detail={inks.tint} size={21}/>
+    </Pressable>
+  </View>;
+}
+
+const venueStyles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: 2, borderBottomWidth: StyleSheet.hairlineWidth, paddingVertical: 10 },
+  editorial: { paddingVertical: 0, paddingLeft: 4, paddingRight: 3, borderRadius: 14, borderWidth: 1 },
+  open: { flexDirection: 'row', alignItems: 'center', gap: 11, flex: 1, minWidth: 0, minHeight: 44, borderRadius: 8 },
+  copy: { flex: 1, minWidth: 0, gap: 2, paddingVertical: 3 },
+  meta: { flexDirection: 'row', alignItems: 'center', columnGap: 6, rowGap: 2, flexWrap: 'wrap' },
+  rating: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  status: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1, maxWidth: '100%' },
+  dot: { width: 5, height: 5, borderRadius: 3 },
+  small: { fontSize: 12, lineHeight: 15 },
+  editorialName: { fontSize: 21, lineHeight: 22, letterSpacing: -.6 },
+  bookmark: { flexShrink: 0, borderRadius: 22 },
+});
 
 export function LineLink({ label, hint, icon, onPress, disabled, expanded, accessibilityLabel }: {
   label: string; hint?: string; icon?: KomaIconName; onPress: () => void; disabled?: boolean;
@@ -208,22 +297,36 @@ export function Mark({ icon, label, selected, onPress }: {
 }
 
 export function DockItem({ name, label, selected, onPress, center }: {
-  name: KomaIconName; label: string; selected: boolean; center: boolean; onPress: () => void;
+  name: KomaIconName; label: string; selected: boolean; onPress: () => void; center: boolean;
 }) {
-  const { p } = useStudio();
+  const { theme } = useStudio();
+  const inks = RENAISSANCE_HOME_INKS[theme];
   const [focused, setFocused] = useState(false);
-  const filled = center && selected;
+  const iconInk = center ? selected ? RENAISSANCE.black : inks.ink : selected ? inks.accent : inks.muted;
   return <Pressable accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected }}
     onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} onPress={onPress}
-    style={({ pressed }) => [design.touch, { flex: 1, paddingVertical: 3, gap: 1, opacity: pressed ? .68 : 1,
-      outlineColor: p.accentText, outlineWidth: focused ? 2 : 0, outlineOffset: -2 }]}>
-    <View style={{ width: 42, height: 32, alignItems: 'center', justifyContent: 'center', borderRadius: 16,
-      backgroundColor: filled ? p.actionBg : selected ? p.accentSoft : center ? p.raised : undefined,
-      borderColor: center && !selected ? p.border : undefined, borderWidth: center && !selected ? 1 : 0 }}>
-      <KomaIcon name={name} treatment="outline" size={center ? 23 : 22}
-        color={filled ? p.actionText : selected ? p.accentText : center ? p.textPrimary : p.textMuted} />
+    style={({ pressed }) => [design.touch, dockStyles.tab, { opacity: pressed ? .7 : 1,
+      outlineColor: inks.accent, outlineWidth: focused ? 2 : 0, outlineOffset: -2 }]}>
+    {!center && selected && <View pointerEvents="none" style={dockStyles.mark} importantForAccessibility="no-hide-descendants">
+      <HomeDockMark color={inks.accent}/>
+    </View>}
+    <View pointerEvents="none" style={dockStyles.icon}>
+      {center ? <View style={dockStyles.ticket}>
+        <HomeDockTicket selected={selected} color={selected ? RENAISSANCE.brand : inks.tint}/>
+        <View style={dockStyles.ticketStamp}><KomaIcon name={name} size={29} color={iconInk}/></View>
+      </View> : name === 'explore' ? <HomeAccentIcon name="compass" color={iconInk}/>
+        : name === 'journal' ? <HomeAccentIcon name="book" color={iconInk}/>
+        : <KomaIcon name={name} color={iconInk} size={22}/>}
     </View>
-    <Copy kind="label" style={{ fontSize: 11, lineHeight: 15, textAlign: 'center' }} color={selected ? p.accentText : p.textMuted}>{label}</Copy>
-    <View pointerEvents="none" style={{ height: 2, borderRadius: 2, width: 16, backgroundColor: selected ? p.accentText : undefined }} />
+    <Copy kind={selected ? 'label' : 'meta'} style={dockStyles.label} color={selected ? inks.accent : inks.muted}>{label}</Copy>
   </Pressable>;
 }
+
+const dockStyles = StyleSheet.create({
+  tab: { flex: 1, minHeight: 64, paddingTop: 9, paddingBottom: 4, gap: 3 },
+  icon: { width: 44, height: 24, justifyContent: 'center', alignItems: 'center' },
+  mark: { position: 'absolute', top: 4 },
+  ticket: { position: 'absolute', top: -20, width: 54, height: 51, alignItems: 'center', justifyContent: 'center' },
+  ticketStamp: { transform: [{ rotate: '-10deg' }] },
+  label: { fontSize: 11, lineHeight: 15, textAlign: 'center' },
+});

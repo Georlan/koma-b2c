@@ -1,5 +1,6 @@
+import { RENAISSANCE_CATALOG, guideStore, visitName } from './renaissance-catalog';
 import {
-  createJournalEntry, EMPTY_JOURNAL, getJournalStore, getJournalVisitName, localVisitDate, readJournal,
+  createJournalEntry, EMPTY_JOURNAL, localVisitDate, readJournal,
   type JournalDraft, type JournalState,
 } from './prototype-journal';
 
@@ -62,7 +63,7 @@ function validDate(date: unknown): date is string {
 export function readIdentity(value: unknown): Identity {
   if (!value || typeof value !== 'object') return EMPTY_IDENTITY;
   const input = value as Partial<Identity>;
-  const journal = readJournal(value);
+  const journal = readJournal(value, RENAISSANCE_CATALOG);
   const awards: Award[] = [];
   if (Array.isArray(input.awards)) {
     for (const award of input.awards) {
@@ -108,11 +109,11 @@ export function getTaste(value: Identity) {
   const flavors: string[] = [];
   let tagged = 0;
   for (const entry of value.entries) {
-    const store = getJournalStore(entry.restaurantId);
+    const store = guideStore(entry.restaurantId);
     const detail = value.details[entry.id];
     const city = store?.city ?? detail?.city?.trim() ?? '';
     if (city) cities.set(normalized(city), city);
-    places.add(normalized(city) + '/' + normalized(getJournalVisitName(entry)));
+    places.add(normalized(city) + '/' + normalized(visitName(entry)));
     if (store?.category) categories.push(store.category);
     if (detail?.flavors?.length) {
       tagged++;
@@ -172,7 +173,7 @@ export function grantAwards(value: Identity, date = localVisitDate()): Identity 
 export function saveVisit(
   value: Identity, draft: JournalDraft, detail: VisitDetail, id: string, today = localVisitDate(),
 ): Identity | null {
-  const entry = createJournalEntry(draft, id, today);
+  const entry = createJournalEntry(draft, id, today, RENAISSANCE_CATALOG);
   if (!entry || !id || !validDate(today) || (detail.photo && !cleanDetail(detail).photo)) return null;
   const prior = value.entries.find(item => item.id === id);
   return grantAwards({

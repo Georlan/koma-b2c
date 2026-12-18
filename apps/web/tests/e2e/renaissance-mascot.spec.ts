@@ -1,0 +1,263 @@
+import { expect, test } from '@playwright/test';
+
+test.skip(process.env.KOMI_RENAISSANCE_QA !== '1', 'Prévia isolada de QA');
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`Marmitinha mantém o PNG sem placa de fundo no tema ${colorScheme}`, async ({ page }, testInfo) => {
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    await page.goto('/app/renaissance#home');
+    await expect(page.locator('html')).toHaveAttribute('data-koma-theme', colorScheme);
+    const mascot = page.getByRole('button', { name: /Marmitinha, abrir Clube KÔMI/ });
+    const sprite = mascot.locator('.kr-marmitinha');
+    const transparent = 'rgba(0, 0, 0, 0)';
+    await expect(mascot).toBeVisible();
+    await expect(mascot).not.toHaveCSS('background-color', transparent);
+    await expect(sprite).toHaveCSS('background-color', transparent);
+
+    const layers = sprite.locator('img');
+    await expect(layers).toHaveCount(2);
+    await expect(layers.last()).toHaveCSS('filter', colorScheme === 'light' ? 'brightness(0.17)' : 'none');
+    await expect.poll(() => layers.evaluateAll(nodes => nodes.every(node => (node as HTMLImageElement).naturalWidth > 0))).toBe(true);
+    const alpha = await layers.evaluateAll(nodes => nodes.map(node => {
+      const image = node as HTMLImageElement;
+      const canvas = document.createElement('canvas');
+      canvas.width = image.naturalWidth;
+      canvas.height = image.naturalHeight;
+      const context = canvas.getContext('2d')!;
+      context.drawImage(image, 0, 0);
+      const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+      let transparent = 0;
+      let visible = 0;
+      let minY=canvas.height, maxY=0, minX=canvas.width, maxX=0;
+      for (let index = 3; index < pixels.length; index += 4) {
+        if (pixels[index] === 0) transparent++;
+        else if (pixels[index] >= 128) {
+          visible++;
+          const pixel=(index-3)/4;
+          const y=Math.floor(pixel/canvas.width), x=pixel%canvas.width;
+          minY=Math.min(minY,y); maxY=Math.max(maxY,y);
+          minX=Math.min(minX,x); maxX=Math.max(maxX,x);
+        }
+      }
+      const box=image.getBoundingClientRect();
+      return { path: new URL(image.currentSrc).pathname, transparent, visible,
+        inkCenterY:box.top+((minY+maxY+1)/2/canvas.height)*box.height,
+        inkTop:box.top+minY/canvas.height*box.height, inkBottom:box.top+(maxY+1)/canvas.height*box.height,
+        inkWidth:((maxX-minX+1)/canvas.width)*box.width };
+    }));
+    expect(alpha.map(layer => layer.path)).toEqual(['/brand/entry-v2/smoke.png', '/brand/entry-v2/face.png']);
+    for (const layer of alpha) {
+      expect(layer.transparent).toBeGreaterThan(20_000);
+      expect(layer.visible).toBeGreaterThan(100);
+    }
+
+    const bellButton=page.getByRole('button',{name:'Avisos e pedidos'});
+    const bellBox=await bellButton.boundingBox();
+    const mascotBox=await mascot.boundingBox();
+    expect([bellBox?.y,bellBox?.width,bellBox?.height]).toEqual([mascotBox?.y,44,44]);
+    await expect(mascot).toHaveCSS('background-color',await bellButton.evaluate(node=>getComputedStyle(node).backgroundColor));
+    const bell=await bellButton.locator('svg').boundingBox();
+    expect(bell).not.toBeNull();
+    expect(alpha[1]!.inkWidth).toBeGreaterThanOrEqual(24);
+    await expect(mascot).toHaveCSS('min-width','44px');
+    const bellCenter=bell!.y+bell!.height/2;
+    const outlineCenter=(Math.min(...alpha.map(layer=>layer.inkTop))+Math.max(...alpha.map(layer=>layer.inkBottom)))/2;
+    expect(Math.abs(outlineCenter-bellCenter)).toBeLessThan(1.5);
+    expect(Math.abs(alpha[1]!.inkCenterY-bellCenter)).toBeLessThan(1.5);
+
+    if (await page.evaluate(() => matchMedia('(hover: hover)').matches)) {
+      await mascot.hover();
+      await expect(sprite).toHaveCSS('background-color', transparent);
+    }
+    await mascot.screenshot({ path: testInfo.outputPath(`marmitinha-${colorScheme}.png`) });
+    const navigation = page.getByRole('navigation', { name: 'Navegação principal' });
+    const club = navigation.getByRole('button', { name: 'Clube' });
+    const badge = club.locator('span');
+    const colors = () => badge.evaluate(node => {
+      const probe = document.createElement('i');
+      node.append(probe);
+      const actual = getComputedStyle(node, '::before').backgroundColor;
+      probe.style.background = 'var(--koma-r-tint)';
+      const tint = getComputedStyle(probe).backgroundColor;
+      probe.style.background = 'var(--koma-r-orange)';
+      const orange = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      return { actual, tint, orange };
+    });
+    await expect(navigation.getByRole('button', { name: 'Início' })).toHaveAttribute('aria-current', 'page');
+    await expect(club).not.toHaveAttribute('aria-current', 'page');
+    const inactive = await colors();
+    expect(inactive.actual).toBe(inactive.tint);
+    expect(inactive.tint).not.toBe(inactive.orange);
+    await mascot.click();
+    await expect(club).toHaveAttribute('aria-current', 'page');
+    const active = await colors();
+    expect(active.actual).toBe(active.orange);
+    await expect(page).toHaveURL(/#club$/);
+    await expect(page.getByRole('heading', { name: 'Clube KÔMI' })).toBeVisible();
+  });
+}
+
+
+test('favicon responde e as duas faces Fraunces carregam de arquivos locais', async ({ page, request }) => {
+  const favicon = await request.get('/favicon.ico');
+  expect(favicon.ok()).toBe(true);
+  expect((await favicon.body()).subarray(0, 4).toString('hex')).toBe('00000100');
+
+  const fonts: string[] = [];
+  page.on('response', response => {
+    if (new URL(response.url()).pathname.startsWith('/renaissance/fonts/') && response.ok()) fonts.push(response.url());
+  });
+  await page.goto('/app/renaissance#home');
+  const loaded = await page.evaluate(async () => {
+    const results = await Promise.all([
+      document.fonts.load('680 32px "Fraunces K"', 'açaí'),
+      document.fonts.load('italic 680 32px "Fraunces K"', 'açaí'),
+    ]);
+    return results.every(faces => faces.some(face => face.status === 'loaded'));
+  });
+  expect(loaded).toBe(true);
+  expect(fonts.map(url => new URL(url).pathname).sort()).toEqual([
+    '/renaissance/fonts/fraunces-latin-italic.woff2', '/renaissance/fonts/fraunces-latin-normal.woff2',
+  ]);
+  expect(fonts.every(url => new URL(url).origin === new URL(page.url()).origin)).toBe(true);
+});
+
+test('dica do Clube persiste até abrir o Clube sem deslocar ou notificar o sino', async ({page})=>{
+  await page.clock.install();
+  await page.goto('/app/renaissance#home');
+  const mascot=page.getByRole('button',{name:/Marmitinha, abrir Clube KÔMI/});
+  const bell=page.getByRole('button',{name:'Avisos e pedidos'});
+  const bounds=await mascot.boundingBox();
+  const bellBounds=await bell.boundingBox();
+  await page.clock.fastForward(1200);
+  const cue=page.getByRole('button',{name:'Benefícios do Clube'});
+  await expect(cue.locator('.kr-club-cue-label:visible')).toHaveText((page.viewportSize()?.width??0)<440?'Clube':'Benefícios do Clube');
+  const headerHeight=(await page.getByRole('banner').boundingBox())!.height;
+  expect(await mascot.boundingBox()).toEqual(bounds);
+  expect(await bell.boundingBox()).toEqual(bellBounds);
+  await expect(bell.locator('.kr-count')).toHaveCount(0);
+  await page.clock.fastForward(60_000);
+  await expect(page.getByRole('button',{name:'Benefícios do Clube'})).toBeVisible();
+  await page.reload();
+  await page.clock.fastForward(1500);
+  await expect(page.getByRole('button',{name:'Benefícios do Clube'})).toBeVisible();
+  await page.getByRole('button',{name:'Benefícios do Clube'}).click();
+  await expect(page).toHaveURL(/#club$/);
+  await page.getByRole('button',{name:'Início',exact:true}).click();
+  await page.reload();
+  await page.clock.fastForward(1500);
+  await expect(page.getByRole('button',{name:'Benefícios do Clube'})).toHaveCount(0);
+  expect((await page.getByRole('banner').boundingBox())!.height).toBe(headerHeight);
+});
+
+test('Marmitinha mexe em mais de um ciclo sem mover os botões e respeita movimento reduzido', async ({page})=>{
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.goto('/app/renaissance#home');
+  const mascot=page.getByRole('button',{name:/Marmitinha, abrir Clube KÔMI/});
+  const bell=page.getByRole('button',{name:'Avisos e pedidos'});
+  await expect(page.getByRole('button',{name:'Benefícios do Clube'})).toBeVisible();
+  const rootBefore=[await mascot.boundingBox(),await bell.boundingBox()];
+  const silhouette=mascot.locator('.kr-marmitinha');
+  await expect(silhouette).toHaveCSS('animation-name','kr-mascot-invite');
+  const samples=await silhouette.evaluate(node=>{
+    const [motion]=node.getAnimations();
+    if(!motion || !motion.effect)return null;
+    motion.pause();
+    const count=motion.effect.getTiming().iterations;
+    const at=(time:number)=>{
+      motion.currentTime=time;
+      const matrix=getComputedStyle(node).transform;
+      return matrix==='none'?0:new DOMMatrixReadOnly(matrix).m42;
+    };
+    return {loop:count===Infinity,first:at(293),rest:at(3000),second:at(5093)};
+  });
+  expect(samples?.loop).toBe(true);
+  expect(samples?.first).toBeLessThan(-3.5);
+  expect(samples?.rest).toBe(0);
+  expect(samples?.second).toBeLessThan(-3.5);
+  const invite=page.locator('.kr-club-cue');
+  await expect(page.locator('.kr-club-spark')).toHaveCount(0);
+  const shine=invite.locator('.kr-club-cue-shine');
+  const sheen=await shine.evaluate(el=>{
+    const motion=el.getAnimations({subtree:true}).find(anim=>anim instanceof CSSAnimation && anim.animationName==='kr-club-sheen');
+    if(!motion)return null;
+    motion.pause();
+    motion.currentTime=240;
+    const left=new DOMMatrixReadOnly(getComputedStyle(el,'::before').transform).m41;
+    motion.currentTime=1248;
+    const right=new DOMMatrixReadOnly(getComputedStyle(el,'::before').transform).m41;
+    return {left,right,width:(el as HTMLElement).offsetWidth};
+  });
+  expect(sheen?.left).toBeLessThan(-(sheen?.width??0)*.5);
+  expect(sheen?.right).toBeGreaterThan((sheen?.width??0)*.5);
+  expect([await mascot.boundingBox(),await bell.boundingBox()]).toEqual(rootBefore);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await expect.poll(()=>silhouette.evaluate(node=>node.getAnimations().length)).toBe(0);
+  await expect.poll(()=>shine.evaluate(node=>getComputedStyle(node,'::before').animationName)).toBe('none');
+  await expect(page.getByRole('button',{name:'Benefícios do Clube'})).toBeVisible();
+});
+
+
+test('balão cabe na linha com a Marmitinha, respeita zoom e some em cidade sem cobertura',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/app/renaissance#home');
+  const invite=page.getByRole('button',{name:'Benefícios do Clube'});
+  const mascot=page.getByRole('button',{name:/Marmitinha, abrir Clube KÔMI/});
+  const check=async()=>{
+    await expect.poll(()=>invite.evaluate(node=>{
+      const rect=(s:string)=>document.querySelector(s)!.getBoundingClientRect();
+      const a=node.getBoundingClientRect(), b=rect('.kr-home-search'), face=rect('.kr-club-mascot');
+      const bell=rect('.kr-header-action:not(.kr-club-mascot)'), location=rect('.kr-location-trigger');
+      const label=node.querySelector<HTMLElement>('.kr-club-cue-label:not([hidden])')!;
+      const shown=[...node.querySelectorAll<HTMLElement>('.kr-club-cue-label')].find(part=>part.getClientRects().length>0)??label;
+      const range=document.createRange(); range.selectNodeContents(shown);
+      return {
+        separated:location.right<=bell.left+1 && bell.right<a.left && a.right<=face.left+1 && face.left-a.right<=14,
+        aligned:Math.abs(a.y+a.height/2-face.y-face.height/2)<3,
+        touch:a.width>=44 && a.height>=44,
+        oneLine:range.getClientRects().length===1 && shown.scrollWidth<=shown.clientWidth,
+        aboveSearch:a.bottom<=b.top,
+        horizontalFit:document.documentElement.scrollWidth<=document.documentElement.clientWidth,
+        hit:document.elementFromPoint(a.x+a.width/2,a.y+a.height/2)?.closest('button')===node,
+      };
+    })).toEqual({separated:true,aligned:true,touch:true,oneLine:true,aboveSearch:true,horizontalFit:true,hit:true});
+  };
+  await expect(invite).toBeVisible();
+  await check();
+  await page.addStyleTag({content:'html { zoom: 1.15 }'});
+  await check();
+  await page.getByRole('button',{name:/Escolher localização/}).click();
+  await page.getByRole('dialog').getByRole('button',{name:'Tabuleiro do Norte',exact:true}).click();
+  await expect(page.getByText('Ainda não temos restaurantes aqui.')).toBeVisible();
+  await expect(invite).toHaveCount(0);
+  await expect(mascot).toBeVisible();
+  await mascot.press('Enter');
+  await expect(page.getByText('Sem cobertura nesta cidade')).toBeVisible();
+  await page.getByRole('button',{name:'Início',exact:true}).click();
+  await page.getByRole('button',{name:/Escolher localização/}).click();
+  await page.getByRole('dialog').getByRole('button',{name:'Limoeiro do Norte',exact:true}).click();
+  await expect(invite).toBeVisible();
+  await invite.press('Enter');
+  await expect(page).toHaveURL(/#club$/);
+});
+
+
+test('indicador do dock tem respiro e o aviso segue a ordem do teclado',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/app/renaissance#home');
+  const dock=page.getByRole('navigation',{name:'Navegação principal'});
+  const tabs=dock.getByRole('button');
+  await expect(tabs).toHaveCount(5);
+  await expect(tabs.nth(2)).toHaveAccessibleName('Clube');
+  expect(await dock.evaluate(n=>parseFloat(getComputedStyle(n).paddingBottom))).toBeGreaterThanOrEqual(5);
+  const current=dock.getByRole('button',{name:'Início',exact:true});
+  expect(await current.evaluate(n=>getComputedStyle(n,'::after').top)).toBe('2px');
+  const bell=page.getByRole('button',{name:'Avisos e pedidos'});
+  await bell.focus();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button',{name:'Benefícios do Clube'})).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/#club$/);
+  await expect(tabs.nth(2)).toHaveAttribute('aria-current','page');
+});

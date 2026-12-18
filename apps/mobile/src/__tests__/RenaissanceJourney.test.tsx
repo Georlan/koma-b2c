@@ -1,6 +1,12 @@
 import React, { useState } from 'react';
-import { Alert, AppState, Share } from 'react-native';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { AccessibilityInfo, Alert, AppState, Dimensions, Share, StyleSheet } from 'react-native';
+import * as Location from 'expo-location';
+import * as Haptics from 'expo-haptics';
+import { State } from 'react-native-gesture-handler';
+import { withTiming } from 'react-native-reanimated';
+import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
+import { HOME_CAMPAIGN_HOLD_MS } from '@koma-b2c/domain/prototype-home-carousel';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { type BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { simulatePrototypeOrder, simulateProgress, PrototypeOrderError, type PrototypeOrderResult } from '@koma-b2c/api-client';
 import { PrototypeProvider } from '../PrototypeContext';
@@ -45,6 +51,11 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => ({}),
   useFocusEffect: (effect: () => void) => require('react').useEffect(effect, [effect]),
 }));
+jest.mock('expo-location', () => ({
+  Accuracy: { High: 4 },
+  getForegroundPermissionsAsync: jest.fn(async () => ({ granted:false })),
+  getCurrentPositionAsync: jest.fn(),
+}));
 jest.mock('expo-font', () => ({ useFonts: () => [true] }));
 jest.mock('expo-video', () => ({
   useVideoPlayer: (_source: unknown, configure: (player: unknown) => void) => {
@@ -63,8 +74,8 @@ jest.mock('react-native-reanimated', () => {
   return {
     __esModule: true, default: { View, Text, createAnimatedComponent: (c: unknown) => c }, createAnimatedComponent: (c: unknown) => c, useReducedMotion: () => mockReduced,
     useSharedValue: (value: unknown) => require('react').useRef({ value }).current,
-    cancelAnimation: jest.fn(), Easing: { linear: jest.fn() }, runOnJS: (fn: unknown) => fn,
-    useAnimatedStyle: () => ({}), withTiming: (value: unknown) => value, FadeIn: entry, FadeInUp: entry,
+    cancelAnimation: jest.fn(), Easing: { linear: jest.fn(), bezier: jest.fn() }, runOnJS: (fn: unknown) => fn,
+    useEvent: () => jest.fn(), useAnimatedStyle: () => ({}), withTiming: jest.fn((value: unknown) => value), withSequence: (...values: unknown[]) => values.at(-1), FadeIn: entry, FadeInUp: entry,
     ReduceMotion: { System: 0 },
   };
 });
@@ -73,6 +84,7 @@ jest.mock('@koma-b2c/api-client', () => ({
   simulatePrototypeOrder: jest.fn(), simulateProgress: jest.fn(),
 }));
 jest.mock('expo-haptics', () => ({
+  selectionAsync: jest.fn(async () => {}),
   ImpactFeedbackStyle: { Light: 'light' }, impactAsync: jest.fn(async () => {}),
   NotificationFeedbackType: { Success: 'success' }, notificationAsync: jest.fn(async () => {}),
 }));
@@ -101,13 +113,16 @@ beforeEach(() => {
   mockStorageFailure = false;
   mockReduced = true;
   mockFiles.clear();
+  jest.mocked(Haptics.selectionAsync).mockClear();
   mockPlayer.play.mockClear();
   mockPlayer.pause.mockClear();
   jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(false);
   AppState.currentState = 'active';
 });
 afterEach(() => {
   AppState.currentState = previousState;
+  jest.useRealTimers();
   jest.restoreAllMocks();
 });
 
@@ -117,7 +132,11 @@ test('a dock deixa Clube no centro e pedidos fora das cinco abas, inclusive sem 
     .toEqual(['Início', 'Explorar', 'Clube', 'Diário', 'Perfil']);
   await tap('Cidade, Limoeiro do Norte');
   await tap('Tabuleiro do Norte');
-  expect(screen.getByText('Ainda sem parceiros em Tabuleiro do Norte')).toBeOnTheScreen();
+  expect(screen.getByText('Ainda não há restaurantes em Tabuleiro do Norte.')).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Trocar de cidade' })).toBeOnTheScreen();
+  expect(screen.getByTestId('city-empty-mascot', { includeHiddenElements: true }).props.accessible).toBe(false);
+  expect(screen.queryByTestId('home-catalog-tools')).toBeNull();
+  expect(screen.queryByTestId('restaurant-posters')).toBeNull();
   await tab('Clube');
   expect(screen.getByText('Sem cobertura em Tabuleiro do Norte.')).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: /Assinar|Resgatar/ })).toBeNull();
@@ -127,6 +146,36 @@ test('a dock deixa Clube no centro e pedidos fora das cinco abas, inclusive sem 
   expect(screen.getByText('Sacola vazia.')).toBeOnTheScreen();
   await tap('Explorar restaurantes');
   expect(screen.getByText('O Guia de Tabuleiro do Norte ainda não tem lugares cadastrados.')).toBeOnTheScreen();
+});
+
+test('o convite do Clube abre pelo CTA e continua dispensado após reabrir o perfil', async () => {
+  const label = 'Benefícios do Clube';
+  const app = await render(<Lab />);
+  expect(screen.getByRole('button', { name: label })).toBeOnTheScreen();
+  expect(screen.getByLabelText('Buscar restaurante ou cozinha')).toBeOnTheScreen();
+  await tap(label);
+  expect(screen.getByText('Clube KÔMI')).toBeOnTheScreen();
+  await tab('Início');
+  expect(screen.queryByRole('button', { name: label })).toBeNull();
+  await app.unmount();
+  await render(<Lab />);
+  expect(screen.queryByRole('button', { name: label })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Marmitinha, abrir Clube KÔMI' })).toBeOnTheScreen();
+});
+
+test('a Marmitinha abre o Clube informativo sem convite em cidade descoberta', async () => {
+  const label = 'Benefícios do Clube';
+  await render(<Lab />);
+  expect(screen.getByRole('button', { name: label })).toBeOnTheScreen();
+  await tap('Cidade, Limoeiro do Norte');
+  await tap('Tabuleiro do Norte');
+  expect(screen.queryByRole('button', { name: label })).toBeNull();
+  await tap('Marmitinha, abrir Clube KÔMI');
+  expect(screen.getByText('Sem cobertura em Tabuleiro do Norte.')).toBeOnTheScreen();
+  await tab('Início');
+  await tap('Cidade, Tabuleiro do Norte');
+  await tap('Limoeiro do Norte');
+  expect(screen.getByRole('button', { name: label })).toBeOnTheScreen();
 });
 
 test('visita manual mantém rascunho em falha, preserva conquistas e não se torna avaliação verificada', async () => {
@@ -358,6 +407,9 @@ test('checkout separa pagamento e preparo, respeita conflito, simula cancelament
   expect(screen.getByText(/Concluído/)).toBeOnTheScreen();
   expect(screen.getByText(/Cancelado/)).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: /Repetir na sacola|Atualizar andamento/ })).toBeNull();
+  await tab('Início');
+  expect(screen.getByText('Peça de novo')).toBeOnTheScreen();
+  expect(screen.getAllByRole('button', { name: /Ver cardápio de Brasa/ })).toHaveLength(1);
   await tab('Perfil');
   await tap('Criar perfil local');
   await fill('Identificador local', 'outro22');
@@ -398,9 +450,10 @@ test('vídeo do Vale não oferece compra em cidade sem cobertura sem troca expl�
   await render(<Lab />);
   await tap('Cidade, Limoeiro do Norte');
   await tap('Tabuleiro do Norte');
-  expect(screen.queryByLabelText('Buscar prato ou restaurante')).toBeNull();
-  expect(screen.getByRole('button', { name: 'Registrar experiência' })).toBeOnTheScreen();
-  await tap(/Ver vídeo de demonstração/);
+  expect(screen.queryByLabelText('Buscar restaurante ou cozinha')).toBeNull();
+  expect(screen.queryByTestId('restaurant-posters')).toBeNull();
+  expect(screen.queryByRole('button', { name: /Ver vídeo|Adicionar|Ver cardápio/ })).toBeNull();
+  await tab('Explorar');
   await fireEvent(screen.getByTestId('feed-viewport'), 'layout', { nativeEvent: { layout: { height: 384 } } });
   await tap('Ver prato');
   expect(screen.queryByRole('button', { name: /Adicionar à sacola/ })).toBeNull();
@@ -410,14 +463,15 @@ test('vídeo do Vale não oferece compra em cidade sem cobertura sem troca expl�
   expect(screen.getByLabelText('Cidade, Limoeiro do Norte')).toBeOnTheScreen();
 });
 
-test('oculta filtros até o toque e confirma somente a gravação de Quero Provar', async () => {
+test('Home oferece mapa no lugar dos filtros e confirma somente a gravação de Quero Provar', async () => {
   await render(<Lab />);
-  expect(screen.queryByRole('button', { name: 'Abertos' })).toBeNull();
-  await tap('Filtros do início');
-  await tap('Abertos');
-  expect(screen.getByRole('button', { name: 'Abertos', selected: true })).toBeOnTheScreen();
-  await tap('Filtros do início');
-  expect(screen.getByRole('button', { name: 'Filtros do início', expanded: false, selected: true })).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'Filtros do início' })).toBeNull();
+  await fill('Buscar restaurante ou cozinha', 'Brasa');
+  expect(screen.queryByRole('button', { name: 'Abrir mapa' })).toBeNull();
+  await tap('Limpar busca de restaurantes');
+  await tap('Abrir mapa');
+  expect(screen.getByText('Mapa de sabores')).toBeOnTheScreen();
+  await tab('Início');
   mockStorageFailure = true;
   await tap('Salvar Brasa do Vale Burger em Quero Provar');
   expect(screen.queryByText('Salvo em Quero Provar')).toBeNull();
@@ -493,6 +547,9 @@ test('busca do Diário usa o mesmo tratamento de acentos do Guia e reúne termos
 
 test('a segunda pessoa começa com a mesa limpa e vê só o prato em comum', async () => {
   await render(<Lab />);
+  expect(screen.queryByRole('button', { name: 'Escolher a dois' })).toBeNull();
+  await tab('Explorar');
+  await tab('Guia');
   await tap('Escolher a dois');
   await tap(/^Smash Duplo da Casa · Brasa/);
   await tap(/^Limonada com Hortelã · Brasa/);
@@ -539,4 +596,301 @@ test('Seguindo abre um criador, persiste a escolha e permite voltar ao feed gera
   await tab('Para você');
   await fireEvent(screen.getByTestId('feed-viewport'), 'layout', { nativeEvent: { layout: { height: 384 } } });
   expect(screen.getByText('Duplo na chapa')).toBeOnTheScreen();
+});
+
+test('Início filtra restaurantes por nome e cozinha e o Guia é informativo sem cobertura', async () => {
+  await render(<Lab />);
+  expect(screen.queryByText(/Smash Duplo|Limonada|Marmita M|Ver vídeo/)).toBeNull();
+  expect(screen.queryByTestId('renaissance-player')).toBeNull();
+  await fill('Buscar restaurante ou cozinha', 'smash');
+  expect(screen.getByText(/Nenhum restaurante encontrado/)).toBeOnTheScreen();
+  expect(screen.getByTestId('restaurant-posters')).toBeOnTheScreen();
+  await fill('Buscar restaurante ou cozinha', 'hamburgueria');
+  expect(screen.getByRole('button', { name: /^Ver cardápio de Brasa do Vale Burger/ })).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: /^Ver cardápio de Marmitaria Raiz/ })).toBeNull();
+  await tap('Limpar busca de restaurantes');
+  await tap('Marmitaria');
+  expect(screen.getByRole('button', { name: /Destaque, Brasa/ })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: /Próximo cartaz/ })).toBeOnTheScreen();
+  await tap('Cidade, Limoeiro do Norte');
+  await tap('Russas');
+  expect(screen.getByText(/Guia informativo/)).toBeOnTheScreen();
+  expect(screen.queryByTestId('restaurant-posters')).toBeNull();
+  await tap(/Ver detalhes de Cantina do Sertão/);
+  expect(screen.getByText('Somente no Guia')).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Sobre', selected: true })).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'Cardápio' })).toBeNull();
+  expect(screen.queryByRole('button', { name: /Adicionar|Pedir/ })).toBeNull();
+});
+
+test('lugar informativo da prévia persiste em Quero Provar e Diário sem ganhar posição no mapa', async () => {
+  const app = await render(<Lab />);
+  await fill('Buscar restaurante ou cozinha', 'cafe aloa');
+  await tap('Salvar Café Aloa em Quero Provar');
+  await tap(/Ver detalhes de Café Aloa/);
+  await tap('Registrar visita');
+  await tap('Salvar experiência');
+  await app.unmount();
+  await render(<Lab initial={3} />);
+  expect(screen.getByText('Café Aloa')).toBeOnTheScreen();
+  await tab('Perfil');
+  await tap('Quero Provar (1)');
+  expect(screen.getByText('Café Aloa')).toBeOnTheScreen();
+  await tap('Voltar');
+  await tab('Explorar');
+  await tab('Mapa');
+  await tap('Salvos');
+  expect(screen.getByText('Nenhum local com posição neste recorte.')).toBeOnTheScreen();
+});
+
+async function visiblePosters() {
+  await fireEvent(screen.getByTestId('restaurant-list'), 'layout', { nativeEvent: { layout: { height: 600 } } });
+  await fireEvent(screen.getByTestId('restaurant-posters'), 'layout', { nativeEvent: { layout: { height: 222, width: 358, y: 56 } } });
+}
+const tick = () => act(() => { jest.advanceTimersByTime(HOME_CAMPAIGN_HOLD_MS); });
+const position = (number: number) => screen.getByRole('button', { name: 'Próximo cartaz, ' + number + ' de 2' });
+
+test('cartaz só avança em repouso, com visibilidade e sem foco, sem controle de pausa na Home', async () => {
+  jest.useFakeTimers();
+  mockReduced = false;
+  const app = jest.spyOn(AppState, 'addEventListener');
+  await render(<Lab />);
+  await visiblePosters();
+  await tick();
+  expect(position(2)).toBeOnTheScreen();
+  await fireEvent(position(2), 'focus');
+  await tick();
+  expect(position(2)).toBeOnTheScreen();
+  await fireEvent(position(2), 'blur');
+  const list = screen.getByTestId('restaurant-list');
+  // The cover still intersects the plain viewport, but more than half is concealed behind the sticky strip.
+  await fireEvent(screen.getByTestId('home-catalog-tools'),'layout',{nativeEvent:{layout:{height:128,y:100}}});
+  await fireEvent(screen.getByTestId('restaurant-posters'),'layout',{nativeEvent:{layout:{height:222,width:358,y:244}}});
+  await fireEvent(list,'scroll',{nativeEvent:{contentOffset:{y:255}}});
+  await tick();
+  expect(position(2)).toBeOnTheScreen();
+  await fireEvent(list, 'scroll', { nativeEvent: { contentOffset: { y: 420 } } });
+  await tick();
+  expect(position(2)).toBeOnTheScreen();
+  await fireEvent(list, 'scroll', { nativeEvent: { contentOffset: { y: 0 } } });
+  await fireEvent(list, 'scrollBeginDrag');
+  await tick();
+  expect(position(2)).toBeOnTheScreen();
+  await fireEvent(list, 'scrollEndDrag');
+  await fireEvent(list, 'momentumScrollBegin');
+  await tick();
+  expect(position(2)).toBeOnTheScreen();
+  await fireEvent(list, 'momentumScrollEnd');
+  const search = screen.getByLabelText('Buscar restaurante ou cozinha');
+  await fireEvent(search, 'focus');
+  await tick();
+  expect(position(2)).toBeOnTheScreen();
+  await fireEvent(search, 'blur');
+  const change = (state: 'active' | 'background') => act(() => {
+    app.mock.calls.forEach(([event, listener]) => { if (event === 'change') listener(state); });
+  });
+  await change('background');
+  await tick();
+  expect(position(2)).toBeOnTheScreen();
+  await change('active');
+  await tick();
+  expect(position(1)).toBeOnTheScreen();
+  expect(screen.queryByText('Pausar rotação')).toBeNull();
+  expect(screen.queryByText('Retomar rotação')).toBeNull();
+  await tap(/Destaque,/);
+  expect(screen.getByLabelText('Buscar no cardápio')).toBeOnTheScreen();
+  await tap('Voltar');
+  await tick();
+  expect(position(2)).toBeOnTheScreen();
+});
+
+test('swipe horizontal retoma revelação e rotação sem toque terminal do ScrollView', async () => {
+  jest.useFakeTimers();
+  mockReduced = false;
+  await render(<Lab />);
+  await visiblePosters();
+  const list = screen.getByTestId('restaurant-list');
+  const reveals = () => jest.mocked(withTiming).mock.calls.filter(([target, config]) =>
+    typeof target === 'number' && target > 100 && config?.duration === target).length;
+  const before = reveals();
+  expect(before).toBeGreaterThan(0);
+  // RNGH receives the completed horizontal stream after the parent saw its first touch only.
+  await fireEvent(list, 'touchStart');
+  await act(() => fireGestureHandler(getByGestureTestId('restaurant-swipe'), [
+    { state: State.BEGAN, absoluteX: 222, absoluteY: 100 },
+    { state: State.ACTIVE, absoluteX: 172, absoluteY: 107 },
+    { state: State.END, absoluteX: 90, absoluteY: 109, translationX: -132, translationY: 9, velocityX: -600 },
+  ]));
+  expect(position(2)).toBeOnTheScreen();
+  expect(reveals()).toBe(before + 1);
+  await tick();
+  expect(position(1)).toBeOnTheScreen();
+  expect(reveals()).toBe(before + 2);
+  await act(() => fireGestureHandler(getByGestureTestId('restaurant-swipe'), [
+    { state: State.BEGAN, translationX: 0, translationY: 0 },
+    { state: State.ACTIVE, translationX: -30, translationY: 2 },
+    { state: State.CANCELLED, translationX: -120, translationY: 3, velocityX: -600 },
+  ]));
+  expect(position(1)).toBeOnTheScreen();
+  await tick();
+  expect(position(2)).toBeOnTheScreen();
+  expect(reveals()).toBe(before + 3);
+});
+
+test('movimento reduzido mantém gesto, posição manual e acesso ao cardápio mesmo se a arte falhar', async () => {
+  jest.useFakeTimers();
+  await render(<Lab />);
+  await visiblePosters();
+  await tick();
+  expect(position(1)).toBeOnTheScreen();
+  expect(screen.queryByText('Pausar rotação')).toBeNull();
+  await act(() => fireGestureHandler(getByGestureTestId('restaurant-swipe'), [
+    { state: State.BEGAN, absoluteX: 222, absoluteY: 100 },
+    { state: State.ACTIVE, absoluteX: 172, absoluteY: 110 },
+    { state: State.END, absoluteX: 100, absoluteY: 114, translationX: -122, translationY: 14, velocityX: -600 },
+  ]));
+  expect(position(2)).toBeOnTheScreen();
+  await fireEvent.press(position(2));
+  expect(position(1)).toBeOnTheScreen();
+  await fireEvent(screen.getByTestId('restaurant-art'), 'error');
+  expect(screen.queryByTestId('restaurant-art')).toBeNull();
+  await tap(/Destaque,/);
+  expect(screen.getByLabelText('Buscar no cardápio')).toBeOnTheScreen();
+});
+
+test('navegar entre casas preserva a sacola e só substitui itens após confirmação no segundo cardápio', async () => {
+  await render(<Lab />);
+  await tap(/Ver cardápio de Brasa/);
+  await tap(/Smash Duplo.*Ver detalhes/);
+  await fireEvent.press(screen.getByRole('radio', { name: /Duplo 180g/ }));
+  await tap(/Adicionar à sacola/);
+  await waitFor(() => expect(screen.getByRole('button', { name: /Ver sacola.*30,00/ })).toBeOnTheScreen());
+  await tap(/Ver cardápio de Marmitaria Raiz/);
+  await tap('Voltar');
+  expect(Alert.alert).not.toHaveBeenCalled();
+  expect(screen.getByRole('button', { name: /Ver sacola.*30,00/ })).toBeOnTheScreen();
+  for (const [size, choice] of [['M', 'Manter sacola'], ['G', 'Trocar sacola']]) {
+    await tap(/Ver cardápio de Marmitaria Raiz/);
+    await tap(/Marmita M Frango.*Ver detalhes/);
+    await fireEvent.press(screen.getByRole('radio', { name: new RegExp('^Tamanho ' + size) }));
+    expect(screen.getByRole('button', { name: /Adicionar à sacola/ })).toBeDisabled();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Baião' }));
+    await tap(/Adicionar à sacola/);
+    await waitFor(() => expect(Alert.alert).toHaveBeenCalledWith('Trocar de restaurante?',
+      expect.stringMatching(/Brasa do Vale Burger.*Marmitaria Raiz.*removidos/), expect.any(Array), { cancelable: false }));
+    const dialog = jest.mocked(Alert.alert).mock.calls.at(-1);
+    await act(() => dialog?.[2]?.find(item => item.text === choice)?.onPress?.());
+    jest.mocked(Alert.alert).mockClear();
+    await tap(/Ver sacola/);
+    expect(screen.getByText(size === 'M' ? /1× Smash Duplo/ : /1× Marmita M/)).toBeOnTheScreen();
+    expect(screen.queryByText(size === 'M' ? /1× Marmita M/ : /1× Smash Duplo/)).toBeNull();
+    await tab('Início');
+  }
+});
+
+test('seletor salva apelido e mascote abre o Clube sem mudar opções de pedidos', async () => {
+  await render(<Lab />);
+  await tap('Cidade, Limoeiro do Norte');
+  await tap('Endereços salvos');
+  await tap('Novo endereço');
+  await fill('Apelido', 'Casa');
+  await fill('Rua', 'Rua Exemplo');
+  await fill('Número', '25');
+  await tap('Salvar endereço');
+  expect(screen.getByText('Rua Exemplo, 25')).toBeOnTheScreen();
+  await tap('Marmitinha, abrir Clube KÔMI');
+  expect(screen.getByText('Clube KÔMI')).toBeOnTheScreen();
+});
+
+
+test('checkout de entrega não envia o pedido até confirmar o endereço quando o GPS indica outra cidade', async () => {
+  const permission = jest.mocked(Location.getForegroundPermissionsAsync);
+  permission.mockResolvedValueOnce({ granted:true } as Awaited<ReturnType<typeof Location.getForegroundPermissionsAsync>>);
+  jest.mocked(Location.getCurrentPositionAsync).mockResolvedValueOnce({
+    coords:{latitude:-4.943,longitude:-37.976,accuracy:35},
+  } as Awaited<ReturnType<typeof Location.getCurrentPositionAsync>>);
+  const submit = jest.mocked(simulatePrototypeOrder).mockReset().mockResolvedValueOnce({
+    order_id:'entrega-fixture', restaurant_id:'rest-01', fulfillment_modality:'delivery',
+    simulated:true,total_cents:950,payment_status:'SIMULATED_CONFIRMED',
+    fulfillment_status:'AWAITING_RESTAURANT_ACCEPTANCE',payment_executed:false,
+    lines:[{ item_id:'item-04',size_id:null,quantity:1, addon_ids:[], unit_price_cents:950,line_total_cents:950 }],
+  });
+  await render(<Lab />);
+  await tap('Cidade, Limoeiro do Norte');
+  await tap('Endereços salvos');
+  await tap('Novo endereço');
+  await fill('Apelido','Casa');
+  await fill('Rua','Rua Exemplo');
+  await fill('Número','25');
+  await tap('Salvar endereço');
+  expect(permission).not.toHaveBeenCalled();
+  await tap(/Ver cardápio de Brasa do Vale Burger/);
+  await tap(/Limonada com Hortelã.*Ver detalhes/);
+  await tap(/Adicionar à sacola/);
+  await tap(/Ver sacola/);
+  await tap('Entrega');
+  await tap(/Finalizar pedido/);
+  await waitFor(()=>expect(screen.getByText('Entregar em outro endereço?')).toBeOnTheScreen());
+  expect(submit).not.toHaveBeenCalled();
+  await tap('Manter endereço');
+  await waitFor(()=>expect(submit).toHaveBeenCalledTimes(1));
+  await tab('Início');
+  expect(screen.getByText('Rua Exemplo, 25')).toBeOnTheScreen();
+  expect([...mockFiles.values()].join('')).not.toMatch(/latitude|longitude|-4\.943|-37\.976/);
+});
+
+test('Home nativa mantém uma única busca e faixa de cozinhas no cabeçalho preso à lista', async () => {
+  await render(<Lab />);
+  const list=screen.getByTestId('restaurant-list');
+  const tools=screen.getByTestId('home-catalog-tools');
+  expect(list.props.stickyHeaderIndices).toEqual([1]);
+  const identity=within(list).getByTestId('home-identity');
+  expect(within(identity).getByRole('button',{name:'Cidade, Limoeiro do Norte'})).toBeOnTheScreen();
+  expect(within(identity).getByRole('button',{name:'Avisos'})).toBeOnTheScreen();
+  expect(within(identity).getByRole('button',{name:'Marmitinha, abrir Clube KÔMI'})).toBeOnTheScreen();
+  expect(within(identity).getByRole('button',{name:'Benefícios do Clube'})).toBeOnTheScreen();
+  expect(within(tools).queryByRole('button',{name:'Avisos'})).toBeNull();
+  expect(screen.getAllByLabelText('Buscar restaurante ou cozinha')).toHaveLength(1);
+  expect(screen.getAllByRole('button',{name:'Marmitaria'})).toHaveLength(1);
+  expect(within(tools).getByLabelText('Buscar restaurante ou cozinha')).toBeOnTheScreen();
+  expect(within(tools).getByRole('button',{name:'Marmitaria'})).toBeOnTheScreen();
+  await fireEvent.scroll(list,{nativeEvent:{contentOffset:{x:0,y:250}}});
+  await tap('Marmitaria');
+  expect(screen.getByRole('button',{name:'Marmitaria',selected:true})).toBeOnTheScreen();
+  expect(Haptics.selectionAsync).toHaveBeenCalledTimes(1);
+  await tap('Marmitaria');
+  expect(screen.getByRole('button',{name:'Todas',selected:true})).toBeOnTheScreen();
+  await tap('Todas');
+  expect(Haptics.selectionAsync).toHaveBeenCalledTimes(2);
+  await tap('Marmitaria');
+  expect(screen.getByRole('button',{name:/^Ver cardápio de Marmitaria Raiz/})).toBeOnTheScreen();
+  expect(screen.queryByRole('button',{name:/^Ver cardápio de Brasa do Vale Burger/})).toBeNull();
+  expect(screen.getByTestId('restaurant-posters')).toBeOnTheScreen();
+});
+
+test.each([
+  { width: 320, fontScale: 1, copy: 'Clube' },
+  { width: 390, fontScale: 1, copy: 'Clube' },
+  { width: 440, fontScale: 1, copy: 'Benefícios do Clube' },
+  { width: 440, fontScale: 1.5, copy: 'Clube' },
+])('convite fica na faixa da Marmitinha em $width dp (fonte $fontScale)', async ({ width, fontScale, copy }) => {
+  const original = Dimensions.get.bind(Dimensions);
+  jest.spyOn(Dimensions, 'get').mockImplementation((dimension) => {
+    const current = original(dimension);
+    return dimension === 'window' ? { ...current, width, fontScale } : current;
+  });
+  await render(<Lab />);
+  const row = screen.getByTestId('home-topbar');
+  const invite = within(row).getByRole('button', { name: 'Benefícios do Clube' });
+  expect(StyleSheet.flatten(row.props.style).flexDirection).toBe('row');
+  expect(StyleSheet.flatten(invite.props.style)).toMatchObject({ minWidth: 44, minHeight: 44 });
+  expect(within(invite).getByText(copy)).toBeOnTheScreen();
+  expect(within(row).getAllByRole('button').map(button => button.props.accessibilityLabel)).toEqual([
+    'Cidade, Limoeiro do Norte', 'Avisos', 'Benefícios do Clube', 'Marmitinha, abrir Clube KÔMI',
+  ]);
+  expect(screen.getByLabelText('Buscar restaurante ou cozinha')).toBeOnTheScreen();
+  await fireEvent.press(invite);
+  await tab('Início');
+  expect(screen.queryByRole('button', { name: 'Benefícios do Clube' })).toBeNull();
+  expect(within(screen.getByTestId('home-topbar')).getByRole('button', { name: 'Avisos' })).toBeOnTheScreen();
 });

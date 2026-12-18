@@ -36,8 +36,8 @@ export function formatVisitDate(date: string) {
   return date.split('-').reverse().join('/');
 }
 
-export function createJournalEntry(draft: JournalDraft, id: string, today = localVisitDate()): JournalEntry | null {
-  const store = SYNTHETIC_RESTAURANTS.find(entry => entry.id === draft.restaurantId);
+export function createJournalEntry(draft: JournalDraft, id: string, today = localVisitDate(), catalog = SYNTHETIC_RESTAURANTS): JournalEntry | null {
+  const store = catalog.find(entry => entry.id === draft.restaurantId);
   const item = store?.menu.find(entry => entry.id === draft.itemId);
   const manualPlace = draft.restaurantId ? '' : (draft.restaurantName ?? '').trim().slice(0, 100);
   const date = draft.date.trim() || today;
@@ -92,7 +92,7 @@ function readFavoriteKeys(value: unknown, matches: (id: string) => boolean) {
   return [...new Set(value.filter((entry): entry is string => typeof entry === 'string' && matches(entry)))].slice(0, MAX_FAVORITES);
 }
 
-export function readJournal(value: unknown): JournalState {
+export function readJournal(value: unknown, catalog = SYNTHETIC_RESTAURANTS): JournalState {
   if (!value || typeof value !== 'object') return EMPTY_JOURNAL;
   const saved = value as Partial<Record<keyof JournalState, unknown>>;
   const entries = new Map<string, JournalEntry>();
@@ -103,13 +103,13 @@ export function readJournal(value: unknown): JournalState {
       if ((restaurantName !== undefined && typeof restaurantName !== 'string') || typeof restaurantId !== 'string' || typeof itemId !== 'string' || typeof dishName !== 'string'
         || typeof date !== 'string' || !date || (rating !== null && typeof rating !== 'number') || typeof note !== 'string') continue;
       // Revalidating a date already recorded should not depend on the device's current day.
-      const parsed = createJournalEntry({ restaurantId, restaurantName, itemId, dishName, date, rating, note }, entry.id, date);
+      const parsed = createJournalEntry({ restaurantId, restaurantName, itemId, dishName, date, rating, note }, entry.id, date, catalog);
       if (parsed) entries.set(entry.id, parsed);
     }
   }
   return {
     entries: [...entries.values()],
-    favoriteStores: readFavoriteKeys(saved.favoriteStores, id => Boolean(getJournalStore(id))),
+    favoriteStores: readFavoriteKeys(saved.favoriteStores, id => catalog.some(s => s.id === id)),
     favoriteDishes: readFavoriteKeys(saved.favoriteDishes, id => Boolean(getJournalDish(id))),
   };
 }

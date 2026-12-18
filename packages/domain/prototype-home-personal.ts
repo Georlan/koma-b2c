@@ -16,6 +16,7 @@ export type HomePersonal = {
   readOffers: string[];
   browseByLocation?: true;
   lastOrderCity?: DeliveryCity;
+  lastDeliveryAddress?: DeliveryAddress;
 };
 
 export const EMPTY_HOME_PERSONAL: HomePersonal = {
@@ -47,6 +48,7 @@ export function readHomePersonal(value: unknown): HomePersonal {
     }
   }
   const listed = [...addresses.values()];
+  const lastDelivery = readDeliveryAddress(input.lastDeliveryAddress);
   const recentIds = Array.isArray(input.recentIds)
     ? [...new Set<string>(input.recentIds.filter((id): id is string => SYNTHETIC_RESTAURANTS.some(store => store.id === id)))].slice(0, 6) : [];
   return {
@@ -56,6 +58,7 @@ export function readHomePersonal(value: unknown): HomePersonal {
     offerNotices: input.offerNotices === true,
     ...(input.browseByLocation === true ? { browseByLocation: true as const } : {}),
     ...(DELIVERY_CITIES.includes(input.lastOrderCity as DeliveryCity) ? { lastOrderCity: input.lastOrderCity as DeliveryCity } : {}),
+    ...(lastDelivery ? { lastDeliveryAddress: lastDelivery } : {}),
     readOffers: Array.isArray(input.readOffers) ? [...new Set<string>(input.readOffers.filter(id => typeof id === 'string'))].slice(0, 30) : [],
   };
 }
@@ -84,6 +87,7 @@ export function saveDeliveryAddress(personal: HomePersonal, address: DeliveryAdd
 export function removeDeliveryAddress(personal: HomePersonal, id: string) {
   return {
     ...personal, addresses: personal.addresses.filter(address => address.id !== id),
+    ...(personal.lastDeliveryAddress?.id === id ? { lastDeliveryAddress: undefined } : {}),
     activeAddressId: personal.activeAddressId === id ? null : personal.activeAddressId,
   };
 }

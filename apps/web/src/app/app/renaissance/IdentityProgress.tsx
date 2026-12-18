@@ -1,10 +1,11 @@
+import { guideStore as getJournalStore, visitName as getJournalVisitName } from '@koma-b2c/domain/renaissance-catalog';
 import { useState } from 'react';
 import { Check, Download, LockKeyhole, Map, PencilLine, Pin, Share2, Ticket, UsersRound } from 'lucide-react';
 import {
   BADGES, BADGE_SERIES, FLAVORS, RULE_VERSION, SHOWCASE_LIMIT,
   badgeProgress, getTaste, type BadgeId, CASHEW, quarterChallenge,
 } from '@koma-b2c/domain/identity-engine';
-import { formatVisitDate, getJournalStore, getJournalVisitName } from '@koma-b2c/domain/prototype-journal';
+import { formatVisitDate } from '@koma-b2c/domain/prototype-journal';
 import { LinkRow } from './common';
 import { Mar } from './IdentityPrint';
 import { useKomi } from './context';

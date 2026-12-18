@@ -11,6 +11,7 @@ test('Mesa a dois oculta os votos, cruza escolhas sem gravar e abre só o prato 
   const writes: string[] = [];
   page.on('request', r => { if (r.method() !== 'GET') writes.push(r.url()); });
   await page.goto('/app/renaissance#home');
+  await page.getByRole('button',{name:'Ver Guia',exact:true}).click();
   await button(page, /^O que comer/).press('Enter');
   await button(page, /^Escolher a dois/).press('Enter');
   await expect(button(page, /^Terminei/)).toBeDisabled();
@@ -54,8 +55,10 @@ test('rodada sem combinação, reinício, recarga e cidade sem cobertura', async
   await expect(page.locator('.kr-plate')).toHaveCount(0);
   await button(page, /Jogar de novo/).click();
   await expect(button(page, /^Terminei/)).toBeDisabled();
-  await button(page, /^Cidade, demonstração/).click();
-  await button(page, /Tabuleiro do Norte/).click();
+  await page.getByRole('button', { name: 'Início', exact: true }).click();
+  await expect(page).toHaveURL(/#home$/);
+  await page.getByRole('banner').getByRole('button', { name: /^Escolher localização:/ }).click();
+  await page.getByRole('dialog', { name: 'Sua localização' }).getByRole('button', { name: 'Tabuleiro do Norte', exact: true }).click();
   await page.goto('/app/renaissance#mesa');
   await expect(page.locator('.kr-plate')).toHaveCount(0);
   await expect(page.getByText(/Faltam opções em Tabuleiro/)).toBeVisible();

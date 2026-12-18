@@ -17,6 +17,7 @@ import { Place, useExploreField } from './ExploreShared';
 import { useKomi, useSession } from './context';
 import { Creator, ExploreFeed } from './ExploreFeed';
 import { Collections, MapView } from './ExplorePlaces';
+import { TableInvite } from './Table';
 import './explore.css';
 
 const sections = [
@@ -136,6 +137,7 @@ function Guide({ search = false }: { search?: boolean }) {
           <button key={c.id} aria-pressed={selected(c.id)} onClick={() => setFilters(c.id === 'todas' ? EMPTY_GUIDE_FILTERS :
             withGuideQuickCollection(filters, c.id))}>{c.label}</button>)}
       </div>
+      {!search && !term && !count && <TableInvite/>}
       {dishes.length > 0 && <section>
         <h2>Pratos</h2>
         {dishes.map(({ item, restaurant, notice }) => {

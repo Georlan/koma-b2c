@@ -1,10 +1,11 @@
 import { privateReviews } from '@koma-b2c/domain/consumer-profile';
 import { useState } from 'react';
-import { Image, Pressable, View } from 'react-native';
+import { Alert, Image, Linking, Pressable, View } from 'react-native';
 import { type PrototypeRestaurant } from '@koma-b2c/domain';
 import { discoveryFeed } from '@koma-b2c/domain/discovery-feed';
 import { getHomeRestaurantRow } from '@koma-b2c/domain/prototype-home-restaurant-row';
 import { filterRestaurantMenu, menuCategories, restaurantCommercialInfo } from '@koma-b2c/domain/prototype-restaurant-menu';
+import { restaurantSheet, type RestaurantSection } from '@koma-b2c/domain/restaurant-sheet';
 import { formatVisitDate } from '@koma-b2c/domain/prototype-journal';
 import { LOCAL_CITIES, usePrototype } from '../PrototypeContext';
 import { DishForm, NativeDishRow } from '../components/NativeLocalMenu';
@@ -45,11 +46,12 @@ export function Detail({ store, itemId }: Props & { itemId: string }) {
   </>;
 }
 
-const tabs = ['Cardápio', 'Conteúdo', 'Avaliações', 'Sobre'] as const;
 export function Restaurant({ store }: Props) {
   const { theme, identity, favorite, prefs, push, explore, p, savePlace } = useStudio();
   const { savedIds, city } = usePrototype();
-  const [tab, setTab] = useState<typeof tabs[number]>('Cardápio');
+  const [section, setTab] = useState<RestaurantSection>();
+  const sheet = restaurantSheet(store, section);
+  const tab = sheet.selected;
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('Todas');
   const [claim, setClaim] = useState(false);
@@ -66,25 +68,32 @@ export function Restaurant({ store }: Props) {
     <View style={design.line}>
       <NativeRestaurantAvatar size={60} theme={theme} category={store.category} thumbnailUrl={state.thumbnailUrl} closed={state.availability === 'fechada'} />
       <View style={{ flex: 1 }}>
-        <Copy kind="kicker">{store.isPartner ? 'Parceiro de demonstração' : 'Somente no Guia'}</Copy>
+        <Copy kind="kicker">{store.category}</Copy>
         <Copy kind="head">{store.name}</Copy>
         <Copy kind="meta">{store.neighborhood} · {store.city}</Copy>
       </View>
     </View>
     <View style={design.line}>
       <Copy kind="label" style={{ flex: 1 }} color={!outside && state.availability === 'pedidos' ? p.orderOpen : p.textSecondary}>
-        {outside ? 'Pedidos em ' + store.city : [state.stateLabel, state.stateDetail].filter(Boolean).join(' · ')}
+        {outside ? 'Pedidos em ' + store.city : !store.isPartner ? 'Somente no Guia' : sheet.label}
       </Copy>
       <Mark label={saved ? 'Salvo em Quero Provar' : 'Quero Provar'} icon="bookmark" selected={saved} onPress={() => savePlace(store.id)} />
       <Mark label={starred ? 'Favorito' : 'Favoritar'} icon="star" selected={starred} onPress={() => favorite(store.id)} />
     </View>
-    <Rail>{tabs.map(item => <Pressable key={item} accessibilityLabel={item} accessibilityRole="button"
-      accessibilityState={{ selected: tab === item }} onPress={() => setTab(item)}
-      style={[design.touch, { paddingHorizontal: 4, borderBottomColor: tab === item ? p.accentText : p.border, borderBottomWidth: 2 }]}>
-      <Copy kind="label" color={tab === item ? p.accentText : p.textMuted}>{item}</Copy>
-    </Pressable>)}</Rail>
+    {!sheet.hasMenu && sheet.directions && <Action icon="pin" label="Como chegar" primary onPress={() => {
+      if (sheet.directions) void Linking.openURL(sheet.directions).catch(() => Alert.alert('Como chegar', 'Não foi possível abrir o mapa.'));
+    }} />}
+    <Rail>{sheet.sections.map(item => {
+      const primary = item === 'Cardápio' && sheet.canOrder && !outside;
+      return <Pressable key={item} accessibilityLabel={item} accessibilityRole="button"
+        accessibilityState={{ selected: tab === item }} onPress={() => setTab(item)}
+        style={[design.touch, { paddingHorizontal: primary ? 10 : 4, borderBottomColor: tab === item ? p.accentText : p.border,
+          borderBottomWidth: 2, backgroundColor: primary ? p.accentSoft : undefined, borderRadius: primary ? 8 : 0 }]}>
+        <Copy kind="label" color={tab === item || primary ? p.accentText : p.textMuted}>{item}</Copy>
+      </Pressable>;
+    })}</Rail>
     {tab === 'Cardápio' && <>
-      {!store.menu.length ? <Copy>Este lugar ainda não recebe pedidos pelo KÔMI.</Copy> : <>
+      {sheet.notice && <Copy>{sheet.notice}</Copy>}
         <NativeKomiSearchField theme={theme} variant="menu" value={query} onChange={setQuery} label="Buscar no cardápio" placeholder="Buscar no cardápio" />
         {categories.length > 1 && <Rail>{['Todas', ...categories].map(value =>
           <Action key={value} label={value} selected={category === value} onPress={() => setCategory(value)} />)}</Rail>}
@@ -92,7 +101,6 @@ export function Restaurant({ store }: Props) {
           availabilityNotice={outside ? store.city : state.availability === 'pedidos' ? undefined : state.stateLabel}
           onPress={() => push({ type: 'dish', store, itemId: item.id })} />)}
         {!menu.length && <Action label="Limpar busca e filtros" onPress={() => { setQuery(''); setCategory('Todas'); }} />}
-      </>}
     </>}
     {tab === 'Conteúdo' && <>
       {reels.map(reel => <Pressable key={reel.id} accessibilityRole="button" onPress={() => explore('Para você', reel.id)} style={design.line}>
@@ -113,9 +121,9 @@ export function Restaurant({ store }: Props) {
       </View>)}
     </>}
     {tab === 'Sobre' && <>
-      <Copy>{store.category} · {store.neighborhood}, {store.city}</Copy>
-      <Copy>{store.hoursLabel}</Copy>
-      {store.isPartner && <Copy>{info.modalities.join(' · ')}</Copy>}
+      <Copy>{info.address ?? [store.neighborhood, store.city].filter(Boolean).join(' · ')}</Copy>
+      {!!store.hoursLabel && <Copy>{store.hoursLabel}</Copy>}
+      {sheet.hasMenu && info.modalities.length > 0 && <Copy>{info.modalities.join(' · ')}</Copy>}
       <Action label="Compartilhar lugar" onPress={() => sharePublic(store.name + ' · ' + store.city)} />
       {!store.isPartner && <Action label="Este lugar é meu" selected={claim} onPress={() => setClaim(!claim)} />}
       {claim && <Copy>O cadastro dependerá de comprovação de vínculo com a empresa e revisão humana. Esta prévia não recebe documentos.</Copy>}

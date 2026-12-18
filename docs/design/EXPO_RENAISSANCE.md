@@ -4,7 +4,7 @@ Implementado no laboratório de QA sobre a base `2492f01`. A [chave de acesso](.
 
 ## O que mudou
 
-- **Início e Clube.** Duas [gravuras vetoriais](../../apps/mobile/src/renaissance/impressao.tsx) combinam sol, mandacaru e uma cuia ou um café. Os cortes deixam aparecer o papel claro ou escuro. A Home recolhe os filtros e mostra o recorte ativo. O Clube informa cobertura e recolhe as condições, sem assinatura ou resgate.
+- **Início e Clube.** Os [cartazes](../../apps/mobile/src/renaissance/restaurant-posters.tsx) abrem a loja. A busca e os filtros recortam restaurantes. A Mesa a dois fica em Explorar → Guia. O Clube informa cobertura e recolhe as condições, sem assinatura ou resgate.
 - **Diário e Perfil.** Os números abrem o DNA gastronômico, o passaporte e as insígnias. O registro flutuante aparece também na ficha de lugar e no Início sem parceiros. Ele reserva espaço ao fim da rolagem e sai quando o teclado abre. Cada experiência concentra as ações nas reticências. A busca privada aparece a partir de quatro visitas e reutiliza a normalização do Guia.
 - **Explorar.** O vídeo usa controles com nomes acessíveis. A moderação e as coleções abrem sob demanda. Uma ficha de prato fora da cidade selecionada exige troca explícita para comprar. O Diário continua disponível. Uma sacola existente mantém sua cidade e o endereço de entrega precisa corresponder ao restaurante.
 - **Avisos e pedidos.** O sino reúne até três pedidos da sessão e três conquistas. O contador acompanha leituras durante a sessão. A confirmação de gravação aparece no app, sem solicitar notificações do sistema. A barra ativa abre a sacola ou o andamento. Um conflito exige atualização antes de tentar prosseguir.

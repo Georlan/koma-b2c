@@ -1,3 +1,4 @@
+import { guideFacades } from './GuideFacades';
 /* Matrizes originais KÔMI. Um punhado de letras desenhadas para estes cartazes.
  * A leitura acessível fica no elemento que contém a gravura. */
 const cuts = {
@@ -47,6 +48,7 @@ export function Horizon() {
 }
 
 const buildings:Record<string, { roof:string; icon:string; windows:number }> = {
+  ...guideFacades,
   'rest-01':{roof:'M18 52 17 31 40 33 47 22 82 21 89 31 110 30 111 54Z',icon:'M62 44Q50 42 56 32L61 36Q66 31 62 24Q83 38 66 44L66 39Z',windows:5},
   'rest-02':{roof:'M16 51 18 39 62 14 111 38 113 52Z',icon:'M63 44Q44 41 48 29Q62 29 63 44M64 44Q64 26 81 27Q82 39 64 44',windows:3},
   'rest-03':{roof:'M14 50V29L26 30Q31 16 47 24Q64 4 82 23Q99 17 103 30L113 29V50Z',icon:'M58 44 58 39Q45 39 48 27H53L54 34H58V24H65V36H70V29H75Q77 42 65 40V44Z',windows:4},
@@ -70,14 +72,14 @@ export function Facade({id}:{id:string}){
   </svg>;
 }
 export function Street({id}:{id:string}){
-  return <div className="kr-street" data-venue={id} aria-hidden>
+  return <span className="kr-street" data-venue={id} aria-hidden>
     <Horizon/>
     <span><Facade id={id}/></span>
     <svg viewBox="0 0 240 44" preserveAspectRatio="none">
       <path fill="currentColor" d="M0 20Q18 14 29 19L85 14 160 15 208 11 240 13V44H0Z"/>
       {Array.from({length:15},(_,i)=><path key={i} transform={'translate('+(i*17)+' '+(23+5*Math.cos(i))+')'} d="M-5 8 5 0 12 1Z" fill="var(--front-wall)"/>)}
     </svg>
-  </div>;
+  </span>;
 }
 
 /* Vinheta da marmita, sem atribuir foto real à casa fictícia. */

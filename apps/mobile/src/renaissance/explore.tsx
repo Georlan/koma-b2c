@@ -16,6 +16,7 @@ import { NativeDishRow } from '../components/NativeLocalMenu';
 import { catalog, useStudio, type Section } from './context';
 import { Action, Copy, design, Details, Field, LineLink, Page, Rail, StoreRow } from './ui';
 import { Feed } from './feed';
+import { TableInvite } from './table';
 
 const sections: Section[] = ['Para você', 'Seguindo', 'Guia', 'Mapa', 'Coleções'];
 export function Explore() {
@@ -72,6 +73,7 @@ function Guide() {
         <View style={{ flex: 1 }}><Copy kind="meta" live>{matches.length} {matches.length === 1 ? 'lugar' : 'lugares'} · {city}</Copy></View>
         {!!stores.length && <Action label={count ? 'Filtros (' + count + ')' : 'Filtros'} selected={!!count} onPress={() => setDraft(filters)} />}
       </View>
+      {!query.trim() && !count && <TableInvite />}
       {matches.map(store => <StoreRow key={store.id} store={store} />)}
       {dishes.length > 0 && <Copy kind="head">Pratos</Copy>}
       {dishes.map(({ item, restaurant, notice }) => <NativeDishRow key={restaurant.id + item.id} theme={theme}
@@ -129,7 +131,8 @@ function Map() {
   const eligible = stores.filter(s => s.city === region
     && (mode === 'Todos' || (mode === 'Salvos' ? savedIds : visited).includes(s.id)));
   const points = discoveryMap(eligible);
-  const store = eligible.find(s => s.id === selected) ?? eligible[0];
+  const current = points.find(point => point.id === selected) ?? points[0];
+  const store = eligible.find(s => s.id === current?.id);
   return <ScrollView contentContainerStyle={design.scroll}>
     <Copy kind="title">Mapa de sabores</Copy>
     <Copy kind="meta">{region ?? city} · Pontos ilustrativos, sem rota por ruas.</Copy>

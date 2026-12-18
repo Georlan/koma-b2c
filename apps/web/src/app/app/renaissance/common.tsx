@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Bookmark, ChevronRight, X, ArrowLeft } from 'lucide-react';
 import { useKomi, type Screen } from './context';
 import type { PrototypeRestaurant } from '@koma-b2c/domain';
@@ -19,11 +19,18 @@ export function LinkRow({icon,children,to,onClick,detail}: {icon?: ReactNode;chi
     {icon}<span>{children}{detail && <small className="kr-muted">{detail}</small>}</span><ChevronRight size={18}/>
   </button>;
 }
-export function Save({store}: {store: PrototypeRestaurant}) {
+export function Save({store,stamp,visibleLabel}: {store: PrototypeRestaurant;stamp?:boolean;visibleLabel?:boolean}) {
   const {toggleSaved, saved} = useKomi();
   const selected = saved.includes(store.id);
-  return <button className="kr-icon kr-save" aria-pressed={selected} aria-label={(selected?'Remover ':'Salvar ')+store.name+' em Quero Provar'} onClick={()=>toggleSaved(store.id)}>
-    <Bookmark key={String(selected)} size={21} fill={selected?'currentColor':'none'}/>
+  const [imprint,setImprint]=useState(0);
+  function toggle(){
+    const savedOK=toggleSaved(store.id);
+    if(stamp && savedOK && !selected)setImprint(n=>n+1);
+  }
+  return <button className={visibleLabel ? "kr-btn secondary kr-save kr-ficha-save" : "kr-icon kr-save"} aria-pressed={selected} aria-label={(selected?'Remover ':'Salvar ')+store.name+' em Quero Provar'}
+    data-stamp={stamp ? selected && imprint ? 'play':'idle':undefined} onClick={toggle}>
+    <Bookmark key={selected ? 'saved-'+imprint:'unsaved'} size={21} fill={selected?'currentColor':'none'}/>
+    {visibleLabel && (selected ? 'Salvo' : 'Quero Provar')}
   </button>;
 }
 export function StoreArt({store}: {store: PrototypeRestaurant}) {

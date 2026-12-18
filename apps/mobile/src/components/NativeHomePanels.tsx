@@ -2,7 +2,7 @@ import { useState, type Dispatch, type ReactNode, type SetStateAction } from 're
 import { Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { DELIVERY_CITIES, EMPTY_DELIVERY_DRAFT, deliveryAddressLine, readDeliveryAddress, removeDeliveryAddress, saveDeliveryAddress,
-  type DeliveryDraft, type HomeNotice, type HomePersonal } from '@koma-b2c/domain/prototype-home-personal';
+  type DeliveryAddress, type DeliveryDraft, type HomeNotice, type HomePersonal } from '@koma-b2c/domain/prototype-home-personal';
 import type { ClubBenefitCardData } from '@koma-b2c/domain/prototype-club-home';
 import { KomaIcon } from './KomaIcon';
 import { JourneyAction, journeyStyles as styles, type JourneyPalette } from './NativeJourney';
@@ -24,8 +24,8 @@ export function NativeHomePanel({ title, p, onClose, children }: { title: string
   </Modal>;
 }
 
-export function NativeAddressPanel({ personal, city, p, onUpdate, onClose }: {
-  personal: HomePersonal; city: string; p: JourneyPalette; onUpdate: Dispatch<SetStateAction<HomePersonal>>; onClose: () => void;
+export function NativeAddressPanel({ personal, city, p, onUpdate, onClose, onSelected }: {
+  personal: HomePersonal; city: string; p: JourneyPalette; onUpdate: Dispatch<SetStateAction<HomePersonal>>; onClose: () => void; onSelected?: (address: DeliveryAddress) => void;
 }) {
   const [draft, setDraft] = useState<DeliveryDraft | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
@@ -52,13 +52,14 @@ export function NativeAddressPanel({ personal, city, p, onUpdate, onClose }: {
         if (!address) { setError('Preencha o apelido, a rua e o número.'); return; }
         onUpdate(previous => saveDeliveryAddress(previous, address));
         setDraft(null); setError('');
+        if (onSelected) { onSelected(address); onClose(); }
       }} /><JourneyAction label="Cancelar" palette={p} onPress={() => { setDraft(null); setError(''); }} /></View>
     </> : <>
       {personal.addresses.length === 0 && <Text style={{ color: p.textMuted }}>Nenhum endereço salvo.</Text>}
       {personal.addresses.map(address => <View key={address.id} style={[styles.card, { borderColor: p.border, backgroundColor: p.panel }]}>
         <Pressable accessibilityRole="button" accessibilityLabel={`Selecionar ${address.label}`} accessibilityState={{ selected: personal.activeAddressId === address.id }}
           style={[panel.row, { backgroundColor: personal.activeAddressId === address.id ? p.accentSoft : p.raised }]} onPress={() => {
-            onUpdate(previous => ({ ...previous, activeAddressId: address.id })); onClose();
+            onUpdate(previous => ({ ...previous, activeAddressId: address.id })); onSelected?.(address); onClose();
           }}>
           <Text style={[styles.label, { color: p.textPrimary }]}>{address.label}</Text>
           <Text style={[styles.muted, { color: p.textMuted }]}>{deliveryAddressLine(address)}</Text>

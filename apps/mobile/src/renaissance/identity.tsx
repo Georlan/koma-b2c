@@ -9,11 +9,12 @@ import { matchesCatalogFields, normalizeExplore } from '@koma-b2c/domain/prototy
 import { yearInReview } from '@koma-b2c/domain/year-in-review';
 import { DISCOVERY_CREATORS } from '@koma-b2c/domain/discovery-feed';
 import {
-  formatVisitDate, getJournalDish, getJournalVisitName,
+  formatVisitDate, getJournalDish,
   getVisitedStores, localVisitDate, type JournalEntry,
 } from '@koma-b2c/domain/prototype-journal';
 import { KOMI_EDITORIAL_TOKENS as inks, KOMI_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
 import { type PrototypeRestaurant } from '@koma-b2c/domain';
+import { visitName as getJournalVisitName } from '@koma-b2c/domain/renaissance-catalog';
 import { KomaIcon } from '../components/KomaIcon';
 import { NativeKomiSearchField } from '../components/NativeKomiSearchField';
 import { Impressao } from './impressao';
@@ -204,6 +205,8 @@ export function Settings() {
       onPress={() => commit({ sound: !prefs.sound })} />
     <Action label={prefs.dataSaver ? 'Desativar economia de dados' : 'Ativar economia de dados'} selected={prefs.dataSaver}
       onPress={() => commit({ dataSaver: !prefs.dataSaver })} />
+    <Action label="Banners estáticos" selected={prefs.staticBanners}
+      onPress={() => commit({ staticBanners: !prefs.staticBanners })} />
     <Copy kind="meta">Com economia de dados ou movimento reduzido, o vídeo só começa após um toque.</Copy>
     <Action label="Rever boas-vindas" onPress={() => push({ type: 'welcome' })} />
     <Action label="Privacidade" onPress={() => push({ type: 'privacy' })} />

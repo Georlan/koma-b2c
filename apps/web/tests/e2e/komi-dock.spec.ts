@@ -42,43 +42,56 @@ for (const mode of ['light', 'dark'] as const) {
       const endBox = (await tab('Perfil').boundingBox())!;
       const end = endBox.x + endBox.width / 2;
 
-      // Click the real tabs and sample the visible circle and SVG cutout every frame, with mid-flight retargets.
-      const result = await dock.evaluate(async (nav, reduced) => {
+      // Retarget after observing an intermediate rendered position, not a wall-clock timeout.
+      // A busy runner can deliver two overdue timers together before drawing the reversed frame.
+      const result = await dock.evaluate(async (nav, { reduced, home, end }) => {
         const tabs = nav.querySelectorAll<HTMLButtonElement>('button[role="tab"]');
         const dot = nav.querySelector('[data-dock-indicator]')!;
         const cut = nav.querySelector('[data-dock-cut]')!;
-        return await new Promise<Array<{ t: number; x: number; cx: number; width: number; height: number; overlap: boolean }>>(resolve => {
-          const frames: Array<{t:number;x:number;cx:number;width:number;height:number;overlap:boolean}> = [];
+        return await new Promise<Array<{ x: number; cx: number; width: number; height: number; overlap: boolean; phase: number }>>(resolve => {
+          const frames: Array<{ x: number; cx: number; width: number; height: number; overlap: boolean; phase: number }> = [];
           const start = performance.now();
+          let phase = 0;
+          let reversalStart = end;
           tabs[4].click();
-          setTimeout(() => tabs[0].click(), 112);
-          setTimeout(() => tabs[4].click(), 196);
           const sample = () => {
-            const { x, width, height } = dot.getBoundingClientRect();
-            const t = performance.now() - start;
+            const { x, y, width, height } = dot.getBoundingClientRect();
             const center = x + width / 2;
             const overlap = Array.from(nav.querySelectorAll<HTMLElement>('.komi-dock-icon')).slice(1,4).some(icon => {
               const box = icon.getBoundingClientRect();
               const dx = Math.max(0, box.left - center, center - box.right);
-              const dy = Math.max(0, box.top - (dot.getBoundingClientRect().top + height / 2));
+              const dy = Math.max(0, box.top - (y + height / 2));
               return Math.hypot(dx, dy) < width / 2 && Number(getComputedStyle(icon).opacity) > 0;
             });
-            frames.push({ t, overlap, x: center, cx: Number(cut.getAttribute('d')?.match(/27 ([\d.]+) 27C/)?.[1]), width, height });
-            if (t < (reduced ? 290 : 620)) requestAnimationFrame(sample);
+            frames.push({ overlap, x: center, cx: Number(cut.getAttribute('d')?.match(/27 ([\d.]+) 27C/)?.[1]), width, height, phase });
+            if (phase === 2 && Math.abs(center - end) < 1 && frames.filter(frame => frame.phase === 2).length > 25) {
+              resolve(frames);
+              return;
+            }
+            if (phase === 0 && center >= home + (end - home) * .35 && (reduced || center < end - 2)) {
+              reversalStart = center;
+              phase = 1;
+              tabs[0].click();
+            } else if (phase === 1 && center < reversalStart - 4 && (reduced || center > home + 2)) {
+              phase = 2;
+              tabs[4].click();
+            }
+            if (performance.now() - start < 1800) requestAnimationFrame(sample);
             else resolve(frames);
           };
           requestAnimationFrame(sample);
         });
-      }, reduce === 'reduce');
+      }, { reduced: reduce === 'reduce', home, end });
       expect(result.filter(f => !(Math.abs(f.x - f.cx) < 1 && Math.abs(f.width - 46) < .01 && Math.abs(f.height - 46) < .01))).toEqual([]);
       expect(result.every(f => !f.overlap)).toBeTruthy();
+      expect(result.at(-1)?.phase).toBe(2);
       expect(Math.abs(result.at(-1)!.x - end)).toBeLessThan(1);
       const middle = result.filter(f => f.x > home + 2 && f.x < end - 2);
       if (reduce === 'reduce') expect(middle).toHaveLength(0);
       else {
         expect(middle.length).toBeGreaterThan(8);
-        const backwards = result.some((f,i) => i > 0 && f.t > 115 && f.t < 205 && f.x < result[i-1]!.x - 1);
-        expect(backwards).toBe(true);
+        expect(middle.some(f => f.phase === 1)).toBe(true);
+        expect(middle.some(f => f.phase === 2)).toBe(true);
       }
       await expect(tab('Perfil')).toHaveCSS('-webkit-tap-highlight-color', 'rgba(0, 0, 0, 0)');
       await tab('Perfil').focus();

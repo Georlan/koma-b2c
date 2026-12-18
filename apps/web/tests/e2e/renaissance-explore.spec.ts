@@ -97,7 +97,8 @@ test('bloqueio local retira vídeos do criador e não altera o catálogo', async
   await page.reload();
   await expect(main.getByRole('heading', { name: 'Cores do almoço' })).toBeVisible();
   await button('Guia').click();
-  await expect(main.locator('.kr-x-place')).toHaveCount(2);
+  await expect(main.locator('.kr-x-place')).toHaveCount(7);
+  await expect(main.locator('.kr-x-place').filter({hasText:'Brasa do Vale Burger'})).toBeVisible();
 });
 
 test('inclui lugares direto do vídeo sem duplicar paradas ou alterar Quero Provar', async ({page}) => {

@@ -63,3 +63,7 @@ Na 07.1, o campo de busca usa X próprio com alvo de 44 e restaura foco; a açã
 ## Caderno de sabores · prévia de 18/12/2026
 
 [Direção artística e fontes](design/CADERNO_KOMI.md). Usar as tintas de Renaissance em packages/design-tokens. O convite da Mesa a dois substitui a descrição longa do seletor rápido. O símbolo de duas louças tem a mesma matriz no React Native e na Web. Marcação usa contorno, sinal de seleção e estado acessível. A tela de passagem retira todos os pratos. A ação inferior reserva área para a dock e permanece alcançável por teclado. A primeira escolha nunca inicia uma compra.
+
+### Início Renaissance · somente restaurantes
+
+Na prévia Renaissance, o cartaz é uma peça editorial vinculada a um restaurante e abre o cardápio. Não é um player nem vende um prato. Lista e filtros representam estabelecimentos; pratos avulsos e a Mesa a dois ficam em Explorar. Autorrotação só para múltiplos cartazes, com posição e seleção manual, sem botão de pausa no Início. O modo estático está em Configurações; preserva a ação do cartaz sem imagem e sem movimento. Esta regra não muda as campanhas da Home padrão.

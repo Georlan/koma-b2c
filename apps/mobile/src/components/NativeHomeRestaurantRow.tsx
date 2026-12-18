@@ -23,7 +23,7 @@ export function NativeHomeRestaurantRow({ theme, restaurant, saved, showCity = f
   const rating = hasRating && restaurant.verifiedRating !== null
     ? restaurant.verifiedRating.toLocaleString('pt-BR', { minimumFractionDigits: 1 }) : null;
   const deliveryLabel = !delivery ? null : feeCents === null ? 'Entrega' : feeCents === 0 ? 'Entrega grátis' : `Entrega ${formatLocalMoney(feeCents)}`;
-  const availabilityExtras = [stateDetail, ...(status === 'pedidos' ? [estimate, deliveryLabel, pickup && 'Retirada', dineIn && 'Salão'] : [])].filter((label): label is string => Boolean(label));
+  const availabilityExtras = [stateDetail, ...(status === 'pedidos' ? [estimate, deliveryLabel, pickup && (!delivery && !dineIn ? 'Só retirada' : 'Retirada'), dineIn && 'Salão'] : [])].filter((label): label is string => Boolean(label));
   const summary = compact && delivery && availability === 'pedidos'
     ? [estimate, deliveryLabel].filter((value): value is string => !!value)
     : availabilityExtras;
@@ -39,14 +39,16 @@ export function NativeHomeRestaurantRow({ theme, restaurant, saved, showCity = f
         {({ pressed }) => <>
         <NativeRestaurantAvatar theme={theme} category={restaurant.category} closed={closed} thumbnailUrl={thumbnailUrl} pressed={pressed && !reduced} />
         <View style={styles.copy}>
-          <Text style={[styles.name, { color: p.textPrimary }]}>{restaurant.name}</Text>
           <View style={styles.metaRow}>
+            <Text style={[styles.name, styles.category, { color: p.textPrimary }]}>{restaurant.name}</Text>
             {rating && <View style={styles.rating}><KomaIcon name="verified" size={13} color={p.warmAccent} />
               <Text style={[styles.meta, styles.tabular, { color: p.textPrimary }]}>{rating}</Text></View>}
-            <Text style={[styles.meta, styles.category, { color: p.textMuted }]}>{restaurant.category} · {place}</Text>
           </View>
+          <Text style={[styles.meta, styles.category, { color: p.textMuted }]}>{restaurant.category} · {place}</Text>
           <View style={styles.metaRow}>
-            <View style={styles.state}><View style={[styles.stateDot, { backgroundColor: stateColor }]} /><Text style={[styles.meta, { color: stateColor, fontWeight: '700', flexShrink: 1 }]}>{stateLabel}</Text></View>
+            <View style={[styles.state, availability === 'guia' && { backgroundColor:p.raised, borderRadius:12, paddingHorizontal:7 }]}>
+              {availability !== 'guia' && <View style={[styles.stateDot, { backgroundColor: stateColor }]} />}
+              <Text style={[styles.meta, { color: stateColor, fontWeight: '700', flexShrink: 1 }]}>{stateLabel}</Text></View>
             {summary.map((value) => (
               <Text key={value} style={[styles.meta, styles.tabular, { color: p.textMuted }]}>· {value}</Text>
             ))}

@@ -1,11 +1,13 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import * as Location from 'expo-location';
+import { deliveryLocationMismatch } from '@koma-b2c/domain/prototype-browse-location';
 import { Pressable, View } from 'react-native';
 import { activeDeliveryAddress, deliveryAddressLine } from '@koma-b2c/domain/prototype-home-personal';
 import { KOMI_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
 import { BADGES } from '@koma-b2c/domain/identity-engine';
 import { formatVisitDate } from '@koma-b2c/domain/prototype-journal';
 import { type SimulationState } from '@koma-b2c/api-client';
-import { NativeAddressPanel } from '../components/NativeHomePanels';
+import { NativeAddressPanel, NativeHomePanel } from '../components/NativeHomePanels';
 import { formatLocalMoney } from '../components/NativeLocalMenu';
 import { fulfillmentOptions, usePrototype } from '../PrototypeContext';
 import { catalog, useStudio } from './context';
@@ -18,10 +20,41 @@ function Cart() {
   const { p, theme } = useStudio();
   const { bag, city, homePersonal, setHomePersonal, modality, setModality, quantity, removeLine, checkout, busy, error } = usePrototype();
   const [addressOpen, toggle] = useState(false);
+  const [checking,setChecking]=useState(false);
+  const [askAddress,setAskAddress]=useState<ReturnType<typeof deliveryLocationMismatch>>(null);
+  const sequence=useRef(0);
+  const checkLock=useRef(false);
+  useEffect(()=>()=>{ sequence.current++; },[]);
   if (!bag) return null;
   const total = bag.lines.reduce((sum, entry) => sum + entry.quantity * entry.unitPriceCents, 0);
   const address = activeDeliveryAddress(homePersonal);
   const needsAddress = modality === 'delivery' && address?.city !== bag.restaurant.city;
+  async function finalize() {
+    if (busy || checkLock.current) return;
+    if (modality !== 'delivery' || !address) { await checkout(); return; }
+    checkLock.current=true;
+    setChecking(true);
+    const id=++sequence.current;
+    let far:ReturnType<typeof deliveryLocationMismatch>=null;
+    let timer:ReturnType<typeof setTimeout>|undefined;
+    try {
+      const permission=await Location.getForegroundPermissionsAsync();
+      if (id!==sequence.current) return;
+      if (permission.granted) {
+        const position=await Promise.race([
+          Location.getCurrentPositionAsync({accuracy:Location.Accuracy.High}),
+          new Promise<null>(resolve=>{timer=setTimeout(()=>resolve(null),2500);}),
+        ]);
+        if (position) far=deliveryLocationMismatch(position.coords,address);
+      }
+    } catch { /* No usable fix: leave the selected address unchanged. */ }
+    finally { clearTimeout(timer); }
+    if (id!==sequence.current) return;
+    checkLock.current=false;
+    setChecking(false);
+    if (far) setAskAddress(far);
+    else await checkout();
+  }
   return <>
     <View style={{ gap: 4 }}>
       <Copy kind="title">Sua sacola</Copy>
@@ -43,13 +76,13 @@ function Cart() {
           <View style={[design.line, { borderColor: p.border, borderWidth: 1, borderRadius: 22 }]}>
             {([-1, 1] as const).map(step => <Pressable key={step} accessibilityRole="button"
               accessibilityLabel={(step < 0 ? 'Diminuir ' : 'Aumentar ') + line.item.name}
-              disabled={busy || (step < 0 && line.quantity === 1)} style={design.touch} onPress={() => quantity(line.id, step)}>
+              disabled={busy || checking || (step < 0 && line.quantity === 1)} style={design.touch} onPress={() => quantity(line.id, step)}>
               <KomaIcon name={step < 0 ? 'minus' : 'plus'} size={18}
                 color={busy || (step < 0 && line.quantity === 1) ? p.textMuted : p.accentText} />
             </Pressable>)}
           </View>
           <Pressable accessibilityRole="button" accessibilityLabel={'Remover ' + line.item.name}
-            disabled={busy} onPress={() => removeLine(line.id)} style={design.touch}>
+            disabled={busy || checking} onPress={() => removeLine(line.id)} style={design.touch}>
             <Copy kind="meta">Remover</Copy>
           </Pressable>
         </View>
@@ -57,21 +90,26 @@ function Cart() {
     })}
     <Copy kind="head">Como receber?</Copy>
     <View style={design.wrap}>
-      {bag.restaurant.modalities.map(option => <Action key={option} label={option === 'Delivery' ? 'Entrega' : option} disabled={busy}
+      {bag.restaurant.modalities.map(option => <Action key={option} label={option === 'Delivery' ? 'Entrega' : option} disabled={busy || checking}
         selected={modality === fulfillmentOptions[option]} onPress={() => setModality(fulfillmentOptions[option])} />)}
     </View>
     {modality === 'delivery' && <>
       <Copy kind="meta">Use um endereço fictício em {bag.restaurant.city}.</Copy>
       {address && <Copy>{deliveryAddressLine(address)}</Copy>}
       {address && needsAddress && <Copy live>Este endereço fica em outra cidade.</Copy>}
-      <LineLink icon="pin" label={address ? 'Trocar endereço' : 'Selecionar endereço'} disabled={busy} onPress={() => toggle(true)} />
+      <LineLink icon="pin" label={address ? 'Trocar endereço' : 'Selecionar endereço'} disabled={busy || checking} onPress={() => toggle(true)} />
     </>}
     <Copy kind="meta">Taxa de serviço · {formatLocalMoney(0)}{modality === 'delivery' ? ' · Frete não cotado' : ''}</Copy>
     <Copy kind="head" live>Total dos itens · {formatLocalMoney(total)}</Copy>
     <Copy kind="meta">Simulação local, sem pagamento.</Copy>
     {!!error && <Copy live color={p.orderClosed}>{error}</Copy>}
-    <Action label={busy ? 'Validando sacola…' : 'Finalizar pedido (simulado)'} primary disabled={busy || needsAddress}
-      onPress={() => void checkout()} />
+    <Action label={checking ? 'Conferindo localização…' : busy ? 'Validando sacola…' : 'Finalizar pedido (simulado)'}
+      primary disabled={busy || checking || needsAddress} onPress={() => void finalize()} />
+    {askAddress && <NativeHomePanel p={KOMI_TOKENS[theme]} title="Entregar em outro endereço?" onClose={()=>setAskAddress(null)}>
+      <Copy>{askAddress==='city' ? 'Você parece estar em outra cidade.' : 'Você parece estar longe deste endereço.'} Onde quer receber?</Copy>
+      <Action label="Trocar endereço" primary onPress={()=>{setAskAddress(null);toggle(true);}}/>
+      <Action label="Manter endereço" onPress={()=>{setAskAddress(null);void checkout();}}/>
+    </NativeHomePanel>}
     {addressOpen && <NativeAddressPanel p={KOMI_TOKENS[theme]} personal={homePersonal}
       city={bag.restaurant.city} onUpdate={setHomePersonal} onClose={() => toggle(false)} />}
   </>;

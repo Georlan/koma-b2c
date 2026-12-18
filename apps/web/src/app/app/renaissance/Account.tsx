@@ -88,7 +88,7 @@ function Privacy(){
     <p>Este navegador guarda seu perfil. Só os dados do pedido vão para o simulador local.</p>
     <div>
       <Switch label="Prévia de perfil público" detail="Mostra a vitrine neste aparelho. Nada é publicado." checked={data.isPublic} toggle={()=>update({isPublic:!data.isPublic})}/>
-      <Switch label="Personalizar com meu Diário" detail="Retomar a última visita na página inicial." checked={data.personal} toggle={()=>update({personal:!data.personal})}/>
+      <Switch label="Personalizar com meu Diário" detail="Marcar na página inicial o restaurante da última visita registrada." checked={data.personal} toggle={()=>update({personal:!data.personal})}/>
       <LinkRow icon={<Users size={20}/>} to="creator" detail={discovery.following.length+' seguindo'}>Criadores</LinkRow>
     </div>
     <h2>Conteúdo e segurança</h2>
@@ -123,6 +123,7 @@ function Settings(){
     <div>
       <Switch label="Som" detail="Habilitar áudio nos vídeos e nas conquistas." checked={data.sound} toggle={()=>update({sound:!data.sound})}/>
       <Switch label="Economizar dados" detail="Reproduzir vídeos somente ao tocar." checked={data.dataSaver} toggle={()=>update({dataSaver:!data.dataSaver})}/>
+      <Switch label="Banners estáticos" detail="Mostra os destaques sem trocar automaticamente." checked={data.staticBanners} toggle={()=>update({staticBanners:!data.staticBanners})}/>
     </div>
     <h2>Meus sabores</h2>
 

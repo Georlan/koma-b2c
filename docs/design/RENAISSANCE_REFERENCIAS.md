@@ -1,0 +1,11 @@
+# KÔMI Renaissance · Decisões da prévia
+
+## Início · 18/12/2026
+
+| Referência | Observação | Princípio | Aplicação na prévia |
+|---|---|---|---|
+| [KÔMI antes da mudança](https://github.com/Georlan/koma-b2c/blob/a84a8b34a904de4bffb98ec19037e7b11822bf2e/apps/web/src/app/app/renaissance/Home.tsx) | Chromium a 390 px. A capa oferecia vídeo, a Mesa precedia as duas lojas e já se via o começo da fileira de pratos. Tocar em Brasa do Vale abriu a aba Cardápio. | A unidade de escolha no Início é a loja. | O cartaz e a lista abrem o restaurante. A escolha de pratos e a Mesa passam para Explorar → Guia. |
+| [iFood, campanhas por turno, p. 10](https://blog-parceiros.ifood.com.br/wp-content/uploads/2024/10/promocoes-outubro.pdf#page=10) | Indireta. O site exigiu verificação. O material oficial separa a campanha, os itens e a lista de restaurantes abertos. | Distinguir curadoria por horário de disponibilidade para pedidos. | A hora local orienta o primeiro cartaz e a seleção editorial. O catálogo determina quem aceita pedidos. Sem pedidos, o Guia diferencia loja fechada de casa informativa. Sem catálogo, a pessoa pode trocar de cidade. |
+| [aiqfome](https://aiqfome.com/) e [lista de Maringá](https://aiqfome.com/restaurantes/maringa-PR) | Web a 390 px. A capa pública tem uma chamada e três marcas de posição. Na cidade, campanha, categorias e duas lojas cabiam na dobra. A rolagem revelou outros grupos de lojas com horários. | Deixar a primeira escolha visível abaixo da campanha. | A capa só oferece controles quando há mais de um cartaz. A lista mostra a disponibilidade e indica retirada onde o catálogo permite. |
+| [Airbnb](https://www.airbnb.com.br/) | Web a 390 px. Busca e categorias continuaram visíveis durante a rolagem. Tocar em Experiências abriu [essa seção](https://www.airbnb.com.br/experiences). | Manter a busca próxima da escolha de categoria. | A busca por nome e cozinha e os filtros de cozinha recortam os restaurantes da cidade. |
+| [Spotify](https://open.spotify.com/) | Web a 1366 px. Duas fileiras cabiam na dobra. Ao rolar, músicas e artistas deram lugar a álbuns e rádios, com acesso à lista completa em cada título. | Cada seção precisa responder a uma intenção distinta. | Ver Guia abre a lista completa. Peça de novo reúne casas que aceitam pedidos e têm pedido concluído no histórico. Cada restaurante aparece uma vez nas listas. |

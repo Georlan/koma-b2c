@@ -1,8 +1,10 @@
 'use client';
 
-import { useEffect, useRef, useState, useCallback, type ReactNode } from 'react';
-import { ChevronDown, ArrowLeft, X, Bell, ReceiptText, ShoppingBag, BookOpen, Compass } from 'lucide-react';
-import { SYNTHETIC_RESTAURANTS } from '@koma-b2c/domain';
+import { useEffect, useLayoutEffect, useRef, useState, useCallback, useTransition, type ReactNode } from 'react';
+import { ArrowLeft, X, Bell, ReceiptText, ShoppingBag, BookOpen, Compass } from 'lucide-react';
+import { MarmitinhaArt } from './MarmitinhaArt';
+import { CLUB_HOME_INVITE_LABEL, CLUB_HOME_INVITE_REVISION, shouldShowClubHomeInvite } from '@koma-b2c/domain/prototype-club-home';
+import { RENAISSANCE_CATALOG } from '@koma-b2c/domain/renaissance-catalog';
 import { BADGES, CASHEW, grantAwards } from '@koma-b2c/domain/identity-engine';
 import { toggleJournalFavorite } from '@koma-b2c/domain/prototype-journal';
 import { ENTRY_V21_DEFAULTS } from '@koma-b2c/domain/entry-v21';
@@ -16,12 +18,13 @@ import { playCue } from './IdentitySound';
 import { LinkRow, Sheet } from './common';
 import '@koma-b2c/design-tokens/renaissance.css';
 import './renaissance.css';
-import { Home } from './Home';
+import { Home, HomeSkeleton } from './Home';
 import { Table } from './Table';
 import { Commerce } from './Commerce';
 import { Account } from './Account';
 import { Explore } from './Explore';
 import { IdentityView } from './Identity';
+import { LocationSelector } from './LocationSelector';
 
 const tabs = [
   ['home','Início', <KomaIcon key="home" name="home"/>],
@@ -63,7 +66,7 @@ function Inbox(){
   const unread=keys.filter(k=>!data.seen.includes(k)).length;
   function visit(screen:Screen,id?:string){setOpen(false);go(screen,id)}
   return <>
-    <button className="kr-icon" aria-label={'Avisos e pedidos'+(unread?', '+unread+' novos':'')}
+    <button className="kr-icon kr-header-action" aria-label={'Avisos e pedidos'+(unread?', '+unread+' novos':'')}
       aria-haspopup="dialog" onClick={()=>{setOpen(true);if(unread)update({seen:keys})}}>
       <Bell size={22}/>{!!unread && <b className="kr-count">{unread}</b>}
     </button>
@@ -83,27 +86,53 @@ function Inbox(){
     </Sheet>}
   </>;
 }
-function Header(){
-  const {route, go, back, city} = useKomi();
+function ClubMascot({open,invite}: {open:()=>void;invite:boolean}){
+  const {update}=useSession();
+  const [ready,setReady]=useState(false);
+  useEffect(()=>{
+    const show=window.setTimeout(()=>setReady(true),650);
+    return ()=>window.clearTimeout(show);
+  },[]);
+  function openClub(){
+    if(invite)update({clubCueRevision:CLUB_HOME_INVITE_REVISION});
+    open();
+  }
+  return <div className="kr-club-anchor">
+    {invite && <button type="button" className="kr-club-cue" data-ready={ready || undefined}
+      aria-label={CLUB_HOME_INVITE_LABEL} onClick={openClub}>
+      <span className="kr-club-cue-surface" aria-hidden="true">
+        <span className="kr-club-cue-shine"/>
+        <span className="kr-club-cue-label kr-club-cue-short">Clube</span>
+        <span className="kr-club-cue-label kr-club-cue-full">{CLUB_HOME_INVITE_LABEL}</span>
+      </span>
+    </button>}
+    <button type="button" className="kr-icon kr-header-action kr-club-mascot"
+      data-cue={invite && ready || undefined} data-ready={ready || undefined}
+      aria-label="Marmitinha, abrir Clube KÔMI" onClick={openClub}>
+      <MarmitinhaArt/>
+    </button>
+  </div>;
+}
+
+function Header({clubInvite}:{clubInvite:boolean}){
+  const {route, go, back} = useKomi();
   const {cart} = useSession();
   const showBack = personal.includes(route.screen) && (!['profile','journal'].includes(route.screen)||route.id)
     || route.screen==='creator'||route.screen==='mesa';
   const showBag = cart.totalCount>0 && !['home','explore'].includes(route.screen);
-  return <header className="kr-header local-header">
-    {showBack ? <button className="kr-icon" aria-label="Voltar" onClick={back}><ArrowLeft/></button>:
-      <button className="kr-brand" aria-label="KÔMI, ir ao início" onClick={()=>go('home')}><span className="komi-wordmark"/></button>}
-    <button className="kr-city" onClick={()=>go('city')} aria-label={'Cidade, demonstração '+city}>
-      <span><small>Demonstração </small><strong>{city}</strong></span><ChevronDown size={15}/>
-    </button>
+  return <header className="kr-header local-header" role="banner">
+    {showBack && <button className="kr-icon" aria-label="Voltar" onClick={back}><ArrowLeft/></button>}
+    <LocationSelector/>
     {showBag && <button className="kr-icon" aria-label={'Sacola, '+cart.totalCount+' itens'} onClick={()=>go('cart')}>
       <ShoppingBag size={22}/><b key={cart.pulse} className="kr-count">{cart.totalCount}</b>
     </button>}
     <Inbox key={route.screen}/>
+    {route.screen==='home' && <ClubMascot open={()=>go('club')} invite={clubInvite}/>}
   </header>;
 }
 
-function renderScreen(screen:Screen): ReactNode {
-  if (screen==='home') return <Home/>;
+function renderScreen(screen:Screen,pendingCity:boolean,clubInvite:boolean): ReactNode {
+  if (screen==='home') return <Home pendingCity={pendingCity} header={<Header clubInvite={clubInvite}/>}/>;
   if (screen==='mesa') return <Table/>;
   if (market.includes(screen)) return <Commerce/>;
   if (exploration.includes(screen)) return <Explore/>;
@@ -124,7 +153,7 @@ export function Renaissance(){
       setSeed({current:guest,members:[],data:EMPTY_DATA,route:fromHash(),error:'Dados locais indisponíveis. Confira o armazenamento antes de salvar.'});
     }
   },[]);
-  if (!seed) return <div className="kr kr-loading" role="status" aria-label="Carregando KÔMI"><div/><div/><div/></div>;
+  if (!seed) return <HomeSkeleton initial/>;
   return <App key={seed.current.id} seed={seed} setSeed={setSeed}/>;
 }
 function App({seed,setSeed}:{seed:Seed;setSeed:(s:Seed)=>void}){
@@ -132,6 +161,8 @@ function App({seed,setSeed}:{seed:Seed;setSeed:(s:Seed)=>void}){
   const key = dataKey(member.id);
   const [route,setRoute] = useState(seed.route);
   const [data,setData]=useState(seed.data);
+  const [pendingCity,startCityTransition]=useTransition();
+  const lastCity=useRef(seed.data.city);
   const [notice,setNotice]=useState<{message:string;target?:Destination}>({message:seed.error??''});
   const [shareText,setShareText]=useState('');
   const [intro,setIntro]=useState(false);
@@ -153,7 +184,11 @@ function App({seed,setSeed}:{seed:Seed;setSeed:(s:Seed)=>void}){
     const next={...value.current,...change};
     try { localStorage.setItem(key,JSON.stringify(next)); }
     catch { notify('Sem espaço ou acesso ao dispositivo. Nada foi salvo.');return false; }
-    value.current=next;setData(next);return true;
+    const changedCity=next.city!==value.current.city;
+    value.current=next;
+    if(changedCity && route.screen==='home')startCityTransition(()=>setData(next));
+    else setData(next);
+    return true;
   }
   function scrollArea(){
     return main.current?.querySelector<HTMLElement>('[data-scroll-page],.ki-folio');
@@ -169,6 +204,13 @@ function App({seed,setSeed}:{seed:Seed;setSeed:(s:Seed)=>void}){
       restore(y,inside);
     });
   }
+  useLayoutEffect(()=>{
+    if(lastCity.current!==data.city && route.screen==='home'){
+      window.scrollTo({top:0,behavior:'instant'});
+      main.current?.querySelector<HTMLElement>('[data-scroll-page]')?.scrollTo({top:0,behavior:'instant'});
+    }
+    lastCity.current=data.city;
+  },[data.city,route.screen]);
   function go(screen:Screen,id?:string,item?:string,query?:string){
     if (notice.message) notify('');
     const next={screen,id,item,query};
@@ -245,11 +287,12 @@ function App({seed,setSeed}:{seed:Seed;setSeed:(s:Seed)=>void}){
     else setShareText(copy);
   }
   const {identity,discovery,city,saved,sound,dataSaver,isPublic}=data;
+  const clubInvite=route.screen==='home' && shouldShowClubHomeInvite(city,RENAISSANCE_CATALOG,data.clubCueRevision);
   return <SessionContext.Provider value={{member,members:seed.members,data,update,account,cart}}>
-    <KomiContext.Provider value={{route,go,back,city,catalog:SYNTHETIC_RESTAURANTS,name:member.name,identity,setIdentity,saved,toggleSaved,favorite,discovery,setDiscovery:next=>update({discovery:next}),share,notify,sound,dataSaver,isPublic}}>
+    <KomiContext.Provider value={{route,go,back,city,catalog:RENAISSANCE_CATALOG,name:member.name,identity,setIdentity,saved,toggleSaved,favorite,discovery,setDiscovery:next=>update({discovery:next}),share,notify,sound,dataSaver,isPublic}}>
       <div className="kr" data-screen={route.screen}>
-        {!market.includes(route.screen) && !['welcome','login','signup','city','settings','privacy','claim'].includes(route.screen) && <Header/>}
-        <main tabIndex={-1} ref={main}>{renderScreen(route.screen)}</main>
+        {!market.includes(route.screen) && !['welcome','login','signup','city','settings','privacy','claim','home'].includes(route.screen) && <Header clubInvite={clubInvite}/>}
+        <main tabIndex={-1} ref={main}>{renderScreen(route.screen,pendingCity,clubInvite)}</main>
         {route.screen!=='welcome' && <Dock/>}
         {notice.message && <div className="kr-notice">
           <span role="status">{notice.message}</span>

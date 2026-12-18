@@ -7,7 +7,7 @@ import { campaignSwipeDirection, campaignIndex } from '@koma-b2c/domain/prototyp
 import { homeDiscover } from '@koma-b2c/domain/prototype-home-discovery';
 import { discoveryFeed } from '@koma-b2c/domain/discovery-feed';
 import { useKomi, useSession } from './context';
-import { Save, Status, StoreArt } from './common';
+import { LinkRow, Save, Sheet, Status, StoreArt } from './common';
 import { formatMoney } from '@/components/ds/formatMoney';
 import { Horizon, PosterType } from './Prints';
 import { titles } from './storage';
@@ -95,11 +95,15 @@ export function Home(){
   const {data,cart} = useSession();
   const [minute,setMinute] = useState(()=>localEditorialMinute(new Date()));
   useEffect(()=>{const timer=setInterval(()=>setMinute(localEditorialMinute(new Date())),60000);return ()=>clearInterval(timer)},[]);
+  const [choosing,setChoosing]=useState(false);
   const local=catalog.filter(s=>s.city===city);
   const active=data.tickets.find(t=>!['cancelled','complete'].includes(t.state));
   const canOrder=local.some(s=>getStoreStatus(s)==='pedidos');
   const latest=data.personal ? identity.entries[0] : undefined;
   const dishes = local.flatMap(s=>s.menu.filter(d=>d.imageUrl && d.available!==false).map(d=>({dish:d,store:s})));
+  const quickDishes = local.filter(s=>getStoreStatus(s)==='pedidos').flatMap(store=>
+    store.menu.filter(dish=>dish.available!==false).slice(0,2).map(dish=>({store,dish}))
+  ).slice(0,4);
   return <div className={cart.totalCount?"kr-bagged":undefined}><div className="kr-page kr-home" data-scroll-page={cart.totalCount>0?true:undefined}>
     <div className="kr-row kr-home-search">
       <button onClick={()=>go('search')}><Search size={20}/>Prato ou restaurante</button>
@@ -107,6 +111,12 @@ export function Home(){
     </div>
     {active && <button className="kr-active" onClick={()=>go('orders',active.order.order_id)}><ReceiptText size={18}/><span>{titles[active.state]} · Simulação</span><ChevronRight size={16}/></button>}
     <Cover key={city} minute={minute}/>
+    {quickDishes.length > 0 && <LinkRow onClick={()=>setChoosing(true)} detail="Pratos de lugares que aceitam pedidos agora">O que comer?</LinkRow>}
+    {choosing && <Sheet title="O que comer?" close={()=>setChoosing(false)}>
+      {quickDishes.map(({store,dish})=><LinkRow key={store.id+'/'+dish.id}
+        detail={store.name+' · '+(dish.sizes?.length?'A partir de ':'')+formatMoney(dish.priceCents)}
+        onClick={()=>{setChoosing(false);go('dish',store.id,dish.id);}}>{dish.name}</LinkRow>)}
+    </Sheet>}
     {local.length>0 ? <section className="kr-places">
       <div className="kr-row kr-spread">
         <h1>{canOrder?'Por aqui':'Guia da cidade'}</h1>

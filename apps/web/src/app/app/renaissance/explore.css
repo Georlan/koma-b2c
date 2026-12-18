@@ -258,3 +258,8 @@ button.kr-x-buffer { top:48%; translate:-50% -50%; pointer-events:auto; }
 }
 @keyframes kr-x-hint { 50% { transform:translateY(-3px); } }
 @keyframes kr-x-route { from { stroke-dashoffset:22; } }
+
+.kr-x-nav[data-video] { grid-template-columns:1.13fr 1.06fr .7fr .7fr 1fr; }
+.kr-x-nav[data-video] button { font-size:clamp(12px,3.35vw,15px); }
+.kr-x-video-tabs { display:contents; }
+.kr-x-nav .kr-x-following[aria-pressed="true"] { color:var(--koma-r-corn); text-decoration:underline; text-underline-offset:6px; }

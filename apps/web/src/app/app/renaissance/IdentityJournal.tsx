@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react';
-import { BookOpen, Camera, ChevronDown, Ellipsis, Heart, MapPin, PencilLine, RotateCcw, Star, Store, Trash2 } from 'lucide-react';
+import { BookOpen, CalendarDays, Camera, ChevronDown, Ellipsis, Heart, MapPin, PencilLine, RotateCcw, Star, Store, Trash2 } from 'lucide-react';
 import {
   BADGES, CASHEW, FLAVORS, deleteVisit, saveVisit, type Award, type VisitDetail,
 } from '@koma-b2c/domain/identity-engine';
@@ -12,6 +12,8 @@ import { LinkRow, Sheet } from './common';
 import { BadgeArt } from './IdentityProgress';
 import { playCue } from './IdentitySound';
 import { Sketchbook } from './IdentityPrint';
+import { yearInReview } from '@koma-b2c/domain/year-in-review';
+import { printCover } from './IdentityYearPrint';
 
 function Visit({ entry }: { entry: JournalEntry }) {
   const { identity, setIdentity, go, favorite, notify } = useKomi();
@@ -69,9 +71,61 @@ function Visit({ entry }: { entry: JournalEntry }) {
   </article>;
 }
 
+function YearInReview({ close }: { close: () => void }) {
+  const { identity } = useKomi();
+  const [selection, setSelection] = useState<string>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const root = useRef<HTMLDivElement>(null);
+  const running = useRef(false);
+  const { year, years, entries, repeats, taste, card } = yearInReview(identity, selection);
+  async function download() {
+    if (!card || !root.current || running.current) return;
+    running.current = true;
+    setBusy(true);
+    setError('');
+    try {
+      const file = await printCover(card, root.current);
+      const url = URL.createObjectURL(file);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = file.name;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+    } catch {
+      setError('Não foi possível gerar o cartão. Tente de novo.');
+    } finally {
+      running.current = false;
+      setBusy(false);
+    }
+  }
+  return <Sheet title="Meu ano à mesa" close={close}>
+    <div ref={root} className="kr-stack ki-almanac">
+      <p className="kr-muted">Seu Almanaque, a partir dos registros do Diário.</p>
+      {years.length > 0 && <>
+        <label className="ki-field">Ano<select disabled={busy} value={year} onChange={e => setSelection(e.target.value)}>
+          {years.map(value => <option key={value}>{value}</option>)}
+        </select></label>
+        <dl>
+          <div><dt>Registros</dt><dd>{entries.length}</dd></div>
+          <div><dt>Lugares</dt><dd>{taste.places}</dd></div>
+          <div><dt>Repetiria</dt><dd>{repeats}</dd></div>
+        </dl>
+      </>}
+      {card ? <>
+        <p className="kr-muted">O cartão não inclui nomes dos lugares, fotos, notas ou comentários.</p>
+        <button className="kr-btn" disabled={busy} onClick={() => void download()}>{busy ? 'Gerando cartão…' : 'Baixar cartão do ano'}</button>
+      </> : <p>Faça pelo menos dois registros no mesmo ano para liberar o cartão.</p>}
+      {error && <p role="alert">{error}</p>}
+    </div>
+  </Sheet>;
+}
+
 export function Journal() {
   const { identity } = useKomi();
-  const [options, setOptions] = useState(false);
+  const [panel, setPanel] = useState<'options' | 'year' | null>(null);
   const [filter, setFilter] = useState<'all'|'repeat'|'rated'>('all');
   const entries = identity.entries.filter(entry =>
     filter === 'all' || (filter === 'repeat' ? identity.details[entry.id]?.repeat : !!entry.rating)
@@ -79,7 +133,7 @@ export function Journal() {
   return <div className="kr-stack">
     <div className="kr-row kr-spread ki-journal-head">
       <h1 className="kr-title">Diário</h1>
-      <button className="kr-icon" aria-label="Mais opções do Diário" aria-haspopup="dialog" onClick={() => setOptions(true)}><Ellipsis/></button>
+      <button className="kr-icon" aria-label="Mais opções do Diário" aria-haspopup="dialog" onClick={() => setPanel('options')}><Ellipsis/></button>
     </div>
     {identity.entries.length > 0 ? <>
       <div className="ki-filter" role="group" aria-label="Filtrar registros">
@@ -94,13 +148,15 @@ export function Journal() {
       <h2>Primeira página</h2>
       <p>Que sabor você quer lembrar?</p>
     </section>}
-    {options && <Sheet title="Diário" close={() => setOptions(false)}>
+    {panel === 'options' && <Sheet title="Diário" close={() => setPanel(null)}>
       <div>
         <LinkRow to="badges" icon={<BadgeArt id="spice"/>}>Insígnias</LinkRow>
         <LinkRow to="passport" icon={<BookOpen/>}>Passaporte</LinkRow>
+        <LinkRow onClick={() => setPanel('year')} icon={<CalendarDays/>}>Meu ano à mesa</LinkRow>
       </div>
       <small>Registros locais e privados. Suas notas não alteram o Guia.</small>
     </Sheet>}
+    {panel === 'year' && <YearInReview close={() => setPanel(null)}/>}
   </div>;
 }
 

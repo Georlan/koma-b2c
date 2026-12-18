@@ -17,6 +17,7 @@ export type Data = {
   discovery: Discovery;
   city: string;
   preferences: string[];
+  followingOnly: boolean;
   personal: boolean;
   sound: boolean;
   dataSaver: boolean;
@@ -27,7 +28,7 @@ export type Data = {
 };
 export const EMPTY_DATA: Data = {
   identity: EMPTY_IDENTITY, saved: [], discovery: EMPTY_DISCOVERY, city: 'Limoeiro do Norte',
-  preferences: [], personal: false, sound: false, dataSaver: false, isPublic: false,
+  followingOnly: false, preferences: [], personal: false, sound: false, dataSaver: false, isPublic: false,
   tickets: [], drafts: [], seen: [],
 };
 export const dataKey = (id: string) => DEVICE + ':' + id;
@@ -57,6 +58,7 @@ export function readData(id: string): Data {
     identity: readIdentity(raw.identity), discovery: readDiscovery(raw.discovery),
     preferences: readHomePreferences(raw.preferences, categories),
     saved: SYNTHETIC_RESTAURANTS.filter(s => Array.isArray(raw.saved) && raw.saved.includes(s.id)).map(s => s.id),
+    followingOnly: raw.followingOnly === true,
     personal: raw.personal === true, isPublic: raw.isPublic === true, sound: raw.sound === true, dataSaver: raw.dataSaver === true,
     seen: Array.isArray(raw.seen) ? raw.seen.filter((x: unknown) => typeof x === 'string').slice(0,12) : [],
     drafts: Array.isArray(raw.drafts) ? raw.drafts.filter((v: unknown) => typeof v === 'string') : [],

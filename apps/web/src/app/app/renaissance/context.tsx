@@ -3,7 +3,7 @@ import type { PrototypeRestaurant } from '@koma-b2c/domain';
 import type { Identity } from '@koma-b2c/domain/identity-engine';
 import type { Discovery } from '@koma-b2c/domain/discovery-state';
 
-export type Screen = 'home'|'explore'|'guide'|'map'|'collections'|'creator'|'club'|'journal'|'register'|'profile'|'saved'|'badges'|'dna'|'passport'|'settings'|'privacy'|'login'|'signup'|'welcome'|'orders'|'cart'|'checkout'|'store'|'dish'|'city'|'claim'|'search';
+export type Screen = 'home'|'mesa'|'explore'|'guide'|'map'|'collections'|'creator'|'club'|'journal'|'register'|'profile'|'saved'|'badges'|'dna'|'passport'|'settings'|'privacy'|'login'|'signup'|'welcome'|'orders'|'cart'|'checkout'|'store'|'dish'|'city'|'claim'|'search';
 export type Destination = { screen: Screen; id?: string; item?: string; query?: string };
 export type ViewModel = {
   route: Destination;

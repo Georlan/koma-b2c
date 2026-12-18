@@ -13,6 +13,7 @@ import { LOCAL_CITIES, usePrototype } from '../PrototypeContext';
 import { formatLocalMoney, NativeDishRow } from '../components/NativeLocalMenu';
 import { NativeKomiSearchField } from '../components/NativeKomiSearchField';
 import { Impressao } from './impressao';
+import { TableInvite } from './table';
 import { KomaIcon } from '../components/KomaIcon';
 import { catalog, useStudio } from './context';
 import { clips } from './media';
@@ -125,6 +126,7 @@ export function Home() {
       <LineLink label="Conhecer outra cidade" icon="pin" onPress={() => push({ type: 'city' })} />
     </View>}
     {!focused && feature && <Featured reel={feature} label={label} />}
+    {!focused && <TableInvite />}
     {!!stores.length && <>
       <View style={{ gap: 5 }}>
         <View style={design.line}>

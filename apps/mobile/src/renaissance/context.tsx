@@ -12,14 +12,14 @@ import { usePrototype } from '../PrototypeContext';
 import { readPreferences, type Preferences } from './preferences';
 
 export const catalog = SYNTHETIC_RESTAURANTS.filter(store => store.id !== 'rest-06');
-export type Section = 'Para você' | 'Guia' | 'Mapa' | 'Coleções';
+export type Section = 'Para você' | 'Seguindo' | 'Guia' | 'Mapa' | 'Coleções';
 export type Panel =
   | { type: 'register'; store?: PrototypeRestaurant; itemId?: string; visitId?: string }
   | { type: 'store'; store: PrototypeRestaurant }
   | { type: 'dish'; store: PrototypeRestaurant; itemId: string }
   | { type: 'badge'; id: BadgeId }
   | { type: 'creator'; reel: DiscoveryReel }
-  | { type: 'activity' | 'login' | 'settings' | 'city' | 'welcome' | 'profile' | 'taste' | 'badges' | 'saved' | 'passport' | 'privacy' | 'public' };
+  | { type: 'activity' | 'mesa' | 'login' | 'settings' | 'city' | 'welcome' | 'profile' | 'taste' | 'badges' | 'saved' | 'passport' | 'privacy' | 'public' };
 type Destination = '/' | '/pedidos' | '/perfil' | '/explorar' | '/registrar' | '/clube';
 type Notice = { text: string; badge?: BadgeId };
 type Model = {
@@ -80,7 +80,7 @@ export function Session({ children }: { children: ReactNode }) {
     return () => clearTimeout(timer);
   }, [notice]);
   const [stack, setStack] = useState<Panel[]>([]);
-  const [section, setSection] = useState<Section>('Para você');
+  const [section, setSection] = useState<Section>(preferences?.followingOnly ? 'Seguindo' : 'Para você');
   const [reelId, setReelId] = useState('');
   const [sessionId, setSessionId] = useState(0);
   const identity = useMemo(() => readIdentity(journal), [journal]);

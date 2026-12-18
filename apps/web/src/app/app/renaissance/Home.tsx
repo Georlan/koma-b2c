@@ -11,6 +11,8 @@ import { LinkRow, Save, Sheet, Status, StoreArt } from './common';
 import { formatMoney } from '@/components/ds/formatMoney';
 import { Horizon, PosterType } from './Prints';
 import { titles } from './storage';
+import { tableMenu } from '@koma-b2c/domain/table-for-two';
+import { platePrice, TablePrint } from './Table';
 import './home.css';
 
 function Cover({minute}:{minute:number|null}){
@@ -101,9 +103,7 @@ export function Home(){
   const canOrder=local.some(s=>getStoreStatus(s)==='pedidos');
   const latest=data.personal ? identity.entries[0] : undefined;
   const dishes = local.flatMap(s=>s.menu.filter(d=>d.imageUrl && d.available!==false).map(d=>({dish:d,store:s})));
-  const quickDishes = local.filter(s=>getStoreStatus(s)==='pedidos').flatMap(store=>
-    store.menu.filter(dish=>dish.available!==false).slice(0,2).map(dish=>({store,dish}))
-  ).slice(0,4);
+  const quickDishes = tableMenu(catalog,city);
   return <div className={cart.totalCount?"kr-bagged":undefined}><div className="kr-page kr-home" data-scroll-page={cart.totalCount>0?true:undefined}>
     <div className="kr-row kr-home-search">
       <button onClick={()=>go('search')}><Search size={20}/>Prato ou restaurante</button>
@@ -111,11 +111,16 @@ export function Home(){
     </div>
     {active && <button className="kr-active" onClick={()=>go('orders',active.order.order_id)}><ReceiptText size={18}/><span>{titles[active.state]} · Simulação</span><ChevronRight size={16}/></button>}
     <Cover key={city} minute={minute}/>
-    {quickDishes.length > 0 && <LinkRow onClick={()=>setChoosing(true)} detail="Pratos de lugares que aceitam pedidos agora">O que comer?</LinkRow>}
+    {quickDishes.length > 0 && <button className="kr-table-invite" onClick={()=>setChoosing(true)}>
+      <TablePrint/><strong>O que comer?</strong><small>{quickDishes.length>1?'Só eu ou a dois':'Prato de hoje'}</small><ArrowRight size={18}/>
+    </button>}
     {choosing && <Sheet title="O que comer?" close={()=>setChoosing(false)}>
-      {quickDishes.map(({store,dish})=><LinkRow key={store.id+'/'+dish.id}
-        detail={store.name+' · '+(dish.sizes?.length?'A partir de ':'')+formatMoney(dish.priceCents)}
-        onClick={()=>{setChoosing(false);go('dish',store.id,dish.id);}}>{dish.name}</LinkRow>)}
+      {quickDishes.map(plate=><LinkRow key={plate.key}
+        detail={plate.store.name+' · '+platePrice(plate)}
+        onClick={()=>{setChoosing(false);go('dish',plate.store.id,plate.dish.id);}}>{plate.dish.name}</LinkRow>)}
+      {quickDishes.length>1 && <button className="kr-pair" onClick={()=>{setChoosing(false);go('mesa')}}>
+        <TablePrint/>Escolher a dois <ArrowRight size={19}/>
+      </button>}
     </Sheet>}
     {local.length>0 ? <section className="kr-places">
       <div className="kr-row kr-spread">

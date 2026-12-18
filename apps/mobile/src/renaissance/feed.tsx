@@ -136,7 +136,7 @@ function Clip({ reel, active, height, number, count, automatic, onMove }: {
   </View>;
 }
 
-export function Feed() {
+export function Feed({ followingOnly }: { followingOnly: boolean }) {
   const { panel, prefs, reelId, push, explore } = useStudio();
   const { city } = usePrototype();
   const { fontScale } = useWindowDimensions();
@@ -145,7 +145,8 @@ export function Feed() {
   const [reduced, setReduced] = useState(useReducedMotion());
   const [focused, setFocused] = useState(false);
   const list = useRef<FlatList<DiscoveryReel>>(null);
-  const reels = discoveryFeed(catalog, city, prefs.discovery.blocked).filter(reel => clips[reel.id]);
+  const available = discoveryFeed(catalog, city, prefs.discovery.blocked).filter(reel => clips[reel.id]);
+  const reels = followingOnly ? available.filter(reel => prefs.discovery.following.includes(reel.creatorId)) : available;
   const first = Math.max(0, reels.findIndex(reel => reel.id === reelId));
   const [index, setIndex] = useState(first);
   const current = Math.min(index, reels.length - 1);
@@ -163,12 +164,18 @@ export function Feed() {
   useEffect(() => {
     setIndex(first);
     list.current?.scrollToIndex({ index: first, animated: false });
-  }, [reelId, first, city, prefs.discovery.blocked.join(',')]);
+  }, [reelId, first, city, reels.map(reel => reel.id).join(',')]);
 
   function moveTo(index: number) {
     if (compact) setIndex(index);
     else list.current?.scrollToIndex({ index, animated: !reduced });
   }
+  if (followingOnly && available.length && !reels.length) return <ScrollView contentContainerStyle={design.scroll}>
+    <Copy kind="head">Sem vídeos de quem você segue</Copy>
+    {[...new Map(available.map(reel => [reel.creatorId, reel])).values()].map(reel =>
+      <Action key={reel.creatorId} label={DISCOVERY_CREATORS[reel.creatorId].name}
+        onPress={() => push({ type: 'creator', reel })} />)}
+  </ScrollView>;
   if (!reels.length) return <ScrollView contentContainerStyle={design.scroll}>
     <Copy kind="head">Nenhum vídeo disponível</Copy>
     <Action label="Rever bloqueios" onPress={() => push({ type: 'privacy' })} />

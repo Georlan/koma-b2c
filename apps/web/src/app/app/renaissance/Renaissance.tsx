@@ -17,6 +17,7 @@ import { LinkRow, Sheet } from './common';
 import '@koma-b2c/design-tokens/renaissance.css';
 import './renaissance.css';
 import { Home } from './Home';
+import { Table } from './Table';
 import { Commerce } from './Commerce';
 import { Account } from './Account';
 import { Explore } from './Explore';
@@ -32,7 +33,7 @@ const tabs = [
 const exploration = ['search','explore','map','guide','collections','creator'];
 const personal = ['journal','register','profile','saved','badges','dna','passport'];
 const market = ['orders','cart','checkout','store','dish'];
-const screens = new Set(['home','club','city','claim','search','privacy','settings','welcome','login','signup', ...exploration, ...personal, ...market]);
+const screens = new Set(['home','mesa','club','city','claim','search','privacy','settings','welcome','login','signup', ...exploration, ...personal, ...market]);
 const guest = {id:'guest', name:''};
 function address({screen,id,item}:Destination) {
   return '#'+[screen, id ?? '', item ?? ''].map(encodeURIComponent).join('/').replace(/\/+$/,'');
@@ -86,7 +87,7 @@ function Header(){
   const {route, go, back, city} = useKomi();
   const {cart} = useSession();
   const showBack = personal.includes(route.screen) && (!['profile','journal'].includes(route.screen)||route.id)
-    || route.screen==='creator';
+    || route.screen==='creator'||route.screen==='mesa';
   const showBag = cart.totalCount>0 && !['home','explore'].includes(route.screen);
   return <header className="kr-header local-header">
     {showBack ? <button className="kr-icon" aria-label="Voltar" onClick={back}><ArrowLeft/></button>:
@@ -103,6 +104,7 @@ function Header(){
 
 function renderScreen(screen:Screen): ReactNode {
   if (screen==='home') return <Home/>;
+  if (screen==='mesa') return <Table/>;
   if (market.includes(screen)) return <Commerce/>;
   if (exploration.includes(screen)) return <Explore/>;
   if (personal.includes(screen)) return <IdentityView/>;

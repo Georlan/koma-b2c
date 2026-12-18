@@ -6,6 +6,7 @@ export type Preferences = {
   onboarded: boolean;
   dataSaver: boolean;
   sound: boolean;
+  followingOnly: boolean;
   preview: boolean;
   discovery: Discovery;
 };
@@ -17,6 +18,7 @@ export function readPreferences(value: unknown): Preferences {
     onboarded: prefs.onboarded === true,
     dataSaver: prefs.dataSaver === true,
     sound: prefs.sound === true,
+    followingOnly: prefs.followingOnly === true,
     preview: prefs.preview === true,
     discovery: readDiscovery(prefs.discovery),
   };

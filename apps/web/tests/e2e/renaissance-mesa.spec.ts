@@ -55,8 +55,10 @@ test('rodada sem combinação, reinício, recarga e cidade sem cobertura', async
   await expect(page.locator('.kr-plate')).toHaveCount(0);
   await button(page, /Jogar de novo/).click();
   await expect(button(page, /^Terminei/)).toBeDisabled();
-  await button(page, /^Sua localização/).click();
-  await button(page, /Tabuleiro do Norte/).click();
+  await page.getByRole('button', { name: 'Início', exact: true }).click();
+  await expect(page).toHaveURL(/#home$/);
+  await page.getByRole('banner').getByRole('button', { name: /^Escolher localização:/ }).click();
+  await page.getByRole('dialog', { name: 'Sua localização' }).getByRole('button', { name: 'Tabuleiro do Norte', exact: true }).click();
   await page.goto('/app/renaissance#mesa');
   await expect(page.locator('.kr-plate')).toHaveCount(0);
   await expect(page.getByText(/Faltam opções em Tabuleiro/)).toBeVisible();

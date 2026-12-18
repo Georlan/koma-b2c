@@ -131,7 +131,9 @@ test('dica do Clube persiste até abrir o Clube sem deslocar ou notificar o sino
   const bounds=await mascot.boundingBox();
   const bellBounds=await bell.boundingBox();
   await page.clock.fastForward(1200);
-  await expect(page.getByRole('button',{name:'Benefícios do Clube'})).toHaveText('Benefícios do Clube');
+  const cue=page.getByRole('button',{name:'Benefícios do Clube'});
+  await expect(cue.locator('.kr-club-cue-label:visible')).toHaveText((page.viewportSize()?.width??0)<440?'Clube':'Benefícios do Clube');
+  const headerHeight=(await page.getByRole('banner').boundingBox())!.height;
   expect(await mascot.boundingBox()).toEqual(bounds);
   expect(await bell.boundingBox()).toEqual(bellBounds);
   await expect(bell.locator('.kr-count')).toHaveCount(0);
@@ -146,6 +148,7 @@ test('dica do Clube persiste até abrir o Clube sem deslocar ou notificar o sino
   await page.reload();
   await page.clock.fastForward(1500);
   await expect(page.getByRole('button',{name:'Benefícios do Clube'})).toHaveCount(0);
+  expect((await page.getByRole('banner').boundingBox())!.height).toBe(headerHeight);
 });
 
 test('Marmitinha mexe em mais de um ciclo sem mover os botões e respeita movimento reduzido', async ({page})=>{
@@ -184,10 +187,10 @@ test('Marmitinha mexe em mais de um ciclo sem mover os botões e respeita movime
     const left=new DOMMatrixReadOnly(getComputedStyle(el,'::before').transform).m41;
     motion.currentTime=1248;
     const right=new DOMMatrixReadOnly(getComputedStyle(el,'::before').transform).m41;
-    return {left,right};
+    return {left,right,width:(el as HTMLElement).offsetWidth};
   });
-  expect(sheen?.left).toBeLessThan(-50);
-  expect(sheen?.right).toBeGreaterThan(50);
+  expect(sheen?.left).toBeLessThan(-(sheen?.width??0)*.5);
+  expect(sheen?.right).toBeGreaterThan((sheen?.width??0)*.5);
   expect([await mascot.boundingBox(),await bell.boundingBox()]).toEqual(rootBefore);
   await page.emulateMedia({reducedMotion:'reduce'});
   await expect.poll(()=>silhouette.evaluate(node=>node.getAnimations().length)).toBe(0);
@@ -196,25 +199,29 @@ test('Marmitinha mexe em mais de um ciclo sem mover os botões e respeita movime
 });
 
 
-test('balão compacto aponta para a Marmitinha, tem área de toque estável, respeita zoom e some em cidade sem cobertura',async({page})=>{
+test('balão cabe na linha com a Marmitinha, respeita zoom e some em cidade sem cobertura',async({page})=>{
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.goto('/app/renaissance#home');
   const invite=page.getByRole('button',{name:'Benefícios do Clube'});
   const mascot=page.getByRole('button',{name:/Marmitinha, abrir Clube KÔMI/});
-  const search=page.locator('.kr-home-search');
   const check=async()=>{
-    const [a,b]=await Promise.all([invite.boundingBox(),search.boundingBox()]);
-    const face=await mascot.boundingBox();
-    expect(a!.width).toBeLessThan(b!.width-32);
-    expect(a!.width).toBeGreaterThanOrEqual(44);
-    expect(Math.abs(a!.x+a!.width-face!.x-face!.width)).toBeLessThan(3);
-    expect(await invite.locator('.kr-club-cue-label').evaluate(label=>{
-      const range=document.createRange(); range.selectNodeContents(label);
-      return range.getClientRects().length===1 && label.scrollWidth<=label.clientWidth;
-    })).toBe(true);
-    expect(a!.height).toBeGreaterThanOrEqual(44);
-    expect(a!.y+a!.height).toBeLessThanOrEqual(b!.y);
-    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true);
+    await expect.poll(()=>invite.evaluate(node=>{
+      const rect=(s:string)=>document.querySelector(s)!.getBoundingClientRect();
+      const a=node.getBoundingClientRect(), b=rect('.kr-home-search'), face=rect('.kr-club-mascot');
+      const bell=rect('.kr-header-action:not(.kr-club-mascot)'), location=rect('.kr-location-trigger');
+      const label=node.querySelector<HTMLElement>('.kr-club-cue-label:not([hidden])')!;
+      const shown=[...node.querySelectorAll<HTMLElement>('.kr-club-cue-label')].find(part=>part.getClientRects().length>0)??label;
+      const range=document.createRange(); range.selectNodeContents(shown);
+      return {
+        separated:location.right<=bell.left+1 && bell.right<a.left && a.right<=face.left+1 && face.left-a.right<=14,
+        aligned:Math.abs(a.y+a.height/2-face.y-face.height/2)<3,
+        touch:a.width>=44 && a.height>=44,
+        oneLine:range.getClientRects().length===1 && shown.scrollWidth<=shown.clientWidth,
+        aboveSearch:a.bottom<=b.top,
+        horizontalFit:document.documentElement.scrollWidth<=document.documentElement.clientWidth,
+        hit:document.elementFromPoint(a.x+a.width/2,a.y+a.height/2)?.closest('button')===node,
+      };
+    })).toEqual({separated:true,aligned:true,touch:true,oneLine:true,aboveSearch:true,horizontalFit:true,hit:true});
   };
   await expect(invite).toBeVisible();
   await check();
@@ -246,8 +253,8 @@ test('indicador do dock tem respiro e o aviso segue a ordem do teclado',async({p
   expect(await dock.evaluate(n=>parseFloat(getComputedStyle(n).paddingBottom))).toBeGreaterThanOrEqual(5);
   const current=dock.getByRole('button',{name:'Início',exact:true});
   expect(await current.evaluate(n=>getComputedStyle(n,'::after').top)).toBe('2px');
-  const mascot=page.getByRole('button',{name:/Marmitinha, abrir Clube KÔMI/});
-  await mascot.focus();
+  const bell=page.getByRole('button',{name:'Avisos e pedidos'});
+  await bell.focus();
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button',{name:'Benefícios do Clube'})).toBeFocused();
   await page.keyboard.press('Enter');

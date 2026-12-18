@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
-import { AppState, Image, Pressable, StyleSheet, View } from 'react-native';
+import { AppState, Image, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { CLUB_HOME_INVITE_LABEL } from '@koma-b2c/domain/prototype-club-home';
 import { activeDeliveryAddress, DELIVERY_CITIES } from '@koma-b2c/domain/prototype-home-personal';
@@ -33,7 +33,7 @@ export function NativeLocationHeader({ home }: { home?: boolean }) {
         <KomaIcon name="pin" size={18} color={p.accentText}/>
       </View>
       <View style={{ flexShrink: 1 }}>
-        <Copy kind="label" style={{ fontSize: 16 }}>{title}</Copy>
+        <Copy kind="label" numberOfLines={home ? 2 : undefined} style={{ fontSize: 16 }}>{title}</Copy>
       </View>
       <KomaIcon name="chevron" size={12} color={p.textMuted}/>
     </Pressable>
@@ -116,29 +116,29 @@ export function ClubMascot({ motion, onPress }: { motion: ClubMotion; onPress: (
 export function ClubHomeInvite({ motion, onPress }: { motion: ClubMotion; onPress: () => void }) {
   const { p } = useStudio();
   const [focused, setFocused] = useState(false);
-  return <View style={clubStyles.lane}>
-    <Pressable accessibilityRole="button" accessibilityLabel={CLUB_HOME_INVITE_LABEL}
-      onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} onPress={onPress}
-      onLayout={event => { motion.width.value = event.nativeEvent.layout.width; }}
-      style={({ pressed }) => [design.touch, { maxWidth: '100%', borderRadius: 24, opacity: pressed ? .8 : 1,
-        outlineColor: p.accentText, outlineWidth: focused ? 2 : 0, outlineOffset: 2 }]}>
-      <View pointerEvents="none" style={[design.line, clubStyles.invite, { backgroundColor: p.actionBg }]}>
-        <View style={[clubStyles.tail, { backgroundColor: p.actionBg }]}/>
-        {!motion.reduced && !focused && <View style={clubStyles.sheenClip}>
-          <Animated.View style={[clubStyles.sheen, { backgroundColor: p.actionText }, motion.sheenStyle]}/>
-        </View>}
-        <Copy kind="label" color={p.actionText} numberOfLines={1} style={clubStyles.inviteCopy}>{CLUB_HOME_INVITE_LABEL}</Copy>
-        <KomaIcon name="chevron" color={p.actionText} size={17}/>
-      </View>
-    </Pressable>
-  </View>;
+  const { width, fontScale } = useWindowDimensions();
+  const compact = Math.min(width, 690) < 420 + Math.max(0, fontScale - 1) * 144;
+  return <Pressable accessibilityRole="button" accessibilityLabel={CLUB_HOME_INVITE_LABEL}
+    onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} onPress={onPress}
+    onLayout={event => { motion.width.value = event.nativeEvent.layout.width; }}
+    style={({ pressed }) => [design.touch, { maxWidth: '42%', borderRadius: 24, opacity: pressed ? .8 : 1,
+      outlineColor: p.accentText, outlineWidth: focused ? 2 : 0, outlineOffset: -1 }]}>
+    <View pointerEvents="none" style={[clubStyles.invite, { backgroundColor: p.actionBg }]}>
+      <View style={[clubStyles.tail, { backgroundColor: p.actionBg }]}/>
+      {!motion.reduced && !focused && <View style={clubStyles.sheenClip}>
+        <Animated.View style={[clubStyles.sheen, { backgroundColor: p.actionText }, motion.sheenStyle]}/>
+      </View>}
+      <Copy kind="label" color={p.actionText} numberOfLines={1} style={clubStyles.inviteCopy}>
+        {compact ? 'Clube' : CLUB_HOME_INVITE_LABEL}
+      </Copy>
+    </View>
+  </Pressable>;
 }
 
 const clubStyles = StyleSheet.create({
-  lane: { width: '100%', maxWidth: 690, alignSelf: 'center', paddingHorizontal: 13, paddingBottom: 4, alignItems: 'flex-end' },
-  invite: { maxWidth: '100%', paddingLeft: 13, paddingRight: 9, paddingVertical: 5, borderRadius: 24 },
-  inviteCopy: { fontSize: 13 },
-  tail: { position: 'absolute', top: -4, right: 16, width: 12, height: 12, borderRadius: 3, transform: [{ rotate: '45deg' }] },
+  invite: { maxWidth: '100%', paddingHorizontal: 9, paddingVertical: 4, borderRadius: 18 },
+  inviteCopy: { fontSize: 13, textAlign: 'center' },
+  tail: { position: 'absolute', top: '50%', marginTop: -4, right: -2, width: 8, height: 8, borderRadius: 1.5, transform: [{ rotate: '45deg' }] },
   sheenClip: { ...StyleSheet.absoluteFillObject, borderRadius: 24, overflow: 'hidden' },
   sheen: { width: 50, height: '100%', opacity: .12 },
 });

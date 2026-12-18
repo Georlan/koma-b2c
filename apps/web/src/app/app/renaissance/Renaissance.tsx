@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, useState, useCallback, useTransition, type ReactNode } from 'react';
-import { ArrowLeft, ChevronRight, X, Bell, ReceiptText, ShoppingBag, BookOpen, Compass } from 'lucide-react';
+import { ArrowLeft, X, Bell, ReceiptText, ShoppingBag, BookOpen, Compass } from 'lucide-react';
 import { MarmitinhaArt } from './MarmitinhaArt';
 import { CLUB_HOME_INVITE_LABEL, CLUB_HOME_INVITE_REVISION, shouldShowClubHomeInvite } from '@koma-b2c/domain/prototype-club-home';
 import { RENAISSANCE_CATALOG } from '@koma-b2c/domain/renaissance-catalog';
@@ -98,16 +98,19 @@ function ClubMascot({open,invite}: {open:()=>void;invite:boolean}){
     open();
   }
   return <div className="kr-club-anchor">
+    {invite && <button type="button" className="kr-club-cue" data-ready={ready || undefined}
+      aria-label={CLUB_HOME_INVITE_LABEL} onClick={openClub}>
+      <span className="kr-club-cue-surface" aria-hidden="true">
+        <span className="kr-club-cue-shine"/>
+        <span className="kr-club-cue-label kr-club-cue-short">Clube</span>
+        <span className="kr-club-cue-label kr-club-cue-full">{CLUB_HOME_INVITE_LABEL}</span>
+      </span>
+    </button>}
     <button type="button" className="kr-icon kr-header-action kr-club-mascot"
       data-cue={invite && ready || undefined} data-ready={ready || undefined}
       aria-label="Marmitinha, abrir Clube KÔMI" onClick={openClub}>
       <MarmitinhaArt/>
     </button>
-    {invite && <button type="button" className="kr-club-cue" data-ready={ready || undefined} onClick={openClub}>
-      <span className="kr-club-cue-shine" aria-hidden="true"/>
-      <span className="kr-club-cue-label">{CLUB_HOME_INVITE_LABEL}</span>
-      <ChevronRight aria-hidden="true" size={19}/>
-    </button>}
   </div>;
 }
 
@@ -287,8 +290,7 @@ function App({seed,setSeed}:{seed:Seed;setSeed:(s:Seed)=>void}){
   const clubInvite=route.screen==='home' && shouldShowClubHomeInvite(city,RENAISSANCE_CATALOG,data.clubCueRevision);
   return <SessionContext.Provider value={{member,members:seed.members,data,update,account,cart}}>
     <KomiContext.Provider value={{route,go,back,city,catalog:RENAISSANCE_CATALOG,name:member.name,identity,setIdentity,saved,toggleSaved,favorite,discovery,setDiscovery:next=>update({discovery:next}),share,notify,sound,dataSaver,isPublic}}>
-      <div className="kr" data-screen={route.screen}
-        data-club-invite={clubInvite || undefined}>
+      <div className="kr" data-screen={route.screen}>
         {!market.includes(route.screen) && !['welcome','login','signup','city','settings','privacy','claim','home'].includes(route.screen) && <Header clubInvite={clubInvite}/>}
         <main tabIndex={-1} ref={main}>{renderScreen(route.screen,pendingCity,clubInvite)}</main>
         {route.screen!=='welcome' && <Dock/>}

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AccessibilityInfo, Alert, AppState, Share } from 'react-native';
+import { AccessibilityInfo, Alert, AppState, Dimensions, Share, StyleSheet } from 'react-native';
 import * as Location from 'expo-location';
 import * as Haptics from 'expo-haptics';
 import { State } from 'react-native-gesture-handler';
@@ -820,4 +820,31 @@ test('Home nativa mantém uma única busca e faixa de cozinhas no cabeçalho pre
   expect(screen.getByRole('button',{name:/^Ver cardápio de Marmitaria Raiz/})).toBeOnTheScreen();
   expect(screen.queryByRole('button',{name:/^Ver cardápio de Brasa do Vale Burger/})).toBeNull();
   expect(screen.getByTestId('restaurant-posters')).toBeOnTheScreen();
+});
+
+test.each([
+  { width: 320, fontScale: 1, copy: 'Clube' },
+  { width: 390, fontScale: 1, copy: 'Clube' },
+  { width: 440, fontScale: 1, copy: 'Benefícios do Clube' },
+  { width: 440, fontScale: 1.5, copy: 'Clube' },
+])('convite fica na faixa da Marmitinha em $width dp (fonte $fontScale)', async ({ width, fontScale, copy }) => {
+  const original = Dimensions.get.bind(Dimensions);
+  jest.spyOn(Dimensions, 'get').mockImplementation((dimension) => {
+    const current = original(dimension);
+    return dimension === 'window' ? { ...current, width, fontScale } : current;
+  });
+  await render(<Lab />);
+  const row = screen.getByTestId('home-topbar');
+  const invite = within(row).getByRole('button', { name: 'Benefícios do Clube' });
+  expect(StyleSheet.flatten(row.props.style).flexDirection).toBe('row');
+  expect(StyleSheet.flatten(invite.props.style)).toMatchObject({ minWidth: 44, minHeight: 44 });
+  expect(within(invite).getByText(copy)).toBeOnTheScreen();
+  expect(within(row).getAllByRole('button').map(button => button.props.accessibilityLabel)).toEqual([
+    'Cidade, Limoeiro do Norte', 'Avisos', 'Benefícios do Clube', 'Marmitinha, abrir Clube KÔMI',
+  ]);
+  expect(screen.getByLabelText('Buscar restaurante ou cozinha')).toBeOnTheScreen();
+  await fireEvent.press(invite);
+  await tab('Início');
+  expect(screen.queryByRole('button', { name: 'Benefícios do Clube' })).toBeNull();
+  expect(within(screen.getByTestId('home-topbar')).getByRole('button', { name: 'Avisos' })).toBeOnTheScreen();
 });

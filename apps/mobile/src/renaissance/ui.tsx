@@ -142,24 +142,22 @@ export function TopBar({ home, orders, visible = true }: { home?: boolean; order
     if (invitePending) commit({ clubCueRevision: CLUB_HOME_INVITE_REVISION });
     navigate('/clube');
   }
-  return <>
-    <View style={design.topbar}>
-      <NativeLocationHeader home={home}/>
-      {activity ? <Pressable accessibilityRole="button" accessibilityLabel="Avisos"
-        accessibilityValue={{ text: unread ? unread + (unread === 1 ? ' novo' : ' novos') : 'Em dia' }}
-        onPress={() => push({ type: 'activity' })} style={[design.headerAction,{backgroundColor:p.accentSoft}]}>
-        <KomaIcon name="notifications" color={p.textPrimary} />
-        {!!unread && <View style={{ position: 'absolute', top: 0, right: 0, minWidth: 19, minHeight: 19,
-          alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: p.actionBg }}>
-          <Copy kind="label" color={p.actionText} style={{ fontSize: 11, lineHeight: 15 }}>{unread}</Copy>
-        </View>}
-      </Pressable> : !orders && !bag && <Pressable accessibilityRole="button" accessibilityLabel="Pedidos" onPress={() => navigate('/pedidos')} style={design.touch}>
-        <KomaIcon name="orders" color={p.textPrimary} />
-      </Pressable>}
-      {home && <ClubMascot motion={motion} onPress={openClub}/>}
-    </View>
+  return <View testID={home ? 'home-topbar' : undefined} style={design.topbar}>
+    <NativeLocationHeader home={home}/>
+    {activity ? <Pressable accessibilityRole="button" accessibilityLabel="Avisos"
+      accessibilityValue={{ text: unread ? unread + (unread === 1 ? ' novo' : ' novos') : 'Em dia' }}
+      onPress={() => push({ type: 'activity' })} style={[design.headerAction,{backgroundColor:p.accentSoft}]}>
+      <KomaIcon name="notifications" color={p.textPrimary} />
+      {!!unread && <View style={{ position: 'absolute', top: 0, right: 0, minWidth: 19, minHeight: 19,
+        alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: p.actionBg }}>
+        <Copy kind="label" color={p.actionText} style={{ fontSize: 11, lineHeight: 15 }}>{unread}</Copy>
+      </View>}
+    </Pressable> : !orders && !bag && <Pressable accessibilityRole="button" accessibilityLabel="Pedidos" onPress={() => navigate('/pedidos')} style={design.touch}>
+      <KomaIcon name="orders" color={p.textPrimary} />
+    </Pressable>}
     {invitePending && <ClubHomeInvite motion={motion} onPress={openClub}/>}
-  </>;
+    {home && <ClubMascot motion={motion} onPress={openClub}/>}
+  </View>;
 }
 
 export function Page({ children, hideTopBar, scroll = true, register, orders }: {

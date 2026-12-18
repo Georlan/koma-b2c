@@ -36,9 +36,8 @@ body:has(.kr dialog[open]){overflow:hidden}
 .kr-linkrow span{flex:1}
 .kr-linkrow small{display:block;font-size:13px;font-weight:450;margin-top:2px}
 .kr-header,.kr-dock{display:flex;align-items:center;z-index:35;width:100%;max-width:780px}
-.kr-header{position:sticky;top:0;height:var(--kr-home-header-size,var(--koma-r-header));padding:env(safe-area-inset-top) calc(var(--koma-r-gap) - 6px) 0 var(--koma-r-gap);background:var(--koma-r-bg)}
-.kr[data-club-invite=true]{--kr-home-header-size:calc(var(--koma-r-header) + 50px)}
-.kr[data-club-invite=true] .kr-home>.kr-header{padding-bottom:50px}
+.kr-header{position:sticky;top:0;height:var(--koma-r-header);padding:env(safe-area-inset-top) calc(var(--koma-r-gap) - 6px) 0 var(--koma-r-gap);background:var(--koma-r-bg)}
+.kr-home>.kr-header{container-type:inline-size}
 .kr-city{display:flex;align-items:center;justify-content:center;gap:5px;flex:1;min-width:0;padding:0 4px}
 .kr-city span{display:grid;gap:1px;text-align:left}
 .kr-city small{font-size:10px;line-height:1.1;color:var(--koma-r-muted);font-weight:540}
@@ -118,7 +117,7 @@ body:has(.kr dialog[open]){overflow:hidden}
 .kr .kr-header-action{inline-size:44px;block-size:44px;border-radius:50%;
   background:color-mix(in srgb,var(--koma-r-accent) 13%,var(--koma-r-bg));
   border:1px solid color-mix(in srgb,var(--koma-r-accent) 25%,var(--koma-r-bg))}
-.kr-club-anchor{position:relative;display:flex;flex:none;margin-inline-start:5px}
+.kr-club-anchor{display:flex;align-items:center;flex:none;gap:8px;margin-inline-start:5px}
 @media(hover:hover){.kr .kr-header-action:hover{background:color-mix(in srgb,var(--koma-r-accent) 20%,var(--koma-r-bg))}}
 .kr .kr-marmitinha img{position:absolute;max-width:none;width:44px;height:20.075px;left:0.1px;top:5.1px;pointer-events:none}
 /* The face has wide transparent margins: size for its visible ink (25px), not the PNG canvas. */
@@ -129,17 +128,28 @@ body:has(.kr dialog[open]){overflow:hidden}
 .kr-location-form-actions .kr-btn{flex:1}
 .kr-location-form-actions .kr-textlink{min-height:44px}
 .kr-location-fields{display:grid;grid-template-columns:minmax(0,3fr) minmax(68px,1fr);gap:8px}
-.kr .kr-club-cue{position:absolute;z-index:1;top:calc(100% + 10px);inset-inline-end:0;inline-size:max-content;
-  max-inline-size:calc(100vw - 2 * var(--koma-r-gap));min-height:44px;display:inline-flex;align-items:center;
-  gap:7px;isolation:isolate;padding:0 11px 0 14px;border-radius:999px;
-  background:var(--koma-r-accent);color:var(--koma-r-bg);white-space:nowrap;
-  font-size:.8125rem;font-weight:760;line-height:1.15}
+.kr .kr-club-cue{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;
+  border-radius:999px;white-space:nowrap;font-size:.8125rem;font-weight:760;line-height:1.15}
 .kr .kr-club-cue:active{transform:none}
-.kr-club-cue::after{position:absolute;inset-inline-end:15px;top:-4px;width:13px;height:13px;
-  content:"";background:inherit;transform:rotate(45deg);border-radius:3px;pointer-events:none}
-.kr-club-cue-label,.kr-club-cue>svg{position:relative;z-index:1}
-.kr-club-cue-label{min-inline-size:0;overflow:hidden;text-overflow:ellipsis}
-.kr-club-cue>svg{flex:none}
+.kr-club-cue-surface{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;
+  padding:0 11px;min-height:34px;border-radius:999px;background:var(--koma-r-accent);color:var(--koma-r-bg)}
+.kr-club-cue-surface::after{position:absolute;inset-inline-end:-4px;top:50%;width:10px;height:10px;
+  content:"";background:inherit;transform:translateY(-50%) rotate(45deg);border-radius:2px;pointer-events:none}
+.kr-club-cue-label{position:relative;z-index:1}
+.kr-club-cue-full{display:none}
+@container(min-width:398px){
+  .kr-club-cue-short{display:none}
+  .kr-club-cue-full{display:inline}
+}
+@container(max-width:490px){
+  .kr-home>.kr-header .kr-location-trigger{gap:5px;padding-inline-end:3px}
+  .kr-home>.kr-header .kr-location-trigger strong{display:-webkit-box;-webkit-box-orient:vertical;
+    -webkit-line-clamp:2;white-space:normal;font-size:14px;line-height:1.14}
+  .kr-home>.kr-header .kr-location-trigger>svg{flex:none;width:12px}
+}
+@container(max-width:330px){
+  .kr-home>.kr-header .kr-location-pin{width:28px;height:28px}
+}
 .kr-club-cue-shine{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none}
 .kr-club-cue-shine::before{position:absolute;inset:0;content:"";opacity:0;
   background:linear-gradient(105deg,transparent 35%,color-mix(in srgb,var(--koma-r-cream) 14%,transparent) 50%,transparent 65%)}

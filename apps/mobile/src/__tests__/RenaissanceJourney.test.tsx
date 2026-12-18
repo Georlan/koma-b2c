@@ -604,7 +604,7 @@ async function visiblePosters() {
 const tick = () => act(() => { jest.advanceTimersByTime(HOME_CAMPAIGN_HOLD_MS); });
 const position = (number: number) => screen.getByRole('button', { name: 'Próximo cartaz, ' + number + ' de 2' });
 
-test('cartaz só avança em repouso, com visibilidade e sem foco, e a pausa explícita sobrevive a uma visita', async () => {
+test('cartaz só avança em repouso, com visibilidade e sem foco, sem controle de pausa na Home', async () => {
   jest.useFakeTimers();
   mockReduced = false;
   const app = jest.spyOn(AppState, 'addEventListener');
@@ -634,13 +634,11 @@ test('cartaz só avança em repouso, com visibilidade e sem foco, e a pausa expl
   await change('active');
   await tick();
   expect(position(1)).toBeOnTheScreen();
-  await tap('Pausar rotação');
+  expect(screen.queryByText('Pausar rotação')).toBeNull();
+  expect(screen.queryByText('Retomar rotação')).toBeNull();
   await tap(/Destaque,/);
   expect(screen.getByLabelText('Buscar no cardápio')).toBeOnTheScreen();
   await tap('Voltar');
-  await tick();
-  expect(position(1)).toBeOnTheScreen();
-  await tap('Retomar rotação');
   await tick();
   expect(position(2)).toBeOnTheScreen();
 });

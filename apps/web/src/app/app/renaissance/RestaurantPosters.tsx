@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, ChevronRight, Pause } from 'lucide-react';
+import { ArrowRight, ChevronRight } from 'lucide-react';
 import type { RestaurantCampaign } from '@koma-b2c/domain/restaurant-home';
 import { campaignIndex, campaignSwipeDirection, HOME_CAMPAIGN_HOLD_MS } from '@koma-b2c/domain/prototype-home-carousel';
-import { useKomi } from './context';
+import { useKomi, useSession } from './context';
 import { SHEET_CHANGE, StoreArt } from './common';
 import { useExploreField } from './ExploreShared';
 
@@ -53,9 +53,9 @@ function useExposure() {
 
 export function RestaurantPosters({ campaigns }: { campaigns: RestaurantCampaign[] }) {
   const { go } = useKomi();
+  const { data: { staticBanners } } = useSession();
   const { ref, exposed, reduced } = useExposure();
   const [selected, select] = useExploreField('poster', '');
-  const [paused, pause] = useExploreField('paused', false);
   const [hover, setHover] = useState(false);
   const [failed, fail] = useState<string[]>([]);
   const drag = useRef<{ x: number; y: number } | null>(null);
@@ -63,7 +63,7 @@ export function RestaurantPosters({ campaigns }: { campaigns: RestaurantCampaign
   const count = campaigns.length;
   const index = Math.max(0, campaigns.findIndex(c => c.store.id === selected));
   const { art, store, lines } = campaigns[index];
-  const running = count > 1 && exposed && !hover && !reduced && !paused;
+  const running = count > 1 && exposed && !hover && !reduced && !staticBanners;
   const next = campaigns[campaignIndex(index, 1, count)].store.id;
   useEffect(() => {
     if (!running) return;
@@ -77,10 +77,6 @@ export function RestaurantPosters({ campaigns }: { campaigns: RestaurantCampaign
   return <div ref={ref} className="kr-poster" role="region" aria-label="Restaurantes em destaque"
     data-running={running} onPointerEnter={e => { if (e.pointerType === 'mouse') setHover(true); }}
     onPointerLeave={() => setHover(false)}
-    onFocus={e => {
-      // A keyboard user may be reading a cartaz. Leaving focus must not restart the rotation.
-      if (!e.currentTarget.contains(e.relatedTarget) && e.target.matches(':focus-visible')) pause(true);
-    }}
     onKeyDown={e => {
       if (count > 1 && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
         e.preventDefault();
@@ -108,7 +104,7 @@ export function RestaurantPosters({ campaigns }: { campaigns: RestaurantCampaign
         go('store', store.id);
       }}>
       {failed.includes(art) ? <StoreArt store={store}/> :
-        <img alt="" key={art} draggable={false} fetchPriority="high" src={'/renaissance/home/' + art + '.webp'}
+        <img alt="" key={art} draggable={false} fetchPriority="high" src={art === 'brasa' ? '/images/burger-hero.jpg' : '/images/sabores-da-terra.webp'}
           onError={() => fail(old => [...old, art])}/>}
       <span className="kr-cover-text">
         <small>{store.neighborhood}</small>
@@ -117,9 +113,6 @@ export function RestaurantPosters({ campaigns }: { campaigns: RestaurantCampaign
       </span>
     </button>
     {count > 1 && <div className="kr-cover-tools">
-      {!reduced && <button onClick={() => pause(!paused)}>
-        {!paused && <Pause size={13} fill="currentColor"/>}{paused ? 'Retomar' : 'Pausar'} rotação
-      </button>}
       <span className="kr-positions" aria-hidden>{campaigns.map((c, i) =>
         <i key={c.store.id} data-current={i === index}/>)}</span>
       <button onClick={() => turn(1)}>

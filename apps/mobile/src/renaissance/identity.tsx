@@ -205,6 +205,8 @@ export function Settings() {
       onPress={() => commit({ sound: !prefs.sound })} />
     <Action label={prefs.dataSaver ? 'Desativar economia de dados' : 'Ativar economia de dados'} selected={prefs.dataSaver}
       onPress={() => commit({ dataSaver: !prefs.dataSaver })} />
+    <Action label="Banners estáticos" selected={prefs.staticBanners}
+      onPress={() => commit({ staticBanners: !prefs.staticBanners })} />
     <Copy kind="meta">Com economia de dados ou movimento reduzido, o vídeo só começa após um toque.</Copy>
     <Action label="Rever boas-vindas" onPress={() => push({ type: 'welcome' })} />
     <Action label="Privacidade" onPress={() => push({ type: 'privacy' })} />

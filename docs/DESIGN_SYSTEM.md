@@ -66,4 +66,4 @@ Na 07.1, o campo de busca usa X próprio com alvo de 44 e restaura foco; a açã
 
 ### Início Renaissance · somente restaurantes
 
-Na prévia Renaissance, o cartaz é uma peça editorial vinculada a um restaurante e abre o cardápio. Não é um player nem vende um prato. Lista e filtros representam estabelecimentos; pratos avulsos e a Mesa a dois ficam em Explorar. Autorrotação só para múltiplos cartazes, com posição, seleção manual e pausa fora da arte; preserva a ação do cartaz sem imagem e sem movimento. Esta regra não muda as campanhas da Home padrão.
+Na prévia Renaissance, o cartaz é uma peça editorial vinculada a um restaurante e abre o cardápio. Não é um player nem vende um prato. Lista e filtros representam estabelecimentos; pratos avulsos e a Mesa a dois ficam em Explorar. Autorrotação só para múltiplos cartazes, com posição e seleção manual, sem botão de pausa no Início. O modo estático está em Configurações; preserva a ação do cartaz sem imagem e sem movimento. Esta regra não muda as campanhas da Home padrão.

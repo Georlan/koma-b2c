@@ -5,7 +5,7 @@
 ## O que está disponível
 
 - Web e Expo: Início de restaurantes, não de pratos. A busca encontra estabelecimentos por nome/cozinha. A compra começa no cardápio de uma loja. Trocar de restaurante por navegação não limpa a sacola; substituir itens continua exigindo confirmação.
-- Cartazes sem vídeo nem áudio, com destino para o cardápio. Mais de um cartaz alterna automaticamente; há gesto, posição e pausa fora da arte. Redução de movimento, perda de visibilidade e diálogo aberto suspendem a rotação. Na Web, entrar por teclado nos controles suspende até retomada explícita.
+- Cartazes sem vídeo nem áudio, com destino para o cardápio. Mais de um cartaz alterna automaticamente; há gesto e posição, sem botão de pausa ou play na Home. Redução de movimento, foco, perda de visibilidade e diálogo aberto suspendem a rotação. Para desativar permanentemente no perfil local, use Configurações → Banners estáticos.
 - Abertos agora, Peça de novo quando houver pedido concluído e Guia sem falsa disponibilidade. Mesa a dois e sugestões de pratos: **Explorar → Guia → O que comer?**.
 - Catálogo, avaliações já existentes e cinco fichas novas são apenas dados sintéticos de laboratório. As fichas novas não oferecem pedidos, avaliações, geocodificação ou horário inferido. Sem publicação.
 
@@ -14,7 +14,7 @@
 - No checkout, com o lockfile instalado, execute `KOMI_RENAISSANCE_QA=1 npm run dev --workspace=@koma-b2c/web -- --hostname 127.0.0.1 --port 3263`. Abra `http://127.0.0.1:3263/app/renaissance#home`.
 - Para simular pedidos, o backend B2C de desenvolvimento precisa usar exclusivamente um SQLite descartável: `KOMA_ENV=development B2C_DATABASE_URL=sqlite:////tmp/komi-home-qa.sqlite3 python -m uvicorn app.main:app --app-dir apps/b2c-api --host 127.0.0.1 --port 8000`. Use dependências da API já instaladas; não aponte para o PDV nem para o banco de produção.
 - No Web, rode `KOMI_RENAISSANCE_QA=1 PLAYWRIGHT_BASE_URL=http://127.0.0.1:3263 npx playwright test 'tests/e2e/renaissance-.*\.spec\.ts'` a partir de `apps/web`, com o dev server da prévia já rodando. Rode também `npm run lint` e `npm test --workspace=@koma-b2c/mobile -- --runInBand` na raiz.
-- Referências e decisões: [RENAISSANCE_REFERENCIAS.md](RENAISSANCE_REFERENCIAS.md). Fonte das gravuras: `scripts/renaissance/home/cartazes.mjs`; imagens compiladas em `apps/web/public/renaissance/home/`. A lógica da lista está em `packages/domain/restaurant-home.ts`.
+- Referências e decisões: [RENAISSANCE_REFERENCIAS.md](RENAISSANCE_REFERENCIAS.md). Os cartazes ativos reaproveitam os arquivos fotográficos já usados no protótipo (burger-hero.jpg e sabores-da-terra.webp), só como ilustração. Experimento anterior preservado: fonte das gravuras em `scripts/renaissance/home/cartazes.mjs`; imagens compiladas em `apps/web/public/renaissance/home/`. A lógica da lista está em `packages/domain/restaurant-home.ts`.
 
 ## Aceite e próxima etapa
 

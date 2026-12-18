@@ -11,8 +11,8 @@ import { useStudio } from './context';
 import { Copy, design } from './ui';
 
 const art = {
-  brasa: require('../../../web/public/renaissance/home/brasa.webp'),
-  raiz: require('../../../web/public/renaissance/home/raiz.webp'),
+  brasa: require('../../../web/public/images/burger-hero.jpg'),
+  raiz: require('../../../web/public/images/sabores-da-terra.webp'),
 };
 
 function useRotationMotion() {
@@ -42,10 +42,9 @@ function useRotationMotion() {
 export function RestaurantPosters({ campaigns, visible, onLayout }: {
   campaigns: readonly RestaurantCampaign[]; visible: boolean; onLayout: (layout: LayoutRectangle) => void;
 }) {
-  const { p, panel, push } = useStudio();
+  const { p, panel, push, prefs } = useStudio();
   const { fontScale } = useWindowDimensions();
   const { motion, foreground } = useRotationMotion();
-  const [paused, setPaused] = useState(false);
   const [focus, setFocus] = useState('');
   const [selected, select] = useState(() => campaigns[0]?.store.id ?? '');
   const [failed, setFailed] = useState<string[]>([]);
@@ -56,7 +55,7 @@ export function RestaurantPosters({ campaigns, visible, onLayout }: {
   const campaign = campaigns[index];
   const multiple = campaigns.length > 1;
   const next = campaigns[campaignIndex(index, 1, campaigns.length)]?.store.id;
-  const rotating = multiple && motion && foreground && visible && !panel && !focus && !paused && !dragging;
+  const rotating = multiple && motion && foreground && visible && !panel && !focus && !prefs.staticBanners && !dragging;
   useEffect(() => {
     if (!rotating || !next) return;
     const timer = setTimeout(() => select(next), HOME_CAMPAIGN_HOLD_MS);
@@ -64,8 +63,8 @@ export function RestaurantPosters({ campaigns, visible, onLayout }: {
   }, [rotating, next]);
   if (!campaign) return null;
   const { store, art: key, lines } = campaign;
-  const color = key === 'brasa' ? RENAISSANCE.black : RENAISSANCE.cream;
-  const backgroundColor = key === 'brasa' ? RENAISSANCE.brand : RENAISSANCE.palm;
+  const color = RENAISSANCE.cream;
+  const backgroundColor = key === 'brasa' ? RENAISSANCE.black : RENAISSANCE.palm;
   const pan = Gesture.Pan().withTestId('restaurant-swipe').enabled(multiple).maxPointers(1)
     .runOnJS(true).activeOffsetX([-14, 14]).failOffsetY([-13, 13])
     .onBegin(({ absoluteX, absoluteY }) => {
@@ -94,7 +93,7 @@ export function RestaurantPosters({ campaigns, visible, onLayout }: {
         style={({ pressed }) => [ring('poster'), { overflow: 'hidden', borderRadius: 16, borderBottomLeftRadius: 4,
           minHeight: width / 2, justifyContent: 'center', backgroundColor, opacity: pressed ? .85 : 1 }]}>
         <Animated.View pointerEvents="none" key={key} entering={motion ? FadeIn.duration(210) : undefined}
-          style={[large ? { height: width / 2 } : StyleSheet.absoluteFill, { justifyContent: 'center', alignItems: 'flex-end' }]}>
+          style={[large ? { height: width / 2 } : [StyleSheet.absoluteFill, { left: '52%' }], { justifyContent: 'center', alignItems: 'flex-end' }]}>
           {failed.includes(key) ? <View style={{ marginRight: '10%' }}>
             <KomaIcon name={komaCategoryIcon(store.category)} color={color} size={width * .27} />
           </View> : <Image testID="restaurant-art" source={art[key]} accessible={false} resizeMode="cover"
@@ -113,10 +112,6 @@ export function RestaurantPosters({ campaigns, visible, onLayout }: {
       </Pressable>
     </GestureDetector>
     {multiple && <View style={[design.line, { flexWrap: 'wrap', justifyContent: 'flex-end' }]}>
-      {motion && <Pressable accessibilityRole="button" {...focusProps('pause')} onPress={() => setPaused(!paused)}
-        style={[design.touch, { marginRight: 'auto' }, ring('pause')]}>
-        <Copy kind="label" color={p.textMuted}>{paused ? 'Retomar rotação' : 'Pausar rotação'}</Copy>
-      </Pressable>}
       <Pressable accessibilityRole="button" accessibilityLabel={'Próximo cartaz, ' + (index + 1) + ' de ' + campaigns.length}
         {...focusProps('next')} onPress={() => select(next)} style={[design.line, design.touch, ring('next')]}>
         <Copy kind="label">{index + 1} / {campaigns.length}</Copy>

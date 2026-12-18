@@ -123,6 +123,7 @@ function Settings(){
     <div>
       <Switch label="Som" detail="Habilitar áudio nos vídeos e nas conquistas." checked={data.sound} toggle={()=>update({sound:!data.sound})}/>
       <Switch label="Economizar dados" detail="Reproduzir vídeos somente ao tocar." checked={data.dataSaver} toggle={()=>update({dataSaver:!data.dataSaver})}/>
+      <Switch label="Banners estáticos" detail="Mostra os destaques sem trocar automaticamente." checked={data.staticBanners} toggle={()=>update({staticBanners:!data.staticBanners})}/>
     </div>
     <h2>Meus sabores</h2>
 

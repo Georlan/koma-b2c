@@ -113,9 +113,10 @@ body:has(.kr dialog[open]){overflow:hidden}
   background:transparent}
 .kr .kr-club-mascot:hover{background:transparent}
 .kr .kr-marmitinha img{position:absolute;max-width:none;width:80px;height:36.5px;left:-17px;top:-6px;pointer-events:none}
-.kr-location-warning{padding:11px;border:1px solid var(--koma-r-accent);border-radius:12px}
-.kr-location-warning p{margin:7px 0;font-size:13px}
 .kr-location-saved{border-bottom:1px solid var(--koma-r-line)}
+.kr-location-form{gap:8px}
+.kr-location-form-actions .kr-btn{flex:1}
+.kr-location-form-actions .kr-textlink{min-height:44px}
 .kr-location-fields{display:grid;grid-template-columns:minmax(0,3fr) minmax(68px,1fr);gap:8px}
 @media(prefers-reduced-motion:no-preference){
   .kr-club-mascot .kr-marmitinha{animation:kr-mascot-hop 1s ease-in-out .35s both}

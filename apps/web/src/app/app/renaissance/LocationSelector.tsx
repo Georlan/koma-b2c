@@ -61,7 +61,7 @@ export function LocationSelector() {
         <h3>Explorar outra cidade</h3>
         {DELIVERY_CITIES.map(candidate=><button type="button" key={candidate} className="kr-linkrow kr-row"
           aria-pressed={city===candidate} onClick={()=>{if(update({city:candidate}))close();}}><MapPin size={18}/><span>{candidate}</span><ChevronRight size={15}/></button>)}
-      </> : <form className="kr-stack" onSubmit={event=>{
+      </> : <form className="kr-stack kr-location-form" onSubmit={event=>{
         event.preventDefault();
         const address=readDeliveryAddress({...draft,id:editing??crypto.randomUUID()});
         if(!address){setError('Preencha o apelido, a rua e o número.');return;}
@@ -78,8 +78,10 @@ export function LocationSelector() {
         </div>
         <label className="kr-field">Complemento (opcional)<input maxLength={100} value={draft.complement} onChange={e=>setDraft({...draft,complement:e.target.value})}/></label>
         {error && <p role="alert">{error}</p>}
-        <button type="submit" className="kr-btn">Salvar endereço</button>
-        <button type="button" className="kr-textlink" onClick={()=>{setDraft(null);setError('');}}>Cancelar</button>
+        <div className="kr-row kr-location-form-actions">
+          <button type="submit" className="kr-btn">Salvar endereço</button>
+          <button type="button" className="kr-textlink" onClick={()=>{setDraft(null);setError('');}}>Cancelar</button>
+        </div>
       </form>}
     </Sheet>}
   </>;

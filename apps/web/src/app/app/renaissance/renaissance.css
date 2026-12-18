@@ -112,7 +112,9 @@ body:has(.kr dialog[open]){overflow:hidden}
 .kr-marmitinha{display:block;position:relative;isolation:isolate;overflow:visible;width:36px;height:38px;
   background:transparent}
 .kr .kr-club-mascot:hover{background:transparent}
-.kr .kr-marmitinha img{position:absolute;max-width:none;width:80px;height:36.5px;left:-17px;top:-6px;pointer-events:none}
+.kr .kr-marmitinha img{position:absolute;max-width:none;width:80px;height:36.5px;left:-18px;top:-8px;pointer-events:none}
+/* The face has wide transparent margins: size for its visible ink (25px), not the PNG canvas. */
+.kr .kr-marmitinha img:last-child{width:96px;height:43.8px;left:-24.3px;top:-10.85px}
 .kr-location-saved{border-bottom:1px solid var(--koma-r-line)}
 .kr-location-form{gap:8px}
 .kr-location-form-actions .kr-btn{flex:1}

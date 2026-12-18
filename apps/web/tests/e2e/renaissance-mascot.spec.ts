@@ -27,18 +27,21 @@ for (const colorScheme of ['light', 'dark'] as const) {
       const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
       let transparent = 0;
       let visible = 0;
-      let minY=canvas.height, maxY=0;
+      let minY=canvas.height, maxY=0, minX=canvas.width, maxX=0;
       for (let index = 3; index < pixels.length; index += 4) {
         if (pixels[index] === 0) transparent++;
         else if (pixels[index] >= 128) {
           visible++;
-          const y=Math.floor(((index-3)/4)/canvas.width);
+          const pixel=(index-3)/4;
+          const y=Math.floor(pixel/canvas.width), x=pixel%canvas.width;
           minY=Math.min(minY,y); maxY=Math.max(maxY,y);
+          minX=Math.min(minX,x); maxX=Math.max(maxX,x);
         }
       }
       const box=image.getBoundingClientRect();
       return { path: new URL(image.currentSrc).pathname, transparent, visible,
-        inkCenterY:box.top+((minY+maxY+1)/2/canvas.height)*box.height };
+        inkCenterY:box.top+((minY+maxY+1)/2/canvas.height)*box.height,
+        inkWidth:((maxX-minX+1)/canvas.width)*box.width };
     }));
     expect(alpha.map(layer => layer.path)).toEqual(['/brand/entry-v2/smoke.png', '/brand/entry-v2/face.png']);
     for (const layer of alpha) {
@@ -48,6 +51,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
     const bell=await page.getByRole('button',{name:'Avisos e pedidos'}).locator('svg').boundingBox();
     expect(bell).not.toBeNull();
+    expect(alpha[1]!.inkWidth).toBeGreaterThanOrEqual(24);
+    await expect(mascot).toHaveCSS('min-width','44px');
     expect(Math.abs(alpha[1]!.inkCenterY-(bell!.y+bell!.height/2))).toBeLessThan(1.5);
 
     if (await page.evaluate(() => matchMedia('(hover: hover)').matches)) {

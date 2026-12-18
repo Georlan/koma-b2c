@@ -36,13 +36,13 @@ const textStyles = StyleSheet.create({
   meta: { fontSize: 13, lineHeight: 18 },
   body: { fontSize: 15, lineHeight: 22 },
 });
-export function Copy({ children, kind = 'body', color, style, live = false }: {
-  children: ReactNode; kind?: Kind; color?: string; style?: StyleProp<TextStyle>; live?: boolean;
+export function Copy({ children, kind = 'body', color, style, live = false, numberOfLines }: {
+  children: ReactNode; kind?: Kind; color?: string; style?: StyleProp<TextStyle>; live?: boolean; numberOfLines?: number;
 }) {
   const { p, fonts } = useStudio();
   const heading = kind === 'head' || kind === 'title';
   const bold = heading || kind === 'label' || kind === 'kicker';
-  return <Text accessibilityRole={heading ? 'header' : undefined} accessibilityLiveRegion={live ? 'polite' : undefined}
+  return <Text numberOfLines={numberOfLines} accessibilityRole={heading ? 'header' : undefined} accessibilityLiveRegion={live ? 'polite' : undefined}
     style={[{ color: color || (kind === 'meta' ? p.textMuted : kind === 'kicker' ? p.accentText : p.textPrimary),
       fontVariant: ['tabular-nums'], flexShrink: 1, fontWeight: !fonts && bold ? '700' : undefined,
       fontFamily: fonts ? heading ? 'FrauncesBold' : bold ? 'InterBold' : 'Inter' : undefined }, textStyles[kind], style]}>{children}</Text>;

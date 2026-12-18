@@ -131,21 +131,21 @@ test('dica do Clube persiste até abrir o Clube sem deslocar ou notificar o sino
   const bounds=await mascot.boundingBox();
   const bellBounds=await bell.boundingBox();
   await page.clock.fastForward(1200);
-  await expect(page.getByRole('button',{name:'Conheça os benefícios do Clube'})).toHaveText('Conheça os benefícios do Clube');
+  await expect(page.getByRole('button',{name:'Benefícios do Clube'})).toHaveText('Benefícios do Clube');
   expect(await mascot.boundingBox()).toEqual(bounds);
   expect(await bell.boundingBox()).toEqual(bellBounds);
   await expect(bell.locator('.kr-count')).toHaveCount(0);
   await page.clock.fastForward(60_000);
-  await expect(page.getByRole('button',{name:'Conheça os benefícios do Clube'})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Benefícios do Clube'})).toBeVisible();
   await page.reload();
   await page.clock.fastForward(1500);
-  await expect(page.getByRole('button',{name:'Conheça os benefícios do Clube'})).toBeVisible();
-  await page.getByRole('button',{name:'Conheça os benefícios do Clube'}).click();
+  await expect(page.getByRole('button',{name:'Benefícios do Clube'})).toBeVisible();
+  await page.getByRole('button',{name:'Benefícios do Clube'}).click();
   await expect(page).toHaveURL(/#club$/);
   await page.getByRole('button',{name:'Início',exact:true}).click();
   await page.reload();
   await page.clock.fastForward(1500);
-  await expect(page.getByRole('button',{name:'Conheça os benefícios do Clube'})).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'Benefícios do Clube'})).toHaveCount(0);
 });
 
 test('Marmitinha mexe em mais de um ciclo sem mover os botões e respeita movimento reduzido', async ({page})=>{
@@ -153,7 +153,7 @@ test('Marmitinha mexe em mais de um ciclo sem mover os botões e respeita movime
   await page.goto('/app/renaissance#home');
   const mascot=page.getByRole('button',{name:/Marmitinha, abrir Clube KÔMI/});
   const bell=page.getByRole('button',{name:'Avisos e pedidos'});
-  await expect(page.getByRole('button',{name:'Conheça os benefícios do Clube'})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Benefícios do Clube'})).toBeVisible();
   const rootBefore=[await mascot.boundingBox(),await bell.boundingBox()];
   const silhouette=mascot.locator('.kr-marmitinha');
   await expect(silhouette).toHaveCSS('animation-name','kr-mascot-invite');
@@ -175,7 +175,8 @@ test('Marmitinha mexe em mais de um ciclo sem mover os botões e respeita movime
   expect(samples?.second).toBeLessThan(-3.5);
   const invite=page.locator('.kr-club-cue');
   await expect(page.locator('.kr-club-spark')).toHaveCount(0);
-  const sheen=await invite.evaluate(el=>{
+  const shine=invite.locator('.kr-club-cue-shine');
+  const sheen=await shine.evaluate(el=>{
     const motion=el.getAnimations({subtree:true}).find(anim=>anim instanceof CSSAnimation && anim.animationName==='kr-club-sheen');
     if(!motion)return null;
     motion.pause();
@@ -190,20 +191,27 @@ test('Marmitinha mexe em mais de um ciclo sem mover os botões e respeita movime
   expect([await mascot.boundingBox(),await bell.boundingBox()]).toEqual(rootBefore);
   await page.emulateMedia({reducedMotion:'reduce'});
   await expect.poll(()=>silhouette.evaluate(node=>node.getAnimations().length)).toBe(0);
-  await expect.poll(()=>invite.evaluate(node=>getComputedStyle(node,'::before').animationName)).toBe('none');
-  await expect(page.getByRole('button',{name:'Conheça os benefícios do Clube'})).toBeVisible();
+  await expect.poll(()=>shine.evaluate(node=>getComputedStyle(node,'::before').animationName)).toBe('none');
+  await expect(page.getByRole('button',{name:'Benefícios do Clube'})).toBeVisible();
 });
 
 
-test('faixa inteira tem área de toque estável, respeita zoom e some em cidade sem cobertura',async({page})=>{
+test('balão compacto aponta para a Marmitinha, tem área de toque estável, respeita zoom e some em cidade sem cobertura',async({page})=>{
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.goto('/app/renaissance#home');
-  const invite=page.getByRole('button',{name:'Conheça os benefícios do Clube'});
+  const invite=page.getByRole('button',{name:'Benefícios do Clube'});
   const mascot=page.getByRole('button',{name:/Marmitinha, abrir Clube KÔMI/});
-  const search=page.getByRole('searchbox');
+  const search=page.locator('.kr-home-search');
   const check=async()=>{
     const [a,b]=await Promise.all([invite.boundingBox(),search.boundingBox()]);
-    expect(a!.width).toBeGreaterThan(b!.width-3);
+    const face=await mascot.boundingBox();
+    expect(a!.width).toBeLessThan(b!.width-32);
+    expect(a!.width).toBeGreaterThanOrEqual(44);
+    expect(Math.abs(a!.x+a!.width-face!.x-face!.width)).toBeLessThan(3);
+    expect(await invite.locator('.kr-club-cue-label').evaluate(label=>{
+      const range=document.createRange(); range.selectNodeContents(label);
+      return range.getClientRects().length===1 && label.scrollWidth<=label.clientWidth;
+    })).toBe(true);
     expect(a!.height).toBeGreaterThanOrEqual(44);
     expect(a!.y+a!.height).toBeLessThanOrEqual(b!.y);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true);
@@ -241,7 +249,7 @@ test('indicador do dock tem respiro e o aviso segue a ordem do teclado',async({p
   const mascot=page.getByRole('button',{name:/Marmitinha, abrir Clube KÔMI/});
   await mascot.focus();
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('button',{name:'Conheça os benefícios do Clube'})).toBeFocused();
+  await expect(page.getByRole('button',{name:'Benefícios do Clube'})).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/#club$/);
   await expect(tabs.nth(2)).toHaveAttribute('aria-current','page');

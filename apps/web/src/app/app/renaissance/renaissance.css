@@ -114,7 +114,7 @@ body:has(.kr dialog[open]){overflow:hidden}
 .kr .kr-header-action{inline-size:44px;block-size:44px;border-radius:50%;
   background:color-mix(in srgb,var(--koma-r-accent) 13%,var(--koma-r-bg));
   border:1px solid color-mix(in srgb,var(--koma-r-accent) 25%,var(--koma-r-bg))}
-.kr .kr-club-mascot{margin-inline-start:5px}
+.kr-club-anchor{position:relative;display:flex;flex:none;margin-inline-start:5px}
 @media(hover:hover){.kr .kr-header-action:hover{background:color-mix(in srgb,var(--koma-r-accent) 20%,var(--koma-r-bg))}}
 .kr .kr-marmitinha img{position:absolute;max-width:none;width:44px;height:20.075px;left:0.1px;top:5.1px;pointer-events:none}
 /* The face has wide transparent margins: size for its visible ink (25px), not the PNG canvas. */
@@ -125,19 +125,25 @@ body:has(.kr dialog[open]){overflow:hidden}
 .kr-location-form-actions .kr-btn{flex:1}
 .kr-location-form-actions .kr-textlink{min-height:44px}
 .kr-location-fields{display:grid;grid-template-columns:minmax(0,3fr) minmax(68px,1fr);gap:8px}
-.kr .kr-club-cue{position:absolute;z-index:1;bottom:4px;inset-inline:var(--koma-r-gap);
-  height:44px;display:grid;grid-template-columns:1fr auto;align-items:center;overflow:hidden;isolation:isolate;
-  padding:0 12px 0 16px;border-radius:999px;background:var(--koma-r-accent);color:var(--koma-r-bg);
-  font-size:clamp(11px,3.4vw,14px);font-weight:760;line-height:1.15;text-align:left}
+.kr .kr-club-cue{position:absolute;z-index:1;top:calc(100% + 10px);inset-inline-end:0;inline-size:max-content;
+  max-inline-size:calc(100vw - 2 * var(--koma-r-gap));min-height:44px;display:inline-flex;align-items:center;
+  gap:7px;isolation:isolate;padding:0 11px 0 14px;border-radius:999px;
+  background:var(--koma-r-accent);color:var(--koma-r-bg);white-space:nowrap;
+  font-size:.8125rem;font-weight:760;line-height:1.15}
 .kr .kr-club-cue:active{transform:none}
+.kr-club-cue::after{position:absolute;inset-inline-end:15px;top:-4px;width:13px;height:13px;
+  content:"";background:inherit;transform:rotate(45deg);border-radius:3px;pointer-events:none}
 .kr-club-cue-label,.kr-club-cue>svg{position:relative;z-index:1}
-.kr-club-cue::before{position:absolute;inset:0;content:"";pointer-events:none;opacity:0;
+.kr-club-cue-label{min-inline-size:0;overflow:hidden;text-overflow:ellipsis}
+.kr-club-cue>svg{flex:none}
+.kr-club-cue-shine{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none}
+.kr-club-cue-shine::before{position:absolute;inset:0;content:"";opacity:0;
   background:linear-gradient(105deg,transparent 35%,color-mix(in srgb,var(--koma-r-cream) 14%,transparent) 50%,transparent 65%)}
 @media(prefers-reduced-motion:no-preference){
   .kr-club-mascot[data-ready=true] .kr-marmitinha{animation:kr-mascot-hop .86s both}
   .kr-club-mascot[data-cue=true] .kr-marmitinha{animation:kr-mascot-invite 4.8s infinite}
-  .kr-club-cue[data-ready=true]::before{animation:kr-club-sheen 4.8s ease-in-out infinite}
-  .kr-header:has(:focus-visible) .kr-marmitinha,.kr-club-cue:focus-visible::before{animation:none}
+  .kr-club-cue[data-ready=true] .kr-club-cue-shine::before{animation:kr-club-sheen 4.8s ease-in-out infinite}
+  .kr-header:has(:focus-visible) .kr-marmitinha,.kr-club-cue:focus-visible .kr-club-cue-shine::before{animation:none}
 }
 @keyframes kr-mascot-hop{
   0%,100%{transform:none}

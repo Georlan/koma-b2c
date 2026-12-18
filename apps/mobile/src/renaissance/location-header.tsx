@@ -115,20 +115,21 @@ export function ClubHomeInvite({ motion, onPress }: { motion: ClubMotion; onPres
         backgroundColor: p.actionBg, opacity: pressed ? .8 : 1,
         outlineColor: p.accentText, outlineWidth: focused ? 2 : 0, outlineOffset: 2,
       }]}>
-      {!motion.reduced && <View pointerEvents="none" style={clubStyles.sheenClip}>
+      <View pointerEvents="none" style={[clubStyles.tail, { backgroundColor: p.actionBg }]}/>
+      {!motion.reduced && !focused && <View pointerEvents="none" style={clubStyles.sheenClip}>
         <Animated.View style={[clubStyles.sheen, { backgroundColor: p.actionText }, motion.sheenStyle]}/>
       </View>}
-      <KomaIcon name="club-pass" color={p.actionText} treatment="outline" size={19}/>
-      <Copy kind="label" color={p.actionText} style={clubStyles.inviteCopy}>{CLUB_HOME_INVITE_LABEL}</Copy>
+      <Copy kind="label" color={p.actionText} numberOfLines={1} style={clubStyles.inviteCopy}>{CLUB_HOME_INVITE_LABEL}</Copy>
       <KomaIcon name="chevron" color={p.actionText} size={17}/>
     </Pressable>
   </View>;
 }
 
 const clubStyles = StyleSheet.create({
-  lane: { width: '100%', maxWidth: 690, alignSelf: 'center', paddingHorizontal: 13, paddingBottom: 4 },
-  invite: { width: '100%', paddingHorizontal: 13, paddingVertical: 6, borderRadius: 24 },
-  inviteCopy: { flex: 1, textAlign: 'center' },
+  lane: { width: '100%', maxWidth: 690, alignSelf: 'center', paddingHorizontal: 13, paddingBottom: 4, alignItems: 'flex-end' },
+  invite: { maxWidth: '100%', paddingLeft: 14, paddingRight: 11, paddingVertical: 6, borderRadius: 24 },
+  inviteCopy: { fontSize: 13 },
+  tail: { position: 'absolute', top: -4, right: 15, width: 13, height: 13, borderRadius: 3, transform: [{ rotate: '45deg' }] },
   sheenClip: { ...StyleSheet.absoluteFillObject, borderRadius: 24, overflow: 'hidden' },
   sheen: { width: 50, height: '100%', opacity: .12 },
 });

@@ -142,7 +142,7 @@ test('a dock deixa Clube no centro e pedidos fora das cinco abas, inclusive sem 
 });
 
 test('o convite do Clube abre pelo CTA e continua dispensado após reabrir o perfil', async () => {
-  const label = 'Conheça os benefícios do Clube';
+  const label = 'Benefícios do Clube';
   const app = await render(<Lab />);
   expect(screen.getByRole('button', { name: label })).toBeOnTheScreen();
   expect(screen.getByLabelText('Buscar restaurante ou cozinha')).toBeOnTheScreen();
@@ -157,7 +157,7 @@ test('o convite do Clube abre pelo CTA e continua dispensado após reabrir o per
 });
 
 test('a Marmitinha abre o Clube informativo sem convite em cidade descoberta', async () => {
-  const label = 'Conheça os benefícios do Clube';
+  const label = 'Benefícios do Clube';
   await render(<Lab />);
   expect(screen.getByRole('button', { name: label })).toBeOnTheScreen();
   await tap('Cidade, Limoeiro do Norte');

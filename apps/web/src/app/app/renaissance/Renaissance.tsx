@@ -96,7 +96,7 @@ function ClubMascot({open,invite}: {open:()=>void;invite:boolean}){
     if(invite)update({clubCueRevision:CLUB_HOME_INVITE_REVISION});
     open();
   }
-  return <>
+  return <div className="kr-club-anchor">
     <button type="button" className="kr-icon kr-header-action kr-club-mascot"
       data-cue={invite && ready || undefined} data-ready={ready || undefined}
       aria-label="Marmitinha, abrir Clube KÔMI" onClick={openClub}>
@@ -106,10 +106,11 @@ function ClubMascot({open,invite}: {open:()=>void;invite:boolean}){
       </span>
     </button>
     {invite && <button type="button" className="kr-club-cue" data-ready={ready || undefined} onClick={openClub}>
+      <span className="kr-club-cue-shine" aria-hidden="true"/>
       <span className="kr-club-cue-label">{CLUB_HOME_INVITE_LABEL}</span>
       <ChevronRight aria-hidden="true" size={19}/>
     </button>}
-  </>;
+  </div>;
 }
 
 function Header({clubInvite}:{clubInvite:boolean}){

@@ -1,7 +1,7 @@
 import type { PrototypeRestaurant } from './index';
 
 export const CLUB_HOME_INVITE_REVISION = 3;
-export const CLUB_HOME_INVITE_LABEL = 'Conheça os benefícios do Clube';
+export const CLUB_HOME_INVITE_LABEL = 'Benefícios do Clube';
 
 export function shouldShowClubHomeInvite(city:string, stores:readonly PrototypeRestaurant[], seen?:number) {
   const scoped=stores.some(store=>store.city===city && store.isPartner);

@@ -58,3 +58,7 @@ O [contrato comercial](../contracts/b2c-commercial-contract.json), a [atribuiç�
 - Dez lojas moderadas deixam R$ 483 antes da equipe e déficit de R$ 2.817 após essa despesa. Com 100 lojas moderadas, o saldo de R$ 7.347 ainda fica R$ 2.653 abaixo de R$ 10 mil. As faixas anteriores de ponto de equilíbrio, as metas por número de lojas e a estimativa de capital de giro ficam suspensas até haver fluxo de caixa mensal, custos por faixa e dados do piloto.
 
 Execute `python3 tests/validate_financial_model.py` na raiz para conferir as tabelas. O teste cobre as identidades aritméticas e a preservação dos deltas históricos, sem homologar demanda, tributação, preços ou margem real.
+
+## Registro de 18/12/2026
+
+A verificação local de dez cenários passou novamente. A Mesa a dois usa o catálogo já carregado. Uma rodada, uma coincidência e um registro no Diário não contam como GMV, conversão paga ou novo assinante. Manter as premissas comerciais até obter evidência de campo.

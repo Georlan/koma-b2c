@@ -110,3 +110,7 @@ A direção aprovada usa as seis poses reais do GIF. [Origem, temporização, re
 - A V2.1 aprovada é usada no lançamento normal do consumidor: documento novo em `/app` na Web e abertura fria no Expo. Não reinicia ao trocar abas ou voltar do segundo plano. A Home permanece montada; o efeito não bloqueia QR, links diretos ou redução de movimento.
 - `NEXT_PUBLIC_KOMI_ENTRY_DEFAULT=0` e `EXPO_PUBLIC_KOMI_ENTRY_DEFAULT=0` desativam só a abertura padrão em um novo build. As versões de estudo e suas flags QA continuam isoladas.
 - A prévia local `/app?qa-campanhas=varias` requer servidor de desenvolvimento e flag QA. Mostra seis exemplos sem publicar promoções ou alterar o manifesto operacional.
+
+## Mesa a dois · 18/12/2026
+
+A mudança de pessoa remove a grade anterior de imediato. Sem animação de saída para os votos. A próxima grade entra em 260 ms na Web, o símbolo na passagem em 300 ms e a seleção em 220 ms. Usar a curva do token de Renaissance e evitar som durante a decisão. A redução de movimento mantém a mudança de estado, o foco e a confirmação visível. Expo usa a entrada de painel de 150 ms quando permitida e seleção imediata. O [inventário](CADERNO_KOMI.md) separa filmes, efeitos e controles.

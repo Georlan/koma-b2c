@@ -22,3 +22,7 @@ O Expo compartilha regras de catálogo, cobertura, descoberta, conquistas e Diá
 - TypeScript passou com `npm run lint:mobile`. As 38 suítes Jest passaram com 194 testes usando `npm test --workspace=@koma-b2c/mobile -- --runInBand`.
 - [Jornadas RNTL](../../apps/mobile/src/__tests__/RenaissanceJourney.test.tsx) usam arquivos e transporte simulados. Cobrem isolamento entre perfis, falha de gravação, edição e busca, avisos, troca de cidade, conflito de andamento e reabertura do extrato.
 - As duas gravuras foram inspecionadas em claro e escuro como vetores isolados. A validação do app em Android físico aguarda USB autorizado. Não houve APK, instalação, emulador ou teste em rede. Permanece pendente conferir no aparelho o teclado, a área segura, a leitura por TalkBack, os vídeos e as transições.
+
+## Continuidade de 18/12/2026
+
+O Expo inclui a [Mesa a dois](../../apps/mobile/src/renaissance/table.tsx), o filtro Seguindo por perfil e o Almanaque no Diário com resumo anual compartilhável em texto. Um pedido concluído pode abrir um registro sem salvar automaticamente. A suíte de 42 arquivos passou com 205 testes em Jest, incluindo a troca de pessoa, persistência do filtro e exclusão das notas no resumo. A inspeção física continua pendente de USB.

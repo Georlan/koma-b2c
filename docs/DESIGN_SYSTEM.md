@@ -59,3 +59,7 @@ Na Etapa 05.1, a barra principal mantém o contador de seleções aplicadas. Rem
 - Símbolos usam SVG, WAAPI na Web e Reanimated no Expo. Toque, confirmação e vazio são sinais distintos: o marcador só responde à escrita confirmada, o sino só responde a aviso novo relevante, e a lupa não compete com a ação de limpar. A alternativa estática em segundo plano, fora da área visível ou com redução de movimento é parte do componente.
 
 Na 07.1, o campo de busca usa X próprio com alvo de 44 e restaura foco; a ação de limpar um campo é distinta de recuperar resultados. Examinar pertence a termo/filtro sem resultado (Home/Guia); a ausência de catálogo da cidade preserva o Komandinha original. Arte inteira estática em bancada mantém a altura da campanha, descrição acessível e CTA real separado do texto raster.
+
+## Caderno de sabores · prévia de 18/12/2026
+
+[Direção artística e fontes](design/CADERNO_KOMI.md). Usar as tintas de Renaissance em packages/design-tokens. O convite da Mesa a dois substitui a descrição longa do seletor rápido. O símbolo de duas louças tem a mesma matriz no React Native e na Web. Marcação usa contorno, sinal de seleção e estado acessível. A tela de passagem retira todos os pratos. A ação inferior reserva área para a dock e permanece alcançável por teclado. A primeira escolha nunca inicia uma compra.

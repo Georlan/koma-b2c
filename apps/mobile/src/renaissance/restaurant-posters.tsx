@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, AppState, Image, Pressable, StyleSheet, useWindowDimensions, View, type ImageSourcePropType, type LayoutRectangle } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { cancelAnimation, Easing, FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -49,8 +49,8 @@ function useRotationMotion() {
   return { motion: !reduced && !reader, foreground: focused && active };
 }
 
-export function RestaurantPosters({ campaigns, visible, onLayout, artwork = RENAISSANCE_HOME_BANNER_ART }: {
-  campaigns: readonly RestaurantCampaign[]; artwork?: readonly HomeBannerArt[]; visible: boolean; onLayout: (layout: LayoutRectangle) => void;
+export function RestaurantPosters({ campaigns, visible, paused = false, onLayout, artwork = RENAISSANCE_HOME_BANNER_ART }: {
+  campaigns: readonly RestaurantCampaign[]; artwork?: readonly HomeBannerArt[]; visible: boolean; paused?: boolean; onLayout: (layout: LayoutRectangle) => void;
 }) {
   const { p, panel, push, prefs, stores, explore, navigate } = useStudio();
   const { city } = usePrototype();
@@ -60,7 +60,8 @@ export function RestaurantPosters({ campaigns, visible, onLayout, artwork = RENA
   const [selected, select] = useState('');
   const [failed, setFailed] = useState<string[]>([]);
   const [width, setWidth] = useState(288);
-  const origin = useRef({ x: 0, y: 0 });
+  const gestureActive = useRef(false);
+  const slideKeys = useRef<string[]>([]);
   const [dragging, setDragging] = useState(false);
   const configured = artwork.filter(item => Object.hasOwn(fullArtSources, item.image) && !failed.includes(item.image));
   const slides = homeBannerSlides(campaigns, configured, stores, city);
@@ -70,12 +71,30 @@ export function RestaurantPosters({ campaigns, visible, onLayout, artwork = RENA
   const flat = slide && 'artwork' in slide ? slide.artwork : null;
   const multiple = slides.length > 1;
   const next = slides[campaignIndex(index, 1, slides.length)]?.key;
-  const rotating = multiple && motion && foreground && visible && !panel && !focus && !prefs.staticBanners && !dragging;
+  const rotating = multiple && motion && foreground && visible && !paused && !panel && !focus && !prefs.staticBanners && !dragging;
   useEffect(() => {
     if (!rotating || !next) return;
-    const timer = setTimeout(() => select(next), HOME_CAMPAIGN_HOLD_MS);
+    const timer = setTimeout(() => { if (!gestureActive.current) select(next); }, HOME_CAMPAIGN_HOLD_MS);
     return () => clearTimeout(timer);
   }, [rotating, next]);
+  useLayoutEffect(() => { slideKeys.current = slides.map(item => item.key); }, [slides]);
+  // Build one recognizer per enabled state; a React rerender during onBegin must not replace it.
+  const pan = useMemo(() => Gesture.Pan().withTestId('restaurant-swipe').enabled(multiple).maxPointers(1)
+    .runOnJS(true).activeOffsetX([-14, 14]).failOffsetY([-13, 13])
+    .onBegin(() => {
+      gestureActive.current = true;
+      setDragging(true);
+    })
+    .onFinalize(({ translationX, translationY, velocityX }, success) => {
+      gestureActive.current = false;
+      setDragging(false);
+      if (!success) return;
+      const delta = nativeCampaignSwipeDirection(translationX, translationY, velocityX);
+      if (!delta) return;
+      const keys = slideKeys.current;
+      if (keys.length < 2) return;
+      select(key => keys[campaignIndex(Math.max(0, keys.indexOf(key)), delta, keys.length)]);
+    }), [multiple]);
   const recipe = RENAISSANCE_POSTER_ART[campaign?.art ?? 'brasa'];
   const { geometry, tone, motion: animation, frame } = recipe;
   const inks = KOMI_CAMPAIGN_INKS.tiles[tone];
@@ -109,17 +128,6 @@ export function RestaurantPosters({ campaigns, visible, onLayout, artwork = RENA
   const tracks: Partial<Record<CampaignMotionLayerName, MotionTrack>> = animation.tracks;
   const motionProps = { reveal, dwell: reveal, enabled, authored: true };
   const track = (name: CampaignMotionLayerName) => tracks[name];
-  const pan = Gesture.Pan().withTestId('restaurant-swipe').enabled(multiple).maxPointers(1)
-    .runOnJS(true).activeOffsetX([-14, 14]).failOffsetY([-13, 13])
-    .onBegin(({ absoluteX, absoluteY }) => {
-      origin.current = { x: absoluteX, y: absoluteY };
-      setDragging(true);
-    })
-    .onFinalize(({ absoluteX, absoluteY, velocityX }, success) => {
-      setDragging(false);
-      const delta = nativeCampaignSwipeDirection(absoluteX - origin.current.x, absoluteY - origin.current.y, velocityX);
-      if (success && delta) select(slides[campaignIndex(index, delta, slides.length)].key);
-    });
   const large = fontScale > 1.06;
   const titleSize = large ? 22 : stageWidth * .065;
   const focusProps = (control: string) => ({

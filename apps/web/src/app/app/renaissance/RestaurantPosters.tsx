@@ -13,24 +13,40 @@ import { playCampaignTracks } from '@/components/ds/campaign-motion';
 function useExposure(ready: boolean) {
   const ref = useRef<HTMLDivElement>(null);
   const [exposed, setExposed] = useState(false);
+  const [canRotate, setCanRotate] = useState(false);
   const [reduced, setReduced] = useState(true);
   useEffect(() => {
     if (!ready || !ref.current) return;
     const node = ref.current;
     const media = matchMedia('(prefers-reduced-motion: reduce)');
     let visible = false;
-    let down = false;
+    const pointers = new Set<number>();
+    let frame = 0;
     function refresh() {
       setReduced(media.matches);
       const active = document.activeElement;
-      // Identity controls now share the scroll container, but their focus does not pause campaigns.
-      const browsingWithFocus = active?.closest('.kr-home') && !active.closest('.kr-header');
-      setExposed(visible && !down && document.hasFocus() && !document.hidden &&
-        !document.querySelector('dialog[open]') && !browsingWithFocus);
+      // Focus and a held pointer pause automatic navigation, not the artwork of a manually chosen card.
+      const reading = active?.matches(':focus-visible') && active.closest('.kr-home') && !active.closest('.kr-header');
+      const exposed = visible && document.hasFocus() && !document.hidden && !document.querySelector('dialog[open]');
+      setExposed(exposed);
+      setCanRotate(exposed && pointers.size === 0 && !reading);
     }
-    function start() { down = true; refresh(); }
-    function finish() { down = false; refresh(); }
-    function blur() { down = false; setExposed(false); }
+    function afterFocus() {
+      window.cancelAnimationFrame(frame);
+      frame = window.requestAnimationFrame(refresh);
+    }
+    function start(event: PointerEvent) { pointers.add(event.pointerId); refresh(); }
+    function finish(event: PointerEvent) { pointers.delete(event.pointerId); refresh(); afterFocus(); }
+    function blur() {
+      window.cancelAnimationFrame(frame);
+      pointers.clear();
+      setExposed(false);
+      setCanRotate(false);
+    }
+    function visibility() {
+      if (document.hidden) pointers.clear();
+      refresh();
+    }
     const filters=node.closest('.kr-home')?.querySelector<HTMLElement>('.kr-home-filters');
     let observer:IntersectionObserver|undefined;
     let occluded=-1;
@@ -43,33 +59,40 @@ function useExposure(ready: boolean) {
         visible=entry.intersectionRatio>=.5;
         refresh();
       },{threshold:[.5],rootMargin:`-${inset}px 0px -76px`});
-      observer.observe(node);
+      observer.observe(node.querySelector('.kr-cover-window') ?? node);
     }
     observe();
     const resize=new ResizeObserver(observe);
     if(filters)resize.observe(filters);
-    const events = ['visibilitychange', 'focusin', 'focusout', SHEET_CHANGE];
-    events.forEach(name => document.addEventListener(name, refresh));
+    document.addEventListener('visibilitychange', visibility);
+    document.addEventListener(SHEET_CHANGE, refresh);
+    const focusEvents = ['focusin', 'focusout', 'keydown'];
+    focusEvents.forEach(name => document.addEventListener(name, afterFocus));
     window.addEventListener('focus', refresh);
     window.addEventListener('blur', blur);
     window.addEventListener('pointerdown', start, true);
     window.addEventListener('pointerup', finish, true);
     window.addEventListener('pointercancel', finish, true);
+    window.addEventListener('lostpointercapture', finish, true);
     media.addEventListener('change', refresh);
     refresh();
     return () => {
       observer?.disconnect();
       resize.disconnect();
-      events.forEach(name => document.removeEventListener(name, refresh));
+      window.cancelAnimationFrame(frame);
+      document.removeEventListener('visibilitychange', visibility);
+      document.removeEventListener(SHEET_CHANGE, refresh);
+      focusEvents.forEach(name => document.removeEventListener(name, afterFocus));
       window.removeEventListener('focus', refresh);
       window.removeEventListener('blur', blur);
       window.removeEventListener('pointerdown', start, true);
       window.removeEventListener('pointerup', finish, true);
       window.removeEventListener('pointercancel', finish, true);
+      window.removeEventListener('lostpointercapture', finish, true);
       media.removeEventListener('change', refresh);
     };
   }, [ready]);
-  return { ref, exposed, reduced };
+  return { ref, exposed, canRotate, reduced };
 }
 
 function Peek({ slide, side }: { slide: HomeBannerSlide; side: 'left' | 'right' }) {
@@ -93,7 +116,7 @@ export function RestaurantPosters({ campaigns, artwork = RENAISSANCE_HOME_BANNER
   const filtered = homeBannerSlides(campaigns, artwork, catalog, city).filter(c => !('artwork' in c) || !failed.includes(c.key));
   const slides = filtered.length ? filtered : homeBannerSlides(campaigns, [], catalog, city);
   const count = slides.length;
-  const { ref, exposed, reduced } = useExposure(count > 0);
+  const { ref, exposed, canRotate, reduced } = useExposure(count > 0);
   const index = Math.max(0, slides.findIndex(c => c.key === selected));
   const slide = slides[index];
   const { art, store, lines } = slide && 'editorial' in slide ? slide.editorial : {};
@@ -122,7 +145,7 @@ export function RestaurantPosters({ campaigns, artwork = RENAISSANCE_HOME_BANNER
     '--poster-brand': inks.brand, '--poster-paper': inks.paper, '--poster-mint': inks.mint,
     '--poster-button': inks.button, '--poster-button-ink': inks.buttonText,
   } as CSSProperties;
-  const running = count > 1 && exposed && !hover && !reduced && !staticBanners;
+  const running = count > 1 && canRotate && !hover && !reduced && !staticBanners;
   const next = slides[campaignIndex(index, 1, count)]?.key;
   useEffect(() => {
     if (!running || !next) return;
@@ -156,6 +179,7 @@ export function RestaurantPosters({ campaigns, artwork = RENAISSANCE_HOME_BANNER
         e.currentTarget.setPointerCapture(e.pointerId);
       }}
       onPointerCancel={() => { drag.current = null; }}
+      onLostPointerCapture={() => { drag.current = null; }}
       onPointerUp={e => {
         if (!drag.current || !e.isPrimary) return;
         const dx = e.clientX - drag.current.x, dy = e.clientY - drag.current.y;

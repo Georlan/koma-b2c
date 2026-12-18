@@ -69,3 +69,9 @@ Retomada visual: 30 testes focais Web nas cinco larguras, incluindo comprovaçã
 - As cozinhas têm pressão tátil sem redimensionar o botão. Na Web, o carimbo em Quero Provar responde só ao salvamento confirmado, não à recarga; no Expo, preserva-se a confirmação já existente. Cidade sem catálogo usa a Marmitinha oficial e a ação Trocar de cidade. O banner não some em busca/filtro.
 
 Validação desta rodada: 60 cenários focais Web, mais 36 das suítes de regressão de campanhas, Home, editorial e localização. Expo: 224 testes em 43 suítes e exportação Android offline. TypeScript Web/Expo passou. As capturas Brave conferiram 320/390/1366 px nos dois temas. Não houve instalação em telefone, homologação física nem publicação.
+
+### Retomada dos cartazes após toque e arrasto
+
+- Entrada da arte e avanço automático têm condições separadas. Na Web, arrasto, botão Próximo e foco causado pelo ponteiro não congelam a entrada. A rotação espera o fim do gesto, a saída do cursor e o foco de teclado não estar lendo o conteúdo. Visibilidade real da arte, modal, aba em segundo plano e preferência de movimento continuam respeitados.
+- No Expo, a posição da lista determina exposição; gestos horizontais gerenciam seu próprio início/fim/cancelamento e não dependem de `touchEnd` do ScrollView. Busca, rolagem vertical e foco podem suspender a troca automática sem impedir a entrada do slide escolhido. A preferência por cartazes estáticos continua valendo.
+- Exercitar com clique/toque em Próximo, swipe horizontal e cancelado, gesto vertical que não troca de cartaz, espera pela próxima rotação e foco por teclado. Conferir avanço do tempo da animação, não só a troca do índice ou uma captura estática.

@@ -3,14 +3,14 @@ import { Keyboard, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { KOMI_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
 import { KomaIcon } from './KomaIcon';
 
-export function NativeKomiSearchField({ theme, variant = 'home', value, onChange, label, placeholder, inputRef }: {
+export function NativeKomiSearchField({ theme, variant = 'home', value, onChange, label, placeholder, inputRef, onFocusChange }: {
   theme: 'light' | 'dark';
   variant?: 'home' | 'guide' | 'menu';
   value: string;
   onChange: (value: string) => void;
   label: string;
   placeholder: string;
-  inputRef?: RefObject<TextInput | null>;
+  inputRef?: RefObject<TextInput | null>; onFocusChange?: (focused: boolean) => void;
 }) {
   const fallbackInput = useRef<TextInput>(null);
   const input = inputRef ?? fallbackInput;
@@ -20,6 +20,8 @@ export function NativeKomiSearchField({ theme, variant = 'home', value, onChange
   }]}>
     <KomaIcon name="search" size={18} color={palette.textMuted} />
     <TextInput ref={input} accessibilityLabel={label} placeholder={placeholder} placeholderTextColor={palette.textMuted}
+      onFocus={onFocusChange ? () => onFocusChange(true) : undefined}
+      onBlur={onFocusChange ? () => onFocusChange(false) : undefined}
       value={value} onChangeText={onChange} returnKeyType="search" onSubmitEditing={Keyboard.dismiss}
       clearButtonMode="never" underlineColorAndroid="transparent" selectionColor={palette.accentText} cursorColor={palette.accentText}
       style={[styles.input, variant === 'home' && styles.homeInput, { color: palette.textPrimary }]} />

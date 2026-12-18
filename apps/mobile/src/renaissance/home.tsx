@@ -90,7 +90,7 @@ function CityHome() {
     poster: null as LayoutRectangle | null });
   const [identityVisible, setIdentityVisible] = useState(true);
   const [visible, setVisible] = useState(false);
-  const [interacting, setInteracting] = useState(false);
+  const [scrolling, setScrolling] = useState(false);
   const [focused, setFocused] = useState(false);
   function measure() {
     const { top, height, identityEnd, tools, poster } = viewport.current;
@@ -113,10 +113,8 @@ function CityHome() {
 
   return <ScrollView testID="restaurant-list" stickyHeaderIndices={[1]} removeClippedSubviews={false}
     keyboardShouldPersistTaps="handled" contentContainerStyle={[design.scroll, { gap: 10, paddingTop: 0 }]}
-    onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
-    onTouchStart={() => setInteracting(true)} onTouchEnd={() => setInteracting(false)} onTouchCancel={() => setInteracting(false)}
-    onScrollBeginDrag={() => setInteracting(true)} onScrollEndDrag={() => setInteracting(false)}
-    onMomentumScrollBegin={() => setInteracting(true)} onMomentumScrollEnd={() => setInteracting(false)}
+    onScrollBeginDrag={() => setScrolling(true)} onScrollEndDrag={() => setScrolling(false)}
+    onMomentumScrollBegin={() => setScrolling(true)} onMomentumScrollEnd={() => setScrolling(false)}
     onLayout={event => { viewport.current.height = event.nativeEvent.layout.height; measure(); }}
     onScroll={event => { viewport.current.top = event.nativeEvent.contentOffset.y; measure(); }} scrollEventThrottle={64}>
     <View testID="home-identity" style={{ marginHorizontal: -13 }}
@@ -128,7 +126,7 @@ function CityHome() {
       <View style={design.line}>
         <View style={{ flex: 1 }}>
           <NativeKomiSearchField theme={theme} value={query} onChange={setQuery}
-            label="Buscar restaurante ou cozinha" placeholder="Restaurante ou cozinha" />
+            label="Buscar restaurante ou cozinha" placeholder="Restaurante ou cozinha" onFocusChange={setFocused} />
         </View>
         {!!available.length && <Pressable accessibilityRole="button" accessibilityLabel="Filtros do início"
           accessibilityState={{ expanded: open, selected: !!filters.length }} onPress={() => toggle(!open)}
@@ -147,7 +145,7 @@ function CityHome() {
       </ScrollView>
     </View>
     <RestaurantPosters campaigns={campaigns}
-      visible={visible && !focused && !interacting && !open}
+      visible={visible} paused={focused || scrolling || open}
       onLayout={layout => { viewport.current.poster = layout; measure(); }} />
     {!home.canOrder && <Copy kind="meta">Guia informativo · Sem pedidos disponíveis agora.</Copy>}
     {sections.map(({ title, stores: list, editorial }, index) => {

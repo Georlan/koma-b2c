@@ -3,6 +3,7 @@ import { AccessibilityInfo, Alert, AppState, Dimensions, Share, StyleSheet } fro
 import * as Location from 'expo-location';
 import * as Haptics from 'expo-haptics';
 import { State } from 'react-native-gesture-handler';
+import { withTiming } from 'react-native-reanimated';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 import { HOME_CAMPAIGN_HOLD_MS } from '@koma-b2c/domain/prototype-home-carousel';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
@@ -74,7 +75,7 @@ jest.mock('react-native-reanimated', () => {
     __esModule: true, default: { View, Text, createAnimatedComponent: (c: unknown) => c }, createAnimatedComponent: (c: unknown) => c, useReducedMotion: () => mockReduced,
     useSharedValue: (value: unknown) => require('react').useRef({ value }).current,
     cancelAnimation: jest.fn(), Easing: { linear: jest.fn() }, runOnJS: (fn: unknown) => fn,
-    useEvent: () => jest.fn(), useAnimatedStyle: () => ({}), withTiming: (value: unknown) => value, withSequence: (...values: unknown[]) => values.at(-1), FadeIn: entry, FadeInUp: entry,
+    useEvent: () => jest.fn(), useAnimatedStyle: () => ({}), withTiming: jest.fn((value: unknown) => value), withSequence: (...values: unknown[]) => values.at(-1), FadeIn: entry, FadeInUp: entry,
     ReduceMotion: { System: 0 },
   };
 });
@@ -669,10 +670,19 @@ test('cartaz só avança em repouso, com visibilidade e sem foco, sem controle d
   await tick();
   expect(position(2)).toBeOnTheScreen();
   await fireEvent(list, 'scroll', { nativeEvent: { contentOffset: { y: 0 } } });
-  await fireEvent(list, 'touchStart');
+  await fireEvent(list, 'scrollBeginDrag');
   await tick();
   expect(position(2)).toBeOnTheScreen();
-  await fireEvent(list, 'touchEnd');
+  await fireEvent(list, 'scrollEndDrag');
+  await fireEvent(list, 'momentumScrollBegin');
+  await tick();
+  expect(position(2)).toBeOnTheScreen();
+  await fireEvent(list, 'momentumScrollEnd');
+  const search = screen.getByLabelText('Buscar restaurante ou cozinha');
+  await fireEvent(search, 'focus');
+  await tick();
+  expect(position(2)).toBeOnTheScreen();
+  await fireEvent(search, 'blur');
   const change = (state: 'active' | 'background') => act(() => {
     app.mock.calls.forEach(([event, listener]) => { if (event === 'change') listener(state); });
   });
@@ -691,6 +701,39 @@ test('cartaz só avança em repouso, com visibilidade e sem foco, sem controle d
   expect(position(2)).toBeOnTheScreen();
 });
 
+test('swipe horizontal retoma revelação e rotação sem toque terminal do ScrollView', async () => {
+  jest.useFakeTimers();
+  mockReduced = false;
+  await render(<Lab />);
+  await visiblePosters();
+  const list = screen.getByTestId('restaurant-list');
+  const reveals = () => jest.mocked(withTiming).mock.calls.filter(([target, config]) =>
+    typeof target === 'number' && target > 100 && config?.duration === target).length;
+  const before = reveals();
+  expect(before).toBeGreaterThan(0);
+  // RNGH receives the completed horizontal stream after the parent saw its first touch only.
+  await fireEvent(list, 'touchStart');
+  await act(() => fireGestureHandler(getByGestureTestId('restaurant-swipe'), [
+    { state: State.BEGAN, absoluteX: 222, absoluteY: 100 },
+    { state: State.ACTIVE, absoluteX: 172, absoluteY: 107 },
+    { state: State.END, absoluteX: 90, absoluteY: 109, translationX: -132, translationY: 9, velocityX: -600 },
+  ]));
+  expect(position(2)).toBeOnTheScreen();
+  expect(reveals()).toBe(before + 1);
+  await tick();
+  expect(position(1)).toBeOnTheScreen();
+  expect(reveals()).toBe(before + 2);
+  await act(() => fireGestureHandler(getByGestureTestId('restaurant-swipe'), [
+    { state: State.BEGAN, translationX: 0, translationY: 0 },
+    { state: State.ACTIVE, translationX: -30, translationY: 2 },
+    { state: State.CANCELLED, translationX: -120, translationY: 3, velocityX: -600 },
+  ]));
+  expect(position(1)).toBeOnTheScreen();
+  await tick();
+  expect(position(2)).toBeOnTheScreen();
+  expect(reveals()).toBe(before + 3);
+});
+
 test('movimento reduzido mantém gesto, posição manual e acesso ao cardápio mesmo se a arte falhar', async () => {
   jest.useFakeTimers();
   await render(<Lab />);
@@ -701,7 +744,7 @@ test('movimento reduzido mantém gesto, posição manual e acesso ao cardápio m
   await act(() => fireGestureHandler(getByGestureTestId('restaurant-swipe'), [
     { state: State.BEGAN, absoluteX: 222, absoluteY: 100 },
     { state: State.ACTIVE, absoluteX: 172, absoluteY: 110 },
-    { state: State.END, absoluteX: 100, absoluteY: 114, velocityX: -600 },
+    { state: State.END, absoluteX: 100, absoluteY: 114, translationX: -122, translationY: 14, velocityX: -600 },
   ]));
   expect(position(2)).toBeOnTheScreen();
   await fireEvent.press(position(2));

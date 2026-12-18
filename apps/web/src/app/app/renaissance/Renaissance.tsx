@@ -84,6 +84,28 @@ function Inbox(){
     </Sheet>}
   </>;
 }
+function ClubMascot({open}: {open: () => void}){
+  const [cue,setCue]=useState(false);
+  useEffect(()=>{
+    const key=DEVICE+':club-cue';
+    try { if(sessionStorage.getItem(key)) return; } catch { return; }
+    const show=window.setTimeout(()=>{
+      try { sessionStorage.setItem(key,'1'); } catch { return; }
+      setCue(true);
+    },800);
+    const hide=window.setTimeout(()=>setCue(false),5000);
+    return ()=>{window.clearTimeout(show);window.clearTimeout(hide);};
+  },[]);
+  return <button className="kr-icon kr-club-mascot" data-cue={cue || undefined}
+    aria-label="Marmitinha, abrir Clube KÔMI" onClick={open}>
+    <span className="kr-marmitinha" aria-hidden="true">
+      <img src="/brand/entry-v2/smoke.png" alt=""/>
+      <img src="/brand/entry-v2/face.png" alt=""/>
+    </span>
+    {cue && <span className="kr-club-cue" aria-hidden="true">Conheça o Clube</span>}
+  </button>;
+}
+
 function Header(){
   const {route, go, back} = useKomi();
   const {cart} = useSession();
@@ -97,12 +119,7 @@ function Header(){
       <ShoppingBag size={22}/><b key={cart.pulse} className="kr-count">{cart.totalCount}</b>
     </button>}
     <Inbox key={route.screen}/>
-    {route.screen==='home' && <button className="kr-icon kr-club-mascot" aria-label="Marmitinha, abrir Clube KÔMI" onClick={()=>go('club')}>
-      <span className="kr-marmitinha" aria-hidden="true">
-        <img src="/brand/entry-v2/smoke.png" alt=""/>
-        <img src="/brand/entry-v2/face.png" alt=""/>
-      </span>
-    </button>}
+    {route.screen==='home' && <ClubMascot open={()=>go('club')}/>}
   </header>;
 }
 

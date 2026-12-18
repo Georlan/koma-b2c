@@ -108,19 +108,27 @@ body:has(.kr dialog[open]){overflow:hidden}
 .kr .kr-location-trigger small{font-size:11px}
 .kr-location-trigger em{font-style:normal;font-weight:700;font-size:11px;color:var(--koma-r-accent)}
 .kr-location-pin{flex:none;display:grid;place-items:center;width:34px;height:34px;background:var(--koma-r-tint);color:var(--koma-r-accent);border-radius:11px}
-/* Anchor the opaque face to the bell center; transparent margins and steam extend above it. */
+/* The complete silhouette, including steam, is centered on the header row. */
 .kr-marmitinha{display:block;position:relative;isolation:isolate;overflow:visible;width:36px;height:38px;
   background:transparent}
 .kr .kr-club-mascot:hover{background:transparent}
-.kr .kr-marmitinha img{position:absolute;max-width:none;width:80px;height:36.5px;left:-18px;top:-8px;pointer-events:none}
+.kr .kr-marmitinha img{position:absolute;max-width:none;width:44px;height:20.075px;left:3.5px;top:6px;pointer-events:none}
 /* The face has wide transparent margins: size for its visible ink (25px), not the PNG canvas. */
-.kr .kr-marmitinha img:last-child{width:96px;height:43.8px;left:-24.3px;top:-10.85px}
+.kr .kr-marmitinha img:last-child{width:96px;height:43.8px;left:-24.3px;top:-8px}
+[data-koma-theme=light] .kr .kr-marmitinha img:last-child{filter:brightness(.17)}
 .kr-location-saved{border-bottom:1px solid var(--koma-r-line)}
 .kr-location-form{gap:8px}
 .kr-location-form-actions .kr-btn{flex:1}
 .kr-location-form-actions .kr-textlink{min-height:44px}
 .kr-location-fields{display:grid;grid-template-columns:minmax(0,3fr) minmax(68px,1fr);gap:8px}
+.kr-club-cue{position:absolute;z-index:1;top:100%;right:0;width:max-content;pointer-events:none;
+  padding:5px 9px;border-radius:10px;background:var(--koma-r-accent);color:var(--koma-r-bg);
+  font-size:11px;font-weight:750;line-height:14px}
+.kr-club-cue::before{position:absolute;right:17px;top:-4px;width:9px;height:9px;rotate:45deg;
+  background:inherit;border-radius:2px;content:""}
 @media(prefers-reduced-motion:no-preference){
-  .kr-club-mascot .kr-marmitinha{animation:kr-mascot-hop 1s ease-in-out .35s both}
+  .kr-club-mascot[data-cue=true] .kr-marmitinha{animation:kr-mascot-beat .66s ease-in-out both}
+  .kr-club-cue{transform-origin:calc(100% - 21px) top;animation:kr-club-cue-pop .32s cubic-bezier(.22,.8,.36,1) both}
 }
-@keyframes kr-mascot-hop{0%,100%{transform:none}26%{transform:translateY(-5px) rotate(-6deg)}51%{transform:translateY(0) rotate(4deg)}71%{transform:translateY(-2px)}}
+@keyframes kr-mascot-beat{0%,100%{transform:none}28%{transform:scale(1.08)}58%{transform:scale(.98)}77%{transform:scale(1.04)}}
+@keyframes kr-club-cue-pop{from{opacity:0;transform:translateY(-6px) scale(.88)}to{opacity:1;transform:none}}

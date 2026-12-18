@@ -16,6 +16,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
     const layers = sprite.locator('img');
     await expect(layers).toHaveCount(2);
+    await expect(layers.last()).toHaveCSS('filter', colorScheme === 'light' ? 'brightness(0.17)' : 'none');
     await expect.poll(() => layers.evaluateAll(nodes => nodes.every(node => (node as HTMLImageElement).naturalWidth > 0))).toBe(true);
     const alpha = await layers.evaluateAll(nodes => nodes.map(node => {
       const image = node as HTMLImageElement;
@@ -41,6 +42,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       const box=image.getBoundingClientRect();
       return { path: new URL(image.currentSrc).pathname, transparent, visible,
         inkCenterY:box.top+((minY+maxY+1)/2/canvas.height)*box.height,
+        inkTop:box.top+minY/canvas.height*box.height, inkBottom:box.top+(maxY+1)/canvas.height*box.height,
         inkWidth:((maxX-minX+1)/canvas.width)*box.width };
     }));
     expect(alpha.map(layer => layer.path)).toEqual(['/brand/entry-v2/smoke.png', '/brand/entry-v2/face.png']);
@@ -53,7 +55,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
     expect(bell).not.toBeNull();
     expect(alpha[1]!.inkWidth).toBeGreaterThanOrEqual(24);
     await expect(mascot).toHaveCSS('min-width','44px');
-    expect(Math.abs(alpha[1]!.inkCenterY-(bell!.y+bell!.height/2))).toBeLessThan(1.5);
+    const bellCenter=bell!.y+bell!.height/2;
+    const outlineCenter=(Math.min(...alpha.map(layer=>layer.inkTop))+Math.max(...alpha.map(layer=>layer.inkBottom)))/2;
+    expect(Math.abs(outlineCenter-bellCenter)).toBeLessThan(1.5);
+    expect(Math.abs(alpha[1]!.inkCenterY-bellCenter)).toBeLessThan(3.5);
 
     if (await page.evaluate(() => matchMedia('(hover: hover)').matches)) {
       await mascot.hover();
@@ -111,4 +116,23 @@ test('favicon responde e as duas faces Fraunces carregam de arquivos locais', as
     '/renaissance/fonts/fraunces-latin-italic.woff2', '/renaissance/fonts/fraunces-latin-normal.woff2',
   ]);
   expect(fonts.every(url => new URL(url).origin === new URL(page.url()).origin)).toBe(true);
+});
+
+test('dica do Clube nasce na Marmitinha sem deslocar ou notificar o sino', async ({page})=>{
+  await page.clock.install();
+  await page.goto('/app/renaissance#home');
+  const mascot=page.getByRole('button',{name:'Marmitinha, abrir Clube KÔMI'});
+  const bell=page.getByRole('button',{name:'Avisos e pedidos'});
+  const bounds=await mascot.boundingBox();
+  const bellBounds=await bell.boundingBox();
+  await page.clock.fastForward(1200);
+  await expect(mascot.locator('.kr-club-cue')).toHaveText('Conheça o Clube');
+  expect(await mascot.boundingBox()).toEqual(bounds);
+  expect(await bell.boundingBox()).toEqual(bellBounds);
+  await expect(bell.locator('.kr-count')).toHaveCount(0);
+  await page.clock.fastForward(6000);
+  await expect(mascot.locator('.kr-club-cue')).toHaveCount(0);
+  await page.reload();
+  await page.clock.fastForward(1500);
+  await expect(mascot.locator('.kr-club-cue')).toHaveCount(0);
 });

@@ -22,7 +22,7 @@ export const design = StyleSheet.create({
   strip: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 2 },
   field: { minHeight: 48, borderRadius: 10, borderWidth: 1, paddingVertical: 10, paddingHorizontal: 12, fontSize: 16 },
   block: { borderRadius: 18, padding: 18, overflow: 'hidden', gap: 12 },
-  topbar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 13, gap: 5, minHeight: 56, width: '100%', maxWidth: 690, alignSelf: 'center' },
+  topbar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 13, gap: 5, zIndex: 2, minHeight: 56, width: '100%', maxWidth: 690, alignSelf: 'center' },
   thumb: { width: 70, height: 86, borderRadius: 12 },
 });
 

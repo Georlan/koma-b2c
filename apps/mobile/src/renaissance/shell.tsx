@@ -32,7 +32,8 @@ export function Dock({ state, navigation }: Pick<BottomTabBarProps, 'state' | 'n
   const count = bag?.lines.reduce((sum, line) => sum + line.quantity, 0) ?? 0;
   const total = bag?.lines.reduce((sum, line) => sum + line.quantity * line.unitPriceCents, 0) ?? 0;
   const current = state.routes[state.index]?.name;
-  return <SafeAreaView edges={['bottom', 'left', 'right']} style={{ backgroundColor: p.panel, borderColor: p.border, borderTopWidth: 1 }}>
+  return <SafeAreaView edges={{ bottom: 'maximum', left: 'additive', right: 'additive' }}
+    style={{ paddingBottom: 6, backgroundColor: p.panel, borderColor: p.border, borderTopWidth: 1 }}>
     {!panel && <Feedback />}
     {current !== 'pedidos' && (bag || active) && <Pressable accessibilityRole="button" style={[design.line, design.touch, { backgroundColor: p.actionBg }]}
       onPress={() => { if (active) simulations.select(active.order.order_id); navigate('/pedidos'); }}>

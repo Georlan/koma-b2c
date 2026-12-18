@@ -7,6 +7,7 @@ import { renaissanceHomeCampaigns } from '@koma-b2c/domain/renaissance-home-camp
 import { RENAISSANCE_CUISINE_ART } from '@koma-b2c/design-tokens/renaissance-cuisines';
 import { buildPrototypeClubHome, CLUB_HOME_COPY } from '@koma-b2c/domain/prototype-club-home';
 import { HOME_FILTERS, matchesHomeFilters, toggleHomeFilter, type HomeFilter } from '@koma-b2c/domain/prototype-home-filters';
+import { getStoreStatus } from '@koma-b2c/domain/prototype-explore';
 import { localEditorialMinute } from '@koma-b2c/domain/prototype-home-editorial';
 import { KOMI_EDITORIAL_TOKENS as inks } from '@koma-b2c/design-tokens/komi-consumer';
 import { LOCAL_CITIES, usePrototype } from '../PrototypeContext';
@@ -145,17 +146,21 @@ function CityHome() {
       visible={visible && !focused && !interacting && !open}
       onLayout={layout => { viewport.current.poster = layout; measure(); }} />
     {!home.canOrder && <Copy kind="meta">Guia informativo · Sem pedidos disponíveis agora.</Copy>}
-    {sections.map(({ title, stores: list }, index) => <View key={title}>
-      <View style={design.line}>
-        <Copy kind="head" style={{ flex: 1 }}>{title}</Copy>
-        {!index && <Pressable accessibilityRole="button" accessibilityLabel="Guia local" onPress={() => explore('Guia')}
-          style={[design.line, design.touch]}>
-          <Copy kind="label" color={p.accentText}>Ver Guia</Copy>
-          <KomaIcon name="arrow" size={17} color={p.accentText} />
-        </Pressable>}
-      </View>
-      {list.map(store => <StoreRow key={store.id} store={store} compact={false} />)}
-    </View>)}
+    {sections.map(({ title, stores: list, editorial }, index) => {
+      const guideOnly = editorial || list.every(store => getStoreStatus(store) === 'guia');
+      return <View key={title} style={guideOnly && { backgroundColor: p.panel, marginHorizontal: -6,
+        paddingHorizontal: 6, borderRadius: 12 }}>
+        <View style={design.line}>
+          <Copy kind="head" style={{ flex: 1 }}>{title}</Copy>
+          {!index && <Pressable accessibilityRole="button" accessibilityLabel="Guia local" onPress={() => explore('Guia')}
+            style={[design.line, design.touch]}>
+            <Copy kind="label" color={p.accentText}>Ver Guia</Copy>
+            <KomaIcon name="arrow" size={17} color={p.accentText} />
+          </Pressable>}
+        </View>
+        {list.map(store => <StoreRow key={store.id} store={store} compact={false} />)}
+      </View>;
+    })}
     {!sections.length && <>
       <Copy live>{category && !query ? 'Sem restaurantes desta categoria aqui.' : 'Nenhum restaurante encontrado em ' + city + '.'}</Copy>
       <Action label="Limpar busca e filtros" onPress={() => { setQuery(''); setCategory(''); setFilters([]); toggle(false); }} />

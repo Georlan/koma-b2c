@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, useState, useCallback, useTransition, type ReactNode } from 'react';
-import { ArrowLeft, X, Bell, ReceiptText, ShoppingBag, BookOpen, Compass } from 'lucide-react';
-import { CLUB_HOME_INVITE_REVISION } from '@koma-b2c/domain/prototype-club-home';
+import { ArrowLeft, ChevronRight, X, Bell, ReceiptText, ShoppingBag, BookOpen, Compass } from 'lucide-react';
+import { CLUB_HOME_INVITE_LABEL, CLUB_HOME_INVITE_REVISION, shouldShowClubHomeInvite } from '@koma-b2c/domain/prototype-club-home';
 import { RENAISSANCE_CATALOG } from '@koma-b2c/domain/renaissance-catalog';
 import { BADGES, CASHEW, grantAwards } from '@koma-b2c/domain/identity-engine';
 import { toggleJournalFavorite } from '@koma-b2c/domain/prototype-journal';
@@ -85,32 +85,34 @@ function Inbox(){
     </Sheet>}
   </>;
 }
-function ClubMascot({open}: {open: () => void}){
-  const {data,update}=useSession();
+function ClubMascot({open,invite}: {open:()=>void;invite:boolean}){
+  const {update}=useSession();
   const [ready,setReady]=useState(false);
-  const opened=(data.clubCueRevision??0)>=CLUB_HOME_INVITE_REVISION;
-  const cue=ready && !opened;
   useEffect(()=>{
     const show=window.setTimeout(()=>setReady(true),650);
     return ()=>window.clearTimeout(show);
   },[]);
   function openClub(){
-    if(!opened)update({clubCueRevision:CLUB_HOME_INVITE_REVISION});
+    if(invite)update({clubCueRevision:CLUB_HOME_INVITE_REVISION});
     open();
   }
-  return <button className="kr-icon kr-header-action kr-club-mascot" data-cue={cue || undefined} data-ready={ready || undefined}
-    aria-label="Marmitinha, abrir Clube KÔMI: Conheça o Clube" onClick={openClub}>
-    <span className="kr-marmitinha" aria-hidden="true">
-      <img src="/brand/entry-v2/smoke.png" alt=""/>
-      <img src="/brand/entry-v2/face.png" alt=""/>
-    </span>
-    {cue && <span className="kr-club-cue" aria-hidden="true">
-      <span className="kr-club-cue-label">Conheça o Clube</span>
-    </span>}
-  </button>;
+  return <>
+    <button type="button" className="kr-icon kr-header-action kr-club-mascot"
+      data-cue={invite && ready || undefined} data-ready={ready || undefined}
+      aria-label="Marmitinha, abrir Clube KÔMI" onClick={openClub}>
+      <span className="kr-marmitinha" aria-hidden="true">
+        <img src="/brand/entry-v2/smoke.png" alt=""/>
+        <img src="/brand/entry-v2/face.png" alt=""/>
+      </span>
+    </button>
+    {invite && <button type="button" className="kr-club-cue" data-ready={ready || undefined} onClick={openClub}>
+      <span className="kr-club-cue-label">{CLUB_HOME_INVITE_LABEL}</span>
+      <ChevronRight aria-hidden="true" size={19}/>
+    </button>}
+  </>;
 }
 
-function Header(){
+function Header({clubInvite}:{clubInvite:boolean}){
   const {route, go, back} = useKomi();
   const {cart} = useSession();
   const showBack = personal.includes(route.screen) && (!['profile','journal'].includes(route.screen)||route.id)
@@ -123,7 +125,7 @@ function Header(){
       <ShoppingBag size={22}/><b key={cart.pulse} className="kr-count">{cart.totalCount}</b>
     </button>}
     <Inbox key={route.screen}/>
-    {route.screen==='home' && <ClubMascot open={()=>go('club')}/>}
+    {route.screen==='home' && <ClubMascot open={()=>go('club')} invite={clubInvite}/>}
   </header>;
 }
 
@@ -283,11 +285,12 @@ function App({seed,setSeed}:{seed:Seed;setSeed:(s:Seed)=>void}){
     else setShareText(copy);
   }
   const {identity,discovery,city,saved,sound,dataSaver,isPublic}=data;
+  const clubInvite=route.screen==='home' && shouldShowClubHomeInvite(city,RENAISSANCE_CATALOG,data.clubCueRevision);
   return <SessionContext.Provider value={{member,members:seed.members,data,update,account,cart}}>
     <KomiContext.Provider value={{route,go,back,city,catalog:RENAISSANCE_CATALOG,name:member.name,identity,setIdentity,saved,toggleSaved,favorite,discovery,setDiscovery:next=>update({discovery:next}),share,notify,sound,dataSaver,isPublic}}>
       <div className="kr" data-screen={route.screen}
-        data-club-invite={route.screen==='home' && (data.clubCueRevision??0)<CLUB_HOME_INVITE_REVISION ? true : undefined}>
-        {!market.includes(route.screen) && !['welcome','login','signup','city','settings','privacy','claim'].includes(route.screen) && <Header/>}
+        data-club-invite={clubInvite || undefined}>
+        {!market.includes(route.screen) && !['welcome','login','signup','city','settings','privacy','claim'].includes(route.screen) && <Header clubInvite={clubInvite}/>}
         <main tabIndex={-1} ref={main}>{renderScreen(route.screen,pendingCity)}</main>
         {route.screen!=='welcome' && <Dock/>}
         {notice.message && <div className="kr-notice">

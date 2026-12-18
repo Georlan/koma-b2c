@@ -103,8 +103,16 @@ html[data-koma-theme=dark] .kr-cuisine-art{background:transparent;color:var(--ko
   .kr-venue button:hover strong,.kr-cover-tools button:hover{color:var(--koma-r-accent)}
   .kr-kitchens button:not([aria-pressed=true]):hover{background:var(--koma-r-tint)}
 }
-.kr-places[data-editorial]{border-top:2px solid var(--koma-r-ink);padding-top:7px;margin-top:6px}
-.kr-places[data-editorial] .kr-venue{border:0;gap:0;padding:5px 0}
+.kr-places[data-editorial]{padding-top:2px;margin-top:3px}
+/* Informational curation: elevate the existing row without adding another vertical layer. */
+.kr-places[data-editorial] .kr-venue{
+  border:0;gap:0;padding:5px 8px 5px 5px;
+  background:color-mix(in srgb,var(--koma-r-paper) 68%,var(--koma-r-tint));
+  border-radius:var(--koma-r-radius);box-shadow:inset 0 0 0 1px var(--koma-r-line)
+}
+.kr-places[data-editorial] .kr-status[data-state=guia]{
+  color:var(--koma-r-ink);background:var(--koma-r-tint)
+}
 .kr-places[data-editorial] .kr-street{display:grid;width:clamp(84px,26vw,115px);height:86px;flex:none;border-radius:4px 20px 4px 4px;overflow:hidden}
 .kr-places[data-editorial] .kr-venue-details strong{font:670 clamp(18px,5vw,22px)/1.07 var(--koma-r-serif)}
 .kr-places[data-editorial] .kr-venue:nth-child(2):last-child{grid-column:1/-1}

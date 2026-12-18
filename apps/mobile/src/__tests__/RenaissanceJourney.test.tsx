@@ -141,6 +141,36 @@ test('a dock deixa Clube no centro e pedidos fora das cinco abas, inclusive sem 
   expect(screen.getByText('O Guia de Tabuleiro do Norte ainda não tem lugares cadastrados.')).toBeOnTheScreen();
 });
 
+test('o convite do Clube abre pelo CTA e continua dispensado após reabrir o perfil', async () => {
+  const label = 'Conheça os benefícios do Clube';
+  const app = await render(<Lab />);
+  expect(screen.getByRole('button', { name: label })).toBeOnTheScreen();
+  expect(screen.getByLabelText('Buscar restaurante ou cozinha')).toBeOnTheScreen();
+  await tap(label);
+  expect(screen.getByText('Clube KÔMI')).toBeOnTheScreen();
+  await tab('Início');
+  expect(screen.queryByRole('button', { name: label })).toBeNull();
+  await app.unmount();
+  await render(<Lab />);
+  expect(screen.queryByRole('button', { name: label })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Marmitinha, abrir Clube KÔMI' })).toBeOnTheScreen();
+});
+
+test('a Marmitinha abre o Clube informativo sem convite em cidade descoberta', async () => {
+  const label = 'Conheça os benefícios do Clube';
+  await render(<Lab />);
+  expect(screen.getByRole('button', { name: label })).toBeOnTheScreen();
+  await tap('Cidade, Limoeiro do Norte');
+  await tap('Tabuleiro do Norte');
+  expect(screen.queryByRole('button', { name: label })).toBeNull();
+  await tap('Marmitinha, abrir Clube KÔMI');
+  expect(screen.getByText('Sem cobertura em Tabuleiro do Norte.')).toBeOnTheScreen();
+  await tab('Início');
+  await tap('Cidade, Tabuleiro do Norte');
+  await tap('Limoeiro do Norte');
+  expect(screen.getByRole('button', { name: label })).toBeOnTheScreen();
+});
+
 test('visita manual mantém rascunho em falha, preserva conquistas e não se torna avaliação verificada', async () => {
   const app = await render(<Lab initial={3} />);
   await tap('Registrar experiência');

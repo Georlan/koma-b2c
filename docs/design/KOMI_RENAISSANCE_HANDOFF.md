@@ -52,3 +52,10 @@ Retomada visual: 30 testes focais Web nas cinco larguras, incluindo comprovaçã
 - A faixa reservada ao convite do Clube existe só enquanto ele está pendente. A busca não fica atrás do balão. As margens transparentes do PNG são recortadas no próprio botão para não expandirem a largura do documento no celular.
 - O Web mostra o skeleton estrutural enquanto o perfil local hidrata e durante a transição de renderização da cidade, sem temporizador para fingir rede. Se a troca resolve imediatamente, não há espera. Expo mantém a troca local síncrona. Tema claro/escuro e movimento reduzido são respeitados.
 - A rotação de campanhas considera a área efetivamente visível abaixo dos filtros fixos. Todas as artes e regras comerciais da prévia permanecem separadas do catálogo.
+
+### Acabamento da Home · faixa do Clube e hierarquia
+
+- O convite “Conheça os benefícios do Clube” passou para a faixa própria de ponta a ponta com alvo de 44 px/dp. A luz atravessa a faixa, sem mover o texto, o alvo ou o sino. Movimento reduzido mantém a faixa estática; sem bolinha ou pontuação. Usa a revisão local do convite: some ao abrir o Clube, inclusive após recarga. Não aparece onde o catálogo de QA não tem parceiro daquela cidade, mas o ícone abre o Clube informativo. Isso não atesta cobertura ou benefícios em produção.
+- “Para o almoço” usa uma superfície editorial discreta para diferenciar “Só no Guia”. Não mudou nota, disponibilidade, ordem de dados nem condições comerciais. “Abertos agora” preserva a superfície transacional.
+- O indicador da aba ativa ganhou respiro acima da área de gestos. Mantidos os cinco destinos e o Clube central; sem navegação duplicada. No Web não houve validação em aparelhos com todos os recortes de tela.
+- A gravação do iFood no Galaxy A17 confirmou a separação visual entre Clube, sino e campanhas. Adaptamos a hierarquia e a navegação; o KÔMI não copia a grade de atalhos, produtos na Home ou anúncios.

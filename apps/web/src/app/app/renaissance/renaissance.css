@@ -37,14 +37,14 @@ body:has(.kr dialog[open]){overflow:hidden}
 .kr-linkrow small{display:block;font-size:13px;font-weight:450;margin-top:2px}
 .kr-header,.kr-dock{display:flex;align-items:center;z-index:35;width:100%;max-width:780px}
 .kr-header{position:sticky;top:0;height:var(--kr-home-header-size,var(--koma-r-header));padding:env(safe-area-inset-top) calc(var(--koma-r-gap) - 6px) 0 var(--koma-r-gap);background:var(--koma-r-bg)}
-.kr[data-club-invite=true]{--kr-home-header-size:calc(var(--koma-r-header) + 22px)}
-.kr[data-club-invite=true]>.kr-header{padding-bottom:22px}
+.kr[data-club-invite=true]{--kr-home-header-size:calc(var(--koma-r-header) + 50px)}
+.kr[data-club-invite=true]>.kr-header{padding-bottom:50px}
 .kr-city{display:flex;align-items:center;justify-content:center;gap:5px;flex:1;min-width:0;padding:0 4px}
 .kr-city span{display:grid;gap:1px;text-align:left}
 .kr-city small{font-size:10px;line-height:1.1;color:var(--koma-r-muted);font-weight:540}
 .kr-city strong{font-size:clamp(11px,3.25vw,14px);letter-spacing:-.03em}
 .kr-count{position:absolute;right:1px;top:0;min-width:18px;padding:1px 4px;background:var(--koma-r-orange);color:var(--koma-r-black);font-size:11px;border-radius:20px;animation:kr-mark .32s var(--koma-r-ease)}
-.kr-dock{position:fixed;bottom:0;height:var(--koma-r-dock);padding:0 4px env(safe-area-inset-bottom);background:var(--koma-r-paper);border-top:1px solid var(--koma-r-line)}
+.kr-dock{position:fixed;bottom:0;height:var(--koma-r-dock);padding:0 4px calc(env(safe-area-inset-bottom, 0px) + 5px);background:var(--koma-r-paper);border-top:1px solid var(--koma-r-line)}
 .kr-dock button{display:grid;justify-items:center;align-content:center;gap:4px;min-height:62px;flex:1;position:relative;color:var(--koma-r-muted);font-size:11px;font-weight:560;letter-spacing:-.015em}
 .kr-dock button[aria-current]{font-weight:780;color:var(--koma-r-accent)}
 .kr-dock button[aria-current]::after{content:"";width:20px;height:3px;background:var(--koma-r-accent);border-radius:6px;position:absolute;bottom:0;animation:kr-rule .22s var(--koma-r-ease)}
@@ -97,7 +97,8 @@ body:has(.kr dialog[open]){overflow:hidden}
 .kr-dock button[data-tab=club][aria-current] span{color:var(--koma-r-black)}
 .kr-dock button[data-tab=club][aria-current] span::before{rotate:12deg;background:var(--koma-r-orange)}
 .kr-dock button[data-tab=club] svg{rotate:-10deg}
-.kr-dock button[aria-current]::after{bottom:1px;width:26px;height:4px;clip-path:polygon(0 35%,24% 14%,88% 0,100% 62%,77% 64%,90% 84%,15% 100%)}
+.kr-dock button[data-tab=club][aria-current]::after{display:none}
+.kr-dock button[aria-current]::after{top:2px;bottom:auto;width:26px;height:4px;clip-path:polygon(0 35%,24% 14%,88% 0,100% 62%,77% 64%,90% 84%,15% 100%)}
 .kr-read{position:absolute;clip-path:inset(50%);height:1px;width:1px;white-space:nowrap;overflow:hidden}
 
 .kr .kr-location-trigger{justify-content:flex-start;gap:8px;padding-inline:1px 6px;text-align:left}
@@ -124,18 +125,19 @@ body:has(.kr dialog[open]){overflow:hidden}
 .kr-location-form-actions .kr-btn{flex:1}
 .kr-location-form-actions .kr-textlink{min-height:44px}
 .kr-location-fields{display:grid;grid-template-columns:minmax(0,3fr) minmax(68px,1fr);gap:8px}
-.kr-club-cue{position:absolute;z-index:1;top:calc(100% + 3px);right:0;width:max-content;
-  font-size:11px;font-weight:750;line-height:14px}
-.kr-club-cue-label{display:block;padding:3px 10px;border-radius:10px;background:var(--koma-r-accent);color:var(--koma-r-bg)}
-.kr-club-cue::before{position:absolute;right:17px;top:-4px;width:9px;height:9px;rotate:45deg;
-  background:var(--koma-r-accent);border-radius:2px;content:""}
+.kr .kr-club-cue{position:absolute;z-index:1;bottom:4px;inset-inline:var(--koma-r-gap);
+  height:44px;display:grid;grid-template-columns:1fr auto;align-items:center;overflow:hidden;isolation:isolate;
+  padding:0 12px 0 16px;border-radius:999px;background:var(--koma-r-accent);color:var(--koma-r-bg);
+  font-size:clamp(11px,3.4vw,14px);font-weight:760;line-height:1.15;text-align:left}
+.kr .kr-club-cue:active{transform:none}
+.kr-club-cue-label,.kr-club-cue>svg{position:relative;z-index:1}
+.kr-club-cue::before{position:absolute;inset:0;content:"";pointer-events:none;opacity:0;
+  background:linear-gradient(105deg,transparent 35%,color-mix(in srgb,var(--koma-r-cream) 14%,transparent) 50%,transparent 65%)}
 @media(prefers-reduced-motion:no-preference){
   .kr-club-mascot[data-ready=true] .kr-marmitinha{animation:kr-mascot-hop .86s both}
   .kr-club-mascot[data-cue=true] .kr-marmitinha{animation:kr-mascot-invite 4.8s infinite}
-  .kr-club-mascot:focus-visible .kr-marmitinha{animation:none}
-  .kr-club-cue{transform-origin:calc(100% - 21px) top;animation:kr-club-cue-pop .32s cubic-bezier(.22,.8,.36,1) both}
-  .kr-club-cue-label{animation:kr-club-label-beat 4.8s infinite}
-  .kr-club-mascot:focus-visible :is(.kr-club-cue,.kr-club-cue-label){animation:none}
+  .kr-club-cue[data-ready=true]::before{animation:kr-club-sheen 4.8s ease-in-out infinite}
+  .kr-header:has(:focus-visible) .kr-marmitinha,.kr-club-cue:focus-visible::before{animation:none}
 }
 @keyframes kr-mascot-hop{
   0%,100%{transform:none}
@@ -151,7 +153,9 @@ body:has(.kr dialog[open]){overflow:hidden}
   9.5%{transform:scale(1.06,.94)}
   12.8%{transform:translateY(-2.5px) scale(.99,1.02)}
 }
-@keyframes kr-club-cue-pop{from{opacity:0;transform:translateY(-6px) scale(.88)}to{opacity:1;transform:none}}
-
-/* Start in the pill on the mascot's first lift; leave the notice readable between beats. */
-@keyframes kr-club-label-beat{0%,5%,17%,100%{transform:none}9%{transform:scale(1.075)}13%{transform:scale(.985)}}
+@keyframes kr-club-sheen{
+  0%{opacity:0;transform:translateX(-100%)}
+  5%{opacity:1}
+  26%{opacity:1;transform:translateX(100%)}
+  30%,100%{opacity:0;transform:translateX(100%)}
+}

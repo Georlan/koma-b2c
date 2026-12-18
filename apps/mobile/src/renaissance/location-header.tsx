@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
-import { AppState, Image, Pressable, View } from 'react-native';
+import { useCallback, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { AppState, Image, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
-import { CLUB_HOME_INVITE_REVISION } from '@koma-b2c/domain/prototype-club-home';
+import { CLUB_HOME_INVITE_LABEL } from '@koma-b2c/domain/prototype-club-home';
 import { activeDeliveryAddress, DELIVERY_CITIES } from '@koma-b2c/domain/prototype-home-personal';
 import { KOMI_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
 import { NativeAddressPanel, NativeHomePanel } from '../components/NativeHomePanels';
@@ -50,45 +51,84 @@ export function NativeLocationHeader({ home }: { home?: boolean }) {
   </>;
 }
 
-export function ClubMascot() {
-  const { navigate, p, theme, prefs, commit } = useStudio();
+export function useClubHomeMotion(active: boolean) {
   const reduced = useReducedMotion();
-  const hop=useSharedValue(0);
-  const [ready,setReady]=useState(false);
-  const opened=(prefs.clubCueRevision??0)>=CLUB_HOME_INVITE_REVISION;
-  const cue=ready && !opened;
-  const imageStyle=useAnimatedStyle(()=>({transform:[{translateY:hop.value}]}));
-  useEffect(()=>{
-    const bounce=()=>{
-      if(reduced || AppState.currentState!=='active')return;
-      hop.value=withSequence(withTiming(-4,{duration:230}),withTiming(0,{duration:180}),
-        withTiming(-2.5,{duration:150}),withTiming(0,{duration:160}));
+  const hop = useSharedValue(0);
+  const sweep = useSharedValue(0);
+  const width = useSharedValue(0);
+  const imageStyle = useAnimatedStyle(() => ({ transform: [{ translateY: hop.value }] }));
+  const sheenStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: -80 + sweep.value * (width.value + 120) }, { skewX: '-20deg' }],
+  }));
+  useFocusEffect(useCallback(() => {
+    if (!active || reduced) return;
+    const animate = () => {
+      if (AppState.currentState !== 'active') return;
+      hop.value = withSequence(withTiming(-4, { duration: 230 }), withTiming(0, { duration: 180 }),
+        withTiming(-2.5, { duration: 150 }), withTiming(0, { duration: 160 }));
+      sweep.value = 0;
+      sweep.value = withTiming(1, { duration: 860 });
     };
-    const intro=setTimeout(()=>{setReady(true);bounce();},650);
-    const repeat=!reduced && !opened ? setInterval(bounce,4800) : undefined;
-    return ()=>{clearTimeout(intro);clearInterval(repeat);cancelAnimation(hop);};
-  },[hop,reduced,opened]);
-  function openClub(){
-    if(!opened)commit({clubCueRevision:CLUB_HOME_INVITE_REVISION});
-    navigate('/clube');
-  }
-  return <>
-    <Pressable accessibilityRole="button" accessibilityLabel="Marmitinha, abrir Clube KÔMI"
-      onPress={openClub} style={[design.headerAction,{backgroundColor:p.accentSoft}]}>
-      <Animated.View style={[imageStyle,{width:36,height:38,overflow:'visible'}]}>
-        <Image source={require('../../../web/public/brand/entry-v2/smoke.png')} accessible={false} resizeMode="stretch"
-          style={{position:'absolute',width:44,height:20.075,left:0.1,top:5.1}}/>
-        <Image source={require('../../../web/public/brand/entry-v2/face.png')} accessible={false} resizeMode="stretch"
-          style={{position:'absolute',width:96,height:43.8,left:-24.3,top:-9.45,tintColor:theme==='light'?p.textPrimary:undefined}}/>
-      </Animated.View>
-    </Pressable>
-    {cue && <Pressable accessibilityRole="button" accessibilityLabel="Conheça o Clube"
-      onPress={openClub}
-      style={{position:'absolute',top:44,right:13,width:110,paddingHorizontal:8,paddingVertical:3,borderRadius:10,
-        alignItems:'center',backgroundColor:p.actionBg}}>
-      <View pointerEvents="none" style={{position:'absolute',width:9,height:9,top:-4,right:17,borderRadius:2,
-        backgroundColor:p.actionBg,transform:[{rotate:'45deg'}]}}/>
-      <Copy kind="label" color={p.actionText} style={{fontSize:11,lineHeight:14}}>Conheça o Clube</Copy>
-    </Pressable>}
-  </>;
+    const intro = setTimeout(animate, 650);
+    const repeat = setInterval(animate, 4800);
+    return () => {
+      clearTimeout(intro);
+      clearInterval(repeat);
+      cancelAnimation(hop);
+      cancelAnimation(sweep);
+      hop.value = 0;
+      sweep.value = 0;
+    };
+  }, [active, hop, reduced, sweep]));
+  return { imageStyle, sheenStyle, width, reduced };
 }
+
+type ClubMotion = ReturnType<typeof useClubHomeMotion>;
+
+export function ClubMascot({ motion, onPress }: { motion: ClubMotion; onPress: () => void }) {
+  const { p, theme } = useStudio();
+  const [focused, setFocused] = useState(false);
+  return <Pressable accessibilityRole="button" accessibilityLabel="Marmitinha, abrir Clube KÔMI"
+    onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
+    onPress={onPress} style={({ pressed }) => [design.headerAction, {
+      backgroundColor: p.accentSoft, opacity: pressed ? .78 : 1,
+      outlineColor: p.accentText, outlineWidth: focused ? 2 : 0, outlineOffset: 1,
+    }]}>
+    <Animated.View pointerEvents="none" style={[motion.imageStyle, { width: 36, height: 38, overflow: 'hidden' }]}>
+      <Image source={require('../../../web/public/brand/entry-v2/smoke.png')} accessible={false} resizeMode="stretch"
+        style={{ position: 'absolute', width: 44, height: 20.075, left: .1, top: 5.1 }}/>
+      <Image source={require('../../../web/public/brand/entry-v2/face.png')} accessible={false} resizeMode="stretch"
+        style={{ position: 'absolute', width: 96, height: 43.8, left: -24.3, top: -9.45,
+          tintColor: theme === 'light' ? p.textPrimary : undefined }}/>
+    </Animated.View>
+  </Pressable>;
+}
+
+export function ClubHomeInvite({ motion, onPress }: { motion: ClubMotion; onPress: () => void }) {
+  const { p } = useStudio();
+  const [focused, setFocused] = useState(false);
+  return <View style={clubStyles.lane}>
+    <Pressable accessibilityRole="button" accessibilityLabel={CLUB_HOME_INVITE_LABEL}
+      onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} onPress={onPress}
+      onLayout={event => { motion.width.value = event.nativeEvent.layout.width; }}
+      style={({ pressed }) => [design.touch, design.line, clubStyles.invite, {
+        backgroundColor: p.actionBg, opacity: pressed ? .8 : 1,
+        outlineColor: p.accentText, outlineWidth: focused ? 2 : 0, outlineOffset: 2,
+      }]}>
+      {!motion.reduced && <View pointerEvents="none" style={clubStyles.sheenClip}>
+        <Animated.View style={[clubStyles.sheen, { backgroundColor: p.actionText }, motion.sheenStyle]}/>
+      </View>}
+      <KomaIcon name="club-pass" color={p.actionText} treatment="outline" size={19}/>
+      <Copy kind="label" color={p.actionText} style={clubStyles.inviteCopy}>{CLUB_HOME_INVITE_LABEL}</Copy>
+      <KomaIcon name="chevron" color={p.actionText} size={17}/>
+    </Pressable>
+  </View>;
+}
+
+const clubStyles = StyleSheet.create({
+  lane: { width: '100%', maxWidth: 690, alignSelf: 'center', paddingHorizontal: 13, paddingBottom: 4 },
+  invite: { width: '100%', paddingHorizontal: 13, paddingVertical: 6, borderRadius: 24 },
+  inviteCopy: { flex: 1, textAlign: 'center' },
+  sheenClip: { ...StyleSheet.absoluteFillObject, borderRadius: 24, overflow: 'hidden' },
+  sheen: { width: 50, height: '100%', opacity: .12 },
+});

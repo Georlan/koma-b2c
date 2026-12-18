@@ -1,6 +1,13 @@
 import type { PrototypeRestaurant } from './index';
 
-export const CLUB_HOME_INVITE_REVISION = 2;
+export const CLUB_HOME_INVITE_REVISION = 3;
+export const CLUB_HOME_INVITE_LABEL = 'Conheça os benefícios do Clube';
+
+export function shouldShowClubHomeInvite(city:string, stores:readonly PrototypeRestaurant[], seen?:number) {
+  const scoped=stores.some(store=>store.city===city && store.isPartner);
+  // Invite only within the simulated partner area; not a commercial coverage claim.
+  return (seen??0)<CLUB_HOME_INVITE_REVISION && showCompactClubInvite(buildPrototypeClubHome(city,stores),scoped);
+}
 
 
 export type ClubAvailability = 'not-homologated' | 'uncovered' | 'visitor' | 'member' | 'empty' | 'loading' | 'error';

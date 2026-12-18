@@ -1,14 +1,13 @@
-import { CLUB_HOME_INVITE_REVISION } from '@koma-b2c/domain/prototype-club-home';
+import { CLUB_HOME_INVITE_REVISION, shouldShowClubHomeInvite } from '@koma-b2c/domain/prototype-club-home';
 import { useEffect, useState, type ReactNode } from 'react';
 import {
   Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
   type TextInputProps, type TextStyle, type StyleProp, type ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Animated, { useAnimatedStyle, useReducedMotion, withTiming } from 'react-native-reanimated';
 import { type PrototypeRestaurant } from '@koma-b2c/domain';
 import { usePrototype } from '../PrototypeContext';
-import { ClubMascot, NativeLocationHeader } from './location-header';
+import { ClubHomeInvite, ClubMascot, NativeLocationHeader, useClubHomeMotion } from './location-header';
 import { KomaIcon, type KomaIconName } from '../components/KomaIcon';
 import { NativeHomeRestaurantRow } from '../components/NativeHomeRestaurantRow';
 import { useStudio } from './context';
@@ -134,25 +133,33 @@ export function Feedback() {
 }
 
 export function TopBar({ home, orders }: { home?: boolean; orders?: boolean }) {
-  const { p, navigate, push, identity, unread, prefs } = useStudio();
-  const { bag, simulations } = usePrototype();
+  const { p, navigate, push, identity, unread, prefs, stores, commit, panel } = useStudio();
+  const { bag, city, simulations } = usePrototype();
   const activity = home || !!simulations.receipts.length || !!identity.awards.length;
-  const invitePending = home && (prefs.clubCueRevision ?? 0) < CLUB_HOME_INVITE_REVISION;
-  return <View style={[design.topbar, invitePending && { minHeight: 74, paddingBottom: 18 }]}>
-    <NativeLocationHeader home={home}/>
-    {activity ? <Pressable accessibilityRole="button" accessibilityLabel="Avisos"
-      accessibilityValue={{ text: unread ? unread + (unread === 1 ? ' novo' : ' novos') : 'Em dia' }}
-      onPress={() => push({ type: 'activity' })} style={[design.headerAction,{backgroundColor:p.accentSoft}]}>
-      <KomaIcon name="notifications" color={p.textPrimary} />
-      {!!unread && <View style={{ position: 'absolute', top: 0, right: 0, minWidth: 19, minHeight: 19,
-        alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: p.actionBg }}>
-        <Copy kind="label" color={p.actionText} style={{ fontSize: 11, lineHeight: 15 }}>{unread}</Copy>
-      </View>}
-    </Pressable> : !orders && !bag && <Pressable accessibilityRole="button" accessibilityLabel="Pedidos" onPress={() => navigate('/pedidos')} style={design.touch}>
-      <KomaIcon name="orders" color={p.textPrimary} />
-    </Pressable>}
-    {home && <ClubMascot/>}
-  </View>;
+  const invitePending = Boolean(home && shouldShowClubHomeInvite(city, stores, prefs.clubCueRevision));
+  const motion = useClubHomeMotion(invitePending && !panel);
+  function openClub() {
+    if (invitePending) commit({ clubCueRevision: CLUB_HOME_INVITE_REVISION });
+    navigate('/clube');
+  }
+  return <>
+    <View style={design.topbar}>
+      <NativeLocationHeader home={home}/>
+      {activity ? <Pressable accessibilityRole="button" accessibilityLabel="Avisos"
+        accessibilityValue={{ text: unread ? unread + (unread === 1 ? ' novo' : ' novos') : 'Em dia' }}
+        onPress={() => push({ type: 'activity' })} style={[design.headerAction,{backgroundColor:p.accentSoft}]}>
+        <KomaIcon name="notifications" color={p.textPrimary} />
+        {!!unread && <View style={{ position: 'absolute', top: 0, right: 0, minWidth: 19, minHeight: 19,
+          alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: p.actionBg }}>
+          <Copy kind="label" color={p.actionText} style={{ fontSize: 11, lineHeight: 15 }}>{unread}</Copy>
+        </View>}
+      </Pressable> : !orders && !bag && <Pressable accessibilityRole="button" accessibilityLabel="Pedidos" onPress={() => navigate('/pedidos')} style={design.touch}>
+        <KomaIcon name="orders" color={p.textPrimary} />
+      </Pressable>}
+      {home && <ClubMascot motion={motion} onPress={openClub}/>}
+    </View>
+    {invitePending && <ClubHomeInvite motion={motion} onPress={openClub}/>}
+  </>;
 }
 
 export function Page({ children, home, scroll = true, register, orders }: {
@@ -206,21 +213,19 @@ export function DockItem({ name, label, selected, onPress, center }: {
   name: KomaIconName; label: string; selected: boolean; center: boolean; onPress: () => void;
 }) {
   const { p } = useStudio();
-  const reduced = useReducedMotion();
-  const indicator = useAnimatedStyle(() => ({
-    transform: [{ translateY: reduced ? 0 : withTiming(selected ? -2 : 0, { duration: 130 }) }],
-  }));
+  const [focused, setFocused] = useState(false);
+  const filled = center && selected;
   return <Pressable accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected }}
-    style={({ pressed }) => [design.touch, { flex: 1, paddingVertical: 5, opacity: pressed ? .68 : 1 }]} onPress={onPress}>
-    <Animated.View style={[design.touch, center && {
-      borderRadius: 22, marginTop: -7, marginBottom: 7,
-      backgroundColor: selected ? p.actionBg : p.panel,
-      borderColor: selected ? p.actionBg : p.border, borderWidth: 1,
-    }, indicator]}>
-      <KomaIcon name={name} treatment="outline" size={center ? 26 : 23}
-        color={center ? selected ? p.actionText : p.textPrimary : selected ? p.accentText : p.textMuted} />
-    </Animated.View>
+    onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} onPress={onPress}
+    style={({ pressed }) => [design.touch, { flex: 1, paddingVertical: 3, gap: 1, opacity: pressed ? .68 : 1,
+      outlineColor: p.accentText, outlineWidth: focused ? 2 : 0, outlineOffset: -2 }]}>
+    <View style={{ width: 42, height: 32, alignItems: 'center', justifyContent: 'center', borderRadius: 16,
+      backgroundColor: filled ? p.actionBg : selected ? p.accentSoft : center ? p.raised : undefined,
+      borderColor: center && !selected ? p.border : undefined, borderWidth: center && !selected ? 1 : 0 }}>
+      <KomaIcon name={name} treatment="outline" size={center ? 23 : 22}
+        color={filled ? p.actionText : selected ? p.accentText : center ? p.textPrimary : p.textMuted} />
+    </View>
     <Copy kind="label" style={{ fontSize: 11, lineHeight: 15, textAlign: 'center' }} color={selected ? p.accentText : p.textMuted}>{label}</Copy>
-    <View style={{ height: 3, marginTop: 2, borderRadius: 2, width: 18, backgroundColor: selected ? p.actionBg : undefined }} />
+    <View pointerEvents="none" style={{ height: 2, borderRadius: 2, width: 16, backgroundColor: selected ? p.accentText : undefined }} />
   </Pressable>;
 }

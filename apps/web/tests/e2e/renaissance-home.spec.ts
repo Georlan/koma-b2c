@@ -144,7 +144,7 @@ test('rotação exige exposição, pausa, foco e movimento reduzido são respeit
 
 test('falha da arte mantém destino e contraste nos dois temas', async ({ page }, info) => {
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
-  await page.route(/\/images\/(burger-hero\.jpg|sabores-da-terra\.webp)$/, route => route.abort());
+  await page.route(/\/images\/(koma-campanha-burger\.webp|sabores-da-terra-recorte\.webp)$/, route => route.abort());
   await page.goto(home);
   const cover = page.locator('.kr-cover');
   await expect(cover.locator('.kr-facade')).toBeVisible();
@@ -159,4 +159,28 @@ test('falha da arte mantém destino e contraste nos dois temas', async ({ page }
   if (info.project.use.hasTouch) await cover.tap();
   else await cover.click();
   await expect(page.getByRole('heading', { name: name === 'brasa' ? 'Brasa do Vale Burger' : 'Marmitaria Raiz' })).toBeVisible();
+});
+
+test('recortes históricos usam trilhas separadas e ficam estáticos com redução de movimento', async ({ page }) => {
+  await page.goto(home);
+  const stage = page.locator('.kr-cover');
+  await expect(stage.locator('[data-motion-layer=food]')).toBeVisible();
+  const timeline = () => stage.evaluate(node => node.getAnimations({ subtree: true }).map(a => a.id));
+  await expect.poll(timeline).toEqual(expect.arrayContaining([
+    'komi-campaign:food', 'komi-campaign:backdrop', 'komi-campaign:arc', 'komi-campaign:title', 'komi-campaign:cta'
+  ]));
+  const transforms = await stage.evaluate(node => {
+    const photo = node.querySelector('[data-motion-layer=food]')!;
+    const animation = photo.getAnimations().find(a => a.id === 'komi-campaign:food')!;
+    animation.pause();
+    animation.currentTime = 0;
+    const first = getComputedStyle(photo).transform;
+    animation.currentTime = 870;
+    return [first, getComputedStyle(photo).transform];
+  });
+  expect(transforms[0]).not.toEqual(transforms[1]);
+  await expect(page.locator('.kr-poster').getByRole('button', { name: /pausar|play|vídeo/i })).toHaveCount(0);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect.poll(timeline).toEqual([]);
+  await expect(stage.locator('[data-motion-layer=food]')).toBeVisible();
 });

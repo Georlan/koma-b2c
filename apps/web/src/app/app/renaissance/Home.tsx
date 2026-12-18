@@ -4,6 +4,7 @@ import type { PrototypeRestaurant } from '@koma-b2c/domain';
 import { getStoreStatus, hasVerifiedCatalogRating } from '@koma-b2c/domain/prototype-explore';
 import { localEditorialMinute } from '@koma-b2c/domain/prototype-home-editorial';
 import { restaurantHome } from '@koma-b2c/domain/restaurant-home';
+import { renaissanceHomeCampaigns } from '@koma-b2c/domain/renaissance-home-campaigns';
 import { formatMoney } from '@/components/ds/formatMoney';
 import { useKomi, useSession } from './context';
 import { KomaIcon } from '@/components/ds/KomaIcon';
@@ -63,7 +64,8 @@ function CityHome() {
     }
   }, [category]);
   const completed = data.tickets.filter(t => t.state === 'complete').map(t => t.order.restaurant_id);
-  const { sections, categories, campaigns, canOrder, hasCatalog, filtered } = restaurantHome(catalog, {
+  const campaigns = renaissanceHomeCampaigns(catalog, city);
+  const { sections, categories, canOrder, hasCatalog, filtered } = restaurantHome(catalog, {
     city, minute, query, category, saved, completed, preferences: data.preferences,
   });
   if (!hasCatalog) return <section className="kr-stack kr-nocity">

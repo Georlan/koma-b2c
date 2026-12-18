@@ -3,6 +3,7 @@ import { AppState, Image, Pressable, ScrollView, View, type LayoutRectangle } fr
 import { useFocusEffect } from 'expo-router';
 import { KOMA_CLUBE_PLANS } from '@koma-b2c/domain';
 import { restaurantHome } from '@koma-b2c/domain/restaurant-home';
+import { renaissanceHomeCampaigns } from '@koma-b2c/domain/renaissance-home-campaigns';
 import { RENAISSANCE_CUISINE_ART } from '@koma-b2c/design-tokens/renaissance-cuisines';
 import { buildPrototypeClubHome, CLUB_HOME_COPY } from '@koma-b2c/domain/prototype-club-home';
 import { HOME_FILTERS, matchesHomeFilters, toggleHomeFilter, type HomeFilter } from '@koma-b2c/domain/prototype-home-filters';
@@ -67,6 +68,7 @@ function CityHome() {
   }, []));
 
   const completed = simulations.history?.filter(item => item.phase === 'complete').map(item => item.restaurantId);
+  const campaigns = renaissanceHomeCampaigns(catalog, city);
   const home = restaurantHome(catalog, { city, minute, query, category, saved: savedIds, completed });
   const available = HOME_FILTERS.filter(filter => home.canOrder && stores.some(s => matchesHomeFilters(s, [filter.id])));
   const sections = filters.length ? home.sections.map(section => ({
@@ -112,7 +114,7 @@ function CityHome() {
       {available.map(({ id, label }) =>
         <Action label={label} key={id} selected={filters.includes(id)} onPress={() => setFilters(toggleHomeFilter(filters, id))} />)}
     </View>}
-    <RestaurantPosters campaigns={filters.length ? [] : home.campaigns}
+    <RestaurantPosters campaigns={campaigns}
       visible={visible && !focused && !interacting && !open}
       onLayout={layout => { viewport.current.poster = layout; measure(); }} />
     <Rail>

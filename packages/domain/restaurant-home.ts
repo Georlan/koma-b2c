@@ -3,11 +3,6 @@ import { getStoreStatus, MARKET_CATEGORY_LABELS, matchesCatalogFields, normalize
 import { homeDiscover } from './prototype-home-discovery';
 import { FOOD_CUISINES, foodCuisine } from './renaissance-cuisines';
 
-const prints = [
-  { id: 'rest-01', art: 'brasa', lines: ['Brasa do', 'Vale Burger'] },
-  { id: 'rest-02', art: 'raiz', lines: ['Marmitaria', 'Raiz'] },
-] as const;
-
 type HomeOptions = {
   city: string; minute: number | null; query: string; category: string;
   saved?: readonly string[]; preferences?: readonly string[]; completed?: readonly string[];
@@ -30,12 +25,6 @@ export function restaurantHome(catalog: readonly PrototypeRestaurant[], {
   const open = matches.filter(s => getStoreStatus(s) === 'pedidos');
   const canOrder = orderable.size > 0;
   const context = { city, minute, saved, preferences, exclude: [] };
-  const lead = homeDiscover(open, context)?.items[0]?.store.id;
-  const campaigns = term ? [] : prints.flatMap(print => {
-    const store = open.find(s => s.id === print.id);
-    return store ? [{ store, art: print.art, lines: print.lines }] : [];
-  }).sort((a, b) => Number(b.store.id === lead) - Number(a.store.id === lead));
-
   const sections: Section[] = [];
   const shown = new Set<string>();
   function section(title: string, candidates: PrototypeRestaurant[], editorial = false) {
@@ -58,6 +47,5 @@ export function restaurantHome(catalog: readonly PrototypeRestaurant[], {
     }
     section('Guia da cidade', matches.filter(s => getStoreStatus(s) !== 'pedidos'));
   }
-  return { campaigns, sections, categories, hasCatalog: !!local.length, canOrder, filtered };
+  return { sections, categories, hasCatalog: !!local.length, canOrder, filtered };
 }
-export type RestaurantCampaign = ReturnType<typeof restaurantHome>['campaigns'][number];

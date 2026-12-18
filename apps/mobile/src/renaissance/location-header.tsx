@@ -3,7 +3,6 @@ import { Image, Pressable, View } from 'react-native';
 import Animated, { cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { activeDeliveryAddress, DELIVERY_CITIES } from '@koma-b2c/domain/prototype-home-personal';
 import { LOCATION_MESSAGES } from '@koma-b2c/domain/prototype-browse-location';
-import { RENAISSANCE } from '@koma-b2c/design-tokens/renaissance';
 import { KOMI_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
 import { NativeAddressPanel, NativeHomePanel } from '../components/NativeHomePanels';
 import { KomaIcon } from '../components/KomaIcon';
@@ -83,7 +82,7 @@ export function ClubMascot() {
   }, [bounce, reduced]);
   return <Pressable accessibilityRole="button" accessibilityLabel="Marmitinha, abrir Clube KÔMI"
     onPress={() => navigate('/clube')} style={design.touch}>
-    <Animated.View style={[imageStyle, { width: 36, height: 38, borderRadius: 13, overflow: 'hidden', backgroundColor: RENAISSANCE.black }]}>
+    <Animated.View style={[imageStyle, { width: 36, height: 38, overflow: 'hidden' }]}>
       {[require('../../../web/public/brand/entry-v2/smoke.png'), require('../../../web/public/brand/entry-v2/face.png')].map((source,index) =>
         <Image key={index} source={source} accessible={false}
           resizeMode="stretch" style={{ position: 'absolute', width: 80, height: 36.5, left: -17, top: 1 }}/>)}

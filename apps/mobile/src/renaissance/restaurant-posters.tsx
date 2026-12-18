@@ -6,7 +6,7 @@ import Svg, { Defs, Ellipse, Path, RadialGradient, Stop } from 'react-native-svg
 import { CampaignMotionLayer } from '../components/CampaignMotionLayer';
 import { useFocusEffect } from 'expo-router';
 import { campaignIndex, HOME_CAMPAIGN_HOLD_MS, nativeCampaignSwipeDirection } from '@koma-b2c/domain/prototype-home-carousel';
-import type { RestaurantCampaign } from '@koma-b2c/domain/restaurant-home';
+import type { RestaurantCampaign } from '@koma-b2c/domain/renaissance-home-campaigns';
 import { KOMI_CAMPAIGN_INKS } from '@koma-b2c/design-tokens/komi-consumer';
 import { HOME_EDITORIAL_VIEWBOX } from '@koma-b2c/domain/prototype-home-editorial-geometry';
 import { RENAISSANCE_POSTER_ART } from '@koma-b2c/domain/renaissance-poster-art';

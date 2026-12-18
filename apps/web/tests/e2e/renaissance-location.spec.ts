@@ -29,6 +29,7 @@ test('endereço com apelido persiste no perfil local e o mascote abre o Clube', 
   await page.getByRole('button', { name: 'Início' }).click();
   const mascot = header.getByRole('button', { name: /Marmitinha, abrir Clube/ });
   await expect(mascot.locator('img[src$="entry-v2/face.png"]')).toBeVisible();
+  await expect(mascot.locator('.kr-marmitinha')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   await mascot.click();
   await expect(page).toHaveURL(/#club$/);
   await expect(page.getByRole('heading', { name: 'Clube KÔMI' })).toBeVisible();

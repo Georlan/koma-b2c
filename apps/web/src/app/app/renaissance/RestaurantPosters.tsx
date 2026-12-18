@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { ArrowRight, ChevronRight } from 'lucide-react';
-import type { RestaurantCampaign } from '@koma-b2c/domain/restaurant-home';
+import type { RestaurantCampaign } from '@koma-b2c/domain/renaissance-home-campaigns';
 import { campaignIndex, campaignSwipeDirection, HOME_CAMPAIGN_HOLD_MS } from '@koma-b2c/domain/prototype-home-carousel';
 import { useKomi, useSession } from './context';
 import { SHEET_CHANGE, StoreArt } from './common';

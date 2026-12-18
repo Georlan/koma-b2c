@@ -6,7 +6,8 @@ test.skip(process.env.KOMI_RENAISSANCE_QA !== '1', 'Prévia isolada de QA');
 const home = '/app/renaissance#home';
 const btn = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' });
 
-test('busca só de restaurantes, filtro reversível, um cartaz e volta ao contexto', async ({ page }) => {
+test('busca e categorias filtram só a lista e mantêm a campanha separada', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(home);
   const main = page.getByRole('main');
   const search = main.getByRole('searchbox');
@@ -22,13 +23,18 @@ test('busca só de restaurantes, filtro reversível, um cartaz e volta ao contex
   await btn(page, 'Todas').click();
   await expect(main.locator('video')).toHaveCount(0);
   await expect(main).not.toContainText(/Ver vídeo|O que comer|Smash Duplo|R\$/);
+  await btn(page, /Próximo cartaz/).click();
+  const banner = main.locator('.kr-cover');
+  await expect(banner).toHaveAttribute('data-theme', 'raiz');
   await btn(page, 'Hambúrguer').click();
   await expect(rows).toHaveCount(1);
-  await expect(main.locator('.kr-cover')).toHaveAttribute('data-theme', 'brasa');
-  await expect(btn(page, /Próximo cartaz|Pausar rotação/)).toHaveCount(0);
+  await expect(rows.first()).toContainText('Brasa do Vale Burger');
+  await expect(banner).toHaveAttribute('data-theme', 'raiz');
+  await expect(btn(page, /Próximo cartaz/)).toHaveCount(1);
   await btn(page, 'Hambúrguer').click();
   await search.fill('frango');
   await expect(rows).toHaveCount(0);
+  await expect(banner).toHaveAttribute('data-theme', 'raiz');
   await expect(btn(page, 'Limpar busca e filtros')).toBeVisible();
   await search.fill('cafe');
   await expect(rows).toHaveCount(1);

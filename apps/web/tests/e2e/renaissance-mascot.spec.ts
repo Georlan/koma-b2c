@@ -172,18 +172,18 @@ test('Marmitinha mexe em mais de um ciclo sem mover os botões e respeita movime
   expect(samples?.first).toBeLessThan(-3.5);
   expect(samples?.rest).toBe(0);
   expect(samples?.second).toBeLessThan(-3.5);
-  const spark=mascot.locator('.kr-club-spark');
-  await expect(spark).toHaveText('');
-  const sparkRise=await spark.evaluate(node=>{
-    const motion=node.getAnimations().find(anim=>anim instanceof CSSAnimation && anim.animationName==='kr-club-spark-out')!;
+  const cueLabel=mascot.locator('.kr-club-cue-label');
+  await expect(mascot.locator('.kr-club-spark')).toHaveCount(0);
+  const cueScale=await cueLabel.evaluate(node=>{
+    const motion=node.getAnimations().find(anim=>anim instanceof CSSAnimation && anim.animationName==='kr-club-label-beat')!;
     motion.pause();
-    motion.currentTime=480;
-    return new DOMMatrixReadOnly(getComputedStyle(node).transform).m42;
+    motion.currentTime=432;
+    return new DOMMatrixReadOnly(getComputedStyle(node).transform).a;
   });
-  expect(sparkRise).toBeLessThan(-6);
+  expect(cueScale).toBeGreaterThan(1.06);
   expect([await mascot.boundingBox(),await bell.boundingBox()]).toEqual(rootBefore);
   await page.emulateMedia({reducedMotion:'reduce'});
   await expect.poll(()=>silhouette.evaluate(node=>node.getAnimations().length)).toBe(0);
-  await expect.poll(()=>spark.evaluate(node=>node.getAnimations().length)).toBe(0);
+  await expect.poll(()=>cueLabel.evaluate(node=>node.getAnimations().length)).toBe(0);
   await expect(mascot.locator('.kr-club-cue')).toBeVisible();
 });

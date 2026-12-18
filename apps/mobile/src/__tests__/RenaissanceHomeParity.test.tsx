@@ -1,9 +1,24 @@
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import { StyleSheet, View } from 'react-native';
+import { withTiming } from 'react-native-reanimated';
 import { RENAISSANCE_CATALOG } from '@koma-b2c/domain/renaissance-catalog';
 import { RENAISSANCE_HOME_INKS, RENAISSANCE_FACADE_INKS } from '@koma-b2c/design-tokens/renaissance';
 import { DockItem, HomeVenueRow } from '../renaissance/ui';
 
+jest.mock('react-native-reanimated', () => {
+  const { View } = require('react-native');
+  return {
+    __esModule: true, default: { View, createAnimatedComponent: (c: unknown) => c }, createAnimatedComponent: (c: unknown) => c,
+    useSharedValue: (value: number) => require('react').useRef({ value }).current,
+    useAnimatedStyle: (style: () => unknown) => style(),
+    useReducedMotion: () => false,
+    interpolate: (value: number) => value,
+    Easing: { bezier: () => (value: number) => value },
+    cancelAnimation: jest.fn(),
+    withSequence: (...values: unknown[]) => values.at(-1),
+    withTiming: jest.fn((value: number) => value),
+  };
+});
 jest.mock('../renaissance/context', () => ({
   useStudio: () => ({ theme: 'dark', p: require('@koma-b2c/design-tokens/renaissance').RENAISSANCE.dark, fonts: true }),
 }));
@@ -69,5 +84,33 @@ test('dock usa marca superior só na aba ativa e bilhete decorativo do Clube sem
   expect(onHome).not.toHaveBeenCalled();
   await app.rerender(tabs(true));
   expect(screen.queryByTestId('renaissance-dock-current-mark', decoration)).toBeNull();
+  expect(screen.getByRole('tab', { name: 'Clube', selected: true })).toBeOnTheScreen();
+});
+
+test('dock anima só ao trocar aba, recolhe o ticket e mantém rótulos e teclas estáveis', async () => {
+  const move = jest.mocked(withTiming);
+  const tab = (club: boolean, reducedMotion = false) => <View>
+    <DockItem name="home" label="Início" selected={!club} center={false} reducedMotion={reducedMotion} onPress={jest.fn()}/>
+    <DockItem name="club-pass" label="Clube" selected={club} center reducedMotion={reducedMotion} onPress={jest.fn()}/>
+  </View>;
+  move.mockClear();
+  const app = await render(tab(false));
+  expect(move).toHaveBeenCalledWith(1, expect.objectContaining({ duration: 220 }));
+  move.mockClear();
+  await app.rerender(tab(false));
+  expect(move).not.toHaveBeenCalled();
+  await app.rerender(tab(true));
+  expect(move).toHaveBeenCalledWith(12, expect.objectContaining({ duration: 320 }));
+  expect(move).toHaveBeenCalledWith(.6, expect.objectContaining({ duration: 168 }));
+  expect(move).toHaveBeenCalledWith(1, expect.objectContaining({ duration: 112 }));
+  move.mockClear();
+  await app.rerender(tab(false));
+  expect(move).toHaveBeenCalledWith(-9, expect.objectContaining({ duration: 320 }));
+  expect(move).toHaveBeenCalledWith(1, expect.objectContaining({ duration: 220 }));
+  expect(StyleSheet.flatten(screen.getByText('Início').props.style).transform).toBeUndefined();
+  expect(StyleSheet.flatten(screen.getByRole('tab', { name: 'Início' }).props.style).transform).toBeUndefined();
+  move.mockClear();
+  await app.rerender(tab(true, true));
+  expect(move).not.toHaveBeenCalled();
   expect(screen.getByRole('tab', { name: 'Clube', selected: true })).toBeOnTheScreen();
 });

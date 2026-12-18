@@ -1,10 +1,11 @@
 import { CLUB_HOME_INVITE_REVISION, shouldShowClubHomeInvite } from '@koma-b2c/domain/prototype-club-home';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View,
   type TextInputProps, type TextStyle, type StyleProp, type ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Animated, { cancelAnimation, Easing, interpolate, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { type PrototypeRestaurant } from '@koma-b2c/domain';
 import { getHomeRestaurantRow } from '@koma-b2c/domain/prototype-home-restaurant-row';
 import { RENAISSANCE, RENAISSANCE_HOME_INKS } from '@koma-b2c/design-tokens/renaissance';
@@ -296,27 +297,85 @@ export function Mark({ icon, label, selected, onPress }: {
   </Pressable>;
 }
 
-export function DockItem({ name, label, selected, onPress, center }: {
-  name: KomaIconName; label: string; selected: boolean; onPress: () => void; center: boolean;
+export function DockItem({ name, label, selected, onPress, center, reducedMotion = false }: {
+  name: KomaIconName; label: string; selected: boolean; onPress: () => void; center: boolean; reducedMotion?: boolean;
 }) {
   const { theme } = useStudio();
   const inks = RENAISSANCE_HOME_INKS[theme];
   const [focused, setFocused] = useState(false);
   const iconInk = center ? selected ? RENAISSANCE.black : inks.ink : selected ? inks.accent : inks.muted;
+  const registered = useRef<boolean | null>(null);
+  const focusPose = useSharedValue(1);
+  const activeMark = useSharedValue(1);
+  const ticketTurn = useSharedValue(selected ? 12 : -9);
+  const iconMotion = useAnimatedStyle(() => ({
+    transform: [
+      { translateY: interpolate(focusPose.value, [0, .6, 1], [3, -3, 0]) },
+      { scale: interpolate(focusPose.value, [0, .6, 1], [.9, 1.07, 1]) },
+    ],
+  }));
+  const markMotion = useAnimatedStyle(() => ({ transform: [{ scaleX: activeMark.value }] }));
+  const ticketMotion = useAnimatedStyle(() => ({ transform: [{ rotate: `${ticketTurn.value}deg` }] }));
+
+  useEffect(() => {
+    const previous = registered.current;
+    registered.current = selected;
+    const selectionChanged = previous !== selected;
+    cancelAnimation(focusPose);
+    cancelAnimation(activeMark);
+    cancelAnimation(ticketTurn);
+
+    if (reducedMotion || !selected) {
+      focusPose.value = 1;
+      activeMark.value = 1;
+    }
+    if (reducedMotion) {
+      ticketTurn.value = selected ? 12 : -9;
+      return;
+    }
+    if (!selectionChanged) return;
+    const easing = Easing.bezier(.16, .72, .3, 1);
+    if (center && previous !== null) {
+      ticketTurn.value = withTiming(selected ? 12 : -9, { duration: 320, easing });
+    }
+    if (!selected) return;
+    // Same key poses and timings as the Renaissance browser dock. Only the
+    // marked/illustrated view moves: the label, tab and touch region stay put.
+    focusPose.value = 0;
+    focusPose.value = withSequence(withTiming(.6, { duration: 168, easing }), withTiming(1, { duration: 112, easing }));
+    if (!center) {
+      activeMark.value = .3;
+      activeMark.value = withTiming(1, { duration: 220, easing });
+    }
+  }, [center, selected, reducedMotion, focusPose, activeMark, ticketTurn]);
+  useEffect(() => () => {
+    registered.current = null;
+    cancelAnimation(focusPose);
+    cancelAnimation(activeMark);
+    cancelAnimation(ticketTurn);
+  }, [focusPose, activeMark, ticketTurn]);
+
   return <Pressable accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected }}
     onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} onPress={onPress}
     style={({ pressed }) => [design.touch, dockStyles.tab, { opacity: pressed ? .7 : 1,
       outlineColor: inks.accent, outlineWidth: focused ? 2 : 0, outlineOffset: -2 }]}>
-    {!center && selected && <View pointerEvents="none" style={dockStyles.mark} importantForAccessibility="no-hide-descendants">
+    {!center && selected && <Animated.View pointerEvents="none" style={[dockStyles.mark, markMotion]}
+      importantForAccessibility="no-hide-descendants">
       <HomeDockMark color={inks.accent}/>
-    </View>}
+    </Animated.View>}
     <View pointerEvents="none" style={dockStyles.icon}>
       {center ? <View style={dockStyles.ticket}>
-        <HomeDockTicket selected={selected} color={selected ? RENAISSANCE.brand : inks.tint}/>
-        <View style={dockStyles.ticketStamp}><KomaIcon name={name} size={29} color={iconInk}/></View>
-      </View> : name === 'explore' ? <HomeAccentIcon name="compass" color={iconInk}/>
-        : name === 'journal' ? <HomeAccentIcon name="book" color={iconInk}/>
-        : <KomaIcon name={name} color={iconInk} size={22}/>}
+        <Animated.View style={[StyleSheet.absoluteFillObject, ticketMotion]}>
+          <HomeDockTicket color={selected ? RENAISSANCE.brand : inks.tint}/>
+        </Animated.View>
+        <Animated.View style={iconMotion}>
+          <View style={dockStyles.ticketStamp}><KomaIcon name={name} size={29} color={iconInk}/></View>
+        </Animated.View>
+      </View> : <Animated.View style={iconMotion}>
+        {name === 'explore' ? <HomeAccentIcon name="compass" color={iconInk}/>
+          : name === 'journal' ? <HomeAccentIcon name="book" color={iconInk}/>
+          : <KomaIcon name={name} color={iconInk} size={22}/>}
+      </Animated.View>}
     </View>
     <Copy kind={selected ? 'label' : 'meta'} style={dockStyles.label} color={selected ? inks.accent : inks.muted}>{label}</Copy>
   </Pressable>;

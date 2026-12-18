@@ -77,9 +77,8 @@ export function HomeDockMark({ color }: { color: string }) {
   </Svg>;
 }
 
-export function HomeDockTicket({ selected, color }: { selected: boolean; color: string }) {
-  return <Svg accessible={false} testID="renaissance-dock-ticket" width={54} height={51} viewBox="0 0 100 100" preserveAspectRatio="none"
-    style={{ position: 'absolute', transform: [{ rotate: selected ? '12deg' : '-9deg' }] }}>
+export function HomeDockTicket({ color }: { color: string }) {
+  return <Svg accessible={false} testID="renaissance-dock-ticket" width={54} height={51} viewBox="0 0 100 100" preserveAspectRatio="none">
     <Path fill={color} d="M49 0 59 6 70 3 77 12 89 14 91 26 99 34 96 46 100 56 93 65 93 77 82 81 77 92 65 92 55 100 45 96 33 99 24 90 12 88 10 77 1 70 4 57 0 46 6 38 6 25 17 20 22 9 34 10Z"/>
   </Svg>;
 }

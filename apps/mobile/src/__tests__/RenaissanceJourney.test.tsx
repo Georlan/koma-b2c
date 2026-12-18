@@ -74,7 +74,7 @@ jest.mock('react-native-reanimated', () => {
   return {
     __esModule: true, default: { View, Text, createAnimatedComponent: (c: unknown) => c }, createAnimatedComponent: (c: unknown) => c, useReducedMotion: () => mockReduced,
     useSharedValue: (value: unknown) => require('react').useRef({ value }).current,
-    cancelAnimation: jest.fn(), Easing: { linear: jest.fn() }, runOnJS: (fn: unknown) => fn,
+    cancelAnimation: jest.fn(), Easing: { linear: jest.fn(), bezier: jest.fn() }, runOnJS: (fn: unknown) => fn,
     useEvent: () => jest.fn(), useAnimatedStyle: () => ({}), withTiming: jest.fn((value: unknown) => value), withSequence: (...values: unknown[]) => values.at(-1), FadeIn: entry, FadeInUp: entry,
     ReduceMotion: { System: 0 },
   };

@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { AccessibilityInfo, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Tabs } from 'expo-router';
 import { RENAISSANCE_HOME_INKS } from '@koma-b2c/design-tokens/renaissance';
@@ -29,6 +29,11 @@ const destinations = [
 export function Dock({ state, navigation }: Pick<BottomTabBarProps, 'state' | 'navigation'>) {
   const { p, theme, navigate, panel } = useStudio();
   const inks = RENAISSANCE_HOME_INKS[theme];
+  const [reducedMotion, setReducedMotion] = useState(useReducedMotion());
+  useEffect(() => {
+    const listener = AccessibilityInfo.addEventListener('reduceMotionChanged', setReducedMotion);
+    return () => listener.remove();
+  }, []);
   const { bag, simulations } = usePrototype();
   const active = simulations.receipts.find(receipt => ongoing(receipt.phase));
   const count = bag?.lines.reduce((sum, line) => sum + line.quantity, 0) ?? 0;
@@ -48,6 +53,7 @@ export function Dock({ state, navigation }: Pick<BottomTabBarProps, 'state' | 'n
       {destinations.map(([name, label, icon]) => {
         const route = state.routes.find(tab => tab.name === name);
         return <DockItem key={name} name={icon} label={label} selected={current === name} center={name === 'clube'}
+          reducedMotion={reducedMotion}
           onPress={() => {
             if (!route) return;
             const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });

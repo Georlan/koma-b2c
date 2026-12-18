@@ -1,7 +1,7 @@
 import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { ArrowUpRight, ArrowRight, Search, Map, Bookmark, Star, BookOpen, ChevronRight, ReceiptText, ShoppingBag, X } from 'lucide-react';
 import type { PrototypeRestaurant } from '@koma-b2c/domain';
-import { getStoreStatus, hasVerifiedCatalogRating } from '@koma-b2c/domain/prototype-explore';
+import { getHomeRestaurantRow } from '@koma-b2c/domain/prototype-home-restaurant-row';
 import { localEditorialMinute } from '@koma-b2c/domain/prototype-home-editorial';
 import { restaurantHome } from '@koma-b2c/domain/restaurant-home';
 import { renaissanceHomeCampaigns } from '@koma-b2c/domain/renaissance-home-campaigns';
@@ -21,17 +21,25 @@ function Venue({ store, editorial }: { store: PrototypeRestaurant; editorial: bo
   const { go } = useKomi();
   const { data } = useSession();
   const lastVisit = data.personal && data.identity.entries[0]?.restaurantId === store.id;
-  const pickup = getStoreStatus(store) === 'pedidos' && store.modalities.includes('Retirada');
+  const row = getHomeRestaurantRow(store);
+  const delivery = row.availability === 'pedidos' && row.delivery;
+  const deliveryInfo = delivery ? [row.estimate, row.feeCents === 0 ? 'Entrega grátis'
+    : row.feeCents !== null ? 'Entrega ' + formatMoney(row.feeCents) : 'Entrega'].filter(Boolean).join(' · ')
+    : row.availability === 'pedidos' && row.pickup && !row.dineIn ? 'Só retirada'
+    : row.availability === 'pedidos' && row.pickup ? 'Retirada' : null;
   return <div className="kr-venue">
     <button onClick={() => go('store', store.id)}>
       {editorial ? <Street id={store.id}/> : <StoreArt store={store}/>}
       <span className="kr-venue-details">
         {lastVisit && <small className="kr-label">Última visita</small>}
-        <strong>{store.name}</strong>
-        <span>{store.category} · {store.neighborhood}{pickup && ' · Retirada'}</span>
-        <span><Status store={store}/>{hasVerifiedCatalogRating(store) && <span className="kr-rating">
-          <Star fill="currentColor" size={13}/>{store.verifiedRating.toFixed(1).replace('.', ',')} <span>({store.verifiedCount})</span>
-        </span>}</span>
+        <span className="kr-venue-title">
+          <strong>{store.name}</strong>
+          {row.hasRating && store.verifiedRating !== null && <span className="kr-rating" aria-label={`Nota ${store.verifiedRating} de 5`}>
+            <Star aria-hidden="true" fill="currentColor" size={13}/>{store.verifiedRating.toFixed(1).replace('.', ',')}
+          </span>}
+        </span>
+        <span>{store.category} · {store.neighborhood}</span>
+        <span><Status store={store}/>{deliveryInfo && <span>{deliveryInfo}</span>}</span>
       </span>
     </button>
     <Save store={store}/>
@@ -82,7 +90,7 @@ function CityHome() {
       {query ? <button className="kr-icon" aria-label="Limpar busca" onClick={() => { setQuery(''); input.current?.focus(); }}><X size={19}/></button> :
         <button className="kr-icon" onClick={() => go('map')} aria-label="Abrir mapa"><Map size={20}/></button>}
     </div>
-    {!!campaigns.length && <RestaurantPosters campaigns={campaigns}/>}
+    <RestaurantPosters campaigns={campaigns}/>
     <div ref={kitchens} className="kr-kitchens" role="group" aria-label="Tipos de cozinha">
       {[{id:'',label:'Todas',art:'all' as const}, ...categories].map(c=>{
         const art=RENAISSANCE_CUISINE_ART[c.art];

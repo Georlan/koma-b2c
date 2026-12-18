@@ -34,7 +34,7 @@ export function NativeKomiSearchField({ theme, variant = 'home', value, onChange
 
 const styles = StyleSheet.create({
   search: { minHeight: 44, flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 12, paddingHorizontal: 10, gap: 8 },
-  home: { minHeight: 46, borderRadius: 11, gap: 9 },
+  home: { minHeight: 44, borderRadius: 11, gap: 9 },
   input: { flex: 1, minHeight: 44, minWidth: 0 },
   homeInput: { fontSize: 15 },
   clear: { width: 44, height: 44, flexShrink: 0, alignItems: 'center', justifyContent: 'center', marginRight: -7, borderRadius: 22 },

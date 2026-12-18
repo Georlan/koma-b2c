@@ -1,5 +1,5 @@
 import boundaries from './prototype-city-bounds.json';
-import { DELIVERY_CITIES, type DeliveryCity } from './prototype-home-personal';
+import { DELIVERY_CITIES, type DeliveryCity, type DeliveryAddress } from './prototype-home-personal';
 
 export type GeoPoint = { latitude: number; longitude: number };
 export type PositionSample = GeoPoint & { accuracy: number | null };
@@ -106,4 +106,16 @@ export function findDemoBrowseAddress(query: string): DemoBrowseAddress | undefi
 export function cityFromCompletedOrder(modality: string, storeCity: string, deliveryCity?: DeliveryCity) {
   const city = modality === 'delivery' ? deliveryCity : storeCity;
   return DELIVERY_CITIES.find(value => value === city);
+}
+
+/** Compare to an exact known point, or use a confidently resolved different city.
+ * A manually typed street in the same city is not a reliable GPS comparison. */
+export function deliveryLocationMismatch(sample: PositionSample, address: Pick<DeliveryAddress, 'street' | 'number' | 'city'>) {
+  const location = resolveBrowsePosition(sample);
+  const known = findDemoBrowseAddress(address.street + ', ' + address.number + ', ' + address.city);
+  const { accuracy } = sample;
+  if (known && valid(sample) && accuracy !== null && Number.isFinite(accuracy) && accuracy >= 0 && accuracy <= MAX_BROWSE_ACCURACY_METERS) {
+    return distanceMeters(known.location.point, sample) - accuracy >= 350 ? 'distance' as const : null;
+  }
+  return location.state === 'found' && location.location.city !== address.city ? 'city' as const : null;
 }

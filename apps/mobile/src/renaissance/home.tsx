@@ -16,7 +16,7 @@ import { Impressao } from './impressao';
 import { RestaurantPosters } from './restaurant-posters';
 import { KomaIcon } from '../components/KomaIcon';
 import { catalog, useStudio } from './context';
-import { Action, Copy, design, Details, LineLink, Page, Rail, StoreRow } from './ui';
+import { Action, Copy, design, Details, LineLink, Page, StoreRow } from './ui';
 
 const mascot = require('../../../web/public/brand/entry-v2/face.png');
 
@@ -117,27 +117,27 @@ function CityHome() {
     <RestaurantPosters campaigns={campaigns}
       visible={visible && !focused && !interacting && !open}
       onLayout={layout => { viewport.current.poster = layout; measure(); }} />
-    <Rail>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
+      contentContainerStyle={[design.strip, { gap: 12 }]} style={{ flexGrow: 0 }}>
       {[{id:'',label:'Todas',art:'all' as const}, ...home.categories].map(item=>{
         const art = RENAISSANCE_CUISINE_ART[item.art];
         const selected = item.id === category;
         return <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={item.label}
           accessibilityState={{ selected }} onPress={() => setCategory(selected ? '' : item.id)}
-          style={({ pressed }) => [{ width: 73, minHeight: 74, alignItems: 'center', padding: 4, gap: 4,
-            borderRadius: 13, borderWidth: 1, borderColor: selected ? p.accentText : 'transparent',
-            backgroundColor: selected ? p.accentSoft : p.page, opacity: pressed ? .8 : 1 }]}>
-          <View style={{ width: 44, height: 42, borderRadius: 14, backgroundColor: art.paper,
+          style={({ pressed }) => [{ width: 72, minHeight: 72, alignItems: 'center', padding: 5, gap: 4,
+            borderRadius: 13, backgroundColor: selected ? p.accentSoft : p.raised, opacity: pressed ? .8 : 1 }]}>
+          <View style={{ width: 44, height: 42, borderRadius: 14, backgroundColor: theme === 'dark' || selected ? 'transparent' : art.paper,
             alignItems: 'center', justifyContent: 'center' }}>
-            <KomaIcon name={art.icon} size={29} color={art.ink} treatment="outline"/>
+            <KomaIcon name={art.icon} size={29} color={theme === 'dark' || selected ? p.accentText : art.ink} treatment="outline"/>
           </View>
-          <Copy kind="label" color={p.textPrimary}
+          <Copy kind="label" color={selected ? p.accentText : p.textPrimary}
             style={{ fontFamily: fonts ? art.type === 'serif' ? 'FrauncesBold' : 'InterBold' : undefined,
               fontSize: art.type === 'serif' ? 12 : 11, lineHeight: 15, letterSpacing: art.spacing, textAlign: 'center' }}>
             {item.label}
           </Copy>
         </Pressable>;
       })}
-    </Rail>
+    </ScrollView>
     {!home.canOrder && <Copy kind="meta">Guia informativo · Sem pedidos disponíveis agora.</Copy>}
     {sections.map(({ title, stores: list }, index) => <View key={title}>
       <View style={design.line}>

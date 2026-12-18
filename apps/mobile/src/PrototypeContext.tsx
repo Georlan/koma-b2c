@@ -315,8 +315,10 @@ function ConsumerSession({ children, profile, changeProfile }: {
       changeBag(null);
       setOrder(confirmed);
       if (renaissanceQA) simulations.record(confirmed, key);
-      const orderCity = cityFromCompletedOrder(modality, current.restaurant.city, activeDeliveryAddress(homePersonal)?.city);
-      setHomePersonal(previous => ({ ...previous, lastOrderCity: orderCity }));
+      const deliveryAddress = modality === 'delivery' ? activeDeliveryAddress(homePersonal) : undefined;
+      const orderCity = cityFromCompletedOrder(modality, current.restaurant.city, deliveryAddress?.city);
+      setHomePersonal(previous => ({ ...previous, lastOrderCity: orderCity,
+        ...(renaissanceQA && deliveryAddress ? { lastDeliveryAddress: deliveryAddress } : {}) }));
     } catch (reason) {
       const code = reason instanceof PrototypeOrderError ? reason.code : undefined;
       const prices = reason instanceof PrototypeOrderError ? reason.lines : undefined;

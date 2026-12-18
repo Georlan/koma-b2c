@@ -32,3 +32,10 @@ Retomada visual: 30 testes focais Web nas cinco larguras, incluindo comprovaçã
 - A faixa de cozinhas usa pictogramas KÔMI e estilos tipográficos compartilhados. Açaí e Sushi podem aparecer como filtros mesmo sem oferta; nesse caso mostram estado vazio, sem lojas inventadas.
 
 - A faixa editorial tem fonte própria em `renaissance-home-campaigns.ts`; busca, cozinha e filtros não trocam nem escondem campanhas. As duas peças ativas são marketing de QA, não descontos; futuras promoções, peças sazonais e avisos devem vir do manifesto próprio, com agenda e regras independentes da lista de restaurantes. A Marmitinha usa os PNGs transparentes de rosto e vapor, sem placa de fundo.
+
+### Home compacta e confirmação de entrega (18/12)
+
+- Home: endereço da última entrega aceita, com fallback para endereço selecionado ou cidade. A cidade da vitrine continua separada do destino da sacola. Sem monitor de GPS ou aviso de mudança no topo da Home desta prévia.
+- Na ação de finalizar, só uma entrega com permissão de localização já concedida dispara uma consulta breve. Distância é comparada apenas com endereço sintético de coordenadas conhecidas (350 m descontada a incerteza do GPS). Endereço sem coordenada permite confirmar somente cidade diferente, com leitura confiável. Nenhuma coordenada é armazenada ou enviada. Manter endereço confirma o destino selecionado; trocar volta ao seletor sem enviar o pedido.
+- A Home mantém a rotação editorial separada dos filtros de restaurantes. O banner panorâmico admite arte oficial pronta e leve, mas os recortes históricos continuam como exemplo QA animado. Nenhum cupom ou campanha real ativada.
+- Cards exibem prazo/taxa apenas se os campos verificados existirem no catálogo. Nenhuma estimativa nem gratuidade inferida.

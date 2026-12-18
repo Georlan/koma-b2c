@@ -1,5 +1,5 @@
-@font-face{font-family:'Fraunces K';font-weight:100 900;font-display:swap;src:url(/renaissance/fonts/fraunces-latin-full-normal.woff2) format('woff2')}
-@font-face{font-family:'Fraunces K';font-weight:100 900;font-display:swap;font-style:italic;src:url(/renaissance/fonts/fraunces-latin-full-italic.woff2) format('woff2')}
+@font-face{font-family:'Fraunces K';font-weight:100 900;font-display:swap;src:url(/renaissance/fonts/fraunces-latin-normal.woff2) format('woff2')}
+@font-face{font-family:'Fraunces K';font-weight:100 900;font-display:swap;font-style:italic;src:url(/renaissance/fonts/fraunces-latin-italic.woff2) format('woff2')}
 html:has(.kr){scroll-padding-block:90px 104px;overscroll-behavior-x:none}
 body:has(.kr){background:var(--koma-surface-canvas)}
 body:has(.kr dialog[open]){overflow:hidden}
@@ -47,7 +47,6 @@ body:has(.kr dialog[open]){overflow:hidden}
 .kr-dock button[aria-current]{font-weight:780;color:var(--koma-r-accent)}
 .kr-dock button[aria-current]::after{content:"";width:20px;height:3px;background:var(--koma-r-accent);border-radius:6px;position:absolute;bottom:0;animation:kr-rule .22s var(--koma-r-ease)}
 .kr-dock button span{display:grid;place-items:center;height:24px}
-.kr-dock button[data-tab=club] span{width:49px;height:45px;background:var(--koma-r-orange);color:var(--koma-r-black);border-radius:50% 50% 44% 44%;margin-top:-21px;box-shadow:0 0 0 5px var(--koma-r-paper)}
 .kr-dock button[aria-current] svg{animation:kr-mark .28s var(--koma-r-ease)}
 .kr-notice{position:fixed;bottom:calc(var(--koma-r-dock) + 14px);left:50%;translate:-50%;width:max-content;max-width:min(92%,540px);color:var(--koma-r-bg);background:var(--koma-r-ink);font-size:13px;font-weight:600;border-radius:12px;padding:1px 4px 1px 16px;display:flex;align-items:center;gap:8px;z-index:70;animation:kr-lift .21s ease-out}
 .kr-sheet{padding:0;margin:auto auto 0;max-width:min(100vw,540px);width:100%;max-height:88dvh;overflow:auto;overscroll-behavior:contain;background:var(--koma-r-paper);color:var(--koma-r-ink);border:none;border-radius:22px 22px 0 0;font:inherit}
@@ -94,13 +93,12 @@ body:has(.kr dialog[open]){overflow:hidden}
 .kr-floating-cart b{color:var(--koma-r-corn)}
 .kr:has(.kr-bagged,.kr-floor) .kr-notice{bottom:calc(var(--koma-r-dock) + 89px)}
 .kr:not(:has(>.kr-header)):not([data-screen=welcome]){padding-top:env(safe-area-inset-top)}
-.kr-dock button[data-tab=club] span{isolation:isolate;background:none;box-shadow:none;width:53px;height:48px;margin-top:-24px}
-.kr-dock button[data-tab=club] span::before{position:absolute;content:"";z-index:-1;width:54px;height:51px;rotate:-9deg;background:var(--koma-r-orange);clip-path:polygon(49% 0,59% 6%,70% 3%,77% 12%,89% 14%,91% 26%,99% 34%,96% 46%,100% 56%,93% 65%,93% 77%,82% 81%,77% 92%,65% 92%,55% 100%,45% 96%,33% 99%,24% 90%,12% 88%,10% 77%,1% 70%,4% 57%,0 46%,6% 38%,6% 25%,17% 20%,22% 9%,34% 10%);transition:rotate .32s var(--koma-r-ease)}
-.kr-dock button[data-tab=club][aria-current] span::before{rotate:12deg}
+.kr-dock button[data-tab=club] span{isolation:isolate;width:53px;height:48px;margin-top:-24px;color:var(--koma-r-ink);filter:drop-shadow(0 1px 1px var(--koma-r-line))}
+.kr-dock button[data-tab=club] span::before{position:absolute;content:"";z-index:-1;width:54px;height:51px;rotate:-9deg;background:var(--koma-r-tint);clip-path:polygon(49% 0,59% 6%,70% 3%,77% 12%,89% 14%,91% 26%,99% 34%,96% 46%,100% 56%,93% 65%,93% 77%,82% 81%,77% 92%,65% 92%,55% 100%,45% 96%,33% 99%,24% 90%,12% 88%,10% 77%,1% 70%,4% 57%,0 46%,6% 38%,6% 25%,17% 20%,22% 9%,34% 10%);transition:rotate .32s var(--koma-r-ease)}
+.kr-dock button[data-tab=club][aria-current] span{color:var(--koma-r-black)}
+.kr-dock button[data-tab=club][aria-current] span::before{rotate:12deg;background:var(--koma-r-orange)}
 .kr-dock button[data-tab=club] svg{rotate:-10deg}
 .kr-dock button[aria-current]::after{bottom:1px;width:26px;height:4px;clip-path:polygon(0 35%,24% 14%,88% 0,100% 62%,77% 64%,90% 84%,15% 100%)}
-.kr-dock button[data-tab=club]{color:var(--koma-r-ink)}
-.kr-dock button[data-tab=club][aria-current]{color:var(--koma-r-accent)}
 .kr-read{position:absolute;clip-path:inset(50%);height:1px;width:1px;white-space:nowrap;overflow:hidden}
 
 .kr .kr-location-trigger{justify-content:flex-start;gap:8px;padding-inline:1px 6px;text-align:left}
@@ -110,10 +108,11 @@ body:has(.kr dialog[open]){overflow:hidden}
 .kr .kr-location-trigger small{font-size:11px}
 .kr-location-trigger em{font-style:normal;font-weight:700;font-size:11px;color:var(--koma-r-accent)}
 .kr-location-pin{flex:none;display:grid;place-items:center;width:34px;height:34px;background:var(--koma-r-tint);color:var(--koma-r-accent);border-radius:11px}
-.kr-marmitinha{display:block;position:relative;isolation:isolate;overflow:hidden;width:36px;height:38px;
+/* Anchor the opaque face to the bell center; transparent margins and steam extend above it. */
+.kr-marmitinha{display:block;position:relative;isolation:isolate;overflow:visible;width:36px;height:38px;
   background:transparent}
 .kr .kr-club-mascot:hover{background:transparent}
-.kr .kr-marmitinha img{position:absolute;max-width:none;width:80px;height:36.5px;left:-17px;top:1px;pointer-events:none}
+.kr .kr-marmitinha img{position:absolute;max-width:none;width:80px;height:36.5px;left:-17px;top:-6px;pointer-events:none}
 .kr-location-warning{padding:11px;border:1px solid var(--koma-r-accent);border-radius:12px}
 .kr-location-warning p{margin:7px 0;font-size:13px}
 .kr-location-saved{border-bottom:1px solid var(--koma-r-line)}

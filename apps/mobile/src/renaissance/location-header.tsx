@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { Image, Pressable, View } from 'react-native';
 import Animated, { cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { activeDeliveryAddress, DELIVERY_CITIES } from '@koma-b2c/domain/prototype-home-personal';
-import { LOCATION_MESSAGES } from '@koma-b2c/domain/prototype-browse-location';
 import { KOMI_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
 import { NativeAddressPanel, NativeHomePanel } from '../components/NativeHomePanels';
 import { KomaIcon } from '../components/KomaIcon';
@@ -16,46 +15,29 @@ export function NativeLocationHeader({ home }: { home?: boolean }) {
   const { city, setCity, homePersonal, setHomePersonal } = usePrototype();
   const [dialog, setDialog] = useState<'location' | 'addresses'>();
   const address = activeDeliveryAddress(homePersonal);
-  const shown = address?.city === city ? address : undefined;
+  const shown = home ? homePersonal.lastDeliveryAddress ?? (address?.city === city ? address : undefined) : undefined;
+  const title = shown ? shown.street + ', ' + shown.number : (home ? homePersonal.lastOrderCity : undefined) ?? city;
   const gps = useNativeBrowseLocation({
-    active: !!home, enabled: !!homePersonal.browseByLocation, city, monitor: true,
-    onUse: current => {
-      setCity(current.city);
-      setHomePersonal(previous => ({ ...previous, browseByLocation: true }));
-    },
+    active: dialog === 'location', enabled: false, city, onUse: current => setCity(current.city),
   });
-  const suggestion = gps.suggestion;
-  const warning = suggestion ? (suggestion.city === city ? 'Você mudou de local' : 'GPS: ' + suggestion.city)
-    : homePersonal.browseByLocation && gps.message === LOCATION_MESSAGES.outside ? 'Fora da área da prévia' : undefined;
   function close() { gps.cancel(); setDialog(undefined); }
 
   return <>
     <Pressable style={[design.line, design.touch, { flex: 1, justifyContent: 'flex-start', paddingEnd: 4 }]}
-      accessibilityRole="button" accessibilityLabel={'Cidade, ' + city}
-      accessibilityHint={warning ?? (shown ? 'Endereço: ' + shown.label : 'Alterar localização ou endereço')}
+      accessibilityRole="button" accessibilityLabel={(shown ? 'Endereço de entrega: ' : 'Cidade, ') + title}
+      accessibilityHint="Alterar localização ou endereço"
       onPress={() => home ? setDialog('location') : push({ type: 'city' })}>
       <View style={{ borderRadius: 10, width: 34, height: 34, backgroundColor: p.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
         <KomaIcon name="pin" size={18} color={p.accentText}/>
       </View>
       <View style={{ flexShrink: 1 }}>
-        <Copy kind="meta">{shown ? 'Entregar em · ' + city : 'Sua localização'}</Copy>
-        <Copy kind="label" style={{ fontSize: 16 }}>{shown?.label ?? city}</Copy>
-        {!!warning && <Copy kind="label" live color={p.accentText}>{warning}</Copy>}
+        <Copy kind="label" style={{ fontSize: 16 }}>{title}</Copy>
       </View>
       <KomaIcon name="chevron" size={12} color={p.textMuted}/>
     </Pressable>
     {dialog === 'location' && <NativeHomePanel title="Sua localização" p={KOMI_TOKENS[theme]} onClose={close}>
-      {!!suggestion && <View style={design.group}>
-        <Copy kind="label" live>{suggestion.city === city ? 'Você mudou de local' : 'Você parece estar em ' + suggestion.city}</Copy>
-        <Copy kind="meta">A vitrine muda só se você confirmar. Sacola e endereço de entrega são mantidos.</Copy>
-        <Action label="Usar localização detectada" primary onPress={gps.accept}/>
-      </View>}
-      <LineLink label={gps.pending ? 'Localizando…' : 'Usar minha localização'} hint="Confere sua cidade enquanto você usa o app." icon="pin" disabled={gps.pending} onPress={gps.locate}/>
+      <LineLink label={gps.pending ? 'Localizando…' : 'Usar minha localização'} hint="Localize sua cidade para explorar restaurantes." icon="pin" disabled={gps.pending} onPress={gps.locate}/>
       {!!gps.message && <Copy live kind="meta">{gps.message}</Copy>}
-      {homePersonal.browseByLocation && <Action label="Desativar atualização por GPS" onPress={() => {
-        gps.clear();
-        setHomePersonal(previous => ({ ...previous, browseByLocation: undefined }));
-      }}/>}
       <Action label="Endereços salvos" onPress={() => setDialog('addresses')}/>
       <Copy kind="head">Explorar outra cidade</Copy>
       {DELIVERY_CITIES.map(candidate => <Action key={candidate} label={candidate} selected={candidate === city}
@@ -82,10 +64,10 @@ export function ClubMascot() {
   }, [bounce, reduced]);
   return <Pressable accessibilityRole="button" accessibilityLabel="Marmitinha, abrir Clube KÔMI"
     onPress={() => navigate('/clube')} style={design.touch}>
-    <Animated.View style={[imageStyle, { width: 36, height: 38, overflow: 'hidden' }]}>
+    <Animated.View style={[imageStyle, { width: 36, height: 38, overflow: 'visible' }]}>
       {[require('../../../web/public/brand/entry-v2/smoke.png'), require('../../../web/public/brand/entry-v2/face.png')].map((source,index) =>
         <Image key={index} source={source} accessible={false}
-          resizeMode="stretch" style={{ position: 'absolute', width: 80, height: 36.5, left: -17, top: 1 }}/>)}
+          resizeMode="stretch" style={{ position: 'absolute', width: 80, height: 36.5, left: -17, top: -6 }}/>)}
     </Animated.View>
   </Pressable>;
 }

@@ -5,8 +5,6 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { useAnimatedStyle, useReducedMotion, withTiming } from 'react-native-reanimated';
-import { RENAISSANCE } from '@koma-b2c/design-tokens/renaissance';
-import { KOMI_EDITORIAL_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
 import { type PrototypeRestaurant } from '@koma-b2c/domain';
 import { usePrototype } from '../PrototypeContext';
 import { ClubMascot, NativeLocationHeader } from './location-header';
@@ -211,9 +209,13 @@ export function DockItem({ name, label, selected, onPress, center }: {
   }));
   return <Pressable accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected }}
     style={({ pressed }) => [design.touch, { flex: 1, paddingVertical: 5, opacity: pressed ? .68 : 1 }]} onPress={onPress}>
-    <Animated.View style={[design.touch, { borderRadius: 22, backgroundColor: center ? RENAISSANCE.brand : undefined }, indicator]}>
+    <Animated.View style={[design.touch, center && {
+      borderRadius: 22, marginTop: -7, marginBottom: 7,
+      backgroundColor: selected ? p.actionBg : p.panel,
+      borderColor: selected ? p.actionBg : p.border, borderWidth: 1,
+    }, indicator]}>
       <KomaIcon name={name} treatment="outline" size={center ? 26 : 23}
-        color={center ? KOMI_EDITORIAL_TOKENS.ink : selected ? p.accentText : p.textMuted} />
+        color={center ? selected ? p.actionText : p.textPrimary : selected ? p.accentText : p.textMuted} />
     </Animated.View>
     <Copy kind="label" style={{ fontSize: 11, lineHeight: 15, textAlign: 'center' }} color={selected ? p.accentText : p.textMuted}>{label}</Copy>
     <View style={{ height: 3, marginTop: 2, borderRadius: 2, width: 18, backgroundColor: selected ? p.actionBg : undefined }} />

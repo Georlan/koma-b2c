@@ -1,0 +1,109 @@
+import { expect, test } from '@playwright/test';
+
+test.skip(process.env.KOMI_RENAISSANCE_QA !== '1', 'Prévia isolada de QA');
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`Marmitinha mantém o PNG sem placa de fundo no tema ${colorScheme}`, async ({ page }, testInfo) => {
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    await page.goto('/app/renaissance#home');
+    await expect(page.locator('html')).toHaveAttribute('data-koma-theme', colorScheme);
+    const mascot = page.getByRole('button', { name: 'Marmitinha, abrir Clube KÔMI' });
+    const sprite = mascot.locator('.kr-marmitinha');
+    const transparent = 'rgba(0, 0, 0, 0)';
+    await expect(mascot).toBeVisible();
+    await expect(mascot).toHaveCSS('background-color', transparent);
+    await expect(sprite).toHaveCSS('background-color', transparent);
+
+    const layers = sprite.locator('img');
+    await expect(layers).toHaveCount(2);
+    await expect.poll(() => layers.evaluateAll(nodes => nodes.every(node => (node as HTMLImageElement).naturalWidth > 0))).toBe(true);
+    const alpha = await layers.evaluateAll(nodes => nodes.map(node => {
+      const image = node as HTMLImageElement;
+      const canvas = document.createElement('canvas');
+      canvas.width = image.naturalWidth;
+      canvas.height = image.naturalHeight;
+      const context = canvas.getContext('2d')!;
+      context.drawImage(image, 0, 0);
+      const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+      let transparent = 0;
+      let visible = 0;
+      let minY=canvas.height, maxY=0;
+      for (let index = 3; index < pixels.length; index += 4) {
+        if (pixels[index] === 0) transparent++;
+        else if (pixels[index] >= 128) {
+          visible++;
+          const y=Math.floor(((index-3)/4)/canvas.width);
+          minY=Math.min(minY,y); maxY=Math.max(maxY,y);
+        }
+      }
+      const box=image.getBoundingClientRect();
+      return { path: new URL(image.currentSrc).pathname, transparent, visible,
+        inkCenterY:box.top+((minY+maxY+1)/2/canvas.height)*box.height };
+    }));
+    expect(alpha.map(layer => layer.path)).toEqual(['/brand/entry-v2/smoke.png', '/brand/entry-v2/face.png']);
+    for (const layer of alpha) {
+      expect(layer.transparent).toBeGreaterThan(20_000);
+      expect(layer.visible).toBeGreaterThan(100);
+    }
+
+    const bell=await page.getByRole('button',{name:'Avisos e pedidos'}).locator('svg').boundingBox();
+    expect(bell).not.toBeNull();
+    expect(Math.abs(alpha[1]!.inkCenterY-(bell!.y+bell!.height/2))).toBeLessThan(1.5);
+
+    if (await page.evaluate(() => matchMedia('(hover: hover)').matches)) {
+      await mascot.hover();
+      await expect(mascot).toHaveCSS('background-color', transparent);
+    }
+    await mascot.screenshot({ path: testInfo.outputPath(`marmitinha-${colorScheme}.png`) });
+    const navigation = page.getByRole('navigation', { name: 'Navegação principal' });
+    const club = navigation.getByRole('button', { name: 'Clube' });
+    const badge = club.locator('span');
+    const colors = () => badge.evaluate(node => {
+      const probe = document.createElement('i');
+      node.append(probe);
+      const actual = getComputedStyle(node, '::before').backgroundColor;
+      probe.style.background = 'var(--koma-r-tint)';
+      const tint = getComputedStyle(probe).backgroundColor;
+      probe.style.background = 'var(--koma-r-orange)';
+      const orange = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      return { actual, tint, orange };
+    });
+    await expect(navigation.getByRole('button', { name: 'Início' })).toHaveAttribute('aria-current', 'page');
+    await expect(club).not.toHaveAttribute('aria-current', 'page');
+    const inactive = await colors();
+    expect(inactive.actual).toBe(inactive.tint);
+    expect(inactive.tint).not.toBe(inactive.orange);
+    await mascot.click();
+    await expect(club).toHaveAttribute('aria-current', 'page');
+    const active = await colors();
+    expect(active.actual).toBe(active.orange);
+    await expect(page).toHaveURL(/#club$/);
+    await expect(page.getByRole('heading', { name: 'Clube KÔMI' })).toBeVisible();
+  });
+}
+
+
+test('favicon responde e as duas faces Fraunces carregam de arquivos locais', async ({ page, request }) => {
+  const favicon = await request.get('/favicon.ico');
+  expect(favicon.ok()).toBe(true);
+  expect((await favicon.body()).subarray(0, 4).toString('hex')).toBe('00000100');
+
+  const fonts: string[] = [];
+  page.on('response', response => {
+    if (new URL(response.url()).pathname.startsWith('/renaissance/fonts/') && response.ok()) fonts.push(response.url());
+  });
+  await page.goto('/app/renaissance#home');
+  const loaded = await page.evaluate(async () => {
+    const results = await Promise.all([
+      document.fonts.load('680 32px "Fraunces K"', 'açaí'),
+      document.fonts.load('italic 680 32px "Fraunces K"', 'açaí'),
+    ]);
+    return results.every(faces => faces.some(face => face.status === 'loaded'));
+  });
+  expect(loaded).toBe(true);
+  expect(fonts.map(url => new URL(url).pathname).sort()).toEqual([
+    '/renaissance/fonts/fraunces-latin-italic.woff2', '/renaissance/fonts/fraunces-latin-normal.woff2',
+  ]);
+  expect(fonts.every(url => new URL(url).origin === new URL(page.url()).origin)).toBe(true);
+});

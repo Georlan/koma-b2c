@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { AccessibilityInfo, Alert, AppState, Share } from 'react-native';
+import * as Location from 'expo-location';
 import { State } from 'react-native-gesture-handler';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 import { HOME_CAMPAIGN_HOLD_MS } from '@koma-b2c/domain/prototype-home-carousel';
@@ -47,6 +48,11 @@ jest.mock('expo-router', () => ({
   useRouter: () => ({ navigate: (route: string) => mockNavigate(route) }),
   useLocalSearchParams: () => ({}),
   useFocusEffect: (effect: () => void) => require('react').useEffect(effect, [effect]),
+}));
+jest.mock('expo-location', () => ({
+  Accuracy: { High: 4 },
+  getForegroundPermissionsAsync: jest.fn(async () => ({ granted:false })),
+  getCurrentPositionAsync: jest.fn(),
 }));
 jest.mock('expo-font', () => ({ useFonts: () => [true] }));
 jest.mock('expo-video', () => ({
@@ -703,7 +709,44 @@ test('seletor salva apelido e mascote abre o Clube sem mudar opções de pedidos
   await fill('Rua', 'Rua Exemplo');
   await fill('Número', '25');
   await tap('Salvar endereço');
-  expect(screen.getByText('Casa')).toBeOnTheScreen();
+  expect(screen.getByText('Rua Exemplo, 25')).toBeOnTheScreen();
   await tap('Marmitinha, abrir Clube KÔMI');
   expect(screen.getByText('Clube KÔMI')).toBeOnTheScreen();
+});
+
+
+test('checkout de entrega não envia o pedido até confirmar o endereço quando o GPS indica outra cidade', async () => {
+  const permission = jest.mocked(Location.getForegroundPermissionsAsync);
+  permission.mockResolvedValueOnce({ granted:true } as Awaited<ReturnType<typeof Location.getForegroundPermissionsAsync>>);
+  jest.mocked(Location.getCurrentPositionAsync).mockResolvedValueOnce({
+    coords:{latitude:-4.943,longitude:-37.976,accuracy:35},
+  } as Awaited<ReturnType<typeof Location.getCurrentPositionAsync>>);
+  const submit = jest.mocked(simulatePrototypeOrder).mockReset().mockResolvedValueOnce({
+    order_id:'entrega-fixture', restaurant_id:'rest-01', fulfillment_modality:'delivery',
+    simulated:true,total_cents:950,payment_status:'SIMULATED_CONFIRMED',
+    fulfillment_status:'AWAITING_RESTAURANT_ACCEPTANCE',payment_executed:false,
+    lines:[{ item_id:'item-04',size_id:null,quantity:1, addon_ids:[], unit_price_cents:950,line_total_cents:950 }],
+  });
+  await render(<Lab />);
+  await tap('Cidade, Limoeiro do Norte');
+  await tap('Endereços salvos');
+  await tap('Novo endereço');
+  await fill('Apelido','Casa');
+  await fill('Rua','Rua Exemplo');
+  await fill('Número','25');
+  await tap('Salvar endereço');
+  expect(permission).not.toHaveBeenCalled();
+  await tap(/Ver cardápio de Brasa do Vale Burger/);
+  await tap(/Limonada com Hortelã.*Ver detalhes/);
+  await tap(/Adicionar à sacola/);
+  await tap(/Ver sacola/);
+  await tap('Entrega');
+  await tap(/Finalizar pedido/);
+  await waitFor(()=>expect(screen.getByText('Entregar em outro endereço?')).toBeOnTheScreen());
+  expect(submit).not.toHaveBeenCalled();
+  await tap('Manter endereço');
+  await waitFor(()=>expect(submit).toHaveBeenCalledTimes(1));
+  await tab('Início');
+  expect(screen.getByText('Rua Exemplo, 25')).toBeOnTheScreen();
+  expect([...mockFiles.values()].join('')).not.toMatch(/latitude|longitude|-4\.943|-37\.976/);
 });

@@ -4,7 +4,6 @@ import {
   activeDeliveryAddress, DELIVERY_CITIES, deliveryAddressLine, EMPTY_DELIVERY_DRAFT,
   readDeliveryAddress, removeDeliveryAddress, saveDeliveryAddress, type DeliveryDraft,
 } from '@koma-b2c/domain/prototype-home-personal';
-import { LOCATION_MESSAGES } from '@koma-b2c/domain/prototype-browse-location';
 import { useBrowseLocation } from '../useBrowseLocation';
 import { useKomi, useSession } from './context';
 import { LinkRow, Sheet } from './common';
@@ -14,20 +13,16 @@ export function LocationSelector() {
   const { data, update } = useSession();
   const personal = data.homePersonal;
   const activeAddress = activeDeliveryAddress(personal);
-  const saved = activeAddress?.city === city ? activeAddress : undefined;
+  const saved = personal.lastDeliveryAddress ?? (activeAddress?.city === city ? activeAddress : undefined);
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<DeliveryDraft | null>(null);
   const [editing, setEditing] = useState<string>();
   const [removal, setRemoval] = useState<string>();
   const [error, setError] = useState('');
   const trigger = useRef<HTMLButtonElement>(null);
-  const gps = useBrowseLocation({ active: true, enabled: !!personal.browseByLocation, city, monitor: true,
-    onUse: current => update({ city: current.city, homePersonal: { ...personal, browseByLocation: true } }) });
-  const nearby = gps.suggestion;
-  const warning = nearby ? (nearby.city === city ? 'Você mudou de local' : 'GPS: ' + nearby.city)
-    : personal.browseByLocation && gps.message === LOCATION_MESSAGES.outside ? 'Fora da área da prévia' : undefined;
-  const title = saved?.label ?? city;
-  const label = saved ? 'Entregar em · ' + city : 'Sua localização';
+  const gps = useBrowseLocation({ active: open, enabled: false, city,
+    onUse: current => update({ city: current.city }) });
+  const title = saved ? saved.street + ', ' + saved.number : personal.lastOrderCity ?? city;
 
   function close() {
     gps.cancel(); setOpen(false); setDraft(null); setEditing(undefined); setRemoval(undefined); setError('');
@@ -35,25 +30,17 @@ export function LocationSelector() {
   }
   return <>
     <button ref={trigger} className="kr-city kr-location-trigger" type="button"
+      aria-label={saved ? 'Endereço de entrega: ' + title : 'Escolher localização: ' + title}
       aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
       <i className="kr-location-pin"><MapPin size={19}/></i>
-      <span><small>{label}</small><strong>{title}</strong>
-        {warning && <em role="status">{warning}</em>}</span>
+      <span><strong>{title}</strong></span>
       <ChevronDown size={15}/>
     </button>
     {open && <Sheet title="Sua localização" close={close}>
       {!draft ? <>
-        {nearby && <div className="kr-location-warning" role="status">
-          <strong>{nearby.city === city ? 'Você mudou de local' : 'Você parece estar em ' + nearby.city}</strong>
-          <p>A cidade da vitrine não muda sem sua confirmação. Sua sacola e seu endereço de entrega são mantidos.</p>
-          <button className="kr-btn" onClick={gps.accept}>Usar localização detectada</button>
-        </div>}
-        <LinkRow icon={<Crosshair size={20}/>} detail="Confere sua cidade enquanto você usa o app. Rua e número continuam manuais."
+        <LinkRow icon={<Crosshair size={20}/>} detail="Localize sua cidade para explorar restaurantes."
           onClick={()=>{ if (!gps.pending) gps.locate(); }}>{gps.pending ? 'Localizando…' : 'Usar minha localização'}</LinkRow>
         {gps.message && <p role="status">{gps.message}</p>}
-        {personal.browseByLocation && <button className="kr-textlink" onClick={()=>{
-          if(update({ homePersonal: { ...personal, browseByLocation: undefined } })) gps.clear();
-        }}>Desativar atualização por GPS</button>}
         <h3>Endereços salvos</h3>
         {personal.addresses.map(address=><div key={address.id} className="kr-location-saved">
           <LinkRow icon={<MapPin size={19}/>} detail={deliveryAddressLine(address)}

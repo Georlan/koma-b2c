@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { ArrowRight, ChevronRight } from 'lucide-react';
-import type { RestaurantCampaign } from '@koma-b2c/domain/renaissance-home-campaigns';
+import { homeBannerDestination, homeBannerSlides, RENAISSANCE_HOME_BANNER_ART, type HomeBannerArt, type HomeBannerSlide, type RestaurantCampaign } from '@koma-b2c/domain/renaissance-home-campaigns';
 import { campaignIndex, campaignSwipeDirection, HOME_CAMPAIGN_HOLD_MS } from '@koma-b2c/domain/prototype-home-carousel';
 import { useKomi, useSession } from './context';
 import { SHEET_CHANGE, StoreArt } from './common';
@@ -10,12 +10,13 @@ import { KOMI_CAMPAIGN_INKS } from '@koma-b2c/design-tokens/komi-consumer';
 import { RENAISSANCE_POSTER_ART } from '@koma-b2c/domain/renaissance-poster-art';
 import { playCampaignTracks } from '@/components/ds/campaign-motion';
 
-function useExposure() {
+function useExposure(ready: boolean) {
   const ref = useRef<HTMLDivElement>(null);
   const [exposed, setExposed] = useState(false);
   const [reduced, setReduced] = useState(true);
   useEffect(() => {
-    const node = ref.current!;
+    if (!ready || !ref.current) return;
+    const node = ref.current;
     const media = matchMedia('(prefers-reduced-motion: reduce)');
     let visible = false;
     let down = false;
@@ -51,23 +52,37 @@ function useExposure() {
       window.removeEventListener('pointercancel', finish, true);
       media.removeEventListener('change', refresh);
     };
-  }, []);
+  }, [ready]);
   return { ref, exposed, reduced };
 }
 
-export function RestaurantPosters({ campaigns }: { campaigns: RestaurantCampaign[] }) {
-  const { go } = useKomi();
+function Peek({ slide, side }: { slide: HomeBannerSlide; side: 'left' | 'right' }) {
+  const recipe = 'editorial' in slide ? RENAISSANCE_POSTER_ART[slide.editorial.art] : null;
+  return <span aria-hidden="true" className="kr-cover-peek" data-side={side}
+    style={{backgroundColor: recipe ? KOMI_CAMPAIGN_INKS.tiles[recipe.tone].brand : undefined}}>
+    <img src={'artwork' in slide ? slide.artwork.image : recipe?.photo} alt="" draggable={false}/>
+  </span>;
+}
+
+export function RestaurantPosters({ campaigns, artwork = RENAISSANCE_HOME_BANNER_ART }: {
+  campaigns: readonly RestaurantCampaign[]; artwork?: readonly HomeBannerArt[];
+}) {
+  const { go, catalog, city } = useKomi();
   const { data: { staticBanners } } = useSession();
-  const { ref, exposed, reduced } = useExposure();
   const [selected, select] = useExploreField('poster', '');
   const [hover, setHover] = useState(false);
   const [failed, fail] = useState<string[]>([]);
   const drag = useRef<{ x: number; y: number } | null>(null);
   const swiped = useRef(false);
-  const count = campaigns.length;
-  const index = Math.max(0, campaigns.findIndex(c => c.store.id === selected));
-  const { art, store, lines } = campaigns[index];
-  const { geometry, tone, frame, photo, motion } = RENAISSANCE_POSTER_ART[art];
+  const filtered = homeBannerSlides(campaigns, artwork, catalog, city).filter(c => !('artwork' in c) || !failed.includes(c.key));
+  const slides = filtered.length ? filtered : homeBannerSlides(campaigns, [], catalog, city);
+  const count = slides.length;
+  const { ref, exposed, reduced } = useExposure(count > 0);
+  const index = Math.max(0, slides.findIndex(c => c.key === selected));
+  const slide = slides[index];
+  const { art, store, lines } = slide && 'editorial' in slide ? slide.editorial : {};
+  const flat = slide && 'artwork' in slide ? slide.artwork : null;
+  const { geometry, tone, frame, photo, motion } = RENAISSANCE_POSTER_ART[art ?? 'brasa'];
   const inks = KOMI_CAMPAIGN_INKS.tiles[tone];
   const stage = useRef<HTMLButtonElement>(null);
   const players = useRef<Animation[]>([]);
@@ -81,7 +96,7 @@ export function RestaurantPosters({ campaigns }: { campaigns: RestaurantCampaign
     });
   }, [moving]);
   useLayoutEffect(() => {
-    if (!stage.current || reduced || staticBanners) return;
+    if (!stage.current || !art || reduced || staticBanners) return;
     const active = playCampaignTracks(stage.current, motion.tracks, motion.duration);
     players.current = active;
     if (!canPlay.current) active.forEach(player => player.pause());
@@ -92,18 +107,19 @@ export function RestaurantPosters({ campaigns }: { campaigns: RestaurantCampaign
     '--poster-button': inks.button, '--poster-button-ink': inks.buttonText,
   } as CSSProperties;
   const running = count > 1 && exposed && !hover && !reduced && !staticBanners;
-  const next = campaigns[campaignIndex(index, 1, count)].store.id;
+  const next = slides[campaignIndex(index, 1, count)]?.key;
   useEffect(() => {
-    if (!running) return;
+    if (!running || !next) return;
     const timer = setTimeout(() => select(next), HOME_CAMPAIGN_HOLD_MS);
     return () => clearTimeout(timer);
   }, [running, next, select]);
 
   function turn(delta: number) {
-    if (count > 1) select(campaigns[campaignIndex(index, delta, count)].store.id);
+    if (count > 1) select(slides[campaignIndex(index, delta, count)].key);
   }
-  return <div ref={ref} className="kr-poster" role="region" aria-label="Restaurantes em destaque"
-    data-running={running} onPointerEnter={e => { if (e.pointerType === 'mouse') setHover(true); }}
+  if (!slide) return null;
+  return <div ref={ref} className="kr-poster" role="region" aria-label={flat ? "Campanhas do KÔMI" : "Restaurantes em destaque"}
+    data-running={running} data-animate={moving} onPointerEnter={e => { if (e.pointerType === 'mouse') setHover(true); }}
     onPointerLeave={() => setHover(false)}
     onKeyDown={e => {
       if (count > 1 && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
@@ -111,7 +127,12 @@ export function RestaurantPosters({ campaigns }: { campaigns: RestaurantCampaign
         turn(e.key === 'ArrowRight' ? 1 : -1);
       }
     }}>
-    <button ref={stage} className="kr-cover" data-theme={art} style={palette}
+    <div className="kr-cover-window" data-peek={count > 1}>
+      {count > 1 && (['left','right'] as const).map(side => {
+        const adjacent = slides[campaignIndex(index, side === 'left' ? -1 : 1, count)];
+        return <Peek key={side + adjacent.key} slide={adjacent} side={side}/>;
+      })}
+      <button ref={stage} className="kr-cover" data-theme={art} data-full-art={!!flat} style={palette}
       onPointerDown={e => {
         if (!e.isPrimary || e.button !== 0) return;
         swiped.current = false;
@@ -129,8 +150,16 @@ export function RestaurantPosters({ campaigns }: { campaigns: RestaurantCampaign
       }}
       onClick={e => {
         if (swiped.current && e.detail) { swiped.current = false; return; }
-        go('store', store.id);
+        if (store) go('store', store.id);
+        else if (flat) {
+          const target = homeBannerDestination(flat.link);
+          if (target?.to === 'store') go('store', target.id);
+          else if (target) go(target.to);
+        }
       }}>
+      {flat ? <span key={slide.key} className="kr-cover-full">
+        <img alt={flat.alt} src={flat.image} draggable={false} onError={() => fail(old => [...old, slide.key])}/>
+      </span> : store && art && lines && <>
       <span className="kr-campaign-art" aria-hidden="true" key={art + '-art'}>
         {([
           ['backdrop', geometry.block, inks.panel, frame?.panelOpacity],
@@ -155,13 +184,15 @@ export function RestaurantPosters({ campaigns }: { campaigns: RestaurantCampaign
         <strong data-motion-layer="title">{lines[0]}{' '}<br/>{lines[1]}</strong>
         <span data-motion-layer="cta">Ver cardápio <ArrowRight size={16}/></span>
       </span>
-    </button>
+      </>}
+      </button>
+    </div>
     {count > 1 && <div className="kr-cover-tools">
-      <span className="kr-positions" aria-hidden>{campaigns.map((c, i) =>
-        <i key={c.store.id} data-current={i === index}/>)}</span>
+      <span className="kr-positions" aria-hidden>{slides.map((c, i) =>
+        <i key={c.key} data-current={i === index}/>)}</span>
       <button onClick={() => turn(1)}>
         <span className="kr-read">Próximo cartaz, </span>
-        <span aria-live={running ? 'off' : 'polite'}><span className="kr-read">{store.name} </span>{index + 1} / {count}</span>
+        <span aria-live={running ? 'off' : 'polite'}><span className="kr-read">{flat?.alt ?? store?.name} </span>{index + 1} / {count}</span>
         <ChevronRight size={17}/>
       </button>
     </div>}

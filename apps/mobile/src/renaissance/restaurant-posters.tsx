@@ -1,23 +1,28 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, AppState, Image, Pressable, StyleSheet, useWindowDimensions, View, type LayoutRectangle } from 'react-native';
+import { AccessibilityInfo, AppState, Image, Pressable, StyleSheet, useWindowDimensions, View, type ImageSourcePropType, type LayoutRectangle } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import { cancelAnimation, Easing, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
-import Svg, { Defs, Ellipse, Path, RadialGradient, Stop } from 'react-native-svg';
+import Animated, { cancelAnimation, Easing, FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import Svg, { Defs, Ellipse, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { CampaignMotionLayer } from '../components/CampaignMotionLayer';
 import { useFocusEffect } from 'expo-router';
 import { campaignIndex, HOME_CAMPAIGN_HOLD_MS, nativeCampaignSwipeDirection } from '@koma-b2c/domain/prototype-home-carousel';
-import type { RestaurantCampaign } from '@koma-b2c/domain/renaissance-home-campaigns';
+import { homeBannerDestination, homeBannerSlides, RENAISSANCE_HOME_BANNER_ART, type HomeBannerArt, type RestaurantCampaign } from '@koma-b2c/domain/renaissance-home-campaigns';
 import { KOMI_CAMPAIGN_INKS } from '@koma-b2c/design-tokens/komi-consumer';
 import { HOME_EDITORIAL_VIEWBOX } from '@koma-b2c/domain/prototype-home-editorial-geometry';
 import { RENAISSANCE_POSTER_ART } from '@koma-b2c/domain/renaissance-poster-art';
 import type { CampaignMotionLayerName, MotionTrack } from '@koma-b2c/domain/prototype-home-campaign-motion';
 import { KomaIcon, komaCategoryIcon } from '../components/KomaIcon';
 import { useStudio } from './context';
+import { usePrototype } from '../PrototypeContext';
 import { Copy, design } from './ui';
 
 const art = {
   brasa: require('../../../web/public/images/koma-campanha-burger.webp'),
   raiz: require('../../../web/public/images/sabores-da-terra-recorte.webp'),
+};
+
+const fullArtSources: Record<string, ImageSourcePropType> = {
+  '/images/komi-campanha-arte-inteira-demo.webp': require('../../../web/public/images/komi-campanha-arte-inteira-demo.webp'),
 };
 
 function useRotationMotion() {
@@ -44,22 +49,27 @@ function useRotationMotion() {
   return { motion: !reduced && !reader, foreground: focused && active };
 }
 
-export function RestaurantPosters({ campaigns, visible, onLayout }: {
-  campaigns: readonly RestaurantCampaign[]; visible: boolean; onLayout: (layout: LayoutRectangle) => void;
+export function RestaurantPosters({ campaigns, visible, onLayout, artwork = RENAISSANCE_HOME_BANNER_ART }: {
+  campaigns: readonly RestaurantCampaign[]; artwork?: readonly HomeBannerArt[]; visible: boolean; onLayout: (layout: LayoutRectangle) => void;
 }) {
-  const { p, panel, push, prefs } = useStudio();
+  const { p, panel, push, prefs, stores, explore, navigate } = useStudio();
+  const { city } = usePrototype();
   const { fontScale } = useWindowDimensions();
   const { motion, foreground } = useRotationMotion();
   const [focus, setFocus] = useState('');
-  const [selected, select] = useState(() => campaigns[0]?.store.id ?? '');
+  const [selected, select] = useState('');
   const [failed, setFailed] = useState<string[]>([]);
   const [width, setWidth] = useState(288);
   const origin = useRef({ x: 0, y: 0 });
   const [dragging, setDragging] = useState(false);
-  const index = Math.max(0, campaigns.findIndex(item => item.store.id === selected));
-  const campaign = campaigns[index];
-  const multiple = campaigns.length > 1;
-  const next = campaigns[campaignIndex(index, 1, campaigns.length)]?.store.id;
+  const configured = artwork.filter(item => Object.hasOwn(fullArtSources, item.image) && !failed.includes(item.image));
+  const slides = homeBannerSlides(campaigns, configured, stores, city);
+  const index = Math.max(0, slides.findIndex(item => item.key === selected));
+  const slide = slides[index];
+  const campaign = slide && 'editorial' in slide ? slide.editorial : null;
+  const flat = slide && 'artwork' in slide ? slide.artwork : null;
+  const multiple = slides.length > 1;
+  const next = slides[campaignIndex(index, 1, slides.length)]?.key;
   const rotating = multiple && motion && foreground && visible && !panel && !focus && !prefs.staticBanners && !dragging;
   useEffect(() => {
     if (!rotating || !next) return;
@@ -73,7 +83,7 @@ export function RestaurantPosters({ campaigns, visible, onLayout }: {
   const enabled = motion && !prefs.staticBanners;
   const canReveal = enabled && foreground && visible && !panel;
   const started = useRef<string | null>(null);
-  const campaignKey = campaign?.store.id;
+  const campaignKey = slide?.key;
   useEffect(() => {
     if (!canReveal || !campaignKey) {
       cancelAnimation(reveal);
@@ -86,8 +96,14 @@ export function RestaurantPosters({ campaigns, visible, onLayout }: {
     reveal.value = withTiming(animation.duration, { duration: animation.duration, easing: Easing.linear });
     return () => cancelAnimation(reveal);
   }, [campaignKey, canReveal, animation.duration, reveal]);
-  if (!campaign) return null;
-  const { store, art: key, lines } = campaign;
+  const stageWidth = width * (multiple ? .86 : 1);
+  const stageHeight = stageWidth / (108 / 38);
+  const sheen = useAnimatedStyle(() => {
+    const progress = Math.min(1, reveal.value / 550);
+    return { transform: [{ translateX: (progress * 2 - 1) * stageWidth }], opacity: progress > .09 && progress < .97 ? 1 : 0 };
+  }, [stageWidth, reveal]);
+  if (!slide) return null;
+  const { store, art: key, lines } = campaign ?? {};
   const color = inks.paper;
   const backgroundColor = inks.brand;
   const tracks: Partial<Record<CampaignMotionLayerName, MotionTrack>> = animation.tracks;
@@ -102,10 +118,10 @@ export function RestaurantPosters({ campaigns, visible, onLayout }: {
     .onFinalize(({ absoluteX, absoluteY, velocityX }, success) => {
       setDragging(false);
       const delta = nativeCampaignSwipeDirection(absoluteX - origin.current.x, absoluteY - origin.current.y, velocityX);
-      if (success && delta) select(campaigns[campaignIndex(index, delta, campaigns.length)].store.id);
+      if (success && delta) select(slides[campaignIndex(index, delta, slides.length)].key);
     });
   const large = fontScale > 1.06;
-  const titleSize = large ? 25 : width * .075;
+  const titleSize = large ? 22 : stageWidth * .065;
   const focusProps = (control: string) => ({
     onFocus: () => setFocus(control), onBlur: () => setFocus(''),
   });
@@ -115,13 +131,50 @@ export function RestaurantPosters({ campaigns, visible, onLayout }: {
     setWidth(event.nativeEvent.layout.width);
     onLayout(event.nativeEvent.layout);
   }}>
-    <GestureDetector gesture={pan}>
-      <Pressable accessibilityRole="button" accessibilityLabel={'Destaque, ' + store.name + '. Ver cardápio'}
-        {...focusProps('poster')} onPress={() => push({ type: 'store', store })}
-        style={({ pressed }) => [ring('poster'), { overflow: 'hidden', borderRadius: 16, borderBottomLeftRadius: 4,
-          minHeight: width / 2, justifyContent: 'center', backgroundColor, opacity: pressed ? .85 : 1 }]}>
-        <View pointerEvents="none" style={large
-          ? { height: width / 2, width: '100%' }
+    <View style={{ alignItems: 'center', overflow: 'hidden' }}>
+      {multiple && ([-1, 1] as const).map(side => {
+        const neighbor = slides[campaignIndex(index, side, slides.length)];
+        const neighborRecipe = 'editorial' in neighbor ? RENAISSANCE_POSTER_ART[neighbor.editorial.art] : null;
+        return <Animated.View entering={canReveal ? FadeIn.duration(230).withInitialValues({opacity: .1, transform: [{scaleY: .91}]}) : undefined} key={side + neighbor.key} accessible={false} importantForAccessibility="no-hide-descendants"
+          accessibilityElementsHidden pointerEvents="none" style={{
+            position: 'absolute', top: stageHeight * .035, width: stageWidth, height: stageHeight * .93,
+            ...(side < 0 ? { right: '94%' } : { left: '94%' }),
+            backgroundColor: neighborRecipe ? KOMI_CAMPAIGN_INKS.tiles[neighborRecipe.tone].brand : p.raised,
+            borderRadius: 14, overflow: 'hidden', opacity: .65,
+          }}>
+          <Image source={'artwork' in neighbor ? fullArtSources[neighbor.artwork.image] : art[neighbor.editorial.art]}
+            resizeMode="cover" style={{ width: '100%', height: '100%' }}/>
+        </Animated.View>;
+      })}
+      <GestureDetector gesture={pan}>
+      <Pressable accessibilityRole="button" accessibilityLabel={flat?.alt ?? ('Destaque, ' + store?.name + '. Ver cardápio')}
+        {...focusProps('poster')} onPress={() => {
+          if (store) { push({ type: 'store', store }); return; }
+          if (!flat) return;
+          const target = homeBannerDestination(flat.link);
+          if (target?.to === 'guide') explore('Guia');
+          if (target?.to === 'club') navigate('/clube');
+          if (target?.to === 'store') {
+            const destination = stores.find(item => item.id === target.id);
+            if (destination) push({ type: 'store', store: destination });
+          }
+        }}
+        style={({ pressed }) => [ring('poster'), { width: stageWidth, overflow: 'hidden', borderRadius: 14,
+          minHeight: stageHeight, justifyContent: 'center', backgroundColor: flat ? p.raised : backgroundColor, opacity: pressed ? .85 : 1 }]}>
+        {flat ? <><Image source={fullArtSources[flat.image]} accessible={false} resizeMode="cover"
+          style={{ width: '100%', height: stageHeight }} onError={() => setFailed(old => [...old, flat.image])}/>
+          {canReveal && <Animated.View pointerEvents="none" accessible={false} style={[StyleSheet.absoluteFill, sheen]}>
+            <Svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none">
+              <Defs><LinearGradient id="poster-sheen" x1="0" y1="20%" x2="100%" y2="80%">
+                <Stop offset=".25" stopColor={KOMI_CAMPAIGN_INKS.tiles.brasa.edge} stopOpacity="0"/>
+                <Stop offset=".5" stopColor={KOMI_CAMPAIGN_INKS.tiles.brasa.edge} stopOpacity=".09"/>
+                <Stop offset=".75" stopColor={KOMI_CAMPAIGN_INKS.tiles.brasa.edge} stopOpacity="0"/>
+              </LinearGradient></Defs>
+              <Rect x="0" y="0" width="100" height="100" fill="url(#poster-sheen)"/>
+            </Svg>
+          </Animated.View>}
+          </> : store && key && lines && <><View pointerEvents="none" style={large
+          ? { height: stageHeight, width: '100%' }
           : [StyleSheet.absoluteFill, { left: '49%' }]}>
           {([
             ['backdrop', geometry.block, inks.panel, frame?.panelOpacity],
@@ -156,7 +209,7 @@ export function RestaurantPosters({ campaigns, visible, onLayout }: {
             </Svg>
           </CampaignMotionLayer>
         </View>
-        <View pointerEvents="none" style={{ width: large ? '90%' : '45%', marginLeft: '5%', gap: 6, paddingVertical: 10 }}>
+        <View pointerEvents="none" style={{ width: large ? '90%' : '45%', marginLeft: '5%', gap: 2, paddingVertical: 5 }}>
           <CampaignMotionLayer name="benefit" editorialTrack={track('benefit')} {...motionProps}>
             <Copy kind="kicker" color={inks.mint}>{store.neighborhood}</Copy>
           </CampaignMotionLayer>
@@ -166,18 +219,25 @@ export function RestaurantPosters({ campaigns, visible, onLayout }: {
             </Copy>
           </CampaignMotionLayer>
           <CampaignMotionLayer name="cta" editorialTrack={track('cta')} {...motionProps} style={{ alignSelf: 'flex-start' }}>
-            <View style={[design.line, { backgroundColor: inks.button, borderRadius: 50, paddingHorizontal: 9, paddingVertical: 5 }]}>
+            <View style={[design.line, { backgroundColor: inks.button, borderRadius: 50, paddingHorizontal: 7, paddingVertical: 3 }]}>
               <Copy kind="label" color={inks.buttonText} style={{ fontSize: 13 }}>Ver cardápio</Copy>
               <KomaIcon name="arrow" size={16} color={inks.buttonText}/>
             </View>
           </CampaignMotionLayer>
         </View>
+        </>}
       </Pressable>
-    </GestureDetector>
-    {multiple && <View style={[design.line, { flexWrap: 'wrap', justifyContent: 'flex-end' }]}>
-      <Pressable accessibilityRole="button" accessibilityLabel={'Próximo cartaz, ' + (index + 1) + ' de ' + campaigns.length}
+      </GestureDetector>
+    </View>
+    {multiple && <View style={[design.line, { justifyContent: 'flex-end' }]}>
+      <View accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden
+        style={{ position: 'absolute', left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', gap: 5 }}>
+        {slides.map((item, i) => <View key={item.key} style={{ width: i === index ? 22 : 7, height: 7, borderRadius: 5,
+          backgroundColor: i === index ? p.accentText : p.textMuted }}/>)}
+      </View>
+      <Pressable accessibilityRole="button" accessibilityLabel={'Próximo cartaz, ' + (index + 1) + ' de ' + slides.length}
         {...focusProps('next')} onPress={() => select(next)} style={[design.line, design.touch, ring('next')]}>
-        <Copy kind="label">{index + 1} / {campaigns.length}</Copy>
+        <Copy kind="label">{index + 1} / {slides.length}</Copy>
         <KomaIcon name="arrow" size={18} color={p.accentText} />
       </Pressable>
     </View>}

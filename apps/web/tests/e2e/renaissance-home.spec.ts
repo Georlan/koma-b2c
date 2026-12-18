@@ -56,13 +56,13 @@ test('busca e categorias filtram só a lista e mantêm a campanha separada', asy
 test('guia sem pedidos, cidade vazia e recuperação sem oferta regional', async ({ page }) => {
   await page.goto(home);
   const main = page.getByRole('main');
-  await btn(page, /Sua localização/).click();
+  await btn(page, /Escolher localização/).click();
   await btn(page, /Russas/).click();
   await expect(main).toContainText('Guia informativo');
   await expect(main).toContainText('Só no Guia');
   await expect(main).toContainText('Fechado');
   await expect(main).not.toContainText(/Aceita pedidos|Ver cardápio|Adicionar/);
-  await btn(page, /Sua localização/).click();
+  await btn(page, /Escolher localização/).click();
   await btn(page, /Tabuleiro do Norte/).click();
   await expect(main).toContainText('Ainda não temos restaurantes');
   await expect(main.locator('.kr-cover,video,.kr-venue')).toHaveCount(0);
@@ -74,17 +74,17 @@ test('guia sem pedidos, cidade vazia e recuperação sem oferta regional', async
 test('navegar mantém a sacola, só a confirmação troca todos os itens', async ({ page }) => {
   await page.goto(home);
   const main = page.getByRole('main');
-  await btn(page, /Brasa do Vale Burger Hamburgueria/).click();
+  await btn(page, /Brasa do Vale Burger.*Hamburgueria/).click();
   await btn(page, /Limonada com Hortelã/).click();
   await btn(page, /Adicionar ·/).click();
   await btn(page, 'Início').click();
-  await btn(page, /Marmitaria Raiz Marmitaria/).click();
+  await btn(page, /Marmitaria Raiz.*Marmitaria/).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await btn(page, 'Início').click();
   await btn(page, /^Sacola · 1/).click();
   await expect(main).toContainText('Limonada com Hortelã');
   await btn(page, 'Início').click();
-  await btn(page, /Marmitaria Raiz Marmitaria/).click();
+  await btn(page, /Marmitaria Raiz.*Marmitaria/).click();
   await btn(page, /Marmita M Frango/).click();
   await expect(btn(page, 'Escolha as opções')).toBeDisabled();
   await page.locator('input[name=size]').first().check();
@@ -119,7 +119,7 @@ test('rotação exige exposição, pausa, foco e movimento reduzido são respeit
   await running(false);
   await advance();
   await expect(cover).toHaveAttribute('data-theme', current!);
-  await btn(page, /Sua localização/).focus();
+  await btn(page, /Escolher localização/).focus();
   await running(true);
   await expect(poster.getByRole('button', { name: /pausar|retomar|reproduzir/i })).toHaveCount(0);
   await page.goto('/app/renaissance#settings');

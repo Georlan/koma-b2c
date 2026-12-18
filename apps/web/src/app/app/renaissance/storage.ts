@@ -24,7 +24,7 @@ export type Data = {
   sound: boolean;
   dataSaver: boolean;
   staticBanners: boolean;
-  clubCueOpened?: true;
+  clubCueRevision?: number;
   isPublic: boolean;
   tickets: Ticket[];
   drafts: string[];
@@ -66,7 +66,7 @@ export function readData(id: string): Data {
     saved: RENAISSANCE_CATALOG.filter(s => Array.isArray(raw.saved) && raw.saved.includes(s.id)).map(s => s.id),
     followingOnly: raw.followingOnly === true,
     personal: raw.personal === true, isPublic: raw.isPublic === true, sound: raw.sound === true, dataSaver: raw.dataSaver === true, staticBanners: raw.staticBanners === true,
-    ...(raw.clubCueOpened === true ? {clubCueOpened:true as const}:{}),
+    ...(Number.isSafeInteger(raw.clubCueRevision) && raw.clubCueRevision > 0 ? {clubCueRevision:raw.clubCueRevision}:{}),
     seen: Array.isArray(raw.seen) ? raw.seen.filter((x: unknown) => typeof x === 'string').slice(0,12) : [],
     drafts: Array.isArray(raw.drafts) ? raw.drafts.filter((v: unknown) => typeof v === 'string') : [],
     tickets: Array.isArray(raw.tickets) ? raw.tickets.filter(validTicket) : [],

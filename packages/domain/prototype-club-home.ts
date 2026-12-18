@@ -1,5 +1,8 @@
 import type { PrototypeRestaurant } from './index';
 
+export const CLUB_HOME_INVITE_REVISION = 2;
+
+
 export type ClubAvailability = 'not-homologated' | 'uncovered' | 'visitor' | 'member' | 'empty' | 'loading' | 'error';
 export type MemberPrice = { normalCents: number; memberCents: number; discountPercent: number };
 export type ClubBenefitCardData = {

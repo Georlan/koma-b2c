@@ -126,15 +126,24 @@ body:has(.kr dialog[open]){overflow:hidden}
 .kr-location-form-actions .kr-textlink{min-height:44px}
 .kr-location-fields{display:grid;grid-template-columns:minmax(0,3fr) minmax(68px,1fr);gap:8px}
 .kr-club-cue{position:absolute;z-index:1;top:calc(100% + 3px);right:0;width:max-content;
-  padding:3px 9px;border-radius:10px;background:var(--koma-r-accent);color:var(--koma-r-bg);
   font-size:11px;font-weight:750;line-height:14px}
+.kr-club-cue-label{display:block;padding:3px 10px;border-radius:10px;background:var(--koma-r-accent);color:var(--koma-r-bg)}
+.kr-club-spark{display:grid;place-items:center;position:absolute;top:-6px;left:-15px;width:16px;height:16px;
+  border-radius:50%;background:var(--koma-r-bg);color:var(--koma-r-accent);border:1px solid currentColor;
+  pointer-events:none;font-size:11px;font-weight:850}
+.kr-club-spark::after{content:"";position:absolute;inset:-1px;border:1px solid currentColor;border-radius:50%;opacity:0}
 .kr-club-cue::before{position:absolute;right:17px;top:-4px;width:9px;height:9px;rotate:45deg;
-  background:inherit;border-radius:2px;content:""}
+  background:var(--koma-r-accent);border-radius:2px;content:""}
 @media(prefers-reduced-motion:no-preference){
   .kr-club-mascot[data-ready=true] .kr-marmitinha{animation:kr-mascot-hop .86s both}
   .kr-club-mascot[data-cue=true] .kr-marmitinha{animation:kr-mascot-invite 4.8s infinite}
   .kr-club-mascot:focus-visible .kr-marmitinha{animation:none}
   .kr-club-cue{transform-origin:calc(100% - 21px) top;animation:kr-club-cue-pop .32s cubic-bezier(.22,.8,.36,1) both}
+  .kr-club-cue-label{animation:kr-club-label-beat 4.8s infinite}
+  .kr-club-spark{animation:kr-club-spark-out 4.8s infinite}
+  .kr-club-spark::after{animation:kr-club-spark-ring 4.8s infinite}
+  .kr-club-mascot:focus-visible :is(.kr-club-cue,.kr-club-cue-label,.kr-club-spark),
+  .kr-club-mascot:focus-visible .kr-club-spark::after{animation:none}
 }
 @keyframes kr-mascot-hop{
   0%,100%{transform:none}
@@ -151,3 +160,17 @@ body:has(.kr dialog[open]){overflow:hidden}
   12.8%{transform:translateY(-2.5px) scale(.99,1.02)}
 }
 @keyframes kr-club-cue-pop{from{opacity:0;transform:translateY(-6px) scale(.88)}to{opacity:1;transform:none}}
+
+/* Start in the pill on the mascot's first lift; leave the notice readable between beats. */
+@keyframes kr-club-label-beat{0%,5%,17%,100%{transform:none}9%{transform:scale(1.075)}13%{transform:scale(.985)}}
+@keyframes kr-club-spark-out{
+  0%,4%,19%,100%{transform:none}
+  6%{transform:translate(7px,4px) scale(.48)}
+  10%{transform:translate(-4px,-7px) scale(1.22)}
+  15%{transform:translate(-1px,-2px) scale(1.04)}
+}
+@keyframes kr-club-spark-ring{
+  0%,8%{opacity:0;transform:scale(.85)}
+  10%{opacity:.65;transform:scale(1.08)}
+  19%,100%{opacity:0;transform:scale(1.95)}
+}

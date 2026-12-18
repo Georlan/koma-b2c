@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AppState, Image, Pressable, View } from 'react-native';
 import Animated, { cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
+import { CLUB_HOME_INVITE_REVISION } from '@koma-b2c/domain/prototype-club-home';
 import { activeDeliveryAddress, DELIVERY_CITIES } from '@koma-b2c/domain/prototype-home-personal';
 import { KOMI_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
 import { NativeAddressPanel, NativeHomePanel } from '../components/NativeHomePanels';
@@ -53,21 +54,25 @@ export function ClubMascot() {
   const { navigate, p, theme, prefs, commit } = useStudio();
   const reduced = useReducedMotion();
   const hop=useSharedValue(0);
+  const spark=useSharedValue(0);
   const [ready,setReady]=useState(false);
-  const cue=ready && !prefs.clubCueOpened;
+  const opened=(prefs.clubCueRevision??0)>=CLUB_HOME_INVITE_REVISION;
+  const cue=ready && !opened;
+  const sparkStyle=useAnimatedStyle(()=>({transform:[{translateX:-spark.value*4},{translateY:-spark.value*7},{scale:1+spark.value*.22}]}));
   const imageStyle=useAnimatedStyle(()=>({transform:[{translateY:hop.value}]}));
   useEffect(()=>{
     const bounce=()=>{
-      if(!reduced && AppState.currentState==='active')
-        hop.value=withSequence(withTiming(-4,{duration:230}),withTiming(0,{duration:180}),
-          withTiming(-2.5,{duration:150}),withTiming(0,{duration:160}));
+      if(reduced || AppState.currentState!=='active')return;
+      hop.value=withSequence(withTiming(-4,{duration:230}),withTiming(0,{duration:180}),
+        withTiming(-2.5,{duration:150}),withTiming(0,{duration:160}));
+      if(!opened)spark.value=withSequence(withTiming(0,{duration:220}),withTiming(-1,{duration:80}),withTiming(1,{duration:170}),withTiming(0,{duration:220}));
     };
     const intro=setTimeout(()=>{setReady(true);bounce();},650);
-    const repeat=!reduced && !prefs.clubCueOpened ? setInterval(bounce,5450) : undefined;
-    return ()=>{clearTimeout(intro);clearInterval(repeat);cancelAnimation(hop);};
-  },[hop,reduced,prefs.clubCueOpened]);
+    const repeat=!reduced && !opened ? setInterval(bounce,4800) : undefined;
+    return ()=>{clearTimeout(intro);clearInterval(repeat);cancelAnimation(hop);cancelAnimation(spark);};
+  },[hop,spark,reduced,opened]);
   function openClub(){
-    if(!prefs.clubCueOpened)commit({clubCueOpened:true});
+    if(!opened)commit({clubCueRevision:CLUB_HOME_INVITE_REVISION});
     navigate('/clube');
   }
   return <>
@@ -86,6 +91,11 @@ export function ClubMascot() {
         alignItems:'center',backgroundColor:p.actionBg}}>
       <View pointerEvents="none" style={{position:'absolute',width:9,height:9,top:-4,right:17,borderRadius:2,
         backgroundColor:p.actionBg,transform:[{rotate:'45deg'}]}}/>
+      <Animated.View pointerEvents="none" accessible={false}
+        style={[sparkStyle,{position:'absolute',left:-15,top:-6,width:16,height:16,borderRadius:8,
+          alignItems:'center',justifyContent:'center',backgroundColor:p.page,borderColor:p.accentText,borderWidth:1}]}>
+        <Copy kind="label" color={p.accentText} style={{fontSize:10,lineHeight:12}}>!</Copy>
+      </Animated.View>
       <Copy kind="label" color={p.actionText} style={{fontSize:11,lineHeight:14}}>Conheça o Clube</Copy>
     </Pressable>}
   </>;

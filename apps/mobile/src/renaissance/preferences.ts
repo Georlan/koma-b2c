@@ -6,7 +6,7 @@ export type Preferences = {
   onboarded: boolean;
   dataSaver: boolean;
   staticBanners: boolean;
-  clubCueOpened?: true;
+  clubCueRevision?: number;
   sound: boolean;
   followingOnly: boolean;
   preview: boolean;
@@ -20,7 +20,7 @@ export function readPreferences(value: unknown): Preferences {
     onboarded: prefs.onboarded === true,
     dataSaver: prefs.dataSaver === true,
     staticBanners: prefs.staticBanners === true,
-    ...(prefs.clubCueOpened === true ? { clubCueOpened:true as const } : {}),
+    ...(typeof prefs.clubCueRevision === 'number' && Number.isSafeInteger(prefs.clubCueRevision) && prefs.clubCueRevision > 0 ? {clubCueRevision:prefs.clubCueRevision}:{}),
     sound: prefs.sound === true,
     followingOnly: prefs.followingOnly === true,
     preview: prefs.preview === true,

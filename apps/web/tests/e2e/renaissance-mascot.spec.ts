@@ -131,7 +131,7 @@ test('dica do Clube persiste até abrir o Clube sem deslocar ou notificar o sino
   const bounds=await mascot.boundingBox();
   const bellBounds=await bell.boundingBox();
   await page.clock.fastForward(1200);
-  await expect(mascot.locator('.kr-club-cue')).toHaveText('Conheça o Clube');
+  await expect(mascot.locator('.kr-club-cue')).toContainText('Conheça o Clube');
   expect(await mascot.boundingBox()).toEqual(bounds);
   expect(await bell.boundingBox()).toEqual(bellBounds);
   await expect(bell.locator('.kr-count')).toHaveCount(0);
@@ -172,8 +172,17 @@ test('Marmitinha mexe em mais de um ciclo sem mover os botões e respeita movime
   expect(samples?.first).toBeLessThan(-3.5);
   expect(samples?.rest).toBe(0);
   expect(samples?.second).toBeLessThan(-3.5);
+  const spark=mascot.locator('.kr-club-spark');
+  const sparkRise=await spark.evaluate(node=>{
+    const motion=node.getAnimations().find(anim=>anim instanceof CSSAnimation && anim.animationName==='kr-club-spark-out')!;
+    motion.pause();
+    motion.currentTime=480;
+    return new DOMMatrixReadOnly(getComputedStyle(node).transform).m42;
+  });
+  expect(sparkRise).toBeLessThan(-6);
   expect([await mascot.boundingBox(),await bell.boundingBox()]).toEqual(rootBefore);
   await page.emulateMedia({reducedMotion:'reduce'});
   await expect.poll(()=>silhouette.evaluate(node=>node.getAnimations().length)).toBe(0);
+  await expect.poll(()=>spark.evaluate(node=>node.getAnimations().length)).toBe(0);
   await expect(mascot.locator('.kr-club-cue')).toBeVisible();
 });

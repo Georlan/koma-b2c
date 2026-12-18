@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useCallback, type ReactNode } from 'react';
 import { ArrowLeft, X, Bell, ReceiptText, ShoppingBag, BookOpen, Compass } from 'lucide-react';
+import { CLUB_HOME_INVITE_REVISION } from '@koma-b2c/domain/prototype-club-home';
 import { RENAISSANCE_CATALOG } from '@koma-b2c/domain/renaissance-catalog';
 import { BADGES, CASHEW, grantAwards } from '@koma-b2c/domain/identity-engine';
 import { toggleJournalFavorite } from '@koma-b2c/domain/prototype-journal';
@@ -87,13 +88,14 @@ function Inbox(){
 function ClubMascot({open}: {open: () => void}){
   const {data,update}=useSession();
   const [ready,setReady]=useState(false);
-  const cue=ready && !data.clubCueOpened;
+  const opened=(data.clubCueRevision??0)>=CLUB_HOME_INVITE_REVISION;
+  const cue=ready && !opened;
   useEffect(()=>{
     const show=window.setTimeout(()=>setReady(true),650);
     return ()=>window.clearTimeout(show);
   },[]);
   function openClub(){
-    if(!data.clubCueOpened)update({clubCueOpened:true});
+    if(!opened)update({clubCueRevision:CLUB_HOME_INVITE_REVISION});
     open();
   }
   return <button className="kr-icon kr-header-action kr-club-mascot" data-cue={cue || undefined} data-ready={ready || undefined}
@@ -102,7 +104,10 @@ function ClubMascot({open}: {open: () => void}){
       <img src="/brand/entry-v2/smoke.png" alt=""/>
       <img src="/brand/entry-v2/face.png" alt=""/>
     </span>
-    {cue && <span className="kr-club-cue" aria-hidden="true">Conheça o Clube</span>}
+    {cue && <span className="kr-club-cue" aria-hidden="true">
+      <span className="kr-club-cue-label">Conheça o Clube</span>
+      <span className="kr-club-spark">!</span>
+    </span>}
   </button>;
 }
 

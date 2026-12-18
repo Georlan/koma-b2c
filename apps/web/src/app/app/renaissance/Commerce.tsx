@@ -155,6 +155,8 @@ function Receipt({ticket}:{ticket:Ticket}){
         </button>
       </details>
     </div>}
+    {state==='complete' && <LinkRow icon={<BookOpen size={19}/>}
+      onClick={()=>go('register',store.id,order.lines.length===1?order.lines[0].item_id:undefined)}>Registrar no Diário</LinkRow>}
     {finished && <button className="kr-btn" onClick={()=>{if(cart.repeatOrder(order))go('cart')}}><ShoppingBag size={19}/>Refazer sacola com preços atuais</button>}
     <LinkRow to="orders" icon={<ReceiptText size={20}/>}>Todos os pedidos</LinkRow>
     {cancel && <Sheet title="Cancelar a simulação?" close={()=>setCancel(false)}>

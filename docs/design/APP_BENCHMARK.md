@@ -232,3 +232,7 @@ Ocasiões completas ficam no Guia. [Regras, evidência e limites](HOME_CONTEXTUA
 - Explorar oferece **Seguindo** no perfil deste aparelho. O filtro não altera a lista de criadores, não sincroniza com outras pessoas e não bloqueia um vídeo aberto por link direto.
 - Diário → Mais opções → **Meu ano à mesa** calcula por ano civil local e libera um PNG a partir de dois registros daquele ano. O arquivo só usa contagens e sabores do vocabulário do app; não contém fotos, notas, lugares, nomes de pessoas ou cidades. A produção normal permanece separada pela flag existente.
 - Não houve homologação em Android físico nesta rodada. Os testes compartilhados de domínio não equivalem à implementação das telas no Expo.
+
+### Escolha compartilhada · 18/12/2026
+
+A pergunta “o que comer?” agora permite uma segunda pessoa no mesmo aparelho. A hipótese própria do KÔMI é que ver apenas a interseção permita decidir com menos negociação. Observar se duas pessoas entendem quando passar o telefone, se reconhecem a ausência de acordo e se abrem o prato sem pensar que houve compra. A hipótese ainda não foi medida com usuários. [Detalhes e limites](CADERNO_KOMI.md).

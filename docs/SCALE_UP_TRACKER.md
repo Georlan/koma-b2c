@@ -52,3 +52,7 @@ Registrar por cidade e período, com contagens agregadas. Isolar o tráfego de Q
 | Há ganho para o ecossistema? | Resultado B2C após equipe e marketing + margem incremental de novas assinaturas PDV − perdas atribuíveis a cancelamento ou redução de plano | |
 
 Comparar coortes com a mesma janela e registrar o denominador. Se o denominador for zero ou a fonte faltar, deixar a taxa em branco. O [plano comercial](VALIDACAO_COMERCIAL.md) orienta a pesquisa e a [especificação do Clube](CLUBE.md) detalha elegibilidade e resgates. Ativar uma frente exige comprovar os critérios correspondentes.
+
+## Decisão de 18/12/2026
+
+A seleção compartilhada e o Almanaque usam processamento local. Nenhum serviço adicional foi contratado. Manter o custo real em aberto e verificar aumento de pacote, memória e tempo de resposta em aparelho antes de extrapolar por cidade. Não registrar os votos em telemetria.

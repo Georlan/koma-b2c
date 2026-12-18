@@ -11,6 +11,7 @@ import { KomaIcon } from '../components/KomaIcon';
 import { Session, useStudio, type Panel } from './context';
 import { Copy, design, DockItem, Feedback, RegisterButton } from './ui';
 import { CityPicker, Welcome } from './home';
+import { Table } from './table';
 import { Creator } from './explore';
 import { Activity } from './orders';
 import { Detail, Restaurant } from './store';
@@ -57,6 +58,7 @@ export function Dock({ state, navigation }: Pick<BottomTabBarProps, 'state' | 'n
 function PanelBody({ screen }: { screen: Panel }) {
   switch (screen.type) {
     case 'activity': return <Activity />;
+    case 'mesa': return <Table />;
     case 'city': return <CityPicker />;
     case 'welcome': return <Welcome />;
     case 'store': return <Restaurant store={screen.store} />;

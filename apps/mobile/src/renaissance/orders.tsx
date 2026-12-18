@@ -133,6 +133,8 @@ function History() {
           </Details>
         </>}
         {!ongoing(phase) && store && <>
+          {phase === 'complete' && <LineLink label="Registrar no Diário" icon="journal"
+            onPress={() => push({ type: 'register', store, itemId: order.lines.length === 1 ? order.lines[0].item_id : undefined })} />}
           {!bag && <Action label="Repetir na sacola" accessibilityLabel="Repetir na sacola com preços atuais"
             icon="bag" onPress={() => reorder(store, order)} />}
           <LineLink label="Ver cardápio" onPress={() => push({ type: 'store', store })} />

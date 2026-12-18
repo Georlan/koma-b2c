@@ -17,23 +17,31 @@ import { catalog, useStudio, type Section } from './context';
 import { Action, Copy, design, Details, Field, LineLink, Page, Rail, StoreRow } from './ui';
 import { Feed } from './feed';
 
-const sections: Section[] = ['Para você', 'Guia', 'Mapa', 'Coleções'];
+const sections: Section[] = ['Para você', 'Seguindo', 'Guia', 'Mapa', 'Coleções'];
 export function Explore() {
-  const { section, explore, p } = useStudio();
+  const { section, explore, p, commit, prefs } = useStudio();
+  function changeSection(next: Section) {
+    if (next === 'Para você' || next === 'Seguindo') {
+      const followingOnly = next === 'Seguindo';
+      if (followingOnly !== prefs.followingOnly && !commit({ followingOnly })) return;
+    }
+    explore(next);
+  }
   const { guideIntent } = usePrototype();
   useEffect(() => {
     if (guideIntent && section !== 'Guia') explore('Guia');
   }, [guideIntent]);
   return <Page scroll={false}>
-    <View style={{ flexDirection: 'row', paddingHorizontal: 4, width: '100%', maxWidth: 690, alignSelf: 'center' }}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 4 }}
+      style={{ flexGrow: 0, width: '100%', maxWidth: 690, alignSelf: 'center' }}>
       {sections.map(value => <Pressable key={value} accessibilityRole="tab" accessibilityLabel={value}
-        accessibilityState={{ selected: section === value }} onPress={() => explore(value)}
-        style={[design.touch, { flex: value === 'Guia' || value === 'Mapa' ? .85 : 1.18, borderBottomWidth: 3,
+        accessibilityState={{ selected: section === value }} onPress={() => changeSection(value)}
+        style={[design.touch, { flexGrow: 1, paddingHorizontal: 6, borderBottomWidth: 3,
           borderColor: section === value ? p.accentText : p.border }]}>
         <Copy kind="label" color={section === value ? p.accentText : p.textMuted} style={{ fontSize: 13 }}>{value}</Copy>
       </Pressable>)}
-    </View>
-    {section === 'Para você' ? <Feed /> : section === 'Guia' ? <Guide /> : section === 'Mapa' ? <Map /> : <Collections />}
+    </ScrollView>
+    {section === 'Para você' || section === 'Seguindo' ? <Feed key={section} followingOnly={section === 'Seguindo'} /> : section === 'Guia' ? <Guide /> : section === 'Mapa' ? <Map /> : <Collections />}
   </Page>;
 }
 

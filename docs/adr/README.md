@@ -11,3 +11,4 @@
 | **ADR-007** | **Consistência Autoritativa no Checkout** (cache apenas leitura; preço/estoque/horário revalidados antes de cobrar) | Confiar em cache CDN/KV no checkout | Aprovado |
 | **ADR-008** | **RPO por Camada + Chaves Imutáveis no Cloudflare R2** (sem PITR $100/mês no lançamento) | Declarar RPO < 5 min sem PITR / assumir versioning S3 no R2 | Aprovado |
 | **ADR-009** | **Escopo Conservador v0.19:** Sem anúncios/AdMob, sem vouchers pré-pagos e IA <= R$ 50/mês c/ fallback determinístico | Lançar Ads/vouchers/LLM crítico no Dia 1 | Aprovado |
+| **[ADR-010](010-renaissance.md)** | Caderno em QA, regras compartilhadas e renderizadores Web e Expo | Reescrita ou migração sem evidência de aparelho | Aplicada em QA |

@@ -27,3 +27,7 @@ Primeira entrega pública: Guia, identidade e feed audiovisual editorial/autoriz
 
 ## Governança
 Tasklist v2 em B2C_TASKLIST_V2.md; C0–C14 permanecem rastreáveis. Este documento substitui diretrizes estratégicas conflitantes de v1.1 após merge, não altera contratos, preços, permissões ou gates financeiros. Estados: diretriz, especificado, implementado, testado, integrado, publicado, homologado; evidência por SHA, ambiente, data e teste. Pendências: dock definitiva, orçamento, meta financeira, preços, stack, gateway, campo, custos de vídeo e moderação. 
+
+## 18/12/2026 · Decisões da prévia
+
+O [Caderno de sabores](design/CADERNO_KOMI.md) registra a identidade, as alternativas de navegação e o inventário. A candidata C dá a quarta posição ao Diário. Pedidos fica no sino, no Perfil e no acompanhamento ativo. A decisão de lançamento permanece aberta. A Mesa a dois cruza escolhas no mesmo aparelho e não exige perfil. Registro após pedido concluído continua voluntário e sem verificação. O Almanaque trabalha por ano civil e limita o que sai do aparelho. Consulte [evidência por tarefa](B2C_TASKLIST_V2.md) e [ADR 010](adr/010-renaissance.md).

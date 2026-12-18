@@ -1,0 +1,62 @@
+import { expect, test, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+test.skip(process.env.KOMI_RENAISSANCE_QA !== '1', 'Prévia isolada de QA.');
+const button = (page: Page, name: RegExp) => page.getByRole('button', { name });
+const burger = /^Smash Duplo/;
+const drink = /^Limonada/;
+
+test('Mesa a dois oculta os votos, cruza escolhas sem gravar e abre só o prato em comum', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const writes: string[] = [];
+  page.on('request', r => { if (r.method() !== 'GET') writes.push(r.url()); });
+  await page.goto('/app/renaissance#home');
+  await button(page, /^O que comer/).press('Enter');
+  await button(page, /^Escolher a dois/).press('Enter');
+  await expect(button(page, /^Terminei/)).toBeDisabled();
+  const stored = () => page.evaluate(() => JSON.stringify([localStorage, sessionStorage]));
+  const before = await stored();
+  await button(page, burger).press('Space');
+  await button(page, drink).press('Space');
+  await button(page, /^Terminei/).press('Enter');
+  await expect(page.getByRole('heading', { name: 'Passe o celular' })).toBeFocused();
+  await expect(page.locator('.kr-plate')).toHaveCount(0);
+  await button(page, /^É minha vez/).press('Enter');
+  await expect(page.locator('.kr-plate[aria-pressed=true]')).toHaveCount(0);
+  await expect(button(page, /^Ver resultado/)).toBeDisabled();
+  await button(page, drink).click();
+  await button(page, /^Ver resultado/).click();
+  await expect(page.locator('.kr-plate')).toHaveCount(1);
+  await expect(page.getByRole('main')).not.toContainText('Smash');
+  await expect(page).toHaveURL(/#mesa$/);
+  expect(await stored()).toEqual(before);
+  expect(writes).toEqual([]);
+  await button(page, /Limonada com Hortelã/).click();
+  await expect(page).toHaveURL(/#dish\/rest-01\/item-04$/);
+  await page.goBack();
+  await expect(button(page, /^Terminei/)).toBeDisabled();
+});
+
+test('rodada sem combinação, reinício, recarga e cidade sem cobertura', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/app/renaissance#mesa');
+  await button(page, burger).click();
+  await page.reload();
+  await expect(button(page, /^Terminei/)).toBeDisabled();
+  await button(page, burger).click();
+  const axe = await new AxeBuilder({ page }).include('.kr').withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
+  expect(axe.violations.map(v => v.id)).toEqual([]);
+  await button(page, /^Terminei/).click();
+  await button(page, /^É minha vez/).click();
+  await button(page, drink).click();
+  await button(page, /^Ver resultado/).click();
+  await expect(page.getByRole('heading', { name: 'Gostos diferentes' })).toBeVisible();
+  await expect(page.locator('.kr-plate')).toHaveCount(0);
+  await button(page, /Jogar de novo/).click();
+  await expect(button(page, /^Terminei/)).toBeDisabled();
+  await button(page, /^Cidade, demonstração/).click();
+  await button(page, /Tabuleiro do Norte/).click();
+  await page.goto('/app/renaissance#mesa');
+  await expect(page.locator('.kr-plate')).toHaveCount(0);
+  await expect(page.getByText(/Faltam opções em Tabuleiro/)).toBeVisible();
+});

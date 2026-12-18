@@ -46,11 +46,16 @@ test('sacola reidratada, simulação, avanço separado de pagamento e recompra',
   await btn(page,'Continuar').click();
   await btn(page,'Simular pedido').click();
   await expect(page.getByRole('heading',{name:'Aguardando aceite'})).toBeVisible();
+  await expect(btn(page,'Registrar no Diário')).toHaveCount(0);
   await expect(page.getByText(/Nenhum valor cobrado/)).toBeVisible();
   await page.getByText('Controles de teste').click();
   for (const step of ['Simular aceite e preparo','Simular prato pronto','Simular retirada']) await btn(page,step).click();
   await expect(page.getByRole('heading',{name:'Concluído'})).toBeVisible();
   await page.reload();
+  await btn(page,'Registrar no Diário').click();
+  await expect(page).toHaveURL(/#register\/rest-01\/item-01$/);
+  await expect(page.locator('main select').first()).toHaveValue('rest-01');
+  await page.goBack();
   await btn(page,'Refazer sacola com preços atuais').click();
   await expect(page.getByText(/Bacon crocante/)).toBeVisible();
 });
@@ -73,6 +78,7 @@ test('recupera falha de rede com chave estável e permite cancelar antes do acei
   await btn(page,'Cancelar simulação').click();
   await btn(page,'Sim, cancelar').click();
   await expect(page.getByRole('heading',{name:'Cancelado'})).toBeVisible();
+  await expect(btn(page,'Registrar no Diário')).toHaveCount(0);
   expect(keys).toHaveLength(2);
   expect(keys[0]).toBeTruthy();
   expect(keys[1]).toBe(keys[0]);

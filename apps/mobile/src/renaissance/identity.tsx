@@ -6,6 +6,7 @@ import {
   saveVisit, type BadgeId, CASHEW, quarterChallenge,
 } from '@koma-b2c/domain/identity-engine';
 import { matchesCatalogFields, normalizeExplore } from '@koma-b2c/domain/prototype-explore';
+import { yearInReview } from '@koma-b2c/domain/year-in-review';
 import { DISCOVERY_CREATORS } from '@koma-b2c/domain/discovery-feed';
 import {
   formatVisitDate, getJournalDish, getJournalVisitName,
@@ -295,6 +296,37 @@ function RecordRow({ entry }: { entry: JournalEntry }) {
   </View>;
 }
 
+function Almanac() {
+  const { identity } = useStudio();
+  const [requested, choose] = useState<string>();
+  const { year, years, card, months } = yearInReview(identity, requested);
+  return <Details label="Meu ano à mesa" hint={year}>
+    {years.length > 1 && <View style={design.wrap}>
+      {years.map(y => <Action small label={y} key={y} selected={y === year} onPress={() => choose(y)} />)}
+    </View>}
+    {card ? <>
+      <View style={[design.block, { backgroundColor: inks.ink }]}>
+        <Copy kind="kicker" color={inks.mint}>Almanaque · {card.year}</Copy>
+        <Copy kind="title" color={inks.paper}>{card.visits} registros</Copy>
+        <View accessible accessibilityLabel={months.map((count, i) => 'Mês ' + (i + 1) + ', ' + count).join('. ')}
+          style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4 }}>
+          {months.map((count, i) => <View key={i} style={{ flex: 1, gap: 4, alignItems: 'center' }}>
+            <View style={{ backgroundColor: inks.mint, height: count ? 52 * count / Math.max(...months) : 2, width: '85%' }} />
+            <Copy kind="meta" color={inks.paper}>{'JFMAMJJASOND'[i]}</Copy>
+          </View>)}
+        </View>
+        <Copy color={inks.paper}>{card.places} {card.places === 1 ? 'lugar' : 'lugares'} · {card.cities} {card.cities === 1 ? 'cidade' : 'cidades'}</Copy>
+        {!!card.flavors.length && <Copy color={inks.mint}>{card.flavors.join(' · ')}</Copy>}
+      </View>
+      <Action label="Compartilhar resumo" onPress={() => sharePublic([
+        'Almanaque ' + card.year, card.visits + ' registros',
+        card.places + (card.places === 1 ? ' lugar' : ' lugares'),
+        card.cities + (card.cities === 1 ? ' cidade' : ' cidades'), ...card.flavors,
+      ].join(' · '))} />
+    </> : <Copy kind="meta">Faça dois registros no mesmo ano para abrir o Almanaque.</Copy>}
+  </Details>;
+}
+
 export function Diary() {
   const { push, identity, theme } = useStudio();
   const [search, find] = useState('');
@@ -324,6 +356,7 @@ export function Diary() {
       <Impressao motif="cafe" size={110} />
     </View>
     <Atlas />
+    {!!identity.entries.length && <Almanac />}
     {!identity.entries.length ? <View style={{ alignItems: 'center', gap: 8, paddingVertical: 15 }}>
       <Stamp id="page" size={108} />
       <Copy kind="head">Sua primeira página</Copy>

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Alert, AppState } from 'react-native';
+import { Alert, AppState, Share } from 'react-native';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { type BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { simulatePrototypeOrder, simulateProgress, PrototypeOrderError, type PrototypeOrderResult } from '@koma-b2c/api-client';
@@ -346,7 +346,9 @@ test('checkout separa pagamento e preparo, respeita conflito, simula cancelament
   await tap('Opções do pedido');
   expect(screen.queryByRole('button', { name: 'Cancelar simulação' })).toBeNull();
   await tap('Simular preparo concluído');
+  expect(screen.queryByRole('button', { name: 'Registrar no Diário' })).toBeNull();
   await tap('Simular retirada ou consumo');
+  expect(screen.getByRole('button', { name: 'Registrar no Diário' })).toBeOnTheScreen();
   expect(screen.getByText(/Concluído/)).toBeOnTheScreen();
   expect(screen.getByText(/sem pagamento, quitação/)).toBeOnTheScreen();
   expect([...mockFiles.values()].some(raw => raw.includes('fixture-') || raw.includes(key))).toBe(false);
@@ -487,4 +489,54 @@ test('busca do Diário usa o mesmo tratamento de acentos do Guia e reúne termos
   expect(screen.queryByText('Feira')).toBeNull();
   await fill('Buscar no Diário', 'pao tapioca');
   expect(screen.getByText('Nenhuma visita encontrada.')).toBeOnTheScreen();
+});
+
+test('a segunda pessoa começa com a mesa limpa e vê só o prato em comum', async () => {
+  await render(<Lab />);
+  await tap('Escolher a dois');
+  await tap(/^Smash Duplo da Casa · Brasa/);
+  await tap(/^Limonada com Hortelã · Brasa/);
+  await tap('Terminei');
+  expect(screen.queryByText('Smash Duplo da Casa')).toBeNull();
+  await tap('É minha vez');
+  expect(screen.getByRole('button', { name: 'Ver resultado' })).toBeDisabled();
+  await tap(/^Limonada com Hortelã · Brasa/);
+  await tap('Ver resultado');
+  expect(screen.getByText('Deu liga!')).toBeOnTheScreen();
+  expect(screen.queryByText('Smash Duplo da Casa')).toBeNull();
+  await tap(/^Limonada com Hortelã · Brasa/);
+  expect(screen.getByRole('button', { name: /Adicionar/ })).toBeOnTheScreen();
+});
+
+test('o texto do Almanaque não leva estabelecimentos ou notas privadas', async () => {
+  const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: Share.sharedAction });
+  await render(<Lab initial={3} />);
+  for (const name of ['Café reservado', 'Restaurante reservado']) {
+    await tap('Registrar experiência');
+    await fill('Nome do lugar', name);
+    await fill('Impressões', 'Texto privado');
+    await tap('Salvar experiência');
+  }
+  await tap('Meu ano à mesa');
+  await tap('Compartilhar resumo');
+  const message = JSON.stringify(share.mock.calls[0][0]);
+  expect(message).toContain('2 registros');
+  expect(message).not.toMatch(/reservado|privado/);
+});
+
+test('Seguindo abre um criador, persiste a escolha e permite voltar ao feed geral', async () => {
+  const app = await render(<Lab initial={1} />);
+  await tab('Seguindo');
+  expect(screen.getByText('Sem vídeos de quem você segue')).toBeOnTheScreen();
+  await tap('Da feira à mesa');
+  await tap('Seguir criador');
+  await tap('Voltar');
+  await app.unmount();
+  await render(<Lab initial={1} />);
+  expect(screen.getByRole('tab', { name: 'Seguindo' })).toBeSelected();
+  await fireEvent(screen.getByTestId('feed-viewport'), 'layout', { nativeEvent: { layout: { height: 384 } } });
+  expect(screen.getByText('Cores do almoço')).toBeOnTheScreen();
+  await tab('Para você');
+  await fireEvent(screen.getByTestId('feed-viewport'), 'layout', { nativeEvent: { layout: { height: 384 } } });
+  expect(screen.getByText('Duplo na chapa')).toBeOnTheScreen();
 });

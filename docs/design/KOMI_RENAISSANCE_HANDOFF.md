@@ -81,3 +81,9 @@ Validação desta rodada: 60 cenários focais Web, mais 36 das suítes de regres
 - A tela do navegador aprovada é a referência visual: busca arredondada com mapa integrado, cozinhas táteis com camada inferior, fachadas distintas por restaurante, cartões editoriais individuais, indicadores discretos de campanha e ticket elevado no centro da barra inferior.
 - No Expo, o atalho de mapa do Início leva ao Mapa existente. Os filtros adicionais continuam no Guia. Não trocar a implementação por uma WebView nem inferir que a inspeção do commit garante conformidade visual.
 - Antes de aprovar uma instalação, comparar captura do APK em aparelho físico com a prévia Web em largura e tema semelhantes; confirmar versão instalada, assinatura, navegação e estoque/agenda sem alterar dados de QA.
+
+### Ficha do restaurante
+
+- No QA local, use `/app/renaissance#store/rest-01` (aceita pedidos), `#store/rest-04` (fechada) e `#store/guia-luar` (só no Guia).
+- Web e Expo compartilham a decisão de quais abas mostrar. Datas de reabertura e direções só aparecem quando houver dado verificável; um lugar sem cardápio começa em Sobre. Pausa online permite consultar o cardápio e não indica o estado do salão.
+- Preserva a sacola de uma loja e os fluxos de pedido do laboratório. Não ativa cobrança, não muda a Home nem implica atualização de APK. Rode `renaissance-restaurant-sheet.spec.ts` e `RestaurantSheet.test.ts` para a cobertura focal.

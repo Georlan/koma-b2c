@@ -618,6 +618,8 @@ test('Início filtra restaurantes por nome e cozinha e o Guia é informativo sem
   expect(screen.queryByTestId('restaurant-posters')).toBeNull();
   await tap(/Ver detalhes de Cantina do Sertão/);
   expect(screen.getByText('Somente no Guia')).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Sobre', selected: true })).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'Cardápio' })).toBeNull();
   expect(screen.queryByRole('button', { name: /Adicionar|Pedir/ })).toBeNull();
 });
 

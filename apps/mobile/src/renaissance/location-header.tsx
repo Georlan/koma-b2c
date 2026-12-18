@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Image, Pressable, View } from 'react-native';
+import { AppState, Image, Pressable, View } from 'react-native';
 import Animated, { cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { activeDeliveryAddress, DELIVERY_CITIES } from '@koma-b2c/domain/prototype-home-personal';
 import { KOMI_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
@@ -52,19 +52,20 @@ export function NativeLocationHeader({ home }: { home?: boolean }) {
 export function ClubMascot() {
   const { navigate, p, theme, prefs, commit } = useStudio();
   const reduced = useReducedMotion();
-  const beat=useSharedValue(1);
+  const hop=useSharedValue(0);
   const [ready,setReady]=useState(false);
   const cue=ready && !prefs.clubCueOpened;
-  const imageStyle=useAnimatedStyle(()=>({transform:[{scale:beat.value}]}));
+  const imageStyle=useAnimatedStyle(()=>({transform:[{translateY:hop.value}]}));
   useEffect(()=>{
-    if(prefs.clubCueOpened)return;
-    const intro=setTimeout(()=>{
-      setReady(true);
-      if(!reduced)beat.value=withSequence(withTiming(1.08,{duration:180}),withTiming(.98,{duration:200}),
-        withTiming(1.04,{duration:120}),withTiming(1,{duration:160}));
-    },650);
-    return ()=>{clearTimeout(intro);cancelAnimation(beat);};
-  },[beat,reduced,prefs.clubCueOpened]);
+    const bounce=()=>{
+      if(!reduced && AppState.currentState==='active')
+        hop.value=withSequence(withTiming(-4,{duration:230}),withTiming(0,{duration:180}),
+          withTiming(-2.5,{duration:150}),withTiming(0,{duration:160}));
+    };
+    const intro=setTimeout(()=>{setReady(true);bounce();},650);
+    const repeat=!reduced && !prefs.clubCueOpened ? setInterval(bounce,5450) : undefined;
+    return ()=>{clearTimeout(intro);clearInterval(repeat);cancelAnimation(hop);};
+  },[hop,reduced,prefs.clubCueOpened]);
   function openClub(){
     if(!prefs.clubCueOpened)commit({clubCueOpened:true});
     navigate('/clube');
@@ -74,9 +75,9 @@ export function ClubMascot() {
       onPress={openClub} style={[design.headerAction,{backgroundColor:p.accentSoft}]}>
       <Animated.View style={[imageStyle,{width:36,height:38,overflow:'visible'}]}>
         <Image source={require('../../../web/public/brand/entry-v2/smoke.png')} accessible={false} resizeMode="stretch"
-          style={{position:'absolute',width:44,height:20.075,left:6,top:6.8}}/>
+          style={{position:'absolute',width:44,height:20.075,left:0.1,top:5.1}}/>
         <Image source={require('../../../web/public/brand/entry-v2/face.png')} accessible={false} resizeMode="stretch"
-          style={{position:'absolute',width:96,height:43.8,left:-24.3,top:-10.85,tintColor:theme==='light'?p.textPrimary:undefined}}/>
+          style={{position:'absolute',width:96,height:43.8,left:-24.3,top:-9.45,tintColor:theme==='light'?p.textPrimary:undefined}}/>
       </Animated.View>
     </Pressable>
     {cue && <Pressable accessibilityRole="button" accessibilityLabel="Conheça o Clube"

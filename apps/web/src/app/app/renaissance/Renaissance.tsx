@@ -96,7 +96,7 @@ function ClubMascot({open}: {open: () => void}){
     if(!data.clubCueOpened)update({clubCueOpened:true});
     open();
   }
-  return <button className="kr-icon kr-header-action kr-club-mascot" data-cue={cue || undefined}
+  return <button className="kr-icon kr-header-action kr-club-mascot" data-cue={cue || undefined} data-ready={ready || undefined}
     aria-label="Marmitinha, abrir Clube KÔMI" onClick={openClub}>
     <span className="kr-marmitinha" aria-hidden="true">
       <img src="/brand/entry-v2/smoke.png" alt=""/>

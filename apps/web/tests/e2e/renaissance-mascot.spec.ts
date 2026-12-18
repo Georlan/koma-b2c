@@ -147,3 +147,33 @@ test('dica do Clube persiste até abrir o Clube sem deslocar ou notificar o sino
   await page.clock.fastForward(1500);
   await expect(mascot.locator('.kr-club-cue')).toHaveCount(0);
 });
+
+test('Marmitinha mexe em mais de um ciclo sem mover os botões e respeita movimento reduzido', async ({page})=>{
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.goto('/app/renaissance#home');
+  const mascot=page.getByRole('button',{name:'Marmitinha, abrir Clube KÔMI'});
+  const bell=page.getByRole('button',{name:'Avisos e pedidos'});
+  await expect(mascot.locator('.kr-club-cue')).toBeVisible();
+  const rootBefore=[await mascot.boundingBox(),await bell.boundingBox()];
+  const silhouette=mascot.locator('.kr-marmitinha');
+  const samples=await silhouette.evaluate(node=>{
+    const [motion]=node.getAnimations();
+    if(!motion || !motion.effect)return null;
+    motion.pause();
+    const count=motion.effect.getTiming().iterations;
+    const at=(time:number)=>{
+      motion.currentTime=time;
+      const matrix=getComputedStyle(node).transform;
+      return matrix==='none'?0:new DOMMatrixReadOnly(matrix).m42;
+    };
+    return {loop:count===Infinity,first:at(293),rest:at(3000),second:at(5093)};
+  });
+  expect(samples?.loop).toBe(true);
+  expect(samples?.first).toBeLessThan(-3.5);
+  expect(samples?.rest).toBe(0);
+  expect(samples?.second).toBeLessThan(-3.5);
+  expect([await mascot.boundingBox(),await bell.boundingBox()]).toEqual(rootBefore);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await expect.poll(()=>silhouette.evaluate(node=>node.getAnimations().length)).toBe(0);
+  await expect(mascot.locator('.kr-club-cue')).toBeVisible();
+});

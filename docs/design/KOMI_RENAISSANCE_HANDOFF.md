@@ -39,3 +39,9 @@ Retomada visual: 30 testes focais Web nas cinco larguras, incluindo comprovaçã
 - Na ação de finalizar, só uma entrega com permissão de localização já concedida dispara uma consulta breve. Distância é comparada apenas com endereço sintético de coordenadas conhecidas (350 m descontada a incerteza do GPS). Endereço sem coordenada permite confirmar somente cidade diferente, com leitura confiável. Nenhuma coordenada é armazenada ou enviada. Manter endereço confirma o destino selecionado; trocar volta ao seletor sem enviar o pedido.
 - A Home mantém a rotação editorial separada dos filtros de restaurantes. O banner panorâmico admite arte oficial pronta e leve, mas os recortes históricos continuam como exemplo QA animado. Nenhum cupom ou campanha real ativada.
 - Cards exibem prazo/taxa apenas se os campos verificados existirem no catálogo. Nenhuma estimativa nem gratuidade inferida.
+
+### Convite persistente do Clube
+
+- Sino e Marmitinha ocupam círculos alinhados de 44 px. Rosto e vapor continuam PNGs independentes da marca. A animação mexe no símbolo, não nos botões, na busca ou no cabeçalho.
+- “Conheça o Clube” fica até o visitante abrir o Clube pelo balão/mascote. A preferência de abertura é local ao perfil. Sem mexer na contagem de avisos, sem compra. Enquanto o convite está pendente, há dois saltos breves em cada ciclo, com repouso. O modo de movimento reduzido mantém o balão, sem salto.
+- Correção: a versão anterior pulava só uma vez ao exibir o aviso; não se deve validar a melhoria com captura estática. Testar pelo menos dois ciclos, o clique, recarga e movimento reduzido. A referência animada é de QA local, não um app publicado.

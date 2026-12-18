@@ -1,9 +1,10 @@
-import { useEffect, useReducer, useRef } from 'react';
+import { useEffect, useReducer, useRef, useState } from 'react';
 import { ArrowRight, Check, RotateCcw } from 'lucide-react';
 import { TABLE_PRINT } from '@koma-b2c/design-tokens/table-print';
 import { startRound, tableMenu, tableRound, tableView, type Plate } from '@koma-b2c/domain/table-for-two';
 import { formatMoney } from '@/components/ds/formatMoney';
 import { useKomi } from './context';
+import { LinkRow, Sheet } from './common';
 import { LunchPrint } from './Prints';
 import './table.css';
 
@@ -16,6 +17,26 @@ export function TablePrint(){
 
 export function platePrice(plate:Plate){
   return (plate.adjustable?'A partir de ':'')+formatMoney(plate.priceCents);
+}
+
+export function TableInvite(){
+  const {catalog,city,go}=useKomi();
+  const [choosing,setChoosing]=useState(false);
+  const quickDishes=tableMenu(catalog,city);
+  if(!quickDishes.length)return null;
+  return <>
+    <button className="kr-table-invite" onClick={()=>setChoosing(true)}>
+      <TablePrint/><strong>O que comer?</strong><small>{quickDishes.length>1?'Só eu ou a dois':'Prato de hoje'}</small><ArrowRight size={18}/>
+    </button>
+    {choosing && <Sheet title="O que comer?" close={()=>setChoosing(false)}>
+      {quickDishes.map(plate=><LinkRow key={plate.key}
+        detail={plate.store.name+' · '+platePrice(plate)}
+        onClick={()=>{setChoosing(false);go('dish',plate.store.id,plate.dish.id);}}>{plate.dish.name}</LinkRow>)}
+      {quickDishes.length>1 && <button className="kr-pair" onClick={()=>{setChoosing(false);go('mesa')}}>
+        <TablePrint/>Escolher a dois <ArrowRight size={19}/>
+      </button>}
+    </Sheet>}
+  </>;
 }
 
 export function Table(){

@@ -16,7 +16,8 @@ test('primeiro uso, cidade sem parceiros, acesso direto e navegação por teclad
   await btn(page,'Escolher cidade').press('Enter');
   await btn(page,/Tabuleiro do Norte/).click();
   await expect(page.getByText(/Ainda não temos restaurantes/)).toBeVisible();
-  await btn(page,/Ver vídeo/).click();
+  await expect(page.locator('.kr-cover')).toHaveCount(0);
+  await btn(page,'Explorar').click();
   await btn(page,'Ver prato').click();
   await expect(btn(page,/Adicionar ·/)).toHaveCount(0);
   await btn(page,'Mudar para Limoeiro do Norte').click();
@@ -58,6 +59,9 @@ test('sacola reidratada, simulação, avanço separado de pagamento e recompra',
   await page.goBack();
   await btn(page,'Refazer sacola com preços atuais').click();
   await expect(page.getByText(/Bacon crocante/)).toBeVisible();
+  await btn(page,'Início').click();
+  await expect(page.getByRole('region',{name:'Peça de novo'})).toContainText('Brasa do Vale Burger');
+  await expect(page.locator('.kr-venue').filter({hasText:'Brasa do Vale Burger'})).toHaveCount(1);
 });
 test('recupera falha de rede com chave estável e permite cancelar antes do aceite',async({page})=>{
   const keys:string[]=[];
@@ -104,11 +108,11 @@ test('perfil local separado do visitante, privacidade e tema',async({page})=>{
   await expect(btn(page,/Remover Brasa/)).toBeVisible();
 });
 
-test('cartazes acompanham o gesto, teclado e retorno do filme sem abrir dois destinos',async({page})=>{
+test('cartazes acompanham o gesto, teclado e retorno da loja sem abrir dois destinos',async({page})=>{
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.goto(base+'#home');
-  const poster=page.getByRole('region',{name:'Cartazes da cozinha'});
-  const cover=poster.getByRole('button',{name:/Ver vídeo/});
+  const poster=page.getByRole('region',{name:'Restaurantes em destaque'});
+  const cover=poster.getByRole('button',{name:/Ver cardápio/});
   await expect(cover).toBeVisible();
   const original=await cover.getAttribute('data-theme');
   const bounds=(await cover.boundingBox())!;
@@ -123,7 +127,7 @@ test('cartazes acompanham o gesto, teclado e retorno do filme sem abrir dois des
   await btn(page,/Próximo cartaz/).click();
   const selected=await cover.getAttribute('data-theme');
   await cover.press('Enter');
-  await expect(page).toHaveURL(new RegExp('#explore/'+(selected==='TERRA'?'raiz':selected==='LIMÃO'?'lima':'brasa')+'$'));
+  await expect(page).toHaveURL(new RegExp('#store/'+(selected==='raiz'?'rest-02':'rest-01')+'$'));
   await page.goBack();
   await expect(cover).toHaveAttribute('data-theme',selected!);
   await check(page);

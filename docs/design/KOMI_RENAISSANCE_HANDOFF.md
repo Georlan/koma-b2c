@@ -1,0 +1,23 @@
+# KÔMI Renaissance · checkpoint da Home
+
+**18/12/2026 · QA local.** Base `a84a8b34` (PR #24). A versão desta fatia é o HEAD da branch `feat/renaissance-home-restaurantes`; obtenha o SHA exato com `git rev-parse HEAD`.
+
+## O que está disponível
+
+- Web e Expo: Início de restaurantes, não de pratos. A busca encontra estabelecimentos por nome/cozinha. A compra começa no cardápio de uma loja. Trocar de restaurante por navegação não limpa a sacola; substituir itens continua exigindo confirmação.
+- Cartazes sem vídeo nem áudio, com destino para o cardápio. Mais de um cartaz alterna automaticamente; há gesto, posição e pausa fora da arte. Redução de movimento, perda de visibilidade e diálogo aberto suspendem a rotação. Na Web, entrar por teclado nos controles suspende até retomada explícita.
+- Abertos agora, Peça de novo quando houver pedido concluído e Guia sem falsa disponibilidade. Mesa a dois e sugestões de pratos: **Explorar → Guia → O que comer?**.
+- Catálogo, avaliações já existentes e cinco fichas novas são apenas dados sintéticos de laboratório. As fichas novas não oferecem pedidos, avaliações, geocodificação ou horário inferido. Sem publicação.
+
+## Como abrir e medir
+
+- No checkout, com o lockfile instalado, execute `KOMI_RENAISSANCE_QA=1 npm run dev --workspace=@koma-b2c/web -- --hostname 127.0.0.1 --port 3263`. Abra `http://127.0.0.1:3263/app/renaissance#home`.
+- Para simular pedidos, o backend B2C de desenvolvimento precisa usar exclusivamente um SQLite descartável: `KOMA_ENV=development B2C_DATABASE_URL=sqlite:////tmp/komi-home-qa.sqlite3 python -m uvicorn app.main:app --app-dir apps/b2c-api --host 127.0.0.1 --port 8000`. Use dependências da API já instaladas; não aponte para o PDV nem para o banco de produção.
+- No Web, rode `KOMI_RENAISSANCE_QA=1 PLAYWRIGHT_BASE_URL=http://127.0.0.1:3263 npx playwright test 'tests/e2e/renaissance-.*\.spec\.ts'` a partir de `apps/web`, com o dev server da prévia já rodando. Rode também `npm run lint` e `npm test --workspace=@koma-b2c/mobile -- --runInBand` na raiz.
+- Referências e decisões: [RENAISSANCE_REFERENCIAS.md](RENAISSANCE_REFERENCIAS.md). Fonte das gravuras: `scripts/renaissance/home/cartazes.mjs`; imagens compiladas em `apps/web/public/renaissance/home/`. A lógica da lista está em `packages/domain/restaurant-home.ts`.
+
+## Aceite e próxima etapa
+
+Valide o recorte dos cartazes, a ordem das seções e o retorno da loja em 320/390 e 1366 px, em claro/escuro. Exercite a troca de sacola, noite/cidade sem cobertura, movimento reduzido e falha de arte. Expo em aparelho físico permanece não homologado. Preserve a prévia isolada; após o feedback da Home, a próxima entrega é integrar **Explorar → Guia → loja**, sem mexer nos contratos de compra ou reabrir a Home normal.
+
+Evidência local da retomada: 155 cenários Playwright Renaissance aprovados, nos cinco perfis de 320/360/390/430/1366 px. Após o ajuste de pausa por foco, a bateria focal da Home passou 25/25 nos mesmos perfis. TypeScript Web/Expo passou; Jest passou 210/210 (42 suítes). Isso é teste da prévia com dados sintéticos, não prova de pedido, cobrança ou dispositivo em produção.

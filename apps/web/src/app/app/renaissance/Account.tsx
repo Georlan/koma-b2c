@@ -88,7 +88,7 @@ function Privacy(){
     <p>Este navegador guarda seu perfil. Só os dados do pedido vão para o simulador local.</p>
     <div>
       <Switch label="Prévia de perfil público" detail="Mostra a vitrine neste aparelho. Nada é publicado." checked={data.isPublic} toggle={()=>update({isPublic:!data.isPublic})}/>
-      <Switch label="Personalizar com meu Diário" detail="Retomar a última visita na página inicial." checked={data.personal} toggle={()=>update({personal:!data.personal})}/>
+      <Switch label="Personalizar com meu Diário" detail="Marcar na página inicial o restaurante da última visita registrada." checked={data.personal} toggle={()=>update({personal:!data.personal})}/>
       <LinkRow icon={<Users size={20}/>} to="creator" detail={discovery.following.length+' seguindo'}>Criadores</LinkRow>
     </div>
     <h2>Conteúdo e segurança</h2>

@@ -1,23 +1,20 @@
-import { useCallback, useEffect, useState } from 'react';
-import { AppState, Image, Pressable, View } from 'react-native';
+import { useCallback, useRef, useState } from 'react';
+import { AppState, Image, Pressable, ScrollView, View, type LayoutRectangle } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { KOMA_CLUBE_PLANS } from '@koma-b2c/domain';
-import { discoveryFeed, type DiscoveryReel } from '@koma-b2c/domain/discovery-feed';
+import { restaurantHome } from '@koma-b2c/domain/restaurant-home';
 import { buildPrototypeClubHome, CLUB_HOME_COPY } from '@koma-b2c/domain/prototype-club-home';
-import { getExploreResults, getStoreStatus } from '@koma-b2c/domain/prototype-explore';
-import { HOME_CONTEXT_RULES, homeDiscover } from '@koma-b2c/domain/prototype-home-discovery';
 import { HOME_FILTERS, matchesHomeFilters, toggleHomeFilter, type HomeFilter } from '@koma-b2c/domain/prototype-home-filters';
 import { localEditorialMinute } from '@koma-b2c/domain/prototype-home-editorial';
 import { KOMI_EDITORIAL_TOKENS as inks } from '@koma-b2c/design-tokens/komi-consumer';
 import { LOCAL_CITIES, usePrototype } from '../PrototypeContext';
-import { formatLocalMoney, NativeDishRow } from '../components/NativeLocalMenu';
+import { formatLocalMoney } from '../components/NativeLocalMenu';
 import { NativeKomiSearchField } from '../components/NativeKomiSearchField';
 import { Impressao } from './impressao';
-import { TableInvite } from './table';
+import { RestaurantPosters } from './restaurant-posters';
 import { KomaIcon } from '../components/KomaIcon';
 import { catalog, useStudio } from './context';
-import { clips } from './media';
-import { Action, Copy, design, Details, LineLink, Page, StoreRow } from './ui';
+import { Action, Copy, design, Details, LineLink, Page, Rail, StoreRow } from './ui';
 
 const mascot = require('../../../web/public/brand/entry-v2/face.png');
 
@@ -47,116 +44,102 @@ export function Welcome() {
   </>;
 }
 
-function Featured({ reel, label }: { reel: DiscoveryReel; label: string }) {
-  const { explore } = useStudio();
-  return <Pressable accessibilityRole="button" accessibilityLabel={'Ver vídeo de demonstração · ' + reel.title}
-    onPress={() => explore('Para você', reel.id)}
-    style={({ pressed }) => [{ flexDirection: 'row', overflow: 'hidden', backgroundColor: inks.ink, opacity: pressed ? .8 : 1,
-      borderTopLeftRadius: 22, borderBottomLeftRadius: 5, borderBottomRightRadius: 22, borderTopRightRadius: 5 }]}>
-    <View style={{ flex: 1, padding: 15, gap: 7, justifyContent: 'center' }}>
-      <Copy kind="kicker" color={inks.mint}>{label}</Copy>
-      <Copy kind="head" color={inks.paper}>{reel.title}</Copy>
-      <View style={design.line}>
-        <Copy kind="label" color={inks.paper}>Ver vídeo</Copy>
-        <KomaIcon name="arrow" size={17} color={inks.mint} />
-      </View>
-    </View>
-    <Image source={clips[reel.id].poster} resizeMode="cover" style={{ width: '40%', minHeight: 144 }} />
-  </Pressable>;
+export function Home() {
+  const { city } = usePrototype();
+  return <Page home scroll={false}><CityHome key={city} /></Page>;
 }
 
-export function Home() {
-  const { stores, prefs, p, theme, push, explore, identity } = useStudio();
-  const { city, savedIds } = usePrototype();
+function CityHome() {
+  const { stores, p, theme, push, explore } = useStudio();
+  const { city, savedIds, simulations } = usePrototype();
   const [query, setQuery] = useState('');
+  const [category, setCategory] = useState('');
   const [open, toggle] = useState(false);
   const [filters, setFilters] = useState<HomeFilter[]>([]);
   const [minute, setMinute] = useState(() => localEditorialMinute(new Date()));
-  useEffect(() => { setQuery(''); setFilters([]); toggle(false); }, [city]);
   useFocusEffect(useCallback(() => {
     const refresh = () => setMinute(localEditorialMinute(new Date()));
     refresh();
+    const tick = setInterval(refresh, 60_000);
     const listener = AppState.addEventListener('change', state => { if (state === 'active') refresh(); });
-    return () => listener.remove();
-  }, [city]));
-  const period = HOME_CONTEXT_RULES.periods.find(value => minute !== null && minute >= value.start && minute < value.end);
-  const focused = !!query.trim() || !!filters.length;
-  const eligible = stores.filter(store => matchesHomeFilters(store, filters));
-  const { dishes, matches } = getExploreResults(eligible, { query, collection: 'todas', occasion: null, savedIds, visitedIds: [] });
-  const active = matches.filter(store => getStoreStatus(store) === 'pedidos');
-  const partners = [...active, ...matches.filter(store => getStoreStatus(store) === 'fechada')];
-  const signals = homeDiscover(stores, { city, preferences: [], saved: savedIds, minute, exclude: partners.map(s => s.id) });
-  const reels = discoveryFeed(catalog, city, prefs.discovery.blocked);
-  const nearby = reels.filter(reel => stores.some(store => store.id === reel.restaurantId));
-  const contextual = nearby.find(reel => {
-    const store = catalog.find(s => s.id === reel.restaurantId);
-    return store && period?.categories.some(item => store.category === item);
-  });
-  const feature = contextual ?? nearby.find(reel => savedIds.includes(reel.restaurantId)) ?? nearby[0] ?? reels[0];
-  const label = contextual ? period!.title : !nearby.length ? 'Do Vale' : 'Cozinha em cena';
-  const coverage = stores.some(store => store.isPartner);
-  const available = HOME_FILTERS.filter(filter => stores.some(store => matchesHomeFilters(store, [filter.id])));
-  const filterLabel = filters.length ? available.filter(f => filters.includes(f.id)).map(f => f.label).join(' · ') : 'Filtros';
-  return <Page home register={!coverage}>
-    {!focused && <View style={[design.line, { borderColor: p.textPrimary, borderTopWidth: 2, paddingTop: 8 }]}>
-      <View style={{ gap: 5, flex: 1 }}>
-        <Copy kind="kicker">{prefs.name ? 'Oi, ' + prefs.name : 'Vale do Jaguaribe'}</Copy>
-        <Copy kind="title">Caderno de sabores</Copy>
-      </View>
-      <Impressao size={116} motif={period?.categories.some(c => c === 'Cafeteria') ? 'cafe' : 'cuia'} />
-    </View>}
-    {!!stores.length && <View style={design.line}>
+    return () => { clearInterval(tick); listener.remove(); };
+  }, []));
+
+  const completed = simulations.history?.filter(item => item.phase === 'complete').map(item => item.restaurantId);
+  const home = restaurantHome(catalog, { city, minute, query, category, saved: savedIds, completed });
+  const available = HOME_FILTERS.filter(filter => home.canOrder && stores.some(s => matchesHomeFilters(s, [filter.id])));
+  const sections = filters.length ? home.sections.map(section => ({
+    ...section, stores: section.stores.filter(store => matchesHomeFilters(store, filters)),
+  })).filter(section => section.stores.length) : home.sections;
+
+  // Coordinates are relative to this scroll view, independent of the header and dock.
+  const viewport = useRef({ top: 0, height: 0, poster: null as LayoutRectangle | null });
+  const [visible, setVisible] = useState(false);
+  const [interacting, setInteracting] = useState(false);
+  const [focused, setFocused] = useState(false);
+  function measure() {
+    const { top, height, poster } = viewport.current;
+    setVisible(!!poster && poster.height > 0 && height > 0 &&
+      Math.min(top + height, poster.y + poster.height) - Math.max(top, poster.y) >= poster.height / 2);
+  }
+  if (!home.hasCatalog) return <ScrollView contentContainerStyle={design.scroll}>
+    <Image source={mascot} resizeMode="contain" accessible={false} style={{ width: 116, height: 64 }} />
+    <Copy kind="head">Ainda não há restaurantes em {city}.</Copy>
+    <Action label="Trocar de cidade" primary icon="pin" onPress={() => push({ type: 'city' })} />
+    <Action label="Explorar o Guia" icon="explore" onPress={() => explore('Guia')} />
+  </ScrollView>;
+
+  return <ScrollView testID="restaurant-list" keyboardShouldPersistTaps="handled" contentContainerStyle={[design.scroll, { gap: 10 }]}
+    onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
+    onTouchStart={() => setInteracting(true)} onTouchEnd={() => setInteracting(false)} onTouchCancel={() => setInteracting(false)}
+    onScrollBeginDrag={() => setInteracting(true)} onScrollEndDrag={() => setInteracting(false)}
+    onMomentumScrollBegin={() => setInteracting(true)} onMomentumScrollEnd={() => setInteracting(false)}
+    onLayout={event => { viewport.current.height = event.nativeEvent.layout.height; measure(); }}
+    onScroll={event => { viewport.current.top = event.nativeEvent.contentOffset.y; measure(); }} scrollEventThrottle={64}>
+    <View style={design.line}>
       <View style={{ flex: 1 }}>
-        <NativeKomiSearchField theme={theme} value={query} onChange={setQuery} label="Buscar prato ou restaurante" placeholder="Prato ou lugar" />
+        <NativeKomiSearchField theme={theme} value={query} onChange={setQuery}
+          label="Buscar restaurante ou cozinha" placeholder="Restaurante ou cozinha" />
       </View>
       {!!available.length && <Pressable accessibilityRole="button" accessibilityLabel="Filtros do início"
         accessibilityState={{ expanded: open, selected: !!filters.length }} onPress={() => toggle(!open)}
-        style={[design.touch, design.line, { maxWidth: '42%' }]}>
-        <Copy kind="label" color={p.accentText}>{filterLabel}</Copy>
-        <KomaIcon name={open ? 'minus' : 'plus'} size={16} color={p.accentText} />
+        style={[design.touch, design.line, { maxWidth: '36%', backgroundColor: filters.length || open ? p.accentSoft : p.raised, borderRadius: 11 }]}>
+        <Copy kind="label" color={p.accentText} style={{ paddingHorizontal: 8 }}>{filters.length ? 'Filtros · ' + filters.length : 'Filtros'}</Copy>
       </Pressable>}
-    </View>}
+    </View>
     {open && <View style={design.wrap}>
       {available.map(({ id, label }) =>
         <Action label={label} key={id} selected={filters.includes(id)} onPress={() => setFilters(toggleHomeFilter(filters, id))} />)}
     </View>}
-    {!coverage && !focused && <View style={{ gap: 5 }}>
-      <Copy kind="head">Ainda sem parceiros em {city}</Copy>
-      <Copy kind="meta">O Diário aceita qualquer lugar, até a sua cozinha.</Copy>
-      <LineLink label="Conhecer outra cidade" icon="pin" onPress={() => push({ type: 'city' })} />
-    </View>}
-    {!focused && feature && <Featured reel={feature} label={label} />}
-    {!focused && <TableInvite />}
-    {!!stores.length && <>
-      <View style={{ gap: 5 }}>
-        <View style={design.line}>
-          <Copy kind="head" style={{ flex: 1 }}>{focused ? 'Resultados' : active.length ? 'À mesa' : 'Lugares'}</Copy>
-          <Pressable accessibilityRole="button" accessibilityLabel="Guia local" onPress={() => explore('Guia')} style={[design.line, design.touch]}>
-            <Copy kind="label" color={p.accentText}>Guia local</Copy>
-            <KomaIcon name="arrow" size={17} color={p.accentText} />
-          </Pressable>
-        </View>
-        {(focused || !partners.length ? matches : partners).map(store => <StoreRow key={store.id} store={store} />)}
-        {!!dishes.length && <Copy kind="head">Pratos</Copy>}
-        {dishes.map(({ item, restaurant, notice }) => <NativeDishRow key={restaurant.id + item.id} item={item} theme={theme}
-          restaurantName={restaurant.name} availabilityNotice={notice ?? undefined}
-          onPress={() => push({ type: 'dish', store: restaurant, itemId: item.id })} />)}
-        {!matches.length && <>
-          <Copy live>Nada encontrado em {city}.</Copy>
-          <Action label="Limpar busca e filtros" onPress={() => { setQuery(''); setFilters([]); }} />
-        </>}
+    <RestaurantPosters campaigns={filters.length ? [] : home.campaigns}
+      visible={visible && !focused && !interacting && !open}
+      onLayout={layout => { viewport.current.poster = layout; measure(); }} />
+    {home.categories.length > 1 && <Rail>
+      <Action small label="Todas" selected={!category} onPress={() => setCategory('')} />
+      {home.categories.map(({ id, label }) =>
+        <Action small key={id} label={label} selected={id === category} onPress={() => setCategory(id === category ? '' : id)} />)}
+    </Rail>}
+    {!home.canOrder && <Copy kind="meta">Guia informativo · Sem pedidos disponíveis agora.</Copy>}
+    {sections.map(({ title, stores: list }, index) => <View key={title}>
+      <View style={design.line}>
+        <Copy kind="head" style={{ flex: 1 }}>{title}</Copy>
+        {!index && <Pressable accessibilityRole="button" accessibilityLabel="Guia local" onPress={() => explore('Guia')}
+          style={[design.line, design.touch]}>
+          <Copy kind="label" color={p.accentText}>Ver Guia</Copy>
+          <KomaIcon name="arrow" size={17} color={p.accentText} />
+        </Pressable>}
       </View>
-      {!focused && signals && !!partners.length && <View style={design.group}>
-        <Copy kind="head">{signals.title}</Copy>
-        {signals.items.map(({ store }) => <StoreRow key={store.id} store={store} />)}
-      </View>}
+      {list.map(store => <StoreRow key={store.id} store={store} compact={false} />)}
+    </View>)}
+    {!sections.length && <>
+      <Copy live>Nenhum restaurante encontrado em {city}.</Copy>
+      <Action label="Limpar busca e filtros" onPress={() => { setQuery(''); setCategory(''); setFilters([]); toggle(false); }} />
+      <Action label="Ver Guia" icon="explore" onPress={() => explore('Guia')} />
     </>}
-    {!focused && <View style={design.group}>
-      {!prefs.onboarded ? <LineLink label="Conhecer o KÔMI" onPress={() => push({ type: 'welcome' })} />
-        : savedIds.length > 0 ? <LineLink icon="bookmark" label={'Quero Provar (' + savedIds.length + ')'} onPress={() => push({ type: 'saved' })} />
-        : identity.entries.length > 0 && <LineLink label="Rever meu passaporte" onPress={() => push({ type: 'passport' })} />}
-    </View>}
-  </Page>;
+    {!home.filtered && !filters.length && (savedIds.length
+      ? <LineLink icon="bookmark" label={'Quero Provar (' + savedIds.length + ')'} onPress={() => push({ type: 'saved' })} />
+      : <LineLink icon="explore" label="Roteiros e coleções" onPress={() => explore('Coleções')} />)}
+  </ScrollView>;
 }
 
 export function Club() {

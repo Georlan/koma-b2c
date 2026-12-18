@@ -1,4 +1,4 @@
-import { SYNTHETIC_RESTAURANTS } from './index';
+import { RENAISSANCE_CATALOG } from './renaissance-catalog';
 import { DISCOVERY_CREATORS, DISCOVERY_REELS } from './discovery-feed';
 
 export type DiscoveryCollection = { id: string; name: string; storeIds: string[] };
@@ -31,7 +31,7 @@ export function readDiscovery(value: unknown): Discovery {
         || typeof item.name !== 'string' || !item.name.trim() || collections.has(item.id)) continue;
       collections.set(item.id, {
         id: item.id, name: item.name.trim().slice(0, 48),
-        storeIds: allowedIds(item.storeIds, SYNTHETIC_RESTAURANTS.map(s => s.id)),
+        storeIds: allowedIds(item.storeIds, RENAISSANCE_CATALOG.map(s => s.id)),
       });
     }
   }

@@ -1,4 +1,5 @@
 import { localDisplayName, type LocalProfile } from '@koma-b2c/domain/consumer-profile';
+import { RENAISSANCE_CATALOG } from '@koma-b2c/domain/renaissance-catalog';
 import { SYNTHETIC_RESTAURANTS } from '@koma-b2c/domain';
 import { EMPTY_IDENTITY, readIdentity, type Identity } from '@koma-b2c/domain/identity-engine';
 import { EMPTY_DISCOVERY, readDiscovery, type Discovery } from '@koma-b2c/domain/discovery-state';
@@ -8,7 +9,7 @@ import { DELIVERY_CITIES } from '@koma-b2c/domain/prototype-home-personal';
 
 export const DEVICE = 'komi-renaissance:v1';
 export const CITIES = [...DELIVERY_CITIES];
-export const categories = [...new Set(SYNTHETIC_RESTAURANTS.map(s => s.category))];
+export const categories = [...new Set(RENAISSANCE_CATALOG.map(s => s.category))];
 export type Ticket = { order: PrototypeOrderResult; proof:string; state: SimulationState; date: string; payment: string; address: string };
 export type Member = LocalProfile;
 export type Data = {
@@ -57,7 +58,7 @@ export function readData(id: string): Data {
     city: CITIES.find(c => c === raw.city) ?? EMPTY_DATA.city,
     identity: readIdentity(raw.identity), discovery: readDiscovery(raw.discovery),
     preferences: readHomePreferences(raw.preferences, categories),
-    saved: SYNTHETIC_RESTAURANTS.filter(s => Array.isArray(raw.saved) && raw.saved.includes(s.id)).map(s => s.id),
+    saved: RENAISSANCE_CATALOG.filter(s => Array.isArray(raw.saved) && raw.saved.includes(s.id)).map(s => s.id),
     followingOnly: raw.followingOnly === true,
     personal: raw.personal === true, isPublic: raw.isPublic === true, sound: raw.sound === true, dataSaver: raw.dataSaver === true,
     seen: Array.isArray(raw.seen) ? raw.seen.filter((x: unknown) => typeof x === 'string').slice(0,12) : [],

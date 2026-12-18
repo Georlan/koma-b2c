@@ -54,9 +54,12 @@ export function Action({ label, onPress, primary, selected, icon, disabled, smal
   accessibilityLabel?: string; icon?: KomaIconName; disabled?: boolean; small?: boolean; style?: StyleProp<ViewStyle>;
 }) {
   const { p } = useStudio();
+  const [focused, setFocused] = useState(false);
   const color = primary ? p.actionText : selected ? p.accentText : p.textPrimary;
   return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} accessibilityState={{ selected, disabled }}
+    onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
     onPress={onPress} disabled={disabled} style={({ pressed }) => [design.touch, design.line, design.action, {
+      outlineWidth: focused ? 2 : 0, outlineColor: p.accentText,
       backgroundColor: primary ? p.actionBg : selected ? p.accentSoft : p.raised,
       borderWidth: selected ? 1 : 0, borderColor: p.accentText, opacity: disabled ? .52 : pressed ? .72 : 1,
     }, small && { paddingHorizontal: 8 }, style]}>
@@ -80,10 +83,10 @@ export function Rail({ children }: { children: ReactNode }) {
     contentContainerStyle={design.strip} style={{ flexGrow: 0 }}>{children}</ScrollView>;
 }
 
-export function StoreRow({ store }: { store: PrototypeRestaurant }) {
+export function StoreRow({ store, compact = true }: { store: PrototypeRestaurant; compact?: boolean }) {
   const { theme, push, savePlace } = useStudio();
   const { city, savedIds } = usePrototype();
-  return <NativeHomeRestaurantRow compact restaurant={store} theme={theme} saved={savedIds.includes(store.id)} showCity={city !== store.city}
+  return <NativeHomeRestaurantRow compact={compact} restaurant={store} theme={theme} saved={savedIds.includes(store.id)} showCity={city !== store.city}
     onSave={() => savePlace(store.id)} onOpen={() => push({ type: 'store', store })} />;
 }
 

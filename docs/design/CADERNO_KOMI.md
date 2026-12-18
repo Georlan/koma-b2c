@@ -4,9 +4,9 @@ Revisão de 18/12/2026 · Produto, direção de arte e inventário da prévia Re
 
 ## Por que voltar ao KÔMI
 
-A pergunta de hoje é “o que comer?”. Amanhã pode ser “qual era o nome daquele lugar?”. O Início abre um prato, o marcador guarda a casa e o lápis registra uma lembrança. Cada gesto tem um destino diferente. Uma receita em casa também cabe no Diário. Em cidade sem catálogo, a pessoa pode explorar a região, indicar um lugar ou manter o próprio caderno.
+A pergunta de hoje é “o que comer?”. Amanhã pode ser “qual era o nome daquele lugar?”. O Início abre um restaurante, o marcador guarda a casa e o lápis registra uma lembrança. Cada gesto tem um destino diferente. Uma receita em casa também cabe no Diário. Em cidade sem catálogo, a pessoa pode explorar a região, indicar um lugar ou manter o próprio caderno.
 
-A Mesa a dois resolve uma escolha presencial. Na Web, abra **O que comer?** e escolha um prato ou **Escolher a dois**. No Expo, o convite aparece na vitrine. Em uma mesma cidade, até quatro pratos se alternam entre as casas abertas para pedidos. Faltando duas opções válidas, o convite a dois fica indisponível. O preço mínimo inclui as escolhas obrigatórias. Sacola, preço final e confirmação continuam no fluxo do prato.
+A Mesa a dois resolve uma escolha presencial. Na Web e no Expo, abra **Explorar → Guia**. Na Web, toque em **O que comer?** e escolha um prato ou **Escolher a dois**. Em uma mesma cidade, até quatro pratos se alternam entre as casas abertas para pedidos. Faltando duas opções válidas, o convite a dois fica indisponível. O preço mínimo inclui as escolhas obrigatórias. Sacola, preço final e confirmação continuam no fluxo do prato.
 
 As duas pessoas usam o mesmo aparelho. Uma marca o que toparia e entrega a tela limpa. A outra faz sua seleção. O resultado mostra a interseção ou convida a uma nova rodada. A tela intermediária evita a exposição casual dos votos. Não há isolamento de acesso ao restante do telefone. A rodada deve ser usada entre pessoas de confiança. Nenhum voto alimenta o DNA, o perfil, o histórico de pedidos ou a personalização.
 
@@ -22,6 +22,7 @@ As duas pessoas usam o mesmo aparelho. Uma marca o que toparia e entrega a tela 
 
 | Acervo | Fonte editável e saída | Uso e limite |
 |---|---|---|
+| Início, restaurantes | [Gerador e prova de contraste](../../scripts/renaissance/home/cartazes.mjs), [WebP](../../apps/web/public/renaissance/home/) e [fachadas do Guia](../../apps/web/src/app/app/renaissance/GuideFacades.ts) | Gravuras originais desta prévia. Web e Expo usam as mesmas duas capas de 1440 × 720 e texto editável. Recriar na raiz com `node scripts/renaissance/home/cartazes.mjs` |
 | Cartazes, horizonte, rua, fachadas e almoço | [Prints.tsx](../../apps/web/src/app/app/renaissance/Prints.tsx) e [impressao.tsx](../../apps/mobile/src/renaissance/impressao.tsx) | Vetores do projeto. Composições Web e Expo próprias de cada tela |
 | Mesa a dois, edição 1 | [table-print.ts](../../packages/design-tokens/table-print.ts) | Mesmo corte de 180 × 112 em SVG e react-native-svg. As tintas acompanham o tema |
 | Feira do Sol, edição 1 | [SVG individuais](../../apps/web/public/renaissance/badges/) e [PNG empacotados](../../apps/mobile/assets/renaissance/) | Livro, memória, pimentas, milho, jangada e frutas. Até três destaques na vitrine |

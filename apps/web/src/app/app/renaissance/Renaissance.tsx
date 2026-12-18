@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useCallback, type ReactNode } from 'react';
 import { ChevronDown, ArrowLeft, X, Bell, ReceiptText, ShoppingBag, BookOpen, Compass } from 'lucide-react';
-import { SYNTHETIC_RESTAURANTS } from '@koma-b2c/domain';
+import { RENAISSANCE_CATALOG } from '@koma-b2c/domain/renaissance-catalog';
 import { BADGES, CASHEW, grantAwards } from '@koma-b2c/domain/identity-engine';
 import { toggleJournalFavorite } from '@koma-b2c/domain/prototype-journal';
 import { ENTRY_V21_DEFAULTS } from '@koma-b2c/domain/entry-v21';
@@ -246,7 +246,7 @@ function App({seed,setSeed}:{seed:Seed;setSeed:(s:Seed)=>void}){
   }
   const {identity,discovery,city,saved,sound,dataSaver,isPublic}=data;
   return <SessionContext.Provider value={{member,members:seed.members,data,update,account,cart}}>
-    <KomiContext.Provider value={{route,go,back,city,catalog:SYNTHETIC_RESTAURANTS,name:member.name,identity,setIdentity,saved,toggleSaved,favorite,discovery,setDiscovery:next=>update({discovery:next}),share,notify,sound,dataSaver,isPublic}}>
+    <KomiContext.Provider value={{route,go,back,city,catalog:RENAISSANCE_CATALOG,name:member.name,identity,setIdentity,saved,toggleSaved,favorite,discovery,setDiscovery:next=>update({discovery:next}),share,notify,sound,dataSaver,isPublic}}>
       <div className="kr" data-screen={route.screen}>
         {!market.includes(route.screen) && !['welcome','login','signup','city','settings','privacy','claim'].includes(route.screen) && <Header/>}
         <main tabIndex={-1} ref={main}>{renderScreen(route.screen)}</main>

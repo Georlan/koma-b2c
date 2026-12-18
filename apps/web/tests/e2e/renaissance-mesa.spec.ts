@@ -11,6 +11,7 @@ test('Mesa a dois oculta os votos, cruza escolhas sem gravar e abre só o prato 
   const writes: string[] = [];
   page.on('request', r => { if (r.method() !== 'GET') writes.push(r.url()); });
   await page.goto('/app/renaissance#home');
+  await page.getByRole('button',{name:'Ver Guia',exact:true}).click();
   await button(page, /^O que comer/).press('Enter');
   await button(page, /^Escolher a dois/).press('Enter');
   await expect(button(page, /^Terminei/)).toBeDisabled();

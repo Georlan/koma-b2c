@@ -1,10 +1,11 @@
+import { guideStore as getJournalStore, visitName as getJournalVisitName } from '@koma-b2c/domain/renaissance-catalog';
 import { useRef, useState, type FormEvent } from 'react';
 import { BookOpen, CalendarDays, Camera, ChevronDown, Ellipsis, Heart, MapPin, PencilLine, RotateCcw, Star, Store, Trash2 } from 'lucide-react';
 import {
   BADGES, CASHEW, FLAVORS, deleteVisit, saveVisit, type Award, type VisitDetail,
 } from '@koma-b2c/domain/identity-engine';
 import {
-  formatVisitDate, getJournalStore, getJournalVisitName, journalDishKey, localVisitDate,
+  formatVisitDate, journalDishKey, localVisitDate,
   type JournalEntry,
 } from '@koma-b2c/domain/prototype-journal';
 import { useKomi } from './context';

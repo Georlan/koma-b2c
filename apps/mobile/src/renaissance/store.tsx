@@ -114,7 +114,7 @@ export function Restaurant({ store }: Props) {
     </>}
     {tab === 'Sobre' && <>
       <Copy>{store.category} · {store.neighborhood}, {store.city}</Copy>
-      <Copy>{store.hoursLabel}</Copy>
+      {!!store.hoursLabel && <Copy>{store.hoursLabel}</Copy>}
       {store.isPartner && <Copy>{info.modalities.join(' · ')}</Copy>}
       <Action label="Compartilhar lugar" onPress={() => sharePublic(store.name + ' · ' + store.city)} />
       {!store.isPartner && <Action label="Este lugar é meu" selected={claim} onPress={() => setClaim(!claim)} />}

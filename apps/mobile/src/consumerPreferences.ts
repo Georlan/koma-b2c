@@ -1,3 +1,4 @@
+import { guideStore } from '@koma-b2c/domain/renaissance-catalog';
 import { renaissanceQA } from './renaissance/gate';
 import type { Preferences } from './renaissance/preferences';
 import { File, Paths } from 'expo-file-system';
@@ -43,7 +44,7 @@ function readSlot(slot: number, profile: string): ConsumerPreferences | null {
       ...(renaissanceQA && Array.isArray(value.history) ? { history: value.history } : {}),
       city: value.city,
       savedIds: [...new Set<string>(value.savedIds.filter((id: unknown): id is string =>
-        typeof id === 'string' && Boolean(getJournalStore(id))))],
+        typeof id === 'string' && Boolean(renaissanceQA ? guideStore(id) : getJournalStore(id))))],
       journal: renaissanceQA
         ? (require('@koma-b2c/domain/identity-engine') as typeof import('@koma-b2c/domain/identity-engine')).readIdentity(value.journal)
         : readJournal(value.journal),

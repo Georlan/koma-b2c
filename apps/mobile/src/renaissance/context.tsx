@@ -2,7 +2,8 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type R
 import { Alert, Share, useColorScheme } from 'react-native';
 import { useFonts } from 'expo-font';
 import { useRouter } from 'expo-router';
-import { SYNTHETIC_RESTAURANTS, type PrototypeRestaurant } from '@koma-b2c/domain';
+import type { PrototypeRestaurant } from '@koma-b2c/domain';
+import { RENAISSANCE_CATALOG } from '@koma-b2c/domain/renaissance-catalog';
 import { BADGES, grantAwards, readIdentity, type Identity, type BadgeId } from '@koma-b2c/domain/identity-engine';
 import { type DiscoveryReel } from '@koma-b2c/domain/discovery-feed';
 import { MAX_FAVORITES, toggleJournalFavorite } from '@koma-b2c/domain/prototype-journal';
@@ -11,7 +12,7 @@ import { RENAISSANCE } from '@koma-b2c/design-tokens/renaissance';
 import { usePrototype } from '../PrototypeContext';
 import { readPreferences, type Preferences } from './preferences';
 
-export const catalog = SYNTHETIC_RESTAURANTS.filter(store => store.id !== 'rest-06');
+export const catalog = RENAISSANCE_CATALOG;
 export type Section = 'Para você' | 'Seguindo' | 'Guia' | 'Mapa' | 'Coleções';
 export type Panel =
   | { type: 'register'; store?: PrototypeRestaurant; itemId?: string; visitId?: string }

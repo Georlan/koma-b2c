@@ -14,7 +14,7 @@ import { KomaIcon, komaCategoryIcon } from '@/components/ds/KomaIcon';
 import { Heading, Sheet } from './common';
 import { Panorama } from './ExploreArt';
 import { Place, useExploreField } from './ExploreShared';
-import { useKomi } from './context';
+import { useKomi, useSession } from './context';
 import { Creator, ExploreFeed } from './ExploreFeed';
 import { Collections, MapView } from './ExplorePlaces';
 import './explore.css';
@@ -25,14 +25,26 @@ const sections = [
 
 export function Explore() {
   const { route, go } = useKomi();
+  const { data, update } = useSession();
+  const isVideo = route.screen === 'explore';
+  const following = isVideo && !route.id && data.followingOnly;
   if (route.screen === 'creator') return <Creator/>;
   if (route.screen === 'search') return <Guide search/>;
   return <div className="kr-x">
-    <nav className="kr-x-nav" aria-label="Explorar">
-      {sections.map(([id, label]) => <button key={id} aria-current={route.screen === id ? 'page' : undefined}
+    <nav className="kr-x-nav" aria-label="Explorar" data-video={isVideo || undefined}>
+      {sections.map(([id, label]) => id === 'explore' ? <span key={id} className="kr-x-video-tabs">
+        <button aria-current={isVideo && !following ? 'page' : undefined}
+          onClick={() => {
+            if (!isVideo) { if (update({ followingOnly: false })) go('explore'); }
+            else if ((following || route.id) && update({ followingOnly: false }) && route.id) go('explore');
+          }}>{label}</button>
+        {isVideo && <button className="kr-x-following" aria-pressed={following} onClick={() => {
+          if (update({ followingOnly: !following }) && route.id) go('explore');
+        }}>Seguindo</button>}
+      </span> : <button key={id} aria-current={route.screen === id ? 'page' : undefined}
         onClick={() => { if (route.screen !== id) go(id); }}>{label}</button>)}
     </nav>
-    {route.screen === 'explore' && <ExploreFeed key={route.id}/>}
+    {route.screen === 'explore' && <ExploreFeed key={route.id} following={following}/>}
     {route.screen === 'guide' && <Guide key={(route.id || '') + '/' + (route.query || '')}/>}
     {route.screen === 'map' && <MapView key={(route.id || '') + '/' + (route.item || '')}/>}
     {route.screen === 'collections' && <Collections/>}

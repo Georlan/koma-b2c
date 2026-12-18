@@ -260,9 +260,10 @@ function Story({ reel, sound, setSound, captions, setCaptions, index, count, mov
   </>;
 }
 
-export function ExploreFeed() {
+export function ExploreFeed({ following }: { following: boolean }) {
   const { catalog, route, discovery, city, go, sound: preference } = useKomi();
-  const reels = discoveryFeed(catalog, city, discovery.blocked);
+  const available = discoveryFeed(catalog, city, discovery.blocked);
+  const reels = following ? available.filter(reel => discovery.following.includes(reel.creatorId)) : available;
   const [cursor, setCursor] = useExploreField('cursor', route.id || '');
   const startAt = useRef(cursor);
   const index = Math.max(0, reels.findIndex(r => r.id === cursor));
@@ -273,7 +274,7 @@ export function ExploreFeed() {
   useLayoutEffect(() => {
     const list = feed.current;
     if (!list) return;
-    const start = Math.max(0, ids.split(',').indexOf(startAt.current));
+    const start = Math.max(0, ids.split(',').indexOf(route.id || (following ? cursor : startAt.current)));
     setCursor(ids.split(',')[start]);
     list.scrollTop = list.clientHeight * start;
   }, [ids, route.id]);
@@ -285,8 +286,8 @@ export function ExploreFeed() {
     list.scrollTo({ top: next * list.clientHeight, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
   }
   if (!reels.length) return <div className="kr-page kr-stack kr-x-end">
-    <h1 className="kr-title">Sem vídeos por aqui</h1>
-    {discovery.blocked.length ? <button className="kr-btn" onClick={() => go('creator')}>Ver criadores bloqueados</button> :
+    <h1 className="kr-title">{following ? 'Sem vídeos de quem você segue' : 'Sem vídeos por aqui'}</h1>
+    {following ? <button className="kr-btn" onClick={() => go('creator')}>Encontrar criadores</button> : discovery.blocked.length ? <button className="kr-btn" onClick={() => go('creator')}>Ver criadores bloqueados</button> :
       <button className="kr-btn" onClick={() => go('journal')}>Abrir meu Diário</button>}
   </div>;
   return <div className="kr-x-feed" aria-label="Vídeos de demonstração" role="region" ref={feed} tabIndex={0}

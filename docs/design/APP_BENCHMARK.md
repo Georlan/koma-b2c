@@ -1,4 +1,64 @@
-# KÔMI | Auditoria interativa e benchmarking da Home
+# KÔMI · Treze referências para o caderno de sabores
+
+**17/12/2026 · F00.02 · Revisão de produto sobre a base `2492f01`**
+
+A mudança mais importante é **deixar a ação no lugar em que faz sentido**. O marcador guarda a casa na hora da descoberta. O lápis abre o registro privado. Um pedido em andamento ocupa uma linha no Início até ser encerrado. O sino reúne avisos locais e leva ao histórico. A proposta ainda precisa de revisão do fundador e de teste de uso em aparelho.
+
+## Como ler a evidência
+
+A rodada usou páginas públicas em Chromium, em janelas de 390 × 844, sem autenticação. As gravações, os destinos registrados e as capturas permitem distinguir o que aconteceu depois de um clique do que só apareceu em uma apresentação. **Web** indica uma interação observada. **Demonstração** identifica telas de exemplo ou materiais do produto. **Documentação** indica leitura. **Barreira** marca onde a verificação parou. **Acervo** remete a testes anteriores, inclusive os dois registros em Android descritos adiante.
+
+A última coluna descreve decisões para a [prévia Web de QA](../../apps/web/src/app/app/renaissance/) e os respectivos custos de uso. As diferenças da implementação em [Expo](EXPO_RENAISSANCE.md) estão registradas separadamente.
+
+### Comércio, cobertura e descoberta local
+
+| Referência | Alcance da observação | Aplicação no KÔMI e limite |
+|---|---|---|
+| [aiqfome](https://aiqfome.com/) | **Web.** O caminho sobre cidades abriu o [licenciamento](https://licenciamento.aiqfome.com/). O recorte comercial do consumidor vem do [acervo no Galaxy A17](AIQFOME_FECHAMENTO.md), com duas lojas fechadas, consulta de cardápio e busca. | A linha da casa abre a ficha em um toque. O estado indica se aceita pedidos ou aparece só no Guia. As categorias saem da primeira dobra e passam a exigir a abertura dos filtros. |
+| [iFood](https://www.ifood.com.br/) | **Barreira.** A verificação do site impediu o acesso ao checkout. **Acervo.** Campanha com altura estável, seleção de filtros e recuperação de lista vazia no Android. **Documentação.** [Confirmação de entrega](https://blog-parceiros.ifood.com.br/wp-content/uploads/2022/08/confirmacao-de-entrega.pdf). | O cartaz troca por gesto, toque ou teclado. O total fica com a confirmação, mesmo quando o servidor muda o preço. A faixa ocupa parte da altura disponível para os itens. O andamento da simulação permanece separado de pagamento e quitação. |
+| [Duo Gourmet](https://www.duogourmet.com.br/) | **Demonstração.** A capa separou restaurantes e planos. A tentativa de selecionar a lista expirou. A seleção de cidade consta na rodada anterior e o uso presencial aparece no [guia do aplicativo](https://www.duogourmet.com.br/aplicativo). | O bilhete do Clube informa a cobertura da cidade. Preço de referência e economia aparecem sob demanda. O custo de consultar planos aumenta em um toque. Sem parceiros e cobrança homologada, o usuário vê a condição antes de procurar uma oferta. |
+| [Airbnb](https://www.airbnb.com.br/) | **Web.** A aba de [Experiências](https://www.airbnb.com.br/experiences) mudou o endereço. O aviso de cookies continuou sobre a página. Busca, categorias e navegação inferior ficaram visíveis. Reserva e persistência de favoritos ficaram fora do teste. | A vitrine contextual usa cidade, horário e preferências declaradas. A busca continua acessível quando faltam sugestões. O título editorial cede lugar à identificação objetiva do prato no cardápio. |
+| [Google Maps](https://www.google.com/maps/place/Limoeiro+do+Norte,+CE/) | **Web.** Na ficha de Limoeiro do Norte, Rotas abriu os campos de origem e destino. Nenhuma posição pessoal foi fornecida. **Documentação.** [Listas de lugares](https://support.google.com/maps/answer/7280933?hl=pt-BR). | O mapa de teste vincula marcadores à sequência das paradas e oferece a mesma seleção em lista. A projeção só usa coordenadas sintéticas disponíveis. Não calcula trajeto viário nem tempo de deslocamento. |
+
+### Conteúdo, autoria e coleções
+
+| Referência | Alcance da observação | Aplicação no KÔMI e limite |
+|---|---|---|
+| [TikTok](https://www.tiktok.com/explore) | **Demonstração parcial.** Grade pública, sem comprovação de troca de vídeo por gesto. **Documentação.** [Recomendações do Para você](https://support.tiktok.com/pt_BR/using-tiktok/exploring-videos/how-tiktok-recommends-content). | O feed local prioriza a cidade e mantém um só reprodutor. O contador clicável complementa o gesto vertical. Um arrasto curto chegou a voltar ao mesmo vídeo durante o ensaio do KÔMI. O tempo assistido fica fora da personalização. |
+| [Instagram](https://www.instagram.com/reels/) | **Demonstração parcial.** Autoria e ações laterais sobre a mídia. Sem sequência confirmada de seguir, publicar ou compartilhar em uma conta. | Tocar a autoria abre o perfil e tocar o título abre o prato. O marcador fica à vista. O menu agrupa seguir, denunciar, bloquear, registrar e incluir em coleção. Há um passo extra para ações menos frequentes. Denúncias continuam locais. |
+| [Spotify](https://open.spotify.com/) | **Web e barreira.** A biblioteca ofereceu criar a primeira playlist. Acionar a criação levou ao convite para entrar. **Documentação.** [Biblioteca](https://support.spotify.com/us/article/your-library/) e [retrospectiva](https://www.spotify.com/br/wrapped/). | Roteiros editoriais e listas pessoais ocupam seções separadas. A primeira coleção pode nascer no próprio vídeo. O perfil de visitante evita a barreira inicial, com a limitação de guardar dados no dispositivo. |
+| [Pinterest](https://www.pinterest.com/ideas/food-and-drink/918530398158/) | **Barreira.** A área de gastronomia pediu login. **Documentação.** [Criação de pastas](https://help.pinterest.com/pt-br/article/create-a-board). O salvamento real ficou sem validação direta. | Salvar em Quero Provar exige um toque. Organizar uma coleção exige escolher o roteiro. A distinção dá controle sobre a intenção e evita incluir uma parada em duas listas sem escolha explícita. |
+
+### Identidade, progresso e personalidade
+
+| Referência | Alcance da observação | Aplicação no KÔMI e limite |
+|---|---|---|
+| [Letterboxd](https://letterboxd.com/welcome/) | **Barreira** na navegação desta rodada. O acervo anterior registra listas públicas. A [ajuda sobre diário e histórico](https://support.letterboxd.com/hc/en-us/articles/15178778774543-What-s-the-difference-between-marking-a-film-watched-and-logging-it) informa a separação das ações. | Quero Provar, favoritos e registro datado são independentes. A nota é opcional. A prévia pública omite a experiência privada. O lápis abre o formulário e o menu de cada anotação concentra as ações secundárias. |
+| [Beli](https://beliapp.com/) | **Web.** Abrimos e fechamos o menu e percorremos a apresentação. **Demonstração.** Mapa e atividade em imagens. Perfil de gosto e afinidade constam na [ficha do desenvolvedor](https://apps.apple.com/us/app/beli/id1478375386). Sem acesso a contas. | O DNA explicita sabores declarados e só mostra a paleta completa com três registros marcados. Até lá, informa o que falta. O duelo compara escolhas voluntárias no aparelho, sem pontuação pública. |
+| [Strava](https://www.strava.com/challenges) | **Web e barreira.** A galeria mostrou modalidade, prazo e critério. O detalhe de 5 km respondeu HTTP 403. **Documentação.** [Desafios e progresso](https://support.strava.com/en-us/articles/15401916-strava-challenges). | A série permanente Feira do Sol revela o critério e o progresso de cada peça. O perfil destaca até três. A descoberta e a diversidade contam para as conquistas pessoais. Não há premiação por gasto, ranking ou resgate com base no Diário. |
+| [Duolingo](https://pt.duolingo.com/) | **Web.** A ação principal levou à [escolha de aprendizado](https://pt.duolingo.com/register) em um toque. O mascote, o título curto e a alternativa para quem já tem conta aparecem antes da grade. **Documentação.** [Animação de marcos](https://blog.duolingo.com/streak-milestone-design-animation/). | O Komandinha recebe o visitante. A ação principal escolhe a cidade. O registro comum recebe um aviso breve e uma nova conquista ganha uma celebração. A confirmação permanece legível com áudio desligado e movimento reduzido. |
+
+## Decisões comparadas antes da integração
+
+| Ensaio | Alternativas | Escolha e ponto a observar |
+|---|---|---|
+| Quarta posição da dock | Pedidos, Criar ou Diário, sempre com Clube no centro | Diário atende quem só registra uma experiência. Pedidos continua no sino, no menu do Perfil e no aviso de pedido ativo. Medir se uma pessoa encontra o histórico quando não há pedido aberto. |
+| Capa do Clube | Preço em primeiro plano ou cobertura da cidade | Cobertura primeiro. Verificar se o visitante distingue a prévia de uma assinatura disponível antes de abrir os detalhes. |
+| Marcador do vídeo em 320 e 390 px | Na linha do prato ou sobre o vídeo | Sobre a mídia, liberando a linha da casa. Testar se o marcador e o menu são distinguíveis sobre uma imagem clara. |
+| Perfil em 360 px | Segunda linha do tempo ou vitrine de insígnias | A vitrine preserva o Diário como destino próprio. O registro fica ao alcance do polegar em uma faixa reservada. Conferir se o lápis permanece alcançável com fonte ampliada. |
+| Insígnias em 76 e 150 px | Medalha hexagonal ou gravura recortada | O recorte diferencia livro, vapor e lombada mesmo em miniatura. Avaliar reconhecimento sem depender da cor. |
+
+**Tipografia e espaço.** As três funções foram separadas. A letra desenhada identifica a campanha. A Fraunces dá hierarquia às seções. A Inter mantém rótulos e valores legíveis nos controles compactos. A revisão deixa o nome da casa, a situação de pedido e a ação principal com espaço próprio. A navegação continua com rótulos. As proporções e os desenhos pertencem ao KÔMI.
+
+**Limites da comparação.** As sessões de referência não mediram quadros por segundo, latência de rede, conversão, retenção, economia real ou desempenho comercial. A observação de uma chamada para assinar ou compartilhar não comprova a conclusão da ação. A equipe deve testar descoberta do histórico, retorno ao ponto de origem, leitura da mudança de preço e compreensão de privacidade em aparelho físico antes de fixar a navegação.
+
+**Como reproduzir no KÔMI.** A [jornada comercial](../../apps/web/tests/e2e/renaissance-commerce.spec.ts) cobre sacola e recuperação de erro. A [jornada de descoberta](../../apps/web/tests/e2e/renaissance-explore.spec.ts) cobre espera, falha de mídia, bloqueio e coleções. A [jornada de identidade](../../apps/web/tests/e2e/renaissance-identity.spec.ts) separa anotações, vitrine e exclusão. Os relatos de [Explorar](EXPLORAR_QA.md) e [Identidade](IDENTIDADE_QA.md) detalham o alcance dos ensaios.
+
+---
+
+## Acervo anterior · Auditoria interativa da Home
+
+As referências a cliques, faixas, atalhos e testes físicos a seguir pertencem às versões indicadas em cada etapa. O quadro de 17/12 acima registra as escolhas para a prévia atual.
 
 **04/12/2026 · Desenvolvimento local · Dados sintéticos no KÔMI**
 
@@ -165,3 +225,10 @@ A descrição indica o que os arquivos mostram. A taxa de quadros do vídeo não
 **D** Documentação oficial descreve descoberta por momento e preferência declarada. **H aplicada**
 no KÔMI: uma prateleira pequena quando acrescenta um destino fora da vitrine, com motivo legível.
 Ocasiões completas ficam no Guia. [Regras, evidência e limites](HOME_CONTEXTUAL.md).
+
+## Retomada da prévia Web · 18/12/2026
+
+- Início oferece **O que comer?** com pratos disponíveis de restaurantes da cidade que aceitam pedidos. A escolha abre o prato; não cria pedido, não muda a sacola e não afirma recomendação personalizada.
+- Explorar oferece **Seguindo** no perfil deste aparelho. O filtro não altera a lista de criadores, não sincroniza com outras pessoas e não bloqueia um vídeo aberto por link direto.
+- Diário → Mais opções → **Meu ano à mesa** calcula por ano civil local e libera um PNG a partir de dois registros daquele ano. O arquivo só usa contagens e sabores do vocabulário do app; não contém fotos, notas, lugares, nomes de pessoas ou cidades. A produção normal permanece separada pela flag existente.
+- Não houve homologação em Android físico nesta rodada. Os testes compartilhados de domínio não equivalem à implementação das telas no Expo.

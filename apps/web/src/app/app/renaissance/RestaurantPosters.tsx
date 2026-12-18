@@ -28,11 +28,25 @@ function useExposure(ready: boolean) {
     function start() { down = true; refresh(); }
     function finish() { down = false; refresh(); }
     function blur() { down = false; setExposed(false); }
-    const observer = new IntersectionObserver(([entry]) => {
-      visible = entry.intersectionRatio >= .5;
-      refresh();
-    }, { threshold: [.5], rootMargin: '-60px 0px -76px' });
-    observer.observe(node);
+    const header=node.closest('.kr')?.querySelector<HTMLElement>('.kr-header');
+    const filters=node.closest('.kr-home')?.querySelector<HTMLElement>('.kr-home-filters');
+    let observer:IntersectionObserver|undefined;
+    let occluded=-1;
+    function observe(){
+      const inset=(header?.offsetHeight??60)+(filters?.offsetHeight??0);
+      if(inset===occluded)return;
+      occluded=inset;
+      observer?.disconnect();
+      observer=new IntersectionObserver(([entry])=>{
+        visible=entry.intersectionRatio>=.5;
+        refresh();
+      },{threshold:[.5],rootMargin:`-${inset}px 0px -76px`});
+      observer.observe(node);
+    }
+    observe();
+    const resize=new ResizeObserver(observe);
+    if(header)resize.observe(header);
+    if(filters)resize.observe(filters);
     const events = ['visibilitychange', 'focusin', 'focusout', SHEET_CHANGE];
     events.forEach(name => document.addEventListener(name, refresh));
     window.addEventListener('focus', refresh);
@@ -43,7 +57,8 @@ function useExposure(ready: boolean) {
     media.addEventListener('change', refresh);
     refresh();
     return () => {
-      observer.disconnect();
+      observer?.disconnect();
+      resize.disconnect();
       events.forEach(name => document.removeEventListener(name, refresh));
       window.removeEventListener('focus', refresh);
       window.removeEventListener('blur', blur);

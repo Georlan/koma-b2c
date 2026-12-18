@@ -76,14 +76,16 @@ function CityHome() {
   })).filter(section => section.stores.length) : home.sections;
 
   // Coordinates are relative to this scroll view, independent of the header and dock.
-  const viewport = useRef({ top: 0, height: 0, poster: null as LayoutRectangle | null });
+  const viewport = useRef({ top: 0, height: 0, stickyHeight: 0, poster: null as LayoutRectangle | null });
   const [visible, setVisible] = useState(false);
   const [interacting, setInteracting] = useState(false);
   const [focused, setFocused] = useState(false);
   function measure() {
-    const { top, height, poster } = viewport.current;
+    const { top, height, stickyHeight, poster } = viewport.current;
+    // The fixed controls can cover the banner while it scrolls underneath.
+    const visibleTop = top + stickyHeight;
     setVisible(!!poster && poster.height > 0 && height > 0 &&
-      Math.min(top + height, poster.y + poster.height) - Math.max(top, poster.y) >= poster.height / 2);
+      Math.min(top + height, poster.y + poster.height) - Math.max(visibleTop, poster.y) >= poster.height / 2);
   }
   if (!home.hasCatalog) return <ScrollView contentContainerStyle={design.scroll}>
     <Image source={mascot} resizeMode="contain" accessible={false} style={{ width: 116, height: 64 }} />
@@ -92,52 +94,56 @@ function CityHome() {
     <Action label="Explorar o Guia" icon="explore" onPress={() => explore('Guia')} />
   </ScrollView>;
 
-  return <ScrollView testID="restaurant-list" keyboardShouldPersistTaps="handled" contentContainerStyle={[design.scroll, { gap: 10 }]}
+  return <ScrollView testID="restaurant-list" stickyHeaderIndices={[0]} removeClippedSubviews={false}
+    keyboardShouldPersistTaps="handled" contentContainerStyle={[design.scroll, { gap: 10 }]}
     onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
     onTouchStart={() => setInteracting(true)} onTouchEnd={() => setInteracting(false)} onTouchCancel={() => setInteracting(false)}
     onScrollBeginDrag={() => setInteracting(true)} onScrollEndDrag={() => setInteracting(false)}
     onMomentumScrollBegin={() => setInteracting(true)} onMomentumScrollEnd={() => setInteracting(false)}
     onLayout={event => { viewport.current.height = event.nativeEvent.layout.height; measure(); }}
     onScroll={event => { viewport.current.top = event.nativeEvent.contentOffset.y; measure(); }} scrollEventThrottle={64}>
-    <View style={design.line}>
-      <View style={{ flex: 1 }}>
-        <NativeKomiSearchField theme={theme} value={query} onChange={setQuery}
-          label="Buscar restaurante ou cozinha" placeholder="Restaurante ou cozinha" />
+    <View testID="home-catalog-tools" style={{ backgroundColor: p.page, gap: 8, paddingBottom: 4 }}
+      onLayout={event => { viewport.current.stickyHeight = event.nativeEvent.layout.height; measure(); }}>
+      <View style={design.line}>
+        <View style={{ flex: 1 }}>
+          <NativeKomiSearchField theme={theme} value={query} onChange={setQuery}
+            label="Buscar restaurante ou cozinha" placeholder="Restaurante ou cozinha" />
+        </View>
+        {!!available.length && <Pressable accessibilityRole="button" accessibilityLabel="Filtros do início"
+          accessibilityState={{ expanded: open, selected: !!filters.length }} onPress={() => toggle(!open)}
+          style={[design.touch, design.line, { maxWidth: '36%', backgroundColor: filters.length || open ? p.accentSoft : p.raised, borderRadius: 11 }]}>
+          <Copy kind="label" color={p.accentText} style={{ paddingHorizontal: 8 }}>{filters.length ? 'Filtros · ' + filters.length : 'Filtros'}</Copy>
+        </Pressable>}
       </View>
-      {!!available.length && <Pressable accessibilityRole="button" accessibilityLabel="Filtros do início"
-        accessibilityState={{ expanded: open, selected: !!filters.length }} onPress={() => toggle(!open)}
-        style={[design.touch, design.line, { maxWidth: '36%', backgroundColor: filters.length || open ? p.accentSoft : p.raised, borderRadius: 11 }]}>
-        <Copy kind="label" color={p.accentText} style={{ paddingHorizontal: 8 }}>{filters.length ? 'Filtros · ' + filters.length : 'Filtros'}</Copy>
-      </Pressable>}
+      {open && <View style={design.wrap}>
+        {available.map(({ id, label }) =>
+          <Action label={label} key={id} selected={filters.includes(id)} onPress={() => setFilters(toggleHomeFilter(filters, id))} />)}
+      </View>}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
+        contentContainerStyle={[design.strip, { gap: 12 }]} style={{ flexGrow: 0 }}>
+        {[{id:'',label:'Todas',art:'all' as const}, ...home.categories].map(item=>{
+          const art = RENAISSANCE_CUISINE_ART[item.art];
+          const selected = item.id === category;
+          return <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={item.label}
+            accessibilityState={{ selected }} onPress={() => setCategory(selected ? '' : item.id)}
+            style={({ pressed }) => [{ width: 72, minHeight: 72, alignItems: 'center', padding: 5, gap: 4,
+              borderRadius: 13, backgroundColor: selected ? p.accentSoft : p.raised, opacity: pressed ? .8 : 1 }]}>
+            <View style={{ width: 44, height: 42, borderRadius: 14, backgroundColor: theme === 'dark' || selected ? 'transparent' : art.paper,
+              alignItems: 'center', justifyContent: 'center' }}>
+              <KomaIcon name={art.icon} size={29} color={theme === 'dark' || selected ? p.accentText : art.ink} treatment="outline"/>
+            </View>
+            <Copy kind="label" color={selected ? p.accentText : p.textPrimary}
+              style={{ fontFamily: fonts ? art.type === 'serif' ? 'FrauncesBold' : 'InterBold' : undefined,
+                fontSize: art.type === 'serif' ? 12 : 11, lineHeight: 15, letterSpacing: art.spacing, textAlign: 'center' }}>
+              {item.label}
+            </Copy>
+          </Pressable>;
+        })}
+      </ScrollView>
     </View>
-    {open && <View style={design.wrap}>
-      {available.map(({ id, label }) =>
-        <Action label={label} key={id} selected={filters.includes(id)} onPress={() => setFilters(toggleHomeFilter(filters, id))} />)}
-    </View>}
     <RestaurantPosters campaigns={campaigns}
       visible={visible && !focused && !interacting && !open}
       onLayout={layout => { viewport.current.poster = layout; measure(); }} />
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
-      contentContainerStyle={[design.strip, { gap: 12 }]} style={{ flexGrow: 0 }}>
-      {[{id:'',label:'Todas',art:'all' as const}, ...home.categories].map(item=>{
-        const art = RENAISSANCE_CUISINE_ART[item.art];
-        const selected = item.id === category;
-        return <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={item.label}
-          accessibilityState={{ selected }} onPress={() => setCategory(selected ? '' : item.id)}
-          style={({ pressed }) => [{ width: 72, minHeight: 72, alignItems: 'center', padding: 5, gap: 4,
-            borderRadius: 13, backgroundColor: selected ? p.accentSoft : p.raised, opacity: pressed ? .8 : 1 }]}>
-          <View style={{ width: 44, height: 42, borderRadius: 14, backgroundColor: theme === 'dark' || selected ? 'transparent' : art.paper,
-            alignItems: 'center', justifyContent: 'center' }}>
-            <KomaIcon name={art.icon} size={29} color={theme === 'dark' || selected ? p.accentText : art.ink} treatment="outline"/>
-          </View>
-          <Copy kind="label" color={selected ? p.accentText : p.textPrimary}
-            style={{ fontFamily: fonts ? art.type === 'serif' ? 'FrauncesBold' : 'InterBold' : undefined,
-              fontSize: art.type === 'serif' ? 12 : 11, lineHeight: 15, letterSpacing: art.spacing, textAlign: 'center' }}>
-            {item.label}
-          </Copy>
-        </Pressable>;
-      })}
-    </ScrollView>
     {!home.canOrder && <Copy kind="meta">Guia informativo · Sem pedidos disponíveis agora.</Copy>}
     {sections.map(({ title, stores: list }, index) => <View key={title}>
       <View style={design.line}>

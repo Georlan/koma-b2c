@@ -83,6 +83,7 @@ function CityHome() {
     <button className="kr-textlink" onClick={() => go('guide')}>Explorar o Guia <ArrowUpRight size={16}/></button>
   </section>;
   return <>
+    <div className="kr-home-filters">
     <div className="kr-row kr-home-search">
       <Search size={19}/>
       <input type="search" aria-label="Buscar restaurante ou cozinha" placeholder="Restaurante ou cozinha" ref={input}
@@ -90,7 +91,6 @@ function CityHome() {
       {query ? <button className="kr-icon" aria-label="Limpar busca" onClick={() => { setQuery(''); input.current?.focus(); }}><X size={19}/></button> :
         <button className="kr-icon" onClick={() => go('map')} aria-label="Abrir mapa"><Map size={20}/></button>}
     </div>
-    <RestaurantPosters campaigns={campaigns}/>
     <div ref={kitchens} className="kr-kitchens" role="group" aria-label="Tipos de cozinha">
       {[{id:'',label:'Todas',art:'all' as const}, ...categories].map(c=>{
         const art=RENAISSANCE_CUISINE_ART[c.art];
@@ -102,6 +102,8 @@ function CityHome() {
         </button>;
       })}
     </div>
+    </div>
+    <RestaurantPosters campaigns={campaigns}/>
     {!canOrder && <p className="kr-muted">Guia informativo · Sem pedidos disponíveis agora.</p>}
     {filtered && <span role="status" className="kr-read">{sections[0]?.stores.length ?? 0} restaurantes encontrados</span>}
     {sections.map(({ title, stores, editorial }, i) => <section key={title} className="kr-places" data-editorial={editorial || undefined} aria-label={title}>
@@ -122,7 +124,21 @@ function CityHome() {
   </>;
 }
 
-export function Home() {
+export function HomeSkeleton({initial=false}: {initial?:boolean}){
+  return <div className={initial?'kr kr-home-skeleton':'kr-page kr-home-skeleton'} role="status"
+    aria-label="Carregando restaurantes" aria-busy="true">
+    <div className="kr-skeleton-shapes" aria-hidden="true">
+      {initial && <div className="kr-skeleton-header"><i/><i/><i/></div>}
+      <i className="kr-skeleton-search"/>
+      <div className="kr-skeleton-rail">{Array.from({length:6},(_,index)=><i key={index}/>)}</div>
+      <i className="kr-skeleton-poster"/>
+      <i className="kr-skeleton-heading"/>
+      {[0,1,2].map(index=><div className="kr-skeleton-venue" key={index}><i/><span><i/><i/></span></div>)}
+    </div>
+  </div>;
+}
+
+export function Home({pendingCity=false}: {pendingCity?:boolean}={}) {
   const { city, go } = useKomi();
   const { data, cart } = useSession();
   const active = data.tickets.find(t => !['cancelled', 'complete'].includes(t.state));
@@ -131,7 +147,7 @@ export function Home() {
       {active && <button className="kr-active" onClick={() => go('orders', active.order.order_id)}>
         <ReceiptText size={18}/><span>{titles[active.state]} · Simulação</span><ChevronRight size={16}/>
       </button>}
-      <CityHome key={city}/>
+      {pendingCity ? <HomeSkeleton/> : <CityHome key={city}/>}
     </div>
     {!!cart.totalCount && <button className="kr-floating-cart" onClick={() => go('cart')}>
       <ShoppingBag size={20}/>Sacola · {cart.totalCount}<b>{formatMoney(cart.totalCents)}</b>

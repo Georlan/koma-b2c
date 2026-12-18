@@ -4,7 +4,7 @@ import * as Location from 'expo-location';
 import { State } from 'react-native-gesture-handler';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 import { HOME_CAMPAIGN_HOLD_MS } from '@koma-b2c/domain/prototype-home-carousel';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { type BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { simulatePrototypeOrder, simulateProgress, PrototypeOrderError, type PrototypeOrderResult } from '@koma-b2c/api-client';
 import { PrototypeProvider } from '../PrototypeContext';
@@ -623,6 +623,12 @@ test('cartaz só avança em repouso, com visibilidade e sem foco, sem controle d
   expect(position(2)).toBeOnTheScreen();
   await fireEvent(position(2), 'blur');
   const list = screen.getByTestId('restaurant-list');
+  // The cover still intersects the plain viewport, but more than half is concealed behind the sticky strip.
+  await fireEvent(screen.getByTestId('home-catalog-tools'),'layout',{nativeEvent:{layout:{height:128}}});
+  await fireEvent(screen.getByTestId('restaurant-posters'),'layout',{nativeEvent:{layout:{height:222,width:358,y:144}}});
+  await fireEvent(list,'scroll',{nativeEvent:{contentOffset:{y:155}}});
+  await tick();
+  expect(position(2)).toBeOnTheScreen();
   await fireEvent(list, 'scroll', { nativeEvent: { contentOffset: { y: 420 } } });
   await tick();
   expect(position(2)).toBeOnTheScreen();
@@ -749,4 +755,21 @@ test('checkout de entrega não envia o pedido até confirmar o endereço quando 
   await tab('Início');
   expect(screen.getByText('Rua Exemplo, 25')).toBeOnTheScreen();
   expect([...mockFiles.values()].join('')).not.toMatch(/latitude|longitude|-4\.943|-37\.976/);
+});
+
+test('Home nativa mantém uma única busca e faixa de cozinhas no cabeçalho preso à lista', async () => {
+  await render(<Lab />);
+  const list=screen.getByTestId('restaurant-list');
+  const tools=screen.getByTestId('home-catalog-tools');
+  expect(list.props.stickyHeaderIndices).toEqual([0]);
+  expect(screen.getAllByLabelText('Buscar restaurante ou cozinha')).toHaveLength(1);
+  expect(screen.getAllByRole('button',{name:'Marmitaria'})).toHaveLength(1);
+  expect(within(tools).getByLabelText('Buscar restaurante ou cozinha')).toBeOnTheScreen();
+  expect(within(tools).getByRole('button',{name:'Marmitaria'})).toBeOnTheScreen();
+  await fireEvent.scroll(list,{nativeEvent:{contentOffset:{x:0,y:250}}});
+  await tap('Marmitaria');
+  expect(screen.getByRole('button',{name:'Marmitaria',selected:true})).toBeOnTheScreen();
+  expect(screen.getByRole('button',{name:/^Ver cardápio de Marmitaria Raiz/})).toBeOnTheScreen();
+  expect(screen.queryByRole('button',{name:/^Ver cardápio de Brasa do Vale Burger/})).toBeNull();
+  expect(screen.getByTestId('restaurant-posters')).toBeOnTheScreen();
 });

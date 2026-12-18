@@ -45,3 +45,10 @@ Retomada visual: 30 testes focais Web nas cinco larguras, incluindo comprovaçã
 - Sino e Marmitinha ocupam círculos alinhados de 44 px. Rosto e vapor continuam PNGs independentes da marca. A animação mexe no símbolo, não nos botões, na busca ou no cabeçalho.
 - “Conheça o Clube” fica até o visitante abrir o Clube pelo balão/mascote. A preferência de abertura é local ao perfil. Sem mexer na contagem de avisos, sem compra. Enquanto o convite está pendente, há dois saltos breves em cada ciclo, com repouso. O modo de movimento reduzido mantém o balão, sem salto.
 - Correção: a versão anterior pulava só uma vez ao exibir o aviso; não se deve validar a melhoria com captura estática. Testar pelo menos dois ciclos, o clique, recarga e movimento reduzido. A referência animada é de QA local, não um app publicado.
+
+### Busca e cozinhas presas na rolagem (referência Android iFood)
+
+- A busca e a faixa horizontal de cozinhas são um único conjunto, antes da campanha. Ficam logo abaixo do cabeçalho enquanto os restaurantes rolam. A mesma lógica funciona no scroll interno quando há sacola; não há filtros duplicados nem banner preso.
+- A faixa reservada ao convite do Clube existe só enquanto ele está pendente. A busca não fica atrás do balão. As margens transparentes do PNG são recortadas no próprio botão para não expandirem a largura do documento no celular.
+- O Web mostra o skeleton estrutural enquanto o perfil local hidrata e durante a transição de renderização da cidade, sem temporizador para fingir rede. Se a troca resolve imediatamente, não há espera. Expo mantém a troca local síncrona. Tema claro/escuro e movimento reduzido são respeitados.
+- A rotação de campanhas considera a área efetivamente visível abaixo dos filtros fixos. Todas as artes e regras comerciais da prévia permanecem separadas do catálogo.

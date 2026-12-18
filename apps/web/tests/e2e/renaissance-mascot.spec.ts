@@ -7,7 +7,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
     await page.goto('/app/renaissance#home');
     await expect(page.locator('html')).toHaveAttribute('data-koma-theme', colorScheme);
-    const mascot = page.getByRole('button', { name: 'Marmitinha, abrir Clube KÔMI' });
+    const mascot = page.getByRole('button', { name: /Marmitinha, abrir Clube KÔMI/ });
     const sprite = mascot.locator('.kr-marmitinha');
     const transparent = 'rgba(0, 0, 0, 0)';
     await expect(mascot).toBeVisible();
@@ -126,7 +126,7 @@ test('favicon responde e as duas faces Fraunces carregam de arquivos locais', as
 test('dica do Clube persiste até abrir o Clube sem deslocar ou notificar o sino', async ({page})=>{
   await page.clock.install();
   await page.goto('/app/renaissance#home');
-  const mascot=page.getByRole('button',{name:'Marmitinha, abrir Clube KÔMI'});
+  const mascot=page.getByRole('button',{name:/Marmitinha, abrir Clube KÔMI/});
   const bell=page.getByRole('button',{name:'Avisos e pedidos'});
   const bounds=await mascot.boundingBox();
   const bellBounds=await bell.boundingBox();
@@ -151,7 +151,7 @@ test('dica do Clube persiste até abrir o Clube sem deslocar ou notificar o sino
 test('Marmitinha mexe em mais de um ciclo sem mover os botões e respeita movimento reduzido', async ({page})=>{
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.goto('/app/renaissance#home');
-  const mascot=page.getByRole('button',{name:'Marmitinha, abrir Clube KÔMI'});
+  const mascot=page.getByRole('button',{name:/Marmitinha, abrir Clube KÔMI/});
   const bell=page.getByRole('button',{name:'Avisos e pedidos'});
   await expect(mascot.locator('.kr-club-cue')).toBeVisible();
   const rootBefore=[await mascot.boundingBox(),await bell.boundingBox()];

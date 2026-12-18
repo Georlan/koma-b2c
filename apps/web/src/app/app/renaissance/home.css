@@ -13,6 +13,13 @@
 .kr-nocity{padding:10px 0}
 .kr-nocity img{width:74px;height:74px;object-fit:contain;image-rendering:pixelated}
 .kr-home{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:14px;padding-top:4px}
+/* The campaign scrolls normally. A single set of controls stays reachable below the real header. */
+.kr-home-filters{position:sticky;top:var(--kr-home-header-size,var(--koma-r-header));z-index:24;
+  display:grid;min-width:0;gap:9px;margin:-4px calc(-1 * var(--koma-r-gap)) 0;padding:4px var(--koma-r-gap) 6px;
+  background:var(--koma-r-bg)}
+.kr-bagged .kr-home{scroll-padding-block-start:140px}
+.kr-bagged .kr-home-filters{top:0}
+html:has(.kr[data-screen=home]){scroll-padding-block-start:220px}
 .kr-home-search{min-height:44px;border-radius:21px;background:color-mix(in srgb,var(--koma-r-tint) 91%,var(--koma-r-ink));padding-inline:14px 3px;gap:5px;color:var(--koma-r-muted)}
 .kr-home-search input{color:var(--koma-r-ink);background:none;border:none;flex:1;min-height:44px;padding:0 5px;font-size:16px}
 .kr-home-search input::placeholder{color:var(--koma-r-muted);font-size:clamp(13px,3.7vw,15px)}
@@ -102,3 +109,25 @@ html[data-koma-theme=dark] .kr-cuisine-art{background:transparent;color:var(--ko
 .kr-places[data-editorial] .kr-venue-details strong{font:670 clamp(18px,5vw,22px)/1.07 var(--koma-r-serif)}
 .kr-places[data-editorial] .kr-venue:nth-child(2):last-child{grid-column:1/-1}
 .kr-places[data-editorial] .kr-street .kr-facade{filter:none}
+
+
+.kr-home-skeleton{padding:4px var(--koma-r-gap) 24px}
+.kr-skeleton-shapes{display:grid;gap:13px;min-width:0}
+.kr-skeleton-shapes i{display:block;border-radius:11px;background:var(--koma-r-paper)}
+.kr-skeleton-header{height:56px;display:flex;align-items:center;gap:7px}
+.kr-skeleton-header i{width:44px;height:44px;border-radius:50%}
+.kr-skeleton-header i:first-child{width:min(48%,200px);height:28px;margin-inline-end:auto;border-radius:10px}
+.kr-skeleton-search{height:44px;border-radius:22px!important}
+.kr-skeleton-rail{display:flex;gap:12px;overflow:hidden}
+.kr-skeleton-rail i{flex:0 0 72px;height:72px;border-radius:13px}
+.kr-skeleton-poster{width:86%;max-width:620px;aspect-ratio:108/38;margin-inline:auto;margin-block:3px}
+.kr-skeleton-heading{width:44%;height:24px}
+.kr-skeleton-venue{display:flex;align-items:center;gap:12px;min-height:74px}
+.kr-skeleton-venue>i{width:56px;height:56px;border-radius:48%}
+.kr-skeleton-venue>span{width:48%;display:grid;gap:8px}
+.kr-skeleton-venue>span i{height:12px}
+.kr-skeleton-venue>span i:last-child{width:62%}
+@media(prefers-reduced-motion:no-preference){
+  .kr-skeleton-shapes i{animation:kr-skeleton-breathe 1.35s ease-in-out infinite alternate}
+}
+@keyframes kr-skeleton-breathe{to{background:color-mix(in srgb,var(--koma-r-paper) 58%,var(--koma-r-tint))}}

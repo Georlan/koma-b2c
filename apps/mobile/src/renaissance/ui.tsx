@@ -1,3 +1,4 @@
+import { CLUB_HOME_INVITE_REVISION } from '@koma-b2c/domain/prototype-club-home';
 import { useEffect, useState, type ReactNode } from 'react';
 import {
   Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
@@ -133,10 +134,11 @@ export function Feedback() {
 }
 
 export function TopBar({ home, orders }: { home?: boolean; orders?: boolean }) {
-  const { p, navigate, push, identity, unread } = useStudio();
+  const { p, navigate, push, identity, unread, prefs } = useStudio();
   const { bag, simulations } = usePrototype();
   const activity = home || !!simulations.receipts.length || !!identity.awards.length;
-  return <View style={design.topbar}>
+  const invitePending = home && (prefs.clubCueRevision ?? 0) < CLUB_HOME_INVITE_REVISION;
+  return <View style={[design.topbar, invitePending && { minHeight: 74, paddingBottom: 18 }]}>
     <NativeLocationHeader home={home}/>
     {activity ? <Pressable accessibilityRole="button" accessibilityLabel="Avisos"
       accessibilityValue={{ text: unread ? unread + (unread === 1 ? ' novo' : ' novos') : 'Em dia' }}

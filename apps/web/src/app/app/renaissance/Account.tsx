@@ -1,13 +1,15 @@
-import { useState } from 'react';
-import { ArrowRight, Check, MapPin, Download, Trash2, Lock, LogOut, Fingerprint, Users, Store, TicketCheck, ChevronRight, Utensils } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { ArrowRight, Check, MapPin, Download, Trash2, Lock, LogOut, Fingerprint, Users, Store, TicketCheck, ChevronRight, Utensils, Moon, Sun } from 'lucide-react';
 import { KOMA_CLUBE_PLANS } from '@koma-b2c/domain';
 import { DISCOVERY_CREATORS } from '@koma-b2c/domain/discovery-feed';
-import { applyThemePreference, readThemePreference, type ThemePreference } from '@/components/ThemeSync';
+import { applyThemePreference, readThemePreference, resolveTheme, type ThemePreference } from '@/components/ThemeSync';
 import { formatMoney } from '@/components/ds/formatMoney';
 import { useSession, useKomi } from './context';
 import { CITIES, categories } from './storage';
 import { Heading, LinkRow, Sheet } from './common';
 import { Horizon, Supper } from './Prints';
+import { revealTheme } from './theme-reveal';
 import './account.css';
 
 function CityOptions({onChange}:{onChange:(city:string)=>void}) {
@@ -109,6 +111,12 @@ function Settings(){
   const {go,city}=useKomi();
   const {data,member,update,account}=useSession();
   const [theme,setTheme]=useState(readThemePreference);
+  const themeButton=useRef<HTMLButtonElement>(null);
+  function setPreference(pref:ThemePreference) {
+    const apply=()=>flushSync(()=>{setTheme(pref);applyThemePreference(pref)});
+    if (themeButton.current && resolveTheme(pref)!==resolveTheme(theme)) revealTheme(themeButton.current,apply);
+    else apply();
+  }
   return <section className="kr-stack kr-page">
     <Heading>Configurações</Heading>
     <div>
@@ -117,9 +125,17 @@ function Settings(){
       <LinkRow icon={<Lock size={20}/>} to="privacy">Privacidade e dados</LinkRow>
       <LinkRow icon={<MapPin size={20}/>} detail={city} to="city">Cidade</LinkRow>
     </div>
-    <label className="kr-field">Aparência<select value={theme} onChange={e=>{const pref=e.target.value as ThemePreference;setTheme(pref);applyThemePreference(pref)}}>
-      <option value="system">Usar tema do aparelho</option><option value="light">Claro</option><option value="dark">Escuro</option>
-    </select></label>
+    <div className="kr-theme-controls">
+      <label className="kr-field">Aparência<select value={theme} onChange={e=>setPreference(e.target.value as ThemePreference)}>
+        <option value="system">Usar tema do aparelho</option><option value="light">Claro</option><option value="dark">Escuro</option>
+      </select></label>
+      <button ref={themeButton} type="button" className="kr-icon kr-header-action kr-theme-toggle"
+        title="Alternar entre claro e escuro" aria-label="Alternar entre claro e escuro"
+        onClick={()=>setPreference(resolveTheme(theme)==='dark'?'light':'dark')}>
+        <Sun aria-hidden="true" className="kr-theme-sun" size={21}/>
+        <Moon aria-hidden="true" className="kr-theme-moon" size={21}/>
+      </button>
+    </div>
     <div>
       <Switch label="Som" detail="Habilitar áudio nos vídeos e nas conquistas." checked={data.sound} toggle={()=>update({sound:!data.sound})}/>
       <Switch label="Economizar dados" detail="Reproduzir vídeos somente ao tocar." checked={data.dataSaver} toggle={()=>update({dataSaver:!data.dataSaver})}/>

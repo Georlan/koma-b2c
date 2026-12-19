@@ -1,0 +1,557 @@
+### Diagnóstico UI/UX do que quebrou nos prints (e o que extrair do Pinterest)
+
+Antes de codar, quatro problemas concretos aparecem nos prints atuais:
+
+1. **O `Clube` quebrou em três frentes ao mesmo tempo:**
+* Na barra inferior, o ícone de ticket do `Clube` está desalinhado para cima, saindo do grid dos outros 4 ícones e colidindo com o card `O que comer` no modo lista.
+
+
+* No sheet de `Avisos`, o modal cobre a tela inteira por baixo e faz a barra de navegação (`Início`, `Explorar`, `Clube`, `Diário`, `Perfil`) desaparecer sem contexto.
+
+
+* Na barra de filtros do `Explorar` (`Todas`, `Só no Guia`, `Aberto agora`, `Para o almoço`), não existe nenhum filtro nem indicador visual para casas com benefício do **Clube**.
+
+
+
+
+2. **Fadiga de ícones na lista:** no modo `Restaurantes · 7 lugares`, todas as 7 casas usam exatamente a mesma ilustração genérica de fachadinha (mudando só a cor de fundo). Isso mata o apetite visual e faz uma pizzaria parecer igual a uma cafeteria.
+
+
+3. **Colisão no rodapé da lista:** falta respiro inferior (`padding-bottom`) na área rolável — o card `O que comer / Só eu ou a dois ->` está cortado atrás da dock.
+
+
+4. **Tradução das referências do Pinterest (absorver a lógica, trocar a superfície):**
+* *Card de mapa com foto sobreposta*: usar a lógica de **mapa vivo + foto apetitosa em destaque** no card selecionado, trocando o fundo claro pelo escuro quente do KÔMI e tirando o cartão pequeno e espremido atual.
+
+
+* *Card verde profundo com tickets gráficos*: ótima assinatura cromática para o **Clube** (verde-floresta + dourado/âmbar quente + recorte de ticket) — diferencia visualmente benefícios reais de entrega comum sem cair em neon.
+
+
+* *Editorial quente de comida*: títulos Fraunces respirando com espaço negativo, fotos com borda arredondada generosa (`16px–20px`) e zero excesso de caixinhas competindo.
+
+
+
+
+
+---
+
+### 1. Sistema visual atualizado (Tokens + Botões + Ícones SVG autorais)
+
+#### Paleta funcional (sem ruído visual)
+
+| Token | Hex | Função exata |
+| --- | --- | --- |
+| `--bg-canvas` | `#120F0D` | Fundo base escuro quente |
+| `--bg-surface` | `#1C1714` | Cards, inputs e gavetas |
+| `--bg-elevated` | `#26201B` | Hover, chips inativos, controles do mapa |
+| `--ink-primary` | `#F6EFE7` | Títulos Fraunces e rótulos principais |
+| `--ink-secondary` | `#A99B8E` | Bairro, categoria e metadados |
+| `--brand-ember` | `#E86A2C` | Ação primária, pino ativo, aba selecionada |
+| `--status-order` | `#39B56A` | `• Aceita pedidos` (ponto discreto, não tarja gigante) |
+| `--club-forest` | `#163A2B` | Superfície de badge/banner do **Clube** (inspirado na lógica dos tickets) |
+| `--club-gold` | `#E7B85C` | Borda/ícone de benefício real do **Clube** |
+
+#### Novos ícones SVG (grid estrito `24x24` — corrige o bug do `Clube` na dock)
+
+```tsx
+// src/components/icons/KomiIcons.tsx
+import type { SVGProps } from 'react';
+
+type IconProps = SVGProps<SVGSVGElement> & { size?: number };
+
+/** Ticket do Clube: centralizado na viewBox 24x24 (resolve o desalinhamento na dock) */
+export function ClubTicketIcon({ size = 22, ...props }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true" {...props}>
+      <path
+        d="M4.5 7.5A2 2 0 0 1 6.5 5.5h11a2 2 0 0 1 2 2v2.2a2.3 2.3 0 0 0 0 4.6v2.2a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2v-2.2a2.3 2.3 0 0 0 0-4.6V7.5Z"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M9.5 5.8v12.4"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeDasharray="2.2 2.2"
+        strokeLinecap="round"
+      />
+      <path
+        d="M14.75 9.6l.65 1.35 1.5.22-1.08 1.05.26 1.48-1.33-.7-1.33.7.26-1.48-1.08-1.05 1.5-.22.65-1.35Z"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}
+
+/** Pino editorial de mapa: com variante Clube e variante Selecionado */
+export function MapPinGlyph({
+  active = false,
+  hasClub = false,
+}: {
+  active?: boolean;
+  hasClub?: boolean;
+}) {
+  const fill = active ? '#E86A2C' : hasClub ? '#163A2B' : '#26201B';
+  const stroke = active ? '#F6EFE7' : hasClub ? '#E7B85C' : '#A99B8E';
+
+  return (
+    <svg width={active ? 42 : 34} height={active ? 48 : 40} viewBox="0 0 36 42" fill="none">
+      <path
+        d="M18 2C9.716 2 3 8.716 3 17c0 10.2 12.6 21.1 14.1 22.35a1.4 1.4 0 0 0 1.8 0C20.4 38.1 33 27.2 33 17 33 8.716 26.284 2 18 2Z"
+        fill={fill}
+        stroke={stroke}
+        strokeWidth="2"
+      />
+      <circle cx="18" cy="16.5" r="5" fill={active ? '#F6EFE7' : hasClub ? '#E7B85C' : '#F6EFE7'} />
+    </svg>
+  );
+}
+
+```
+
+---
+
+### 2. Componentes React + TypeScript + Tailwind (UI/UX Avançado)
+
+Tipagem estrita, sem `any`, acessibilidade por teclado/toque (`min-h-[44px]`), suporte a `390px` sem esmagar chips e controle real do estado do Clube.
+
+```tsx
+// src/types/explore.ts
+export type PlaceAvailability = 'order_enabled' | 'guide_only';
+
+export type ExploreFilterId =
+  | 'all'
+  | 'guide_only'
+  | 'open_now'
+  | 'lunch'
+  | 'club';
+
+export interface ExplorePlace {
+  id: string;
+  name: string;
+  neighborhood: string;
+  category: string;
+  availability: PlaceAvailability;
+  isOpenNow: boolean;
+  isLunchOption: boolean;
+  hasRealClubBenefit: boolean;
+  clubBenefitLabel?: string; // Só preencher se houver cobertura real cadastrada
+  photoUrl?: string;
+  coordinates?: { lat: number; lng: number };
+  isSaved: boolean;
+}
+
+```
+
+#### A. Barra de controles + Segmented Control `Mapa | Lista` + Filtro `Clube` condicional
+
+```tsx
+// src/components/explore/ExploreHeaderControls.tsx
+import { ClubTicketIcon } from '../icons/KomiIcons';
+import type { ExploreFilterId } from '../../types/explore';
+
+interface ExploreHeaderControlsProps {
+  viewMode: 'map' | 'list';
+  onViewModeChange: (mode: 'map' | 'list') => void;
+  query: string;
+  onQueryChange: (value: string) => void;
+  activeFilter: ExploreFilterId;
+  onFilterChange: (filter: ExploreFilterId) => void;
+  hasAnyClubPlace: boolean;
+  onOpenAdvancedFilters: () => void;
+}
+
+const BASE_FILTERS: { id: ExploreFilterId; label: string }[] = [
+  { id: 'all', label: 'Todas' },
+  { id: 'open_now', label: 'Aberto agora' },
+  { id: 'guide_only', label: 'Só no Guia' },
+  { id: 'lunch', label: 'Almoço' },
+];
+
+export function ExploreHeaderControls({
+  viewMode,
+  onViewModeChange,
+  query,
+  onQueryChange,
+  activeFilter,
+  onFilterChange,
+  hasAnyClubPlace,
+  onOpenAdvancedFilters,
+}: ExploreHeaderControlsProps) {
+  return (
+    <div className="space-y-3 px-4 pt-2 pb-3 bg-[#120F0D]">
+      {/* Linha título + Segmented Control real (mais claro que um botão solto "Só lista") */}
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="font-serif text-[28px] leading-none tracking-tight text-[#F6EFE7]">
+          Explorar
+        </h1>
+
+        <div
+          role="tablist"
+          aria-label="Modo de visualização"
+          className="inline-flex rounded-full bg-[#1C1714] p-1 border border-white/10"
+        >
+          {(['map', 'list'] as const).map((mode) => {
+            const active = viewMode === mode;
+            return (
+              <button
+                key={mode}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => onViewModeChange(mode)}
+                className={`min-h-[34px] px-3.5 rounded-full text-xs font-medium transition-colors ${
+                  active
+                    ? 'bg-[#F6EFE7] text-[#120F0D]'
+                    : 'text-[#A99B8E] hover:text-[#F6EFE7]'
+                }`}
+              >
+                {mode === 'map' ? 'Mapa' : 'Lista'}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Busca com área de toque confortável */}
+      <div className="flex items-center gap-2">
+        <label className="relative flex-1">
+          <span className="sr-only">Buscar lugar, prato ou bairro</span>
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => onQueryChange(e.target.value)}
+            placeholder="Lugar, prato ou bairro"
+            className="w-full h-11 rounded-2xl bg-[#1C1714] border border-white/10 pl-10 pr-4 text-sm text-[#F6EFE7] placeholder:text-[#7E7166] focus:outline-none focus:border-[#E86A2C]"
+          />
+          <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#7E7166]">
+            ⌕
+          </span>
+        </label>
+
+        <button
+          type="button"
+          onClick={onOpenAdvancedFilters}
+          aria-label="Mais filtros"
+          className="h-11 w-11 shrink-0 rounded-2xl bg-[#1C1714] border border-white/10 text-[#F6EFE7] flex items-center justify-center active:scale-95 transition-transform"
+        >
+          ≡
+        </button>
+      </div>
+
+      {/* Chips horizontais com scroll suave e destaque real para o Clube */}
+      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 pb-0.5">
+        {BASE_FILTERS.map((chip) => {
+          const active = activeFilter === chip.id;
+          return (
+            <button
+              key={chip.id}
+              type="button"
+              onClick={() => onFilterChange(chip.id)}
+              className={`shrink-0 h-9 px-3.5 rounded-full text-xs font-medium border transition-colors ${
+                active
+                  ? 'bg-[#F6EFE7] text-[#120F0D] border-[#F6EFE7]'
+                  : 'bg-[#1C1714] text-[#D8CCC0] border-white/10 hover:border-white/25'
+              }`}
+            >
+              {chip.label}
+            </button>
+          );
+        })}
+
+        {hasAnyClubPlace && (
+          <button
+            type="button"
+            onClick={() => onFilterChange('club')}
+            className={`shrink-0 h-9 px-3.5 rounded-full text-xs font-medium border inline-flex items-center gap-1.5 transition-colors ${
+              activeFilter === 'club'
+                ? 'bg-[#163A2B] text-[#F6EFE7] border-[#E7B85C]'
+                : 'bg-[#163A2B]/60 text-[#E7B85C] border-[#E7B85C]/35 hover:border-[#E7B85C]'
+            }`}
+          >
+            <ClubTicketIcon size={14} />
+            <span>Clube</span>
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+```
+
+#### B. Card flutuante editorial sobre o mapa (inspirado na lógica da referência do Pinterest)
+
+```tsx
+// src/components/explore/ExploreMapPreviewCard.tsx
+import { ClubTicketIcon } from '../icons/KomiIcons';
+import type { ExplorePlace } from '../../types/explore';
+
+interface ExploreMapPreviewCardProps {
+  place: ExplorePlace;
+  totalCount: number;
+  onOpenPlace: (id: string) => void;
+  onToggleSave: (id: string) => void;
+  onExpandList: () => void;
+}
+
+export function ExploreMapPreviewCard({
+  place,
+  totalCount,
+  onOpenPlace,
+  onToggleSave,
+  onExpandList,
+}: ExploreMapPreviewCardProps) {
+  return (
+    <section
+      aria-label="Casa selecionada no mapa"
+      className="mx-3 rounded-[22px] bg-[#181310]/95 backdrop-blur-md border border-white/10 shadow-[0_14px_36px_rgba(0,0,0,0.55)] overflow-hidden"
+    >
+      {/* Alça de gaveta + contador */}
+      <button
+        type="button"
+        onClick={onExpandList}
+        className="w-full pt-2.5 pb-2 px-4 flex flex-col items-center gap-2 border-b border-white/5"
+      >
+        <span className="h-1 w-9 rounded-full bg-white/25" />
+        <div className="w-full flex items-center justify-between text-xs">
+          <span className="text-[#D8CCC0] font-medium">Ver lista do Guia</span>
+          <span className="text-[#8F8175]">{totalCount} lugares</span>
+        </div>
+      </button>
+
+      {/* Conteúdo principal com foto maior e hierarquia clara */}
+      <div className="p-3.5 flex items-stretch gap-3.5">
+        <button
+          type="button"
+          onClick={() => onOpenPlace(place.id)}
+          className="relative w-[92px] h-[92px] shrink-0 rounded-2xl overflow-hidden bg-[#26201B] border border-white/10 text-left"
+        >
+          {place.photoUrl ? (
+            <img
+              src={place.photoUrl}
+              alt={place.name}
+              loading="lazy"
+              decoding="async"
+              className="w-full h-full object-cover"
+            />
+          ) : (
+            <div className="w-full h-full flex flex-col items-center justify-center p-2 bg-gradient-to-br from-[#2B221B] to-[#1A1410]">
+              <span className="font-serif text-xl text-[#E86A2C]">
+                {place.name.slice(0, 2).toUpperCase()}
+              </span>
+              <span className="text-[10px] text-[#A99B8E] mt-0.5 truncate max-w-full">
+                {place.category}
+              </span>
+            </div>
+          )}
+        </button>
+
+        <div className="min-w-0 flex-1 flex flex-col justify-between py-0.5">
+          <div>
+            <div className="flex items-start justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => onOpenPlace(place.id)}
+                className="text-left min-w-0"
+              >
+                <h2 className="font-serif text-[17px] leading-tight text-[#F6EFE7] truncate">
+                  {place.name}
+                </h2>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onToggleSave(place.id)}
+                aria-label={place.isSaved ? 'Remover de Quero Provar' : 'Salvar em Quero Provar'}
+                aria-pressed={place.isSaved}
+                className={`h-9 w-9 -mt-1 -mr-1 shrink-0 rounded-xl flex items-center justify-center border transition-colors ${
+                  place.isSaved
+                    ? 'bg-[#E86A2C]/15 border-[#E86A2C] text-[#E86A2C]'
+                    : 'bg-transparent border-transparent text-[#A99B8E] hover:text-[#F6EFE7]'
+                }`}
+              >
+                {place.isSaved ? '★' : '☆'}
+              </button>
+            </div>
+
+            <p className="text-xs text-[#A99B8E] truncate mt-0.5">
+              {place.neighborhood} · {place.category}
+            </p>
+          </div>
+
+          {/* Linha de status operacional + Clube + CTA curto */}
+          <div className="flex items-center justify-between gap-2 pt-2">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium">
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    place.availability === 'order_enabled'
+                      ? 'bg-[#39B56A]'
+                      : 'bg-[#A99B8E]'
+                  }`}
+                />
+                <span
+                  className={
+                    place.availability === 'order_enabled'
+                      ? 'text-[#7EE0A3]'
+                      : 'text-[#C2B5A8]'
+                  }
+                >
+                  {place.availability === 'order_enabled' ? 'Aceita pedidos' : 'Só no Guia'}
+                </span>
+              </span>
+
+              {place.hasRealClubBenefit && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#163A2B] border border-[#E7B85C]/40 px-2 py-0.5 text-[10px] font-medium text-[#E7B85C]">
+                  <ClubTicketIcon size={11} />
+                  <span>{place.clubBenefitLabel ?? 'Clube'}</span>
+                </span>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => onOpenPlace(place.id)}
+              className="shrink-0 h-8 px-3 rounded-full bg-[#E86A2C] text-[#120F0D] text-xs font-semibold active:scale-95 transition-transform"
+            >
+              Ver ficha
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+```
+
+#### C. Dock corrigida (Clube alinhado, sempre acessível e sem atropelar a lista)
+
+```tsx
+// src/components/navigation/KomiDock.tsx
+import { ClubTicketIcon } from '../icons/KomiIcons';
+
+export type DockTab = 'home' | 'explore' | 'club' | 'diary' | 'profile';
+
+interface KomiDockProps {
+  activeTab: DockTab;
+  onSelectTab: (tab: DockTab) => void;
+  hasClubBadge?: boolean;
+}
+
+export function KomiDock({ activeTab, onSelectTab, hasClubBadge = false }: KomiDockProps) {
+  const items: { id: DockTab; label: string; icon: JSX.Element }[] = [
+    { id: 'home', label: 'Início', icon: <span className="text-[18px] leading-none">⌂</span> },
+    { id: 'explore', label: 'Explorar', icon: <span className="text-[18px] leading-none">◎</span> },
+    { id: 'club', label: 'Clube', icon: <ClubTicketIcon size={20} /> },
+    { id: 'diary', label: 'Diário', icon: <span className="text-[18px] leading-none">▤</span> },
+    { id: 'profile', label: 'Perfil', icon: <span className="text-[18px] leading-none">○</span> },
+  ];
+
+  return (
+    <nav
+      aria-label="Navegação principal"
+      className="fixed bottom-0 inset-x-0 z-40 bg-[#14100E]/95 backdrop-blur-lg border-t border-white/10 pb-[env(safe-area-inset-bottom)]"
+    >
+      <ul className="mx-auto max-w-[440px] grid grid-cols-5 h-[64px]">
+        {items.map((item) => {
+          const active = activeTab === item.id;
+          const isClub = item.id === 'club';
+
+          return (
+            <li key={item.id} className="flex">
+              <button
+                type="button"
+                onClick={() => onSelectTab(item.id)}
+                aria-current={active ? 'page' : undefined}
+                className={`relative flex-1 flex flex-col items-center justify-center gap-1 transition-colors ${
+                  active
+                    ? isClub
+                      ? 'text-[#E7B85C]'
+                      : 'text-[#E86A2C]'
+                    : 'text-[#8F8175] hover:text-[#D8CCC0]'
+                }`}
+              >
+                {/* Indicador superior minimalista — zero deslocamento vertical do ícone */}
+                {active && (
+                  <span
+                    className={`absolute top-0 h-[2px] w-7 rounded-full ${
+                      isClub ? 'bg-[#E7B85C]' : 'bg-[#E86A2C]'
+                    }`}
+                  />
+                )}
+
+                <span className="relative h-6 w-6 flex items-center justify-center">
+                  {item.icon}
+                  {isClub && hasClubBadge && (
+                    <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-[#E7B85C]" />
+                  )}
+                </span>
+                <span className="text-[10px] font-medium leading-none">{item.label}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}
+
+```
+
+> **Regra de ouro de layout:** em todas as telas com scroll (incluindo `Lista` do Explorar e o bloco `O que comer?`), aplique `pb-[calc(88px+env(safe-area-inset-bottom))]`. E no modal de `Avisos`, use um **sheet compacto acima da dock** (`bottom-[64px]`) ou um backdrop com botão `Fechar` claro em vez de sequestrar a navegação inteira.
+> 
+> 
+
+---
+
+### 3. Prompt Mestre (pronto para colar no seu agente de código / IDE)
+
+```markdown
+Atue como engenheiro frontend sênior e product designer (React, TypeScript estrito sem `any`, Tailwind CSS, UI/UX mobile-first 390px–440px).
+
+Refatore a tela `Explorar` (`#guide` / `GuideAtlas.tsx`), a `KomiDock` e o sheet de `Avisos` do KÔMI com estas correções obrigatórias:
+
+1. **Corrigir a dock e a presença do Clube:**
+   - Alinhe os 5 itens (`Início`, `Explorar`, `Clube`, `Diário`, `Perfil`) num grid `grid-cols-5 h-[64px]` com todos os ícones centralizados dentro de uma caixa fixa `h-6 w-6` (`viewBox="0 0 24 24"`). O ícone do `Clube` (ticket) NÃO pode vazar para fora da linha superior da dock.
+   - Adicione um chip condicional `Clube` (em verde `#163A2B` com borda/ícone `#E7B85C`) na barra de filtros do `Explorar` **apenas** quando existir pelo menos 1 casa com `hasRealClubBenefit === true`. Não invente descontos nem benefícios falsos.
+   - No sheet de `Avisos`, não oculte a barra de navegação inferior sem necessidade ou exiba-o como drawer compacto com backdrop clicável e padding seguro.
+
+2. **Evoluir o Explorar (Mapa + Lista editorial):**
+   - Troque o botão isolado `Só lista` / `Mapa` por um **Segmented Control** `Mapa | Lista` no topo direito ao lado de `Explorar`.
+   - No modo **Mapa**: estilize o card selecionado na gaveta inferior com thumbnail **92×92 rounded-2xl** (foto real da casa; se não houver foto, use card tipográfico editorial com monograma + categoria, nunca o mesmo ícone repetido de casinha), status explícito (`• Aceita pedidos` vs `• Só no Guia`), selo discreto do `Clube` quando real, botão `Salvar` (1 toque em Quero Provar) e CTA `Ver ficha`.
+   - Remova o texto de debug `Pinos de teste` em produção (renderize só em `NODE_ENV === 'development'`).
+   - No modo **Lista**: substitua as miniaturas repetidas de casinha por fotos reais autorizadas ou cards tipográficos diferenciados por categoria; garanta `pb-28` no container da lista para que o card `O que comer / Só eu ou a dois` nunca fique cortado atrás da dock.
+
+3. **Performance e rede:**
+   - Elimine requisições duplicadas da mesma imagem (ex.: `smash-duplo.jpg` sendo recarregada múltiplas vezes no re-render), usando URLs estáveis, `loading="lazy"` e evitando recriar objetos de imagem em cada atualização de estado do mapa.
+   - Valide layout em **390×844** e **440×956** sem overflow horizontal fora da faixa de chips.
+
+```
+
+---
+
+### 4. Prompts de Artes Novas (Anti-AI Slop, alinhados ao KÔMI)
+
+Estes 3 modelos seguem direção de arte editorial (zero neon, zero 3D genérico, zero texto solto inventado) para substituir os ícones repetitivos e criar a identidade do **Clube** e do **Explorar**:
+
+**Arte 1 — Hero editorial do Clube KÔMI (para banner/card real de benefícios)**
+
+> *Ideia visual:* dois ingressos gastronômicos de papel algodão espesso, serrilhados, descansando sobre mesa escura de madeira queimada com uma marca sutil de xícara de café ao lado — comunicando acesso local exclusivo sem parecer cupom genérico de fast-food.
+> **Prompt:** `Editorial still-life photography of two minimalist embossed cotton-paper dining tickets in warm ochre gold and deep forest green resting on a dark warm espresso-wood table, subtle morning side window light, crisp cast shadows, tactile paper grain, clean negative space on the left for UI typography, warm dark culinary magazine aesthetic, no text, no logos, no neon, no floating particles, shot on 50mm lens, f/2.8, 16:9.`
+
+**Arte 2 — Capa editorial de fallback por categoria (substitui as casinhas iguais na lista)**
+
+> *Ideia visual:* close macro autêntico de textura gastronômica (ex.: crosta de pão artesanal, espuma de café coado, chapa quente) com luz quente direcional, criando desejo imediato mesmo antes da casa enviar foto de fachada.
+> **Prompt:** `Minimalist warm dark editorial food photography, close-up top-down crop of artisan sourdough bread and ceramic coffee cup on dark terracotta stoneware, moody warm amber key light from the side, shallow depth of field, rich natural textures, understated Kinfolk magazine style, no text, no watermarks, no synthetic gloss, 1:1 square.`
+
+**Arte 3 — Selo visual para o bloco "O que comer? / Mesa a dois"**
+
+> *Ideia visual:* dois pratos de cerâmica rústica vistos de cima lado a lado sobre mesa escura, sugerindo decisão compartilhada presencialmente sem cara de aplicativo de namoro.
+> **Prompt:** `Clean graphic editorial flat illustration with subtle risograph grain, two minimalist stoneware plates and cutlery seen from directly above on a deep warm charcoal background (#181310), burnt terracotta (#E86A2C) and warm cream (#F6EFE7) limited 3-color palette, geometric calm composition, high contrast at small mobile scale, no text, no gradients, no neon, 4:3.`
+
+---
+
+Se quiser, posso gerar agora mesmo um **protótipo visual interativo** ou **as imagens reais das 3 artes** para você testar direto dentro do seu `public/` no KÔMI. Qual prefere atacar primeiro?

@@ -75,24 +75,21 @@ for (const colorScheme of ['light', 'dark'] as const) {
     const badge = club.locator('span');
     const colors = () => badge.evaluate(node => {
       const probe = document.createElement('i');
-      node.append(probe);
-      const actual = getComputedStyle(node, '::before').backgroundColor;
-      probe.style.background = 'var(--koma-r-tint)';
-      const tint = getComputedStyle(probe).backgroundColor;
       probe.style.background = 'var(--koma-r-orange)';
+      node.append(probe);
       const orange = getComputedStyle(probe).backgroundColor;
       probe.remove();
-      return { actual, tint, orange };
+      return { actual: getComputedStyle(node, '::before').backgroundColor, orange };
     });
     await expect(navigation.getByRole('button', { name: 'Início' })).toHaveAttribute('aria-current', 'page');
     await expect(club).not.toHaveAttribute('aria-current', 'page');
     const inactive = await colors();
-    expect(inactive.actual).toBe(inactive.tint);
-    expect(inactive.tint).not.toBe(inactive.orange);
+    expect(inactive.actual).toBe(inactive.orange);
     await mascot.click();
     await expect(club).toHaveAttribute('aria-current', 'page');
     const active = await colors();
     expect(active.actual).toBe(active.orange);
+    expect(await club.evaluate(button => getComputedStyle(button, '::after').top)).toBe('2px');
     await expect(page).toHaveURL(/#club$/);
     await expect(page.getByRole('heading', { name: 'Clube KÔMI' })).toBeVisible();
   });

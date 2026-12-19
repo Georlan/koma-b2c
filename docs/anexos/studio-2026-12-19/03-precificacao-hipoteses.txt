@@ -1,0 +1,77 @@
+Para definir valores sem chutar, vale primeiro olhar os **preços reais com que o restaurante e o consumidor já comparam qualquer app hoje** (referências do Brasil em dezembro de 2026 como âncora concreta, com adaptação por poder de compra e moeda quando o KÔMI expandir globalmente).
+
+---
+
+### 1. Âncoras reais de mercado (o que você enfrenta na mesa de negociação)
+
+- **Marketplaces de delivery (comissão sobre pedido):**
+  - **iFood:** **12%** (entrega própria) ou **23%** (entrega parceira) **+ 3,2%** de pagamento online (custo efetivo de **15,2%** a **26,2%** antes de mensalidade) **+ mensalidade de R$ 110 ou R$ 150** (isenta até R$ 1.800/mês no app), além da taxa de serviço paga pelo cliente (R$ 0,99 a R$ 2,49).
+  - **aiqfome:** páginas e comparativos citam **9,99%** (referência para entrega própria com mensalidade de R$ 89,90) até **12%–14,99%** (entrega própria) e cerca de **19,99%** com frota do app; em alguns materiais há menção a **12% + 2,99%** sem mensalidade. Os valores variam por praça/contrato.
+- **Cardápio digital próprio (o teto mental de "fixo mensal" sem comissão):**
+  - No Brasil, vai de **R$ 0** (planos limitados) a **R$ 49,90–R$ 299,99/mês** sem percentual por pedido (ex.: Rei do Delivery/Cardapio.ai/cardapily em R$ 49,90–R$ 99,90; Goomer R$ 99,90/mês ou R$ 59,94 no anual; MenuAqui R$ 89,90; Cardápio Web R$ 89–R$ 115; Saipos R$ 240,79+; Anota AI R$ 99,99–R$ 299,99).
+- **Clubes gastronômicos (assinatura do consumidor):**
+  - **Duo Gourmet** (4.500+ restaurantes no Brasil e exterior): **R$ 708/ano** de tabela (~**R$ 59/mês** em 12x), caindo em promoções para o equivalente a **R$ 39,33/mês** (18 meses por R$ 708) — oferece 2 por 1 + vantagens extras/Inter Prime.
+  - **Prime Gourmet Club** (regional, 100–300 ofertas por região, 1 uso por parceiro): **R$ 200/ano** por região (~**R$ 16,67/mês**).
+- **Apps globais de diário e curadoria (referência de utilidade pura):**
+  - **Letterboxd:** **Pro** por **US$ 18,99/ano** nos EUA (**R$ 52,90/ano** regionalizado na App Store BR); **Patron** por **US$ 49/ano** nos EUA.
+  - **Beli:** núcleo grátis; assinaturas opcionais de guias de criadores (**US$ 5,79–US$ 6,99/mês** ou **US$ 42,90–US$ 49,90/ano**) e clube fechado em NYC (**US$ 74,99/ano**).
+
+*(Lembrete global: lojas de aplicativos como Apple/Google cobram taxa de até **30%** em assinaturas digitais feitas dentro do app — em geral 15% para pequenos negócios ou 30% padrão —, o que muda sua margem líquida se o Clube for cobrado na loja.)*
+
+---
+
+### 2. Faixas sugeridas para testar em cada modelo do KÔMI
+
+Todos os valores abaixo são **hipóteses de precificação para teste** (referência BR), não preços definitivos nem promessa de retorno.
+
+#### A) Comissão por pedido trazido pelo KÔMI *(prioridade para testar primeiro)*
+- **Faixa recomendada:** **6% a 10%** sobre pedidos concluídos **originados no KÔMI**, **sem mensalidade** na entrada.
+  - **Canal próprio da loja:** **0%**.
+  - **Pagamento online (quando existir):** separado e transparente (repassar o custo real do gateway, em vez de misturar na comissão — no iFood isso é 3,2%).
+  - **Entrega:** apenas entrega própria da loja ou retirada/encomenda nessa faixa. Se um dia houver logística parceira, ela precisa ser cobrada à parte — **não cabe em 8%**.
+- **Por que 6%–10% e não 15%?** Porque o KÔMI ainda não entrega o volume de um marketplace líder nem faz logística; ficar abaixo dos **12%** do iFood Básico (e competitivo frente ao aiqfome) reduz atrito e deixa espaço para o restaurante ter margem saudável **sem subsidiar nada**.
+- **Dica para não queimar a confiança:** **nunca** cobre sobre cliente recorrente que já estava no canal próprio; além disso, monitore quanto dos pedidos são **novos** para a casa (atribuição ≠ incrementalidade). *Sem desconto automático por usar o KÔMA.*
+
+#### B) Clube de benefícios reais *(sem subsídio — praça densa ou viagem)*
+- **Passe de destino / viagem** *(curto prazo, estilo passe regional)*: **R$ 29 a R$ 49** (uso por 7–14 dias) ou **R$ 149 a R$ 200/ano** por região (espelhando o Prime Gourmet — fácil de se pagar em 1 ou 2 usos).
+- **Assinatura mensal em praça densa** *(uso recorrente, estilo Duo Gourmet)*: **R$ 29,90 a R$ 49,90/mês** (ou anual com ~30%–40% de desconto, ex.: **R$ 249 a R$ 399/ano**).
+- **Regra de ouro do preço:** se a assinatura custa R$ 39/mês, o benefício real em 1 ou 2 saídas no mês precisa economizar **pelo menos R$ 60–R$ 100** para o usuário (bancado por ociosidade de dia fraco no restaurante, nunca pelo caixa do KÔMI).
+
+#### C) Patrocínio / publicidade identificada *(apenas com audiência comprovada)*
+- **Não precifique por chute — precifique pelo clique qualificado real que você já entrega.**
+  - *Regra prática:* se um destaque gera cliques que custam mais caro do que Instagram Ads local para o dono (muitas vezes algo entre poucos centavos e alguns reais por clique, variando muito por praça), ele cancela no mês 2.
+- **Faixas de teste em formato fixo (sempre rotulado como *Patrocinado*, nunca alterando ranking orgânico):**
+  - *Casa independente / destaque curto ou coleção sazonal:* **R$ 150 a R$ 500/mês** (só faz sentido oferecer quando aquele espaço já gerar volume real de cliques/rotas/pedidos).
+  - *Marca, distribuidora, bebida ou evento (escala / metrópole / destino turístico):* cota editorial identificada fechada por campanha, precificada por alcance auditado.
+
+#### D) Ofertas pagas para restaurantes *(produto self-service, não agência)*
+- **Faixa realista:** **R$ 49 a R$ 99/mês** (competindo abaixo ou na base dos cardápios digitais de R$ 49,90–R$ 299,99/mês).
+- **Só cobrar quando for 100% padronizado:** ex., relatório agregado de intenção/ocasião, campanhas *self-service* ou personalização editorial da ficha. Se exigir você tirar foto ou trocar preço na mão, esse valor **não paga sua hora** e vira agência. E cuidado para não sobrepor funcionalidades do **KÔMA**.
+
+#### E) Opcional futuro *(escala global, sem depender de parceiro)*: Explorador / Diário Pro
+- Inspirado no **Letterboxd Pro** (US$ 18,99/ano nos EUA; R$ 52,90/ano no BR): **R$ 39 a R$ 59/ano** no BR (ou **US$ 15–US$ 29/ano** global, preço regionalizado), mantendo *Quero Provar* e Diário básico grátis.
+- **Honestidade:** isso é receita de cauda/fidelização para *heavy users* e viajantes — **não** paga a operação inicial, mas é uma forma limpa de monetizar quem só usa o Guia e o Diário fora da cobertura de pedidos.
+
+---
+
+### 3. A matemática nua e crua *(simulações ilustrativas, não projeção)*
+
+Olhe como **GMV engana** e quanto volume precisa para fazer caixa de verdade:
+
+| Cenário hipotético | Premissa ilustrativa | GMV (vendas das lojas) | **Receita bruta KÔMI** | Alerta de lucro real |
+| :--- | :--- | :--- | :--- | :--- |
+| **Piloto (5 casas)** | 60 pedidos/mês no app · ticket R$ 70 · comissão **8%** | R$ 4.200/mês | **R$ 336/mês** | Dá **prejuízo** se você gastar mais que poucas horas/mês — serve para **validar comportamento**, não para se pagar. |
+| **Meta de R$ 1.000 brutos (comissão)** | Ticket R$ 80 · comissão **8%** (= R$ 6,40/pedido) | R$ 12.560/mês | **R$ 1.000/mês** *(~157 pedidos)* | Ainda não desconta impostos, gateway (se houver), suporte nem seu tempo. |
+| **Praça em tração (comissão)** | 40 casas × 30 pedidos/mês · ticket R$ 75 · comissão **8%** | R$ 90.000/mês | **R$ 7.200/mês** *(1.200 pedidos)* | Só fecha a conta com pedido/conciliação automatizados e baixo custo de suporte. |
+| **Clube em praça densa** | 500 assinantes × **R$ 34,90/mês** | N/A | **R$ 17.450/mês** | Se cobrado via app store, 15%–30% vai para Apple/Google (sobra **R$ 12.215–R$ 14.832** antes de impostos, aquisição, churn e comercial de parceiros). |
+
+---
+
+### 4. Como eu precificaria o primeiro teste de 4 semanas
+
+1. **Escolha uma única taxa simples:** ex., **8%** sobre pedidos concluídos trazidos pelo KÔMI (**0%** no canal próprio da loja; **sem mensalidade**).
+2. **Não dê desconto "para sempre" a pioneiros:** se quiser aliviar a entrada, ofereça **isenção ou taxa reduzida com data de término explícita** (ex.: 15 ou 30 dias) e deixe o preço cheio (**8%**) escrito no acordo — assim você testa a disposição real de pagar antes de expandir.
+3. **Meça o que dói no caixa:** se o ticket médio for baixo (ex.: café/lanche de R$ 25), **8% rende apenas R$ 2,00 por pedido** — difícil pagar suporte ou aquisição. Nesse caso, ou o pedido precisa ser de ticket maior (refeição/combo/encomenda), ou você precisaria de **pedido mínimo** / **taxa fixa mínima por pedido** no futuro.
+4. **Pergunta de ouro na semana 4:** antes de negociar escala ou pensar em Clube, descubra se a casa aceita pagar os **8%** de novo *depois* de ver o extrato com pedidos concluídos + quanto tempo seu custou cada pedido.
+
+Se você já tiver em mente um **ticket médio aproximado** dos restaurantes que pretende testar (ex.: café R$ 25 vs. bistrô/pizza R$ 90–150) e se o pagamento passa ou não pelo app no piloto, dá para montar a tabela exata de ponto de equilíbrio por pedido.

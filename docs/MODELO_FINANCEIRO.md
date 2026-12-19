@@ -4,6 +4,8 @@
 
 Revisão de 17/12/2026 a partir de [2492f01](https://github.com/Georlan/koma-b2c/blob/2492f01/docs/MODELO_FINANCEIRO.md). As dez linhas anteriores subtraíam menos do que a despesa declarada com equipe e marketing. A correção reduz o resultado mensal de cada cenário em R$ 300 a R$ 5.000. A conferência é aritmética. As entradas continuam como hipóteses a validar em [campo](VALIDACAO_COMERCIAL.md).
 
+> **19/12/2026:** novas hipóteses de aquisição e precificação no [plano comercial](PLANO_COMERCIAL_KOMI_KOMA.md) e nos [materiais do Studio](anexos/studio-2026-12-19/README.md). Esta conciliação histórica e suas premissas não foram recalculadas nem adotadas como política de novos contratos.
+
 ## Comparação sem Clube e com Clube
 
 Valores mensais em reais. Mantivemos o mesmo GMV de marketplace e a mesma despesa com equipe e marketing nas duas hipóteses de 40 lojas e 1.000 usuários ativos mensais.

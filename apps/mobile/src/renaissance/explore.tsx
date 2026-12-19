@@ -4,8 +4,8 @@ import Svg, { Line, Path } from 'react-native-svg';
 import { DISCOVERY_CREATORS, discoveryMap, type DiscoveryReel } from '@koma-b2c/domain/discovery-feed';
 import { REPORT_REASONS, type Discovery } from '@koma-b2c/domain/discovery-state';
 import {
-  countGuideFilters, EMPTY_GUIDE_FILTERS, getExploreOccasions, getExploreResults, getGuideFilterOptions,
-  guideFiltersFromCollection, type GuideFilters,
+  countGuideFilters, EMPTY_GUIDE_FILTERS, getExploreOccasions, getExploreResults, getGuideFilterOptions, getStoreCollections, withGuideQuickCollection,
+  guideFiltersFromCollection, type ExploreOccasion, type GuideFilters,
 } from '@koma-b2c/domain/prototype-explore';
 import { getVisitedStores } from '@koma-b2c/domain/prototype-journal';
 import { KOMI_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
@@ -33,7 +33,7 @@ export function Explore() {
     if (guideIntent && section !== 'Guia') explore('Guia');
   }, [guideIntent]);
   return <Page scroll={false}>
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 4 }}
+    {section !== 'Guia' && <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 4 }}
       style={{ flexGrow: 0, width: '100%', maxWidth: 690, alignSelf: 'center' }}>
       {sections.map(value => <Pressable key={value} accessibilityRole="tab" accessibilityLabel={value}
         accessibilityState={{ selected: section === value }} onPress={() => changeSection(value)}
@@ -41,40 +41,54 @@ export function Explore() {
           borderColor: section === value ? p.accentText : p.border }]}>
         <Copy kind="label" color={section === value ? p.accentText : p.textMuted} style={{ fontSize: 13 }}>{value}</Copy>
       </Pressable>)}
-    </ScrollView>
-    {section === 'Para você' || section === 'Seguindo' ? <Feed key={section} followingOnly={section === 'Seguindo'} /> : section === 'Guia' ? <Guide /> : section === 'Mapa' ? <Map /> : <Collections />}
+    </ScrollView>}
+    {section === 'Para você' || section === 'Seguindo' ? <Feed key={section} followingOnly={section === 'Seguindo'} /> : section === 'Guia' ? <Guide onSection={changeSection} onVideos={() => explore(prefs.followingOnly ? 'Seguindo' : 'Para você')} /> : section === 'Mapa' ? <Map /> : <Collections />}
   </Page>;
 }
 
-function Guide() {
-  const { theme, stores, push, identity } = useStudio();
+function Guide({ onSection, onVideos }: { onSection: (section: Section) => void; onVideos: () => void }) {
+  const { p, theme, stores, push, identity } = useStudio();
   const { city, savedIds, guideIntent, setGuideIntent } = usePrototype();
   const [query, setQuery] = useState('');
   const [filters, apply] = useState<GuideFilters>(EMPTY_GUIDE_FILTERS);
   const [draft, setDraft] = useState<GuideFilters | null>(null);
+  const [occasion, setOccasion] = useState<ExploreOccasion | null>(null);
   const visitedIds = getVisitedStores(identity.entries);
   const options = getGuideFilterOptions(stores, savedIds, visitedIds);
-  const params = { query, collection: 'todas' as const, occasion: null, savedIds, visitedIds };
-  const { matches, dishes } = getExploreResults(stores, { ...params, advanced: filters });
+  const params = { query, collection: 'todas' as const, occasion, savedIds, visitedIds };
+  const { matches, dishes, occasions } = getExploreResults(stores, { ...params, advanced: filters });
   const count = countGuideFilters(filters);
-  useEffect(() => { apply(EMPTY_GUIDE_FILTERS); setQuery(''); setDraft(null); }, [city]);
+  useEffect(() => { apply(EMPTY_GUIDE_FILTERS); setQuery(''); setDraft(null); setOccasion(null); }, [city]);
   useEffect(() => {
     if (!guideIntent) return;
     setQuery(guideIntent.query ?? '');
     apply(guideFiltersFromCollection(guideIntent.collection ?? 'todas'));
+    setOccasion(guideIntent.occasion ?? null);
     setGuideIntent(null);
   }, [guideIntent, setGuideIntent]);
   return <>
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={design.scroll}>
-      <Copy kind="title">Guia local</Copy>
+      <View style={[design.line, { justifyContent: 'space-between' }]}>
+        <View style={{ flex: 1 }}><Copy kind="title">Guia local</Copy></View>
+        {discoveryMap(stores).length > 0 && <Action label="Mapa da cidade" onPress={() => onSection('Mapa')} />}
+      </View>
       <NativeKomiSearchField theme={theme} variant="guide" value={query} onChange={setQuery}
         label="Buscar no Guia" placeholder="Prato, restaurante ou bairro" />
-      <View style={design.line}>
-        <View style={{ flex: 1 }}><Copy kind="meta" live>{matches.length} {matches.length === 1 ? 'lugar' : 'lugares'} · {city}</Copy></View>
-        {!!stores.length && <Action label={count ? 'Filtros (' + count + ')' : 'Filtros'} selected={!!count} onPress={() => setDraft(filters)} />}
-      </View>
-      {!query.trim() && !count && <TableInvite />}
+      {!!stores.length && <Rail>
+        {getStoreCollections(stores, savedIds, visitedIds).filter(c => c.id !== 'pedidos').map(c => <Action key={c.id}
+          label={c.id === 'guia' ? 'Só no Guia' : c.label} selected={c.id === 'todas' ? !occasion && !count : c.id === 'salvas' ? filters.personal === 'saved' :
+            c.id === 'visitadas' ? filters.personal === 'visited' : filters.availability === 'guide'}
+          onPress={() => { setOccasion(null); apply(c.id === 'todas' ? EMPTY_GUIDE_FILTERS : withGuideQuickCollection(filters, c.id)); }} />)}
+        {occasions.map(o => <Action key={o.id} label={o.label} selected={occasion === o.id}
+          onPress={() => { apply(EMPTY_GUIDE_FILTERS); setOccasion(occasion === o.id ? null : o.id); }} />)}
+      </Rail>}
+      {!!stores.length && <View style={design.line}>
+        <View style={{ flex: 1 }}><Copy kind="head">Restaurantes</Copy>
+          <Copy kind="meta" live>{matches.length} {matches.length === 1 ? 'lugar' : 'lugares'}</Copy></View>
+        <Action label={count ? 'Filtros (' + count + ')' : 'Filtros'} selected={!!count} onPress={() => setDraft(filters)} />
+      </View>}
       {matches.map(store => <StoreRow key={store.id} store={store} />)}
+      {!query.trim() && !count && !occasion && <TableInvite />}
       {dishes.length > 0 && <Copy kind="head">Pratos</Copy>}
       {dishes.map(({ item, restaurant, notice }) => <NativeDishRow key={restaurant.id + item.id} theme={theme}
         item={item} restaurantName={restaurant.name} availabilityNotice={notice ?? undefined}
@@ -85,8 +99,12 @@ function Guide() {
         <Action label="Registrar onde comi" onPress={() => push({ type: 'register' })} />
       </> : <>
         <Copy>Nenhum resultado com estes critérios.</Copy>
-        <Action label="Limpar busca e filtros" onPress={() => { setQuery(''); apply(EMPTY_GUIDE_FILTERS); }} />
+        <Action label="Limpar busca e filtros" onPress={() => { setQuery(''); apply(EMPTY_GUIDE_FILTERS); setOccasion(null); }} />
       </>)}
+      <View style={[design.line, { borderTopWidth: 1, borderTopColor: p.border, flexWrap: 'wrap', paddingTop: 8 }]}>
+        <Action label="Vídeos" onPress={onVideos} />
+        <Action label="Coleções" onPress={() => onSection('Coleções')} />
+      </View>
     </ScrollView>
     {draft && <NativeGuideFiltersSheet palette={KOMI_TOKENS[theme]} draft={draft} options={options} dishesMode={false}
       countLabel={'Ver resultados (' + getExploreResults(stores, { ...params, advanced: draft }).matches.length + ')'}

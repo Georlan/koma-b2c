@@ -223,6 +223,7 @@ test('visita manual mantém rascunho em falha, preserva conquistas e não se tor
 
 test('controle de vídeo, intenção compartilhada e moderação local não alteram favoritos ou Diário', async () => {
   await render(<Lab initial={1} />);
+  await tap('Vídeos');
   await fireEvent(screen.getByTestId('feed-viewport'), 'layout', { nativeEvent: { layout: { height: 384 } } });
   expect(screen.getByText('Duplo na chapa')).toBeOnTheScreen();
   expect(screen.queryByTestId('renaissance-player')).toBeNull();
@@ -258,7 +259,7 @@ test('controle de vídeo, intenção compartilhada e moderação local não alte
 
 test('mapa filtra salvos e coleções locais permanecem separadas da lista Quero Provar', async () => {
   await render(<Lab initial={1} />);
-  await tab('Mapa');
+  await tap('Mapa da cidade');
   await tap('Salvos');
   expect(screen.getByText('Nenhum local com posição neste recorte.')).toBeOnTheScreen();
   await tap('Todos');
@@ -270,7 +271,7 @@ test('mapa filtra salvos e coleções locais permanecem separadas da lista Quero
   await tap('Nova coleção');
   await fill('Nome da coleção', 'Fim de semana');
   await tab('Guia');
-  await tab('Coleções');
+  await tap('Coleções');
   expect(screen.getByDisplayValue('Fim de semana')).toBeOnTheScreen();
   expect([...mockFiles.values()].some(raw => raw.includes('Fim de semana'))).toBe(false);
   await tap('Criar coleção');
@@ -454,6 +455,7 @@ test('vídeo do Vale não oferece compra em cidade sem cobertura sem troca expl�
   expect(screen.queryByTestId('restaurant-posters')).toBeNull();
   expect(screen.queryByRole('button', { name: /Ver vídeo|Adicionar|Ver cardápio/ })).toBeNull();
   await tab('Explorar');
+  await tap('Vídeos');
   await fireEvent(screen.getByTestId('feed-viewport'), 'layout', { nativeEvent: { layout: { height: 384 } } });
   await tap('Ver prato');
   expect(screen.queryByRole('button', { name: /Adicionar à sacola/ })).toBeNull();
@@ -512,7 +514,7 @@ test('o sino de conquistas e o rascunho da coleção ficam no perfil atual', asy
   await fill('Nome do lugar', 'Cantina de teste');
   await tap('Salvar experiência');
   await tab('Explorar');
-  await tab('Coleções');
+  await tap('Coleções');
   await tap('Nova coleção');
   await fill('Nome da coleção', 'Lista temporária');
   await tab('Perfil');
@@ -524,7 +526,7 @@ test('o sino de conquistas e o rascunho da coleção ficam no perfil atual', asy
   expect(screen.queryByRole('button', { name: 'Avisos' })).toBeNull();
   expect(screen.queryByText('Conquista · Primeira página')).toBeNull();
   await tab('Explorar');
-  await tab('Coleções');
+  await tap('Coleções');
   expect(screen.queryByDisplayValue('Lista temporária')).toBeNull();
   await tab('Diário');
   expect(screen.queryByText('Cantina de teste')).toBeNull();
@@ -549,7 +551,6 @@ test('a segunda pessoa começa com a mesa limpa e vê só o prato em comum', asy
   await render(<Lab />);
   expect(screen.queryByRole('button', { name: 'Escolher a dois' })).toBeNull();
   await tab('Explorar');
-  await tab('Guia');
   await tap('Escolher a dois');
   await tap(/^Smash Duplo da Casa · Brasa/);
   await tap(/^Limonada com Hortelã · Brasa/);
@@ -583,6 +584,7 @@ test('o texto do Almanaque não leva estabelecimentos ou notas privadas', async 
 
 test('Seguindo abre um criador, persiste a escolha e permite voltar ao feed geral', async () => {
   const app = await render(<Lab initial={1} />);
+  await tap('Vídeos');
   await tab('Seguindo');
   expect(screen.getByText('Sem vídeos de quem você segue')).toBeOnTheScreen();
   await tap('Da feira à mesa');
@@ -590,6 +592,8 @@ test('Seguindo abre um criador, persiste a escolha e permite voltar ao feed gera
   await tap('Voltar');
   await app.unmount();
   await render(<Lab initial={1} />);
+  expect(screen.getByText('Guia local')).toBeOnTheScreen();
+  await tap('Vídeos');
   expect(screen.getByRole('tab', { name: 'Seguindo' })).toBeSelected();
   await fireEvent(screen.getByTestId('feed-viewport'), 'layout', { nativeEvent: { layout: { height: 384 } } });
   expect(screen.getByText('Cores do almoço')).toBeOnTheScreen();
@@ -638,7 +642,7 @@ test('lugar informativo da prévia persiste em Quero Provar e Diário sem ganhar
   expect(screen.getByText('Café Aloa')).toBeOnTheScreen();
   await tap('Voltar');
   await tab('Explorar');
-  await tab('Mapa');
+  await tap('Mapa da cidade');
   await tap('Salvos');
   expect(screen.getByText('Nenhum local com posição neste recorte.')).toBeOnTheScreen();
 });
@@ -893,4 +897,17 @@ test.each([
   await tab('Início');
   expect(screen.queryByRole('button', { name: 'Benefícios do Clube' })).toBeNull();
   expect(within(screen.getByTestId('home-topbar')).getByRole('button', { name: 'Avisos' })).toBeOnTheScreen();
+});
+
+test('a dock abre o Guia, salva uma casa separadamente e não inicia vídeo', async () => {
+  await render(<Lab />);
+  await tab('Explorar');
+  expect(screen.getByText('Guia local')).toBeOnTheScreen();
+  expect(screen.queryByTestId('feed-viewport')).toBeNull();
+  await tap('Só no Guia');
+  await tap('Salvar Café Aloa em Quero Provar');
+  expect(screen.getByRole('button', { name: 'Remover Café Aloa em Quero Provar' })).toBeOnTheScreen();
+  await tap('Vídeos');
+  await tab('Explorar');
+  expect(screen.getByText('Guia local')).toBeOnTheScreen();
 });

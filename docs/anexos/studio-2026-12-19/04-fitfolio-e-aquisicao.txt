@@ -1,0 +1,47 @@
+A leitura que você fez do FitFolio é muito mais acionável do que qualquer estimativa de receita: **dar utilidade imediata e reduzir o atrito de entrada antes de pedir dinheiro**. E usar isso de formas diferentes no **KÔMA** (caixa rápido via operação funcionando) e no **KÔMI** (hábito e memória mesmo sem pedido) separa os dois produtos com clareza.
+
+### Conferência rápida dos links do FitFolio (e um alerta sobre os R$ 10)
+
+Abri as quatro páginas informadas:
+- **Home (`fitfolio.com.br`):** confirma exatamente a narrativa de rotina — registrar treino, checar a carga do último treino, importar histórico do Hevy via CSV e acompanhar evolução — antes de falar de PRO.
+- **Ferramentas (`fitfolio.com.br/ferramentas`):** quatro calculadoras grátis direto no navegador (calorias, macros, IMC e proteína), sem exigir app para entregar valor inicial.
+- **App Store BR (`PRO`):** mantém o núcleo útil grátis e cobra no PRO por planos personalizados, IA, salvar/reutilizar treinos e refeições, vídeos e extras — além de não permitir concluir lucro real pelo site.
+- **Afiliados (`fitfolio.com.br/afiliado`) — ponto de atenção:** na versão que abriu aqui (em inglês), a página ainda informa **“50% per transaction, on new subscriptions and renewals”** e o simulador exibe **10 pagantes → R$ 280** (R$ 28 por usuário na estimativa, não R$ 10). Também busquei no domínio por `"R$ 10"` e não encontrei página pública com esse valor.
+  - *Pode ser* texto carregado dinamicamente em português, cache ou atualização de termos pós-cadastro. Vale checar antes de usar o número como benchmark fechado — mas a **mecânica** continua valendo: comissão **apenas** após pagamento confirmado (exclui teste grátis, cancelamento, reembolso e chargeback), com link/cupom e painel próprio.
+
+---
+
+### KÔMA vs. KÔMI aplicando a lógica do FitFolio
+
+| Dimensão | **KÔMA** (operação do restaurante) | **KÔMI** (app do consumidor) |
+| :--- | :--- | :--- |
+| **Equivalente às ferramentas grátis no navegador** | Página/prévia: *“Veja seu cardápio funcionando no KÔMA”* com itens reais da casa, sem demo genérica. | Fichas e listas *Quero Provar* / guias úteis abrindo direto no navegador (inclusive para quem viaja), sem exigir download ou pedido. |
+| **Equivalente à importação do Hevy** | Transformar o cardápio que o dono já tem em uma operação simulada até o pedido cair no caixa. | *(Futuro)* Facilitar trazer listas salvas/lugares favoritos de fora para não começar do zero. |
+| **Equivalente à “última carga”** | Histórico operacional e pedido real fluindo no caixa sem retrabalho. | *“Da última vez aqui você pediu X, anotou Y e marcou que vale repetir”* (funciona sem parceiro e sem entrega). |
+| **O que cobra primeiro** | **Primeira mensalidade dos planos atuais** (sem alterar planos). | **Comissão sobre pedidos concluídos trazidos pelo KÔMI** onde houver operação (0% no canal próprio da loja). |
+| **Receita que fica para depois** | Camada opcional de indicação por consultores remunerada após pagamento. | **Clube**, só após provar economia real e frequente sem subsídio. |
+| **Métrica que decide** | **Mensalidades recebidas ÷ horas totais de implantação/ativação** (não demos marcadas). | Retorno ao Diário/memória sem pedido + comissão **recebida** sobre pedidos concluídos trazidos pelo app. |
+| **Código de atribuição (separação total)** | **Código do indicador/consultor** (quem trouxe o restaurante para o KÔMA). | **ID de origem do pedido** (comprovando que a venda do consumidor nasceu no KÔMI). |
+
+---
+
+### Dois ajustes práticos para não cair em armadilha
+
+#### 1. No teste do KÔMA (*“Veja seu cardápio funcionando”*)
+A aposta é a mais direta para caixa — e **é ótima por não depender de audiência do KÔMI**. O único risco é a importação manual virar serviço de agência escondido:
+- **Coloque teto de escopo na prévia:** não importe 180 itens com todos os complementos antes do pagamento. Use um **recorte enxuto do cardápio real** (ex.: categorias principais e os mais vendidos) suficiente para rodar **um pedido de ponta a ponta até o caixa** e provar o valor em minutos. O catálogo completo entra depois da primeira mensalidade recebida ou por fluxo assistido/self-service.
+- **Olhe dois números juntos:** mensalidades recebidas por **hora total** (incluindo abordagem, importação, ajustes e suporte inicial — não só o tempo de clique) e **renovação do mês 2** (importar rápido sem o dono realmente operar vira cancelamento logo depois).
+
+#### 2. Na indicação por consultores do KÔMA (espelhando o cuidado do FitFolio)
+- **Gatilho de pagamento:** só remunere depois da **primeira mensalidade efetivamente compensada** (fora de teste grátis, cancelamento, reembolso ou chargeback).
+- **Conta segura para definir o valor fixo** (sem inventar preço dos seus planos):
+  > **Teto de comissão por indicação** = *Margem líquida da 1ª mensalidade (ou do período mínimo de retenção garantido)* − *custo direto das horas de implantação/suporte* − *folga de risco/impostos*.
+  - Um **valor fixo único** costuma proteger melhor seu caixa inicial no B2B do que percentual recorrente vitalício — especialmente enquanto implantação ainda consome horas. Se quiser testar percentual recorrente depois, faça só se o consultor também garantir ativação/retenção da conta.
+- **Separação rígida de códigos:** o código do consultor do KÔMA **nunca** deve se misturar ao identificador de origem do pedido no KÔMI, nem gerar desconto automático de comissão no KÔMI.
+
+#### 3. No KÔMI (o “valor antes de pagar”)
+A sequência **achar → salvar → registrar visita → recuperar o que gostou** resolve bem o maior furo de apps gastronômicos: continuar útil **entre** pedidos, em viagens e em praças sem operação ativa.
+- Na hora de mostrar o produto (página web/onboarding), venda exatamente essa **rotina** em vez de listar abas.
+- O pedido (e a comissão dele) entra como **consequência natural** onde a casa estiver habilitada — e o **Clube** só entra quando você conseguir provar frequência real de economia sem bancar desconto do próprio caixa.
+
+No fim, a divisão fica saudável e honesta: **o KÔMA financia e prova valor operacional rápido vendendo a primeira operação funcionando; o KÔMI constrói hábito, memória e transação atribuída dando motivo para voltar mesmo sem fazer pedido.**

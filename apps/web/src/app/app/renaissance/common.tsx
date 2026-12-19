@@ -43,7 +43,7 @@ export function Status({store}: {store: PrototypeRestaurant}) {
   return <span className="kr-status" data-state={status}>{status==='pedidos'?'Aceita pedidos':status==='guia'?'Só no Guia':store.marketplace?.onlineOrdersPaused?'Pedidos pausados':'Fechado'}</span>;
 }
 export const SHEET_CHANGE = 'komi:qa-sheet-change';
-export function Sheet({title, close, children}: {title:string;close:()=>void;children:ReactNode}) {
+export function Sheet({title, close, children, variant}: {title:string;close:()=>void;children:ReactNode;variant?:'above-dock'}) {
   const ref = useRef<HTMLDialogElement>(null);
   useLayoutEffect(()=>{
     const node = ref.current!;
@@ -52,7 +52,7 @@ export function Sheet({title, close, children}: {title:string;close:()=>void;chi
     changed();
     return ()=>{node.close();changed()};
   },[]);
-  return <dialog ref={ref} className="kr-sheet" aria-label={title} onCancel={e=>{e.preventDefault();close()}} onClick={e=>{if(e.target===e.currentTarget)close()}}>
+  return <dialog ref={ref} className="kr-sheet" data-variant={variant} aria-label={title} onCancel={e=>{e.preventDefault();close()}} onClick={e=>{if(e.target===e.currentTarget)close()}}>
     <div className="kr-page kr-stack">
       <div className="kr-row kr-spread"><h2>{title}</h2><button className="kr-icon" aria-label="Fechar" onClick={close}><X/></button></div>
       {children}

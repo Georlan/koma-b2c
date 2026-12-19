@@ -18,7 +18,8 @@ test('primeiro uso, cidade sem parceiros, acesso direto e navegação por teclad
   await expect(page.getByText(/Ainda não temos restaurantes/)).toBeVisible();
   await expect(page.locator('.kr-cover')).toHaveCount(0);
   await btn(page,'Explorar').click();
-  await btn(page,'Ver prato').click();
+  await expect(page.getByRole('heading',{name:'O Guia ainda não chegou aqui'})).toBeVisible();
+  await page.goto(base+'#dish/rest-01/item-01');
   await expect(btn(page,/Adicionar ·/)).toHaveCount(0);
   await btn(page,'Mudar para Limoeiro do Norte').click();
   await expect(btn(page,/Escolha as opções/)).toBeDisabled();

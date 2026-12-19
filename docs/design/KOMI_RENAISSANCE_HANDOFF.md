@@ -87,3 +87,18 @@ Validação desta rodada: 60 cenários focais Web, mais 36 das suítes de regres
 - No QA local, use `/app/renaissance#store/rest-01` (aceita pedidos), `#store/rest-04` (fechada) e `#store/guia-luar` (só no Guia).
 - Web e Expo compartilham a decisão de quais abas mostrar. Datas de reabertura e direções só aparecem quando houver dado verificável; um lugar sem cardápio começa em Sobre. Pausa online permite consultar o cardápio e não indica o estado do salão.
 - Preserva a sacola de uma loja e os fluxos de pedido do laboratório. Não ativa cobrança, não muda a Home nem implica atualização de APK. Rode `renaissance-restaurant-sheet.spec.ts` e `RestaurantSheet.test.ts` para a cobertura focal.
+
+### Explorar: Guia como entrada
+
+Na prévia Renaissance Web e Expo, o toque em Explorar abre o Guia, sem montar player. A cidade continua no cabeçalho existente; busca, recortes e lista compacta vêm antes da mídia. As ocasiões aparecem apenas quando agrupam casas no catálogo local. O mapa da cidade é uma ação secundária disponível quando há pontos no catálogo de QA; ele não é rota viária nem reflete os filtros da lista. Os resultados de restaurante antecedem os de pratos na busca. Salvar uma casa continua independente de abrir sua ficha; na Web, voltar da ficha restaura o recorte. Vídeos e Coleções continuam acessíveis no rodapé do Guia; Seguindo continua dentro de Vídeos, com a preferência preservada. O que comer? e Mesa a dois permanecem disponíveis sem ocupar a primeira dobra. Sem alteração no app padrão, em cobrança, pedidos ou regras comerciais.
+
+### 19/12 · Explorar com mapa e Guia local (Web QA)
+
+- A dock conserva Explorar → Guia. Com pelo menos dois pinos de teste no recorte visível, a entrada tem ruas reais do OpenStreetMap, um cartão ativo e gaveta para abrir a lista por toque, arraste ou teclado. Em cidades/recortes sem pontos, ou durante busca textual, a lista não depende do mapa.
+- O único Quero Provar continua dono dos salvos; pin, filtros e ficha preservam retorno pelo histórico. Não há vídeo entre os destinos do Guia; URLs antigas de vídeo e roteiros continuam abrindo. Início retém os atalhos de recuperação, sem duplicar Explorar na vitrine com pedidos.
+- A prévia baixa um arquivo vetorial local por cidade. Não é roteamento nem carregamento por tiles; não adota serviço externo, chave ou custo. Pins são sintéticos; catálogo e coordenadas reais precisam de conferência. Expo e APK não integram este incremento.
+
+### 19/12 · Acabamento editorial de Explorar (Web QA)
+- Mapa | Lista são dois botões acessíveis de um mesmo controle. O modo Lista desmonta cartão e mapa; salvos e seleção continuam pertencendo ao Guia. O CTA da ficha é único, com Salvar independente. A lista usa o acervo disponível do catálogo, ou monograma + grafismo da categoria quando não tem imagem.
+- A dock usa o mesmo centro óptico nas cinco abas e mantém o ticket do Clube no seu espaço. O diálogo de Avisos continua modal e devolve foco ao sino, mas a superfície agora termina acima da dock.
+- O filtro/selo do Clube exige oferta não demonstrativa na cidade. A fonte atual do QA não contém ofertas reais, portanto os dois ficam ocultos. O rótulo dos pinos permanece visível nas prévias para não confundir coordenadas sintéticas com verificadas.

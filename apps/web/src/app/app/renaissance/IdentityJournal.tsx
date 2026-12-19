@@ -1,6 +1,7 @@
 import { guideStore as getJournalStore, visitName as getJournalVisitName } from '@koma-b2c/domain/renaissance-catalog';
-import { useRef, useState, type FormEvent } from 'react';
-import { BookOpen, CalendarDays, Camera, ChevronDown, Ellipsis, Heart, MapPin, PencilLine, RotateCcw, Star, Store, Trash2 } from 'lucide-react';
+import { useMemo, useRef, useState, type FormEvent } from 'react';
+import { matchesCatalogFields, normalizeExplore } from '@koma-b2c/domain/prototype-explore';
+import { BookOpen, CalendarDays, Camera, ChevronDown, Ellipsis, Heart, MapPin, PencilLine, RotateCcw, Search, Star, Store, Trash2, X } from 'lucide-react';
 import {
   BADGES, CASHEW, FLAVORS, deleteVisit, saveVisit, type Award, type VisitDetail,
 } from '@koma-b2c/domain/identity-engine';
@@ -125,28 +126,50 @@ function YearInReview({ close }: { close: () => void }) {
 }
 
 export function Journal() {
-  const { identity } = useKomi();
+  const { identity, route, catalog, go } = useKomi();
   const [panel, setPanel] = useState<'options' | 'year' | null>(null);
   const [filter, setFilter] = useState<'all'|'repeat'|'rated'>('all');
-  const entries = identity.entries.filter(entry =>
-    filter === 'all' || (filter === 'repeat' ? identity.details[entry.id]?.repeat : !!entry.rating)
-  ).sort((a, b) => b.date.localeCompare(a.date));
+  const [search, setSearch] = useState('');
+  const searchInput = useRef<HTMLInputElement>(null);
+  const place = route.id ? catalog.find(store => store.id === route.id) : undefined;
+  const placeEntries = useMemo(() => identity.entries
+    .filter(entry => !place || entry.restaurantId === place.id)
+    .sort((a, b) => b.date.localeCompare(a.date)), [identity.entries, place]);
+  const term = normalizeExplore(search);
+  const entries = placeEntries.filter(entry =>
+    (filter === 'all' || (filter === 'repeat' ? identity.details[entry.id]?.repeat : !!entry.rating)) &&
+    matchesCatalogFields(term, [getJournalVisitName(entry), entry.dishName ?? '',
+      identity.details[entry.id]?.city ?? getJournalStore(entry.restaurantId)?.city ?? ''])
+  );
   return <div className="kr-stack">
     <div className="kr-row kr-spread ki-journal-head">
       <h1 className="kr-title">Diário</h1>
       <button className="kr-icon" aria-label="Mais opções do Diário" aria-haspopup="dialog" onClick={() => setPanel('options')}><Ellipsis/></button>
     </div>
-    {identity.entries.length > 0 ? <>
+    {place && <div className="kr-row kr-spread ki-journal-placement">
+      <strong>{place.name}</strong>
+      <button className="ki-text-btn" onClick={() => go('journal')}>Todas as visitas</button>
+    </div>}
+    {placeEntries.length > 0 ? <>
+      <div className="ki-journal-search">
+        <label className="kr-find"><Search size={18} aria-hidden="true"/>
+          <input ref={searchInput} type="search" value={search} maxLength={120} aria-label="Buscar no Diário"
+            placeholder="Lugar, prato ou cidade" onChange={event => setSearch(event.target.value)}/>
+        </label>
+        {search && <button className="kr-icon" aria-label="Limpar busca" onClick={() => {
+          setSearch(''); searchInput.current?.focus();
+        }}><X size={18} aria-hidden="true"/></button>}
+      </div>
       <div className="ki-filter" role="group" aria-label="Filtrar registros">
         {(['all', 'repeat', 'rated'] as const).map((key, index) =>
           <button key={key} aria-pressed={filter === key} onClick={() => setFilter(key)}>{['Todos', 'Repetiria', 'Com nota'][index]}</button>)}
       </div>
       <div>{entries.length ? entries.map(entry => <Visit entry={entry} key={entry.id}/>) :
-        <div className="ki-empty"><p>Nenhum registro neste filtro.</p>
-          <button className="ki-text-btn" onClick={() => setFilter('all')}>Mostrar todos</button></div>}</div>
+        <div className="ki-empty"><p role="status">{term ? 'Nenhuma visita encontrada.' : 'Nenhum registro neste filtro.'}</p>
+          {filter !== 'all' && <button className="ki-text-btn" onClick={() => setFilter('all')}>Mostrar todos</button>}</div>}</div>
     </> : <section className="ki-leaf">
       <div className="ki-landscape"><Sketchbook/><BadgeArt id="page"/></div>
-      <h2>Primeira página</h2>
+      <h2>{place ? 'Nenhuma visita nesta casa' : 'Primeira página'}</h2>
       <p>Que sabor você quer lembrar?</p>
     </section>}
     {panel === 'options' && <Sheet title="Diário" close={() => setPanel(null)}>

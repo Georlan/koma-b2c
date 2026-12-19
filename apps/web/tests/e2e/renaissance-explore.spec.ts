@@ -27,6 +27,7 @@ test('navega por teclado, preserva a descoberta e compartilha uma única lista c
   const axe = await new AxeBuilder({ page }).include('.kr-x').withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
   expect(axe.violations.map(v => v.id)).toEqual([]);
   await button('Guia').click();
+  await button(/Ver lista do Guia/).click();
   await button('Quero Provar').click();
   await expect(main.locator('.kr-x-place')).toHaveCount(1);
   const input = main.getByRole('searchbox');
@@ -37,6 +38,7 @@ test('navega por teclado, preserva a descoberta e compartilha uma única lista c
   await expect(input).toHaveValue('frango');
   await expect(button('Quero Provar')).toHaveAttribute('aria-pressed','true');
   await page.reload();
+  await button('Quero Provar').click();
   await expect(button(/Remover Marmitaria/)).toBeVisible();
 });
 
@@ -48,6 +50,7 @@ test('reproduz somente a mídia ativa, permite pausa, legenda e recuperação de
   await page.goto('/app/renaissance#settings');
   await page.getByRole('switch', { name: /Economizar dados/ }).click();
   await page.getByRole('navigation', {name: 'Navegação principal'}).getByRole('button', {name:'Explorar'}).click();
+  await page.goto('/app/renaissance#explore');
   const video = main.locator('video');
   await expect(video).toHaveJSProperty('paused',true);
   expect(seen).toEqual([]);
@@ -97,6 +100,7 @@ test('bloqueio local retira vídeos do criador e não altera o catálogo', async
   await page.reload();
   await expect(main.getByRole('heading', { name: 'Cores do almoço' })).toBeVisible();
   await button('Guia').click();
+  await button(/Ver lista do Guia/).click();
   await expect(main.locator('.kr-x-place')).toHaveCount(7);
   await expect(main.locator('.kr-x-place').filter({hasText:'Brasa do Vale Burger'})).toBeVisible();
 });
@@ -189,4 +193,32 @@ test('o contador permite avançar e recomeçar sem gesto vertical', async ({ pag
   await button('3 / 3 · Recomeçar').click();
   await expect(main.getByRole('heading', { name:'Duplo na chapa' })).toBeVisible();
   await expect(main.locator('video')).toHaveJSProperty('paused',true);
+});
+
+test('Explorar abre o mapa sem mídia, permite salvar e restaura o recorte ao voltar da ficha', async ({ page }) => {
+  const { button, main } = controls(page);
+  const videoRequests: string[] = [];
+  page.on('request', req => { if (req.url().endsWith('.mp4')) videoRequests.push(req.url()); });
+  await page.goto('/app/renaissance#home');
+  await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: 'Explorar' }).click();
+  await expect(page).toHaveURL(/#guide$/);
+  await expect(main.getByRole('heading', { name: 'Explorar' })).toBeVisible();
+  await expect(main.locator('video')).toHaveCount(0);
+  expect(videoRequests).toEqual([]);
+  await button(/Ver lista do Guia/).click();
+  const first = main.locator('.kr-x-place').first();
+  await expect(first).toBeVisible();
+  await button('Só no Guia').click();
+  const row = main.locator('.kr-x-place').first();
+  const save = row.getByRole('button', { name: /em Quero Provar/ });
+  await save.click();
+  await expect(save).toHaveAttribute('aria-pressed', 'true');
+  await expect(page).toHaveURL(/#guide$/);
+  await row.getByRole('button').first().click();
+  await expect(page).toHaveURL(/#store\//);
+  await page.goBack();
+  await expect(button('Só no Guia')).toHaveAttribute('aria-pressed', 'true');
+  await expect(main.locator('.kr-x-place').first().getByRole('button', { name: /em Quero Provar/ })).toHaveAttribute('aria-pressed', 'true');
+  await page.goto('/app/renaissance#explore');
+  await expect(main.getByRole('region', { name: 'Vídeos de demonstração' })).toBeVisible();
 });

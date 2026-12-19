@@ -125,3 +125,6 @@
 lista comercial completa, uma seleção determinística complementar em Web/Expo, motivo e disponibilidade
 explícitos; catálogo completo e ocasiões no Guia. **IMPLEMENTADO em protótipo sintético**;
 não homologa catálogo real, dados pessoais ou publicação.
+
+
+**19/12 · Diretriz global (C0/C1/C3/C9).** Ver [KÔMI global e matriz de validação](KOMI_PRODUTO_GLOBAL.md): núcleo de descoberta e memória independente da operação local; comparar piloto enxuto, metrópole e viagem como testes distintos. Não promover proposta de monetização a contrato, cobrança ou cobertura homologada.

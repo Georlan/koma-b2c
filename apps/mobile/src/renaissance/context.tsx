@@ -81,7 +81,7 @@ export function Session({ children }: { children: ReactNode }) {
     return () => clearTimeout(timer);
   }, [notice]);
   const [stack, setStack] = useState<Panel[]>([]);
-  const [section, setSection] = useState<Section>(preferences?.followingOnly ? 'Seguindo' : 'Para você');
+  const [section, setSection] = useState<Section>('Guia');
   const [reelId, setReelId] = useState('');
   const [sessionId, setSessionId] = useState(0);
   const identity = useMemo(() => readIdentity(journal), [journal]);
@@ -152,7 +152,7 @@ export function Session({ children }: { children: ReactNode }) {
     markSeen([]);
     collectionDraft.current = '';
     setSessionId(value => value + 1);
-    setSection('Para você');
+    setSection('Guia');
     setReelId('');
     navigate('/');
   }

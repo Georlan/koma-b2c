@@ -1,5 +1,5 @@
 import { activeDeliveryAddress, deliveryAddressLine, DELIVERY_CITIES, type DeliveryAddress } from '@koma-b2c/domain/prototype-home-personal';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { deliveryLocationMismatch } from '@koma-b2c/domain/prototype-browse-location';
 import { BookOpen, ChevronRight, ShoppingBag, Store, ReceiptText, RefreshCw, XCircle, ArrowRight, Check, Bike } from 'lucide-react';
 import { PrototypeOrderError, simulateProgress, type SimulationAction, type SimulationState } from '@koma-b2c/api-client';
@@ -47,7 +47,7 @@ async function checkCheckoutLocation(address: DeliveryAddress) {
     });
   } catch { return null; }
 }
-function Purchase({checkout}:{checkout:boolean}){
+function Purchase({checkout,notice}:{checkout:boolean;notice?:ReactNode}){
   const {cart,data,update}=useSession();
   const {go,notify,city}=useKomi();
   const [editing,setEditing]=useState(false);
@@ -61,7 +61,7 @@ function Purchase({checkout}:{checkout:boolean}){
   useEffect(()=>()=>{ checkSequence.current++; },[]);
   const [method,setMethod]=useState('Pix de teste');
   const {bag,modality}=cart;
-  if(!bag)return <EmptyCart/>;
+  if(!bag)return <><EmptyCart/>{notice}</>;
   const store=bag.restaurant;
   const savedAddresses=data.homePersonal.addresses.filter(item=>item.city===store.city);
   const selected=activeDeliveryAddress(data.homePersonal);
@@ -84,7 +84,7 @@ function Purchase({checkout}:{checkout:boolean}){
     <p>Esta sacola é de {store.city}. O pedido de teste será feito nessa cidade.</p>
     <button className="kr-btn" onClick={()=>update({city:store.city})}>Mudar para {store.city}</button></div>;
   const priceChanged = lastTotal!==undefined && lastTotal!==cart.totalCents && !!cart.error;
-  const options=<div className="kr-options">{store.modalities.map(label=>{
+  const options=<div className="kr-options kr-fulfillment-options">{store.modalities.map(label=>{
     const mode=deliveryModes[label];
     return <button key={mode} aria-pressed={mode===modality} disabled={cart.busy}
       onClick={()=>{cart.setModality(mode);setEditing(false)}}>{modes[mode]}</button>
@@ -128,6 +128,7 @@ function Purchase({checkout}:{checkout:boolean}){
         </div>
       </div>
     })}</div>
+    <div className="kr-fulfillment-panel">
     {checkout?<div className="kr-row kr-spread">
       <strong>{modes[modality]}</strong>
       <button className="kr-textlink" aria-haspopup="dialog" disabled={cart.busy || locationCheck} onClick={()=>setEditing(true)}>Alterar</button>
@@ -145,13 +146,15 @@ function Purchase({checkout}:{checkout:boolean}){
         <option>Pix de teste</option><option>Cartão de teste</option>
       </select>
     </label>}
-    {modality==='delivery'&&<div className="kr-row kr-spread"><span>Frete de teste</span><span>{formatMoney(0)}</span></div>}
+    {modality==='delivery'&&<div className="kr-row kr-spread kr-shipping-cost"><span>Frete de teste</span><span>{formatMoney(0)}</span></div>}
+    </div>
+    {notice}
     </div>
     <div className="kr-finalize">
       {cart.error && <p role="alert" className="kr-error">{priceChanged?
         'Preço alterado de '+formatMoney(lastTotal!)+' para '+formatMoney(cart.totalCents)+'. Confira antes de confirmar.':cart.error}</p>}
       <div className="kr-row kr-spread">
-        <span>Total · {cart.totalCount} {cart.totalCount===1?'item':'itens'}</span>
+        <span><strong>Total</strong> · {cart.totalCount} {cart.totalCount===1?'item':'itens'}</span>
         <b>{formatMoney(cart.totalCents)}</b>
       </div>
       <small className="kr-muted">Simulação sem cobrança nem envio à loja.</small>
@@ -240,9 +243,9 @@ function Orders(){
     <small className="kr-muted">Histórico de simulações deste perfil. Sem pagamentos reais.</small>
   </div>;
 }
-export function Commerce(){
+export function Commerce({notice}:{notice?:ReactNode}={}){
   const {route,catalog}=useKomi();
-  if(route.screen==='cart'||route.screen==='checkout')return <Purchase key={route.screen} checkout={route.screen==='checkout'}/>;
+  if(route.screen==='cart'||route.screen==='checkout')return <Purchase key={route.screen} checkout={route.screen==='checkout'} notice={notice}/>;
   if(route.screen==='orders')return <Orders/>;
   const store=catalog.find(s=>s.id===route.id);
   if (!store) return <Missing/>;

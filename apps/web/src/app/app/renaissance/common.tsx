@@ -43,7 +43,7 @@ export function Status({store}: {store: PrototypeRestaurant}) {
   return <span className="kr-status" data-state={status}>{status==='pedidos'?'Aceita pedidos':status==='guia'?'Só no Guia':store.marketplace?.onlineOrdersPaused?'Pedidos pausados':'Fechado'}</span>;
 }
 export const SHEET_CHANGE = 'komi:qa-sheet-change';
-export function Sheet({title, close, children, variant}: {title:string;close:()=>void;children:ReactNode;variant?:'above-dock'|'side'}) {
+export function Sheet({title, close, children, variant}: {title:string;close:()=>void;children:ReactNode;variant?:'above-dock'|'side'|'product'}) {
   const ref = useRef<HTMLDialogElement>(null);
   useLayoutEffect(()=>{
     const node = ref.current!;

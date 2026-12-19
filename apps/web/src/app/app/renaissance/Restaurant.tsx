@@ -1,5 +1,5 @@
 import { privateReviews } from '@koma-b2c/domain/consumer-profile';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, type MouseEvent } from 'react';
 import { ArrowLeft, Ellipsis, Heart, Share2, Star, Search, MapPin, BookOpen, Play, Clock, ShoppingBag, ChevronRight, Store, Utensils, Plus, Minus, Trash2 } from 'lucide-react';
 import {
   checkPrototypeConfiguration, getPrototypeMenuPriceFrom, getPrototypeQuantityLimit, getPrototypeUnitPriceCents,
@@ -13,6 +13,7 @@ import { discoveryFeed } from '@koma-b2c/domain/discovery-feed';
 import { formatVisitDate } from '@koma-b2c/domain/prototype-journal';
 import { formatMoney } from '@/components/ds/formatMoney';
 import { useKomi, useSession } from './context';
+import type { Bag } from '../useConsumerCart';
 import { Save, LinkRow, Sheet } from './common';
 import { Street, LunchPrint } from './Prints';
 
@@ -114,7 +115,17 @@ function Menu({store,notice,canOrder}:{store:PrototypeRestaurant;notice:string|n
   const [category,setCategory]=useState<string>(history.state?.krMenu?.category??'Todas');
   useEffect(()=>{history.replaceState({...history.state,krMenu:{search,category}},'')},[search,category]);
   const [filter,setFilter]=useState(false);
-  const [selected,setSelected]=useState<PrototypeMenuItem>();
+  const {cart}=useSession();
+  const [selection,setSelection]=useState<{item:PrototypeMenuItem;lineId?:string;choose?:boolean}>();
+  const currentLines=cart.bag?.restaurant.id===store.id?cart.bag.lines:[];
+  const selected=selection?.item;
+  const selectedLine=selection?.lineId?currentLines.find(line=>line.id===selection.lineId):undefined;
+  const variants=selected?currentLines.filter(line=>line.itemId===selected.id):[];
+  function open(event:MouseEvent<HTMLButtonElement>,item:PrototypeMenuItem,lines:Bag['lines']){
+    event.currentTarget.focus({preventScroll:true});
+    setSelection({item,lineId:lines.length===1?lines[0].id:undefined,choose:lines.length>1});
+  }
+
   const groups=menuCategories(store.menu);
   const items=filterRestaurantMenu(store.menu,category,search);
   return <div className="kr-stack">
@@ -128,24 +139,60 @@ function Menu({store,notice,canOrder}:{store:PrototypeRestaurant;notice:string|n
     </Sheet>}
     {items.length>0?<div>{items.map(item=>{
       const price=getPrototypeMenuPriceFrom(item);
-      const canConfigure=canOrder && getPrototypeQuantityLimit(item)>0;
-      return <button className="kr-menuitem" key={item.id} aria-haspopup={canConfigure?'dialog':undefined} onClick={event=>{
-        if(!canConfigure){go('dish',store.id,item.id);return;}
-        event.currentTarget.focus({preventScroll:true});
-        setSelected(item);
-      }}>
-        <span>{store.signatureDishId===item.id&&<span className="kr-label">Especialidade</span>}
-          <strong>{item.name}</strong>
-          <span className="kr-desc">{item.category} · {item.prepMinutes} min</span>
-          <b>{!getPrototypeQuantityLimit(item)?'Esgotado':price.priceCents===null?'Ver opções':(price.adjustable?'A partir de ':'')+formatMoney(price.priceCents)}</b></span>
-        {item.imageUrl ? <img src={item.imageUrl} alt=""/> : item.id==='item-03'?<LunchPrint/>:<ChevronRight/>}
-      </button>
+      const limit=getPrototypeQuantityLimit(item);
+      const canConfigure=canOrder && limit>0;
+      const lines=currentLines.filter(line=>line.itemId===item.id);
+      const quantity=lines.reduce((n,line)=>n+line.quantity,0);
+      const defaults={sizeId:item.sizes?.[0]?.id,addonIds:[]};
+      const needsChoice=!!item.requiresConfiguration || !!checkPrototypeConfiguration(item,defaults);
+      const plusOpens=lines.length>1 || (!lines.length && needsChoice);
+      return <div className="kr-menu-row" key={item.id}>
+        <button className="kr-menuitem" aria-haspopup={canConfigure?'dialog':undefined} onClick={event=>{
+          if(!canConfigure){go('dish',store.id,item.id);return;}
+          open(event,item,lines);
+        }}>
+          <span>{store.signatureDishId===item.id&&<span className="kr-label">Especialidade</span>}
+            <strong>{item.name}</strong>
+            <span className="kr-desc">{item.category} · {item.prepMinutes} min</span>
+            <b>{!limit?'Esgotado':price.priceCents===null?'Ver opções':(price.adjustable?'A partir de ':'')+formatMoney(price.priceCents)}</b></span>
+          {item.imageUrl ? <img src={item.imageUrl} alt=""/> : item.id==='item-03'?<LunchPrint/>:<ChevronRight/>}
+        </button>
+        {canConfigure && <div className="kr-menu-quantity" role="group" aria-label={`Quantidade de ${item.name}`}>
+          {quantity>0 && <>
+            <button className="kr-icon" type="button" aria-label="Diminuir quantidade" aria-haspopup={lines.length>1?'dialog':undefined}
+              disabled={cart.busy} onClick={event=>{
+                if(lines.length!==1){open(event,item,lines);return;}
+                if(quantity===1)event.currentTarget.parentElement?.querySelector<HTMLButtonElement>('button:last-of-type')?.focus({preventScroll:true});
+                cart.updateQuantity(lines[0].id,-1);
+              }}><Minus size={17}/></button>
+            <strong aria-live="polite">{quantity}</strong>
+          </>}
+          <button className="kr-icon" type="button" aria-label={plusOpens?'Escolher versão para adicionar':'Aumentar quantidade'}
+            aria-haspopup={plusOpens?'dialog':undefined} disabled={cart.busy || quantity>=limit}
+            onClick={event=>{
+              if(plusOpens){open(event,item,lines);return;}
+              if(lines.length===1){cart.updateQuantity(lines[0].id,1);return;}
+              cart.placeItem(store,{itemId:item.id,quantity:1,configuration:defaults},{announce:false});
+            }}><Plus size={19}/></button>
+        </div>}
+      </div>;
     })}</div>:<div className="kr-stack">
       <p>Não encontramos esse prato com os filtros escolhidos.</p>
       <button className="kr-btn secondary" onClick={()=>{setSearch('');setCategory('Todas')}}>Limpar busca e filtros</button>
     </div>}
-    {selected && <Sheet title={selected.name} close={()=>setSelected(undefined)} variant="product">
-      <Dish key={selected.id} store={store} item={selected} onAdded={()=>setSelected(undefined)}/>
+    {selected && <Sheet title={selected.name} close={()=>setSelection(undefined)} variant="product">
+      {selection.choose && variants.length>0 ? <div className="kr-stack kr-menu-variants">
+        <p className="kr-muted">Qual versão você quer mudar?</p>
+        {variants.map(line=><div className="kr-variant-line" key={line.id}>
+          <button type="button" className="kr-btn secondary" onClick={()=>setSelection({item:selected,lineId:line.id})}>
+            {line.summary || 'Sem adicionais'}
+          </button>
+          <Stepper label={line.summary||'sem adicionais'} limit={line.quantityLimit} quantity={line.quantity} remove disabled={cart.busy}
+            onChange={delta=>cart.updateQuantity(line.id,delta)}/>
+        </div>)}
+        <button type="button" className="kr-btn" onClick={()=>setSelection({item:selected})}>Adicionar outra versão</button>
+      </div> : <Dish key={selectedLine?.id??selected.id} store={store} item={selected} editing={selectedLine}
+        onAdded={()=>setSelection(undefined)} onNewVersion={selectedLine?()=>setSelection({item:selected}):undefined}/>}
     </Sheet>}
   </div>;
 }
@@ -195,7 +242,7 @@ export function Restaurant({store}:{store:PrototypeRestaurant}){
       </div>
       {sheet.canOrder && <VisitMemory store={store}/>}
       {sheet.canOrder && !!cart.totalCount && store.id===cart.bag?.restaurant.id &&
-        <button className="kr-btn kr-floor" onClick={()=>go('cart')}><ShoppingBag size={18}/> Ver sacola · {formatMoney(cart.totalCents)}</button>}
+        <button className="kr-btn kr-floor" onClick={()=>go('cart')}><ShoppingBag size={18}/> <span aria-live="polite">Ver sacola · {formatMoney(cart.totalCents)}</span></button>}
     </div>
   </section>;
 }
@@ -208,12 +255,12 @@ export function Stepper({quantity,onChange,label,limit,disabled=false,remove=fal
     <button className="kr-icon" disabled={disabled||quantity>=limit} aria-label={'Aumentar '+label} onClick={()=>onChange(1)}><Plus size={17}/></button>
   </div>;
 }
-export function Dish({store,item,onAdded}:{store:PrototypeRestaurant;item:PrototypeMenuItem;onAdded?:()=>void}){
+export function Dish({store,item,onAdded,editing,onNewVersion}:{store:PrototypeRestaurant;item:PrototypeMenuItem;onAdded?:()=>void;editing?:Bag['lines'][number];onNewVersion?:()=>void}){
   const {cart,update}=useSession();
   const {go,city}=useKomi();
-  const [quantity,setQuantity]=useState(1);
-  const [sizeId,setSize]=useState<string|undefined>(item.requiresConfiguration?undefined:item.sizes?.[0]?.id);
-  const [addonIds,setAddons]=useState<string[]>([]);
+  const [quantity,setQuantity]=useState(editing?.quantity??1);
+  const [sizeId,setSize]=useState<string|undefined>(editing?.configuration.sizeId??(item.requiresConfiguration?undefined:item.sizes?.[0]?.id));
+  const [addonIds,setAddons]=useState<string[]>(()=>[...(editing?.configuration.addonIds??[])]);
   const required=item.requiredAddonGroup;
   const configuration={sizeId,addonIds};
   const total=getPrototypeUnitPriceCents(item,configuration)*quantity;
@@ -232,7 +279,9 @@ export function Dish({store,item,onAdded}:{store:PrototypeRestaurant;item:Protot
           {item.imageUrl && <img src={item.imageUrl} alt="" width={88} height={88}/>}
           <div>
             <p className="kr-muted">{item.description}</p>
-            <button className="kr-textlink" onClick={()=>go('dish',store.id,item.id)}>Ver detalhes do prato <ChevronRight size={14}/></button>
+            {editing && onNewVersion
+              ? <button className="kr-textlink" onClick={onNewVersion}>Adicionar outra versão <Plus size={14}/></button>
+              : <button className="kr-textlink" onClick={()=>go('dish',store.id,item.id)}>Ver detalhes do prato <ChevronRight size={14}/></button>}
           </div>
         </div> : <div>
           <button className="kr-textlink" onClick={()=>go('store',store.id)}>{store.name}<ChevronRight size={15}/></button>
@@ -263,10 +312,10 @@ export function Dish({store,item,onAdded}:{store:PrototypeRestaurant;item:Protot
     {orderable && <div className="kr-floor kr-add">
       <Stepper label={item.name} limit={limit} quantity={quantity} onChange={delta=>setQuantity(quantity+delta)}/>
       <button className="kr-btn" disabled={!valid || cart.busy} onClick={()=>{
-        if(cart.placeItem(store,{itemId:item.id,quantity,configuration})){
-          if(onAdded)onAdded();else go('cart');
-        }
-      }}>{valid?'Adicionar · '+formatMoney(total):'Escolha as opções'}</button>
+        const line={itemId:item.id,quantity,configuration};
+        const changed=editing?cart.editLine(editing.id,line):cart.placeItem(store,line,{announce:!onAdded});
+        if(changed){if(onAdded)onAdded();else go('cart');}
+      }}>{valid?(editing?'Salvar · ':'Adicionar · ')+formatMoney(total):'Escolha as opções'}</button>
     </div>}
   </section>;
 }

@@ -310,6 +310,7 @@ test('Marmitinha lança o passe, abas da gaveta funcionam e o Clube completo é 
   if(hasTouch) await mascot.tap(); else await mascot.press('Enter');
   const pass=page.locator('.kr-club-flying-pass');
   await expect(pass).toHaveCSS('animation-name','kr-club-pass-flight');
+  await expect(pass).toHaveCSS('animation-duration','0.62s');
   const drawer=page.getByRole('dialog',{name:'Clube KÔMI'});
   await expect(drawer.getByRole('tab',{name:'Seu passe'})).toHaveAttribute('aria-selected','true');
   await expect(drawer.getByRole('tabpanel')).toHaveText(/Seu passe/);

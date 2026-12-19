@@ -94,7 +94,7 @@ function Inbox(){
     </Sheet>}
   </>;
 }
-function ClubMascot({open,invite,expanded,launching}: {open:(event:MouseEvent<HTMLButtonElement>)=>void;invite:boolean;expanded:boolean;launching:boolean}){
+function ClubMascot({open,invite,expanded,launching,onLanding}: {open:(event:MouseEvent<HTMLButtonElement>)=>void;invite:boolean;expanded:boolean;launching:boolean;onLanding:()=>void}){
   const [ready,setReady]=useState(false);
   useEffect(()=>{
     const show=window.setTimeout(()=>setReady(true),650);
@@ -114,7 +114,7 @@ function ClubMascot({open,invite,expanded,launching}: {open:(event:MouseEvent<HT
       aria-label="Marmitinha, abrir Clube KÔMI" aria-haspopup="dialog" aria-expanded={expanded} onClick={open}>
       <MarmitinhaArt/>
     </button>
-    {launching && <span className="kr-club-flying-pass" aria-hidden="true"><TicketCheck size={22}/></span>}
+    {launching && <span className="kr-club-flying-pass" aria-hidden="true" onAnimationEnd={onLanding}><TicketCheck size={22}/></span>}
   </div>;
 }
 
@@ -124,7 +124,8 @@ function Header({clubInvite}:{clubInvite:boolean}){
   const [club,setClub]=useState<'idle'|'pill'|'mascot'|'open'>('idle');
   useEffect(()=>{
     if(club!=='pill' && club!=='mascot')return;
-    const open=window.setTimeout(()=>setClub('open'),385);
+    // A fallback keeps the drawer usable if playback stops mid-flight.
+    const open=window.setTimeout(()=>setClub('open'),700);
     return ()=>window.clearTimeout(open);
   },[club]);
   function openClub(event:MouseEvent<HTMLButtonElement>){
@@ -144,7 +145,7 @@ function Header({clubInvite}:{clubInvite:boolean}){
     </button>}
     <Inbox key={route.screen}/>
     {route.screen==='home' && <>
-      <ClubMascot open={openClub} invite={clubInvite} expanded={club==='open'} launching={club==='pill' || club==='mascot'}/>
+      <ClubMascot open={openClub} invite={clubInvite} expanded={club==='open'} launching={club==='pill' || club==='mascot'} onLanding={()=>setClub('open')}/>
       {club==='open' && <Sheet title={CLUB_HOME_NAME} variant="side" close={()=>setClub('idle')}>
         <ClubInvite/>
       </Sheet>}

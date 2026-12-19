@@ -7,7 +7,8 @@ test('abre opções de pratos de lojas com pedidos habilitados sem criar pedido'
   const writes: string[] = [];
   page.on('request', r => { if (r.method() !== 'GET') writes.push(r.url()); });
   await page.goto('/app/renaissance#home');
-  await page.getByRole('button',{name:'Ver Guia',exact:true}).click();
+  await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: 'Explorar' }).click();
+  await page.getByRole('button', { name: /Ver lista do Guia/ }).click();
   await page.getByRole('button', { name: /^O que comer/ }).click();
   const dialog = page.getByRole('dialog', { name: 'O que comer?' });
   const item = dialog.getByRole('button').nth(1);

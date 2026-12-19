@@ -1,11 +1,11 @@
 # KÔMA Local (`koma-b2c`)
 
-Ecossistema B2B2C do KÔMA: marketplace gastronômico, comunidade e **KÔMA Clube**, integrado de forma desacoplada ao **KÔMA PDV** (`Georlan/sistema-gourmet-bistro`).
+**KÔMI** é um produto global de descoberta e memória gastronômica, com pedidos e benefícios em praças habilitadas. A integração com o **KÔMA PDV** (`Georlan/sistema-gourmet-bistro`) é opcional. Veja a [direção de produto e o plano do piloto local](docs/KOMI_PRODUTO_GLOBAL.md).
 
 ## Estado Atual
-- **Versão do Guia Mestre:** `v1.0` (03/12/2026)
+- **Guia Mestre:** [v1.1](docs/GUIA_MESTRE_B2C.md), com diretriz global de 19/12/2026.
 - **Referência PDV (`sistema-gourmet-bistro`):** `origin/main` @ `2e4e86cc48ae9cc1f1f94caf71a8473e59ea2c02` (`product-contract.json` `2026-11-business-v4`)
-- **Status:** Base canônica v1.0 estruturada localmente (ainda não publicada em repositório remoto no GitHub).
+- **Status:** prévia e validação iterativa; os dados sintéticos não comprovam operação ou cobertura comercial.
 
 ## Estrutura do Repositório
 - `contracts/`: contratos comerciais e de atribuição versionados (`JSON` + `JSON Schema`).

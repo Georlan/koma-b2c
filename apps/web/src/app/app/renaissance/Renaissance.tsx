@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, useState, useCallback, useTransition, type ReactNode } from 'react';
-import { ArrowLeft, X, Bell, ReceiptText, ShoppingBag, BookOpen, Compass } from 'lucide-react';
+import { ArrowLeft, X, Bell, ReceiptText, ShoppingBag } from 'lucide-react';
 import { MarmitinhaArt } from './MarmitinhaArt';
 import { CLUB_HOME_INVITE_LABEL, CLUB_HOME_INVITE_REVISION, shouldShowClubHomeInvite } from '@koma-b2c/domain/prototype-club-home';
 import { RENAISSANCE_CATALOG } from '@koma-b2c/domain/renaissance-catalog';
@@ -9,7 +9,7 @@ import { BADGES, CASHEW, grantAwards } from '@koma-b2c/domain/identity-engine';
 import { toggleJournalFavorite } from '@koma-b2c/domain/prototype-journal';
 import { ENTRY_V21_DEFAULTS } from '@koma-b2c/domain/entry-v21';
 import { EntryOpeningV2 } from '@/components/ds/EntryOpeningV2';
-import { KomaIcon } from '@/components/ds/KomaIcon';
+import { DockArt, type DockArtName } from './DockArt';
 import { useConsumerCart } from '../useConsumerCart';
 import { QA_ORDER_API } from './qa-api';
 import { KomiContext, SessionContext, type Destination, type Screen, useKomi, useSession } from './context';
@@ -27,11 +27,11 @@ import { IdentityView } from './Identity';
 import { LocationSelector } from './LocationSelector';
 
 const tabs = [
-  ['home','Início', <KomaIcon key="home" name="home"/>],
-  ['explore','Explorar', <Compass key="explore" size={22}/>],
-  ['club','Clube', <KomaIcon key="club" name="club-pass" size={31}/>],
-  ['journal','Diário', <BookOpen key="journal" size={22}/>],
-  ['profile','Perfil', <KomaIcon key="profile" name="profile"/>],
+  ['home','Início'],
+  ['explore','Explorar'],
+  ['club','Clube'],
+  ['journal','Diário'],
+  ['profile','Perfil'],
 ] as const;
 const exploration = ['search','explore','map','guide','collections','creator'];
 const personal = ['journal','register','profile','saved','badges','dna','passport'];
@@ -47,11 +47,18 @@ function fromHash(): Destination {
 }
 function Dock() {
   const {route:{screen},go} = useKomi();
+  const [gesture,setGesture] = useState<{key:DockArtName;count:number}>();
   const selected = exploration.includes(screen) ? 'explore' : screen==='register'?'journal':
     ['settings','privacy','login','signup','saved','badges','dna','passport'].includes(screen)?'profile':screen;
   return <nav aria-label="Navegação principal" className="kr-dock">
-    {tabs.map(([key,label,icon])=><button key={key} data-tab={key} onClick={()=>go(key)} aria-current={selected===key?'page':undefined}>
-      <span>{icon}</span>{label}
+    {tabs.map(([key,label])=><button key={key} data-tab={key} onClick={()=>{
+      setGesture(previous=>({key,count:(previous?.count??0)+1}));
+      const next = key === 'explore' ? 'guide' : key;
+      if(screen !== next || next === 'home' || next === 'journal') go(next);
+    }} aria-current={selected===key?'page':undefined}>
+      <span className="kr-dock-glyph" aria-hidden="true">
+        <DockArt key={gesture?.key===key ? gesture.count : 0} name={key} animated={gesture?.key===key}/>
+      </span>{label}
     </button>)}
   </nav>;
 }
@@ -70,7 +77,7 @@ function Inbox(){
       aria-haspopup="dialog" onClick={()=>{setOpen(true);if(unread)update({seen:keys})}}>
       <Bell size={22}/>{!!unread && <b className="kr-count">{unread}</b>}
     </button>
-    {open && <Sheet title="Avisos" close={()=>setOpen(false)}>
+    {open && <Sheet title="Avisos" variant="above-dock" close={()=>setOpen(false)}>
       <div className="kr-activity">
         {!keys.length && <p className="kr-muted">Nenhum aviso por enquanto.</p>}
         {orders.map(t=><LinkRow key={t.order.order_id} icon={<ReceiptText/>}

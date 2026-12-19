@@ -84,16 +84,18 @@ function CityHome() {
     </div>
     <p>Ainda não temos restaurantes aqui.</p>
     <button className="kr-btn" onClick={() => go('city')}>Trocar de cidade <ArrowRight size={18}/></button>
-    <button className="kr-textlink" onClick={() => go('guide')}>Explorar o Guia <ArrowUpRight size={16}/></button>
+    <div className="kr-row kr-home-uncovered-links">
+      <button className="kr-textlink" onClick={() => go('guide')}>Explorar o Guia <ArrowUpRight size={16}/></button>
+      <button className="kr-textlink" onClick={() => go('journal')}><BookOpen size={16} aria-hidden="true"/>Abrir meu Diário</button>
+    </div>
   </section>;
   return <>
     <div className="kr-home-filters">
     <div className="kr-row kr-home-search">
       <Search size={19}/>
-      <input type="search" aria-label="Buscar restaurante ou cozinha" placeholder="Restaurante ou cozinha" ref={input}
+      <input type="search" name="restaurantes-busca" aria-label="Buscar restaurante ou cozinha" placeholder="Restaurante ou cozinha" ref={input}
         value={query} onChange={e => setQuery(e.target.value)}/>
-      {query ? <button className="kr-icon" aria-label="Limpar busca" onClick={() => { setQuery(''); input.current?.focus(); }}><X size={19}/></button> :
-        <button className="kr-icon" onClick={() => go('map')} aria-label="Abrir mapa"><Map size={20}/></button>}
+      {query && <button className="kr-icon" aria-label="Limpar busca" onClick={() => { setQuery(''); input.current?.focus(); }}><X size={19}/></button>}
     </div>
     <div ref={kitchens} className="kr-kitchens" role="group" aria-label="Tipos de cozinha">
       {[{id:'',label:'Todas',art:'all' as const}, ...categories].map(c=>{
@@ -113,7 +115,7 @@ function CityHome() {
     {sections.map(({ title, stores, editorial }, i) => <section key={title} className="kr-places" data-editorial={editorial || undefined} aria-label={title}>
       <div className="kr-row kr-spread">
         {i === 0 ? <h1>{title}</h1> : <h2>{title}</h2>}
-        {i === 0 && <button className="kr-textlink" onClick={() => go('guide')}>Ver Guia <ArrowUpRight size={16}/></button>}
+        {i === 0 && !canOrder && <button className="kr-textlink" onClick={() => go('guide')}>Ver Guia <ArrowUpRight size={16}/></button>}
       </div>
       {stores.map(store => <Venue key={store.id} store={store} editorial={editorial}/>)}
     </section>)}

@@ -27,7 +27,7 @@ const destinations = [
 ] as const;
 
 export function Dock({ state, navigation }: Pick<BottomTabBarProps, 'state' | 'navigation'>) {
-  const { p, theme, navigate, panel } = useStudio();
+  const { p, theme, navigate, panel, explore } = useStudio();
   const inks = RENAISSANCE_HOME_INKS[theme];
   const [reducedMotion, setReducedMotion] = useState(useReducedMotion());
   useEffect(() => {
@@ -57,7 +57,9 @@ export function Dock({ state, navigation }: Pick<BottomTabBarProps, 'state' | 'n
           onPress={() => {
             if (!route) return;
             const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-            if (!event.defaultPrevented && current !== name) navigation.navigate(name);
+            if (event.defaultPrevented) return;
+            if (name === 'explorar') explore('Guia');
+            else if (current !== name) navigation.navigate(name);
           }} />;
       })}
     </View>

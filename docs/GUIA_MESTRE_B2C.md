@@ -7,9 +7,11 @@
 
 ---
 
+> **Diretriz atual · 19/12/2026:** [KÔMI global: núcleo, operação e piloto](KOMI_PRODUTO_GLOBAL.md). O piloto local não limita o mercado. Para novos acordos não há redução automática de comissão por ter KÔMA PDV; a taxa não foi definida nesta revisão. Contratos vigentes e planos do PDV não mudam. Canal próprio permanece em 0%. Valores 9%/4% abaixo são a referência histórica, não uma nova oferta. Ver o [plano comercial atualizado](PLANO_COMERCIAL_KOMI_KOMA.md) e os [TXTs originais do Studio](anexos/studio-2026-12-19/README.md).
+
 ## C0 — Concepção e Posicionamento
 - **Ecossistema B2B2C:** `KÔMA PDV` (B2B operacional) + `KÔMI` (marketplace + comunidade gastronômica) + `Clube KÔMI` (assinatura de benefícios). Os três produtos se complementam e não competem entre si `[Decisão aprovada]`.
-- **Proposta:** Descoberta de pratos/restaurantes, pedidos práticos, identidade gastronômica, avaliações, comunidade e economia local para cidades pequenas e médias do Brasil, sem nicho obrigatório e sem copiar o iFood `[Decisão aprovada]`.
+- **Proposta:** Produto global de descoberta e memória gastronômica, com pedidos e benefícios onde houver operação. Cidades pequenas e médias do Brasil são uma hipótese inicial de implantação, não limite de mercado `[Decisão aprovada]`.
 - **Catálogo Amplo:** Qualquer restaurante pode constar no catálogo (inclusive não parceiros, diferenciados por status explícito) `[Decisão aprovada]`.
 
 ## C1 — Pesquisa Competitiva, Cidade Piloto e Naming
@@ -18,18 +20,18 @@
 - **Naming:** **`KÔMI`** (app/marketplace), **`Clube KÔMI`** (assinatura), **`KÔMA PDV`** (SaaS B2B). KÔMA Local e KÔMA Clube são os nomes históricos nos identificadores comerciais `[Decisão aprovada]`. Busca oficial no INPI (Classes 9, 35, 42, 43), `registro.br`, redes e lojas `[Pendente de validação]`.
 
 ## C2 — Modelo de Negócios e Precificação
-- **KÔMA Local Entrada (sem PDV):** **R$ 0/mês** + **9%** comissão marketplace + **0%** canal próprio `[Decisão aprovada]`.
-- **Clientes KÔMA PDV (`Pocket R$ 99,90` / `Pro R$ 179,90` / `Premium R$ 299,90` / `Founders R$ 79,90`):** **R$ 0** mensalidade adicional + **4%** comissão marketplace em todos os planos + **0%** canal próprio `[Decisão aprovada]`.
+- **Referência histórica v1.1, KÔMA Local Entrada (sem PDV):** **R$ 0/mês** + **9%** comissão marketplace + **0%** canal próprio `[Decisão aprovada]`.
+- **Referência histórica v1.1, clientes KÔMA PDV (`Pocket R$ 99,90` / `Pro R$ 179,90` / `Premium R$ 299,90` / `Founders R$ 79,90`):** **R$ 0** mensalidade adicional + **4%** comissão marketplace em todos os planos + **0%** canal próprio `[Decisão aprovada]`.
 - **KÔMA Clube:** **R$ 19,90/mês** e **R$ 189,90/ano** (~20,5% desconto), benefícios financiados pelos parceiros (zero subsídio do caixa do KÔMA) `[Decisão aprovada]`.
 - **Tarifas financeiras & Consumidor:** Restaurante absorve tarifas financeiras dos pedidos; KÔMA absorve tarifas do Clube. Consumidor paga **R$ 0** de taxa de serviço adicional (apenas frete quando aplicável) `[Decisão aprovada]`.
 - **Motor econômico do lançamento:** Apenas 3 motores: (1) Comissões marketplace, (2) Assinaturas do Clube, (3) Conversão para KÔMA PDV. **Sem publicidade/AdMob e sem vouchers pré-pagos no lançamento** (`10%` em vouchers fica como política futura pós-homologação) `[Decisão aprovada]`.
 - **Ponto de equilíbrio e viabilidade (`C2.05`):** Detalhado em [`MODELO_FINANCEIRO.md`](MODELO_FINANCEIRO.md) `[Pendente de validação]`.
 
-## C3 — Comunidade, Engajamento e Retenção
+## C3 — Memória, Afinidade e Retenção
 - **Perfil Público (com privacidade de gastos/dados sensíveis):** 4 pratos favoritos, 4 restaurantes favoritos, diário gastronômico, DNA básico, avaliações de pratos/restaurantes, estatísticas, selos/conquistas, Quero Provar e histórico `[Decisão aprovada]`.
 - **Avaliações:** Permitir verificadas (pedido elegível ou QR individual confirmado) e não verificadas; **apenas verificadas** entram nos rankings oficiais `[Decisão aprovada]`.
-- **Comunidade futura:** Feeds `Seguindo` e `Explorar`, seguidores, curtidas e comentários ficam para etapa posterior `[Roadmap]`.
-- **Retenção:** Desafios semanais/mensais, alertas de promoção (opt-in), cards compartilháveis e coleta de dados preparada para Wrapped anual `[Decisão aprovada]`.
+- **Diretriz atual (19/12):** priorizar Diário privado, Quero Provar e afinidade. Feed infinito, postagem aberta, seguidores, curtidas e comentários não entram no produto planejado; manter URLs antigas do laboratório só para compatibilidade, sem exposição na navegação.
+- **Retenção:** memória pessoal e retomada com controle do usuário. Sem placares de consumo, ofensivas diárias ou notificação de culpa; retrospectiva pessoal e compartilhamento intencional não exigem grafo social.
 
 - **Identidade ao longo da jornada:** Quero Provar é intenção persistida no navegador na prévia Web. Registro pessoal, avaliação, verificação de consumo e escolha de favorito são operações distintas. O [benchmark](design/APP_BENCHMARK.md) especifica uma proposta de eventos mínimos e privacidade para estatísticas, sem ativar coleta adicional.
 
@@ -43,9 +45,9 @@
   - **3 Classes de QR isoladas:** (1) QR de Campanha (público, sem autoridade financeira), (2) QR Operacional de Mesa/Cardápio (0% comissão), (3) QR Dinâmico HMAC de Consumo/Clube `[Decisão aprovada]`.
 
 ## C5 — Ecossistema de Restaurantes e Anti-Canibalização
-- **Fluxo A (Com KÔMA PDV):** Catálogo/horários sincronizados, pedidos integrados no PDV autoritativo, comissão `4%` marketplace / `0%` canal próprio `[Decisão aprovada]`.
-- **Fluxo B (Sem KÔMA PDV — padrão de entrada):** Gestor de Pedidos Web/PWA (aceitar/recusar, alerta sonoro, status, impressão manual de despacho), comissão `9%` marketplace / `0%` canal próprio; compatível com lojas que já usam BeeFood, Saipos ou GrandChef `[Decisão aprovada]`.
-- **Fronteira Anti-Canibalização:** Detalhada em [`ANTI_CANIBALIZACAO.md`](ANTI_CANIBALIZACAO.md). Empate comercial Pocket vs Local Entrada ocorre em **R$ 1.998/mês** de GMV marketplace `[Evidência comprovada]`.
+- **Fluxo A (Com KÔMA PDV):** Catálogo/horários sincronizados, pedidos integrados no PDV autoritativo; novos acordos sem desconto automático por uso do PDV, canal próprio 0% `[Decisão aprovada]`.
+- **Fluxo B (Sem KÔMA PDV — padrão de entrada):** Gestor de Pedidos Web/PWA (aceitar/recusar, alerta sonoro, status, impressão manual de despacho), comissão conforme acordo do KÔMI, canal próprio 0%; compatível com lojas que já usam BeeFood, Saipos ou GrandChef `[Decisão aprovada]`.
+- **Fronteira Anti-Canibalização:** Detalhada em [`ANTI_CANIBALIZACAO.md`](ANTI_CANIBALIZACAO.md). Na tabela histórica de 9%/4%, o empate comercial Pocket vs Local Entrada foi calculado em **R$ 1.998/mês** de GMV marketplace `[Evidência comprovada]`.
 
 ## C6 — Inteligência Artificial
 - **Bastidores sob teto rígido de R$ 50/mês:** Cache, processamento em lote e **fallback 100% determinístico** (`PostGIS` + `pg_trgm` + `unaccent`). Checkout, pedidos e pagamentos **nunca** dependem de LLM. Proibido cruzar histórico privado entre restaurantes sem consentimento `[Decisão aprovada]`.

@@ -3,16 +3,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { getPrototypeMenuPriceFrom } from '@koma-b2c/domain';
 import { formatMoney } from '@/components/ds/formatMoney';
-import { ArrowRight, ChevronRight, Compass, Search, SlidersHorizontal, X } from 'lucide-react';
+import { ArrowRight, ChevronRight, Compass, List, MapPin, Search, SlidersHorizontal, X } from 'lucide-react';
 import {
-  EMPTY_GUIDE_FILTERS, MARKET_CATEGORY_LABELS, countGuideFilters, getExploreResults, getGuideFilterOptions,
+  EMPTY_GUIDE_FILTERS, MARKET_CATEGORY_LABELS, countGuideFilters, getExploreResults, getExploreOccasions, getGuideFilterOptions,
   getStoreCollections, guideFiltersFromCollection, normalizeExplore, withGuideQuickCollection,
-  type GuideFilters, type StoreCollection,
+  type ExploreOccasion, type GuideFilters, type StoreCollection,
 } from '@koma-b2c/domain/prototype-explore';
+import { buildPrototypeClubHome } from '@koma-b2c/domain/prototype-club-home';
 import { getVisitedStores } from '@koma-b2c/domain/prototype-journal';
 import { KomaIcon, komaCategoryIcon } from '@/components/ds/KomaIcon';
 import { Heading, Sheet } from './common';
-import { Panorama } from './ExploreArt';
+import { atlasPoints } from './guide-atlas-data';
+import { GuideAtlas, GuideDrawer } from './GuideAtlas';
 import { Place, useExploreField } from './ExploreShared';
 import { useKomi, useSession } from './context';
 import { Creator, ExploreFeed } from './ExploreFeed';
@@ -30,7 +32,8 @@ export function Explore() {
   const isVideo = route.screen === 'explore';
   const following = isVideo && !route.id && data.followingOnly;
   if (route.screen === 'creator') return <Creator/>;
-  if (route.screen === 'search') return <Guide search/>;
+  if (route.screen === 'search') return <Guide key={route.query} search/>;
+  if (route.screen === 'guide') return <Guide key={(route.id || '') + '/' + (route.query || '')}/>;
   return <div className="kr-x">
     <nav className="kr-x-nav" aria-label="Explorar" data-video={isVideo || undefined}>
       {sections.map(([id, label]) => id === 'explore' ? <span key={id} className="kr-x-video-tabs">
@@ -46,7 +49,6 @@ export function Explore() {
         onClick={() => { if (route.screen !== id) go(id); }}>{label}</button>)}
     </nav>
     {route.screen === 'explore' && <ExploreFeed key={route.id} following={following}/>}
-    {route.screen === 'guide' && <Guide key={(route.id || '') + '/' + (route.query || '')}/>}
     {route.screen === 'map' && <MapView key={(route.id || '') + '/' + (route.item || '')}/>}
     {route.screen === 'collections' && <Collections/>}
   </div>;
@@ -97,7 +99,9 @@ function Guide({ search = false }: { search?: boolean }) {
     const shortcut = getStoreCollections(stores, saved, visitedIds).find(c => c.id === route.id);
     return guideFiltersFromCollection(shortcut?.id || 'todas');
   });
+  const [occasion, setOccasion] = useExploreField<ExploreOccasion | null>('occasion', null);
   const [panel, setPanel] = useState(false);
+  const [onlyClub, setOnlyClub] = useExploreField('onlyClub', false);
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (!search) return;
@@ -105,26 +109,52 @@ function Guide({ search = false }: { search?: boolean }) {
     return () => cancelAnimationFrame(id);
   }, [search]);
   const options = getGuideFilterOptions(stores, saved, visitedIds);
-  const run = (advanced: GuideFilters) => getExploreResults(stores, {
-    query, collection: 'todas', occasion: null, savedIds: saved, visitedIds, advanced,
+  const occasions = getExploreOccasions(stores);
+  const mapped = atlasPoints(city, stores);
+  const hasMap = !search && mapped.length > 0;
+  const [mapOpen, setMapOpen] = useExploreField('atlasOpen', mapped.length >= 2 && !route.id && !route.query);
+  const [expanded, setExpanded] = useExploreField('atlasList', false);
+  const [selectedPin, selectPin] = useExploreField('atlasPin', '');
+  const club = buildPrototypeClubHome(city, stores);
+  // Catalogue partner flags and QA price fixtures are not proof of a live benefit.
+  const clubStores = new Set(!search && !club.demonstration && club.state === 'member'
+    ? club.benefits.map(benefit => benefit.restaurantId) : []);
+  const clubActive = onlyClub && clubStores.size > 0;
+  const run = (advanced: GuideFilters) => getExploreResults(clubActive ? stores.filter(s => clubStores.has(s.id)) : stores, {
+    query, collection: 'todas', occasion, savedIds: saved, visitedIds, advanced,
   });
   const { matches, dishes } = run(filters);
   const term = normalizeExplore(query);
   const count = countGuideFilters(filters);
+  const defaultView = !term && !count && !occasion && !clubActive;
+  const matchingPoints = atlasPoints(city, matches);
+  const showMap = hasMap && mapOpen && !term && matchingPoints.length > 0;
+  const showList = !showMap || expanded;
+  const highlighted = matchingPoints.find(p => p.store.id === selectedPin)?.store ?? matchingPoints[0]?.store;
   const selected = (key: StoreCollection) => key === 'salvas' ? filters.personal === 'saved' :
     key === 'visitadas' ? filters.personal === 'visited' : key === 'pedidos' ? filters.availability === 'orderable' :
-    key === 'guia' ? filters.availability === 'guide' : count === 0;
+    key === 'guia' ? filters.availability === 'guide' : count === 0 && !occasion && !clubActive;
   function reset() {
     setQuery('');
     setFilters(EMPTY_GUIDE_FILTERS);
+    setOccasion(null);
+    setOnlyClub(false);
   }
-  return <section className="kr-page kr-stack">
-    {search ? <Heading>Buscar</Heading> : <h1 className="kr-title kr-x-edition">Guia <em>local</em></h1>}
+  return <section className={'kr-page kr-stack' + (search ? '' : ' kr-local-guide')}>
+    {search ? <Heading>Buscar</Heading> : <div className="kr-local-heading">
+      <h1 className="kr-title kr-x-edition">Explorar</h1>
+      {hasMap && <div className="kr-guide-views" role="group" aria-label="Modo de visualização">
+        <button aria-pressed={showMap} disabled={!!term || !matchingPoints.length}
+          onClick={() => { setMapOpen(true); setExpanded(false); }}><MapPin size={15} aria-hidden="true"/>Mapa</button>
+        <button aria-pressed={!showMap}
+          onClick={() => { setMapOpen(false); setExpanded(false); }}><List size={15} aria-hidden="true"/>Lista</button>
+      </div>}
+    </div>}
     {stores.length > 0 ? <>
       <div className="kr-row kr-x-find">
         <div className="kr-row">
           <Search size={19}/>
-          <input type="search" aria-label="Buscar prato, bairro ou lugar" value={query} placeholder="Prato, bairro ou lugar"
+          <input type="search" name="guia-busca" aria-label="Buscar prato, bairro ou lugar" value={query} placeholder="Lugar, prato ou bairro"
             ref={input} onChange={e => setQuery(e.target.value)}/>
           {query && <button className="kr-icon" aria-label="Limpar busca" onClick={() => { setQuery(''); input.current?.focus(); }}><X size={18}/></button>}
         </div>
@@ -132,12 +162,40 @@ function Guide({ search = false }: { search?: boolean }) {
           <SlidersHorizontal size={20}/>{count > 0 && <span>{count}</span>}
         </button>
       </div>
-      <div className="kr-x-chips kr-x-quick">
-        {getStoreCollections(stores, saved, visitedIds).map(c =>
-          <button key={c.id} aria-pressed={selected(c.id)} onClick={() => setFilters(c.id === 'todas' ? EMPTY_GUIDE_FILTERS :
-            withGuideQuickCollection(filters, c.id))}>{c.label}</button>)}
+      <div className="kr-x-chips kr-x-quick kr-local-rail" role="group" aria-label="Recortes do Guia">
+        {getStoreCollections(stores, saved, visitedIds).filter(c => search || c.id !== 'pedidos').map(c =>
+          <button key={c.id} aria-pressed={selected(c.id)} onClick={() => {
+            setOccasion(null);
+            setOnlyClub(false);
+            setFilters(c.id === 'todas' ? EMPTY_GUIDE_FILTERS : withGuideQuickCollection(filters, c.id));
+          }}>{c.id === 'guia' ? 'Só no Guia' : c.label}</button>)}
+        {!search && <button aria-pressed={filters.availability === 'open'} onClick={() => {
+          setOccasion(null);
+          setOnlyClub(false);
+          setFilters({ ...EMPTY_GUIDE_FILTERS, availability: filters.availability === 'open' ? 'all' : 'open' });
+        }}>Aberto agora</button>}
+        {!search && occasions.map(o => <button key={o.id} aria-pressed={occasion === o.id}
+          onClick={() => { setOnlyClub(false); setFilters(EMPTY_GUIDE_FILTERS); setOccasion(occasion === o.id ? null : o.id); }}>{o.label}</button>)}
+        {clubStores.size > 0 && <button className="kr-guide-club-chip" aria-pressed={clubActive}
+          onClick={() => { setFilters(EMPTY_GUIDE_FILTERS); setOccasion(null); setOnlyClub(!clubActive); }}>
+          <KomaIcon name="club-pass" size={15}/>Clube</button>}
       </div>
-      {!search && !term && !count && <TableInvite/>}
+      {showMap && <div className="kr-atlas-stack">
+        <GuideAtlas key={city} city={city} points={matchingPoints} selected={highlighted?.id} select={selectPin}
+          onList={() => { setMapOpen(false); setExpanded(true); }}/>
+        <GuideDrawer store={highlighted} total={matches.length} club={!!highlighted && clubStores.has(highlighted.id)} expanded={expanded} toggle={() => setExpanded(!expanded)}/>
+      </div>}
+      <div id="kr-atlas-guide-list" hidden={!showList}>
+      {showList && <>
+      {matches.length > 0 ? <section className={search ? undefined : 'kr-local-results'} aria-label="Restaurantes">
+        <div className="kr-local-result-label"><h2>Restaurantes</h2><span aria-live="polite">{matches.length} {matches.length === 1 ? 'lugar' : 'lugares'}</span></div>
+        {matches.map(store => <Place store={store} key={store.id} editorial={!search} club={clubStores.has(store.id)}/>)}
+      </section> : <div className="kr-x-empty kr-stack">
+        <KomaIcon name="empty-search" size={45}/>
+        <h2>Nenhum lugar encontrado</h2>
+        <button className="kr-btn secondary" onClick={reset}>Limpar busca e filtros</button>
+      </div>}
+      {!search && defaultView && <TableInvite/>}
       {dishes.length > 0 && <section>
         <h2>Pratos</h2>
         {dishes.map(({ item, restaurant, notice }) => {
@@ -151,18 +209,8 @@ function Guide({ search = false }: { search?: boolean }) {
           <ChevronRight size={18}/>
         </button>;})}
       </section>}
-      {matches.length > 0 ? <section>
-        {dishes.length > 0 && <h2>Restaurantes</h2>}
-        {matches.map(store => <Place store={store} key={store.id}/>)}
-      </section> : <div className="kr-x-empty kr-stack">
-        <KomaIcon name="empty-search" size={45}/>
-        <h2>Nenhum lugar encontrado</h2>
-        <button className="kr-btn secondary" onClick={reset}>Limpar busca e filtros</button>
-      </div>}
-      {!term && !count && <button className="kr-x-route kr-x-invite" onClick={() => go('map')}>
-        <span><small>{city}</small>Ver no mapa <ArrowRight size={18}/></span>
-        <Panorama/>
-      </button>}
+      </>}
+      </div>
       {panel && <Filters options={options} applied={filters} count={draft => run(draft).matches.length}
         close={() => setPanel(false)} apply={next => { setFilters(next); setPanel(false); }}/>}
     </> : <>
@@ -175,5 +223,8 @@ function Guide({ search = false }: { search?: boolean }) {
       </div>
       <button className="kr-x-route" onClick={() => go('claim')}>Indicar um restaurante<ArrowRight size={18}/></button>
     </>}
+    {!search && showList && <nav className="kr-local-more" aria-label="Mais do Explorar">
+      <button onClick={() => go('collections')}>Coleções</button>
+    </nav>}
   </section>;
 }

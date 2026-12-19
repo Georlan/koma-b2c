@@ -186,11 +186,11 @@ export function IdentityView() {
   if (route.screen === 'journal' || (route.screen === 'profile' && !route.id)) {
     return <div className="ki ki-volume" key={route.screen}>
       <div className="kr-page ki-folio" role="region" tabIndex={0} aria-label={route.screen === 'journal' ? 'Diário' : 'Perfil'}>
-        <View/>
+        <View key={route.id ?? route.screen}/>
       </div>
       <div className="ki-sign">
         <small><LockKeyhole size={14}/>Diário privado</small>
-        <button className="ki-write" aria-label="Registrar no Diário" onClick={() => go('register')}>
+        <button className="ki-write" aria-label="Registrar no Diário" onClick={() => go('register', route.screen === 'journal' ? route.id : undefined)}>
           <PencilLine size={20}/>Registrar
         </button>
       </div>

@@ -1,0 +1,44 @@
+/* Keep the existing footprint and safe-area geometry. Motion never moves the hit area. */
+.kr .kr-dock button>.kr-dock-glyph {
+  width:34px;
+  height:32px;
+  border-radius:11px;
+  transition:background-color .16s ease-out;
+}
+/* Raised orange seal from the original Renaissance dock; keep its exact silhouette. */
+.kr .kr-dock button[data-tab="club"]>.kr-dock-glyph {
+  width:53px;
+  height:48px;
+  margin-top:-24px;
+  color:var(--koma-r-black);
+}
+.kr .kr-dock button[data-tab="club"]>.kr-dock-glyph::before {
+  inset:auto;
+  width:54px;
+  height:51px;
+  rotate:-9deg;
+  background:var(--koma-r-orange);
+  border-radius:0;
+  clip-path:polygon(49% 0,59% 6%,70% 3%,77% 12%,89% 14%,91% 26%,99% 34%,96% 46%,100% 56%,93% 65%,93% 77%,82% 81%,77% 92%,65% 92%,55% 100%,45% 96%,33% 99%,24% 90%,12% 88%,10% 77%,1% 70%,4% 57%,0 46%,6% 38%,6% 25%,17% 20%,22% 9%,34% 10%);
+}
+.kr .kr-dock button[data-tab="club"][aria-current]>.kr-dock-glyph::before {rotate:12deg}
+.kr .kr-dock button[data-tab="club"] {font-weight:730}
+.kr .kr-dock button[data-tab="club"][aria-current]::after {visibility:hidden}
+.kr .kr-dock button[aria-current] .kr-dock-art {animation:none}
+.kr-dock-art g,.kr-dock-art [data-dock-part] {transform-box:view-box;transform-origin:14px 14px}
+@media (hover:hover) {
+  .kr .kr-dock button:hover:not([data-tab="club"])>.kr-dock-glyph {background:var(--koma-r-tint)}
+  .kr .kr-dock button[data-tab="club"]:hover>.kr-dock-glyph::before {background:var(--koma-r-corn)}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .kr .kr-dock-art[data-dock-play] [data-dock-part="roof"] {animation:kr-dock-roof .27s var(--koma-r-ease)}
+  .kr .kr-dock-art[data-dock-play] [data-dock-part="needle"] {animation:kr-dock-compass .38s var(--koma-r-ease)}
+  .kr .kr-dock-art[data-dock-play] [data-dock-part="flip"] {animation:kr-dock-ticket .44s var(--koma-r-ease)}
+  .kr .kr-dock-art[data-dock-play] [data-dock-part="page"] {animation:kr-dock-page .33s var(--koma-r-ease)}
+  .kr .kr-dock-art[data-dock-play] [data-dock-part="stamp"] {animation:kr-dock-stamp .32s var(--koma-r-ease)}
+}
+@keyframes kr-dock-roof{0%,100%{translate:0 0}45%{translate:0 -2px}}
+@keyframes kr-dock-compass{0%,100%{rotate:0deg}44%{rotate:30deg}75%{rotate:-9deg}}
+@keyframes kr-dock-ticket{0%,100%{transform:none}38%{transform:translateY(-2px) rotate(-12deg) scale(1.05,.82)}70%{transform:rotate(5deg)}}
+@keyframes kr-dock-page{0%,100%{transform:none}48%{transform:scaleX(.45);opacity:.48}}
+@keyframes kr-dock-stamp{0%,100%{scale:1}37%{scale:.82}68%{scale:1.05}}

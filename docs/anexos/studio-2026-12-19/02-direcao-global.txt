@@ -1,0 +1,128 @@
+### Correção de premissa
+
+No relatório anterior, tratei "cidade do interior com cinco casas" como definição do KÔMI — isso distorceu os vereditos sobre referências, o corte de funções e o teto de receita. **A correção estrutural é:**
+
+- **O KÔMI é um produto global de descoberta, memória e transação gastronômica** (onde houver operação). Uma cidade com cinco boas casas é apenas um **cenário de piloto** de baixo custo para testar atritos iniciais — não define o público, a arquitetura nem o tamanho do negócio.
+- **KÔMI e KÔMA continuam independentes:** podem se integrar onde fizer sentido, mas o KÔMI funciona sem o KÔMA, não altera planos do PDV e não oferece desconto automático de comissão por usar KÔMA. Pedido do canal próprio do restaurante **nunca** paga comissão.
+- **O Guia vale sozinho**, inclusive para viajantes e em cidades onde o KÔMI ainda não opera pedidos nem Clube. Não há cobertura global pronta hoje; o produto precisa ser desenhado para suportá-la **sem fingir que ela já existe**.
+
+---
+
+### 1. Produto global vs. operação local
+
+A mesma proposta precisa funcionar em três cenários muito diferentes:
+
+| Contexto | Dor principal da pessoa | Onde o KÔMI vence | O que quebra se depender só de operação local |
+| :--- | :--- | :--- | :--- |
+| **Cidade com pouca oferta** | Saber com honestidade o que realmente vale a pena, quem atende agora e evitar perda de tempo. | Curadoria limpa, distinção *Só no Guia* vs. *Aceita pedidos*, pedido direto/retirada e memória de recompra. | Se a tela parecer "vazia" ou prometer delivery inexistente. |
+| **Metrópole com opções demais** | Fadiga de decisão, excesso de anúncios disfarçados e dificuldade de lembrar bons achados por bairro/ocasião. | Filtros por ocasião, afinidade/memória pessoal, curadoria concisa e *Quero Provar* acionável no mapa. | Se virar mais um catálogo genérico sem critério nem memória própria. |
+| **Pessoa viajando (outra cidade ou país)** | Incerteza total em território novo, barreiras de contexto e listas espalhadas entre mapas, links e redes. | Guia consultivo confiável (*Só no Guia*), *Quero Provar* por destino, registro de viagem no Diário e respeito ao contexto local. | Se exigir pedidos ativos ou parceiros locais para ter utilidade na viagem. |
+
+- **O que deve funcionar em todos os lugares (núcleo global):** descoberta editorial/mapa onde houver dado confiável, Ficha honesta (com estado *Só no Guia* sem beco sem saída), *Quero Provar*, Diário pessoal com memória acumulativa e transparência total sobre cobertura real.
+- **O que depende de operação local (camada modular):** pedidos online/retirada/entrega, status operacional em tempo real, benefícios do Clube, parcerias comerciais, atendimento local e verificação de coordenadas/horários/cardápios (os pinos atuais de prévia continuam sendo apenas teste).
+- **Contexto regional (princípio, não lista de tarefas agora):** idioma, moeda, fuso e formatação de horário devem acompanhar o contexto do lugar/usuário. Isso entra como decisão de arquitetura quando houver expansão real — não como projeto de internacionalização antecipada nesta fase.
+
+---
+
+### 2. FitFolio como referência de foco (verificado vs. não público)
+
+Com busca ativa agora, foi possível checar o **FitFolio** (`fitfolio.com.br`, operado pela *FITFOLIO SERVICOS DIGITAIS LTDA*, fundador Matheus Vasconcelos Gobbi Fernandes).
+
+- **O que é verificável:**
+  - **Proposta:** app gratuito de saúde e fitness (iOS e Android) que reúne registro de treino (séries, cargas, histórico), alimentação (calorias, macros, foto por IA), evolução (peso, medidas, *Rewind* anual) e comunidade (perfis, clubes, desafios com ranking e eventos com ingresso/QR Code).
+  - **Foco na memória pessoal:** mesmo com rede social no centro, o app passou a entregar resumo pós-treino **offline e privado a partir dos dados salvos**, deixando o compartilhamento como opcional (versão 1.7.4).
+  - **Monetização observada:** assinatura **FitFolio PRO** (planos personalizados, ferramentas de IA, recursos extras e vídeos no feed), anúncios dentro do app e programa de afiliados (50% de comissão em assinaturas confirmadas). Na App Store BR apareceram vários preços simultâneos (de oferta mensal a R$ 19,90 até anual/Black Friday de R$ 299,90–R$ 399,00; em 28/11/2026 o *The Owner Club* registrou faixas entre R$ 24,90 e R$ 399,00).
+  - **Tração pública:** nota **4,8** com cerca de **2 mil avaliações** na App Store BR (posição ~Nº 200 em Saúde e fitness; 172º em 28/11/2026) e **50 mil+ downloads** no Google Play. O site cita **150 mil+ downloads** e o fundador informou **50 mil usuários** em post no X — ambas métricas distintas e **não auditadas**.
+- **O que NÃO é público (não assumir):** receita, número de assinantes pagantes, retenção, margem, lucro ou como os números divulgados são contados.
+- **O que realmente serve ao KÔMI (sem copiar o molde):**
+  - *Valor acumulado independente de parceiros novos:* assim como o histórico de cargas e medidas fica mais útil a cada uso mesmo offline, o **Diário + *Quero Provar* + preferências do KÔMI** ficam mais valiosos a cada refeição registrada — em uma cidade pequena, em uma metrópole ou acumulando viagens ao longo dos anos.
+  - *Alerta do próprio FitFolio:* o *TechTudo* (citado pelo *The Owner Club*) apontou o risco de **feed vazio** para quem não tem amigos no app. Como o KÔMI não é rede social, ele **não pode depender de amigos nem de parceiros novos** para ser útil no primeiro dia.
+  - *O que NÃO copiar:* tabela confusa de preços, anúncios intrusivos, feed social aberto, ofensivas diárias/pressão e escopo inchado com desafios e prêmios.
+
+---
+
+### 3. Referências reavaliadas pelo problema que resolvem
+
+Critério corrigido: **entra o que melhora decisão, memória ou transação em qualquer cidade do mundo; sai o que só aumenta rolagem.**
+
+| Referência | Veredito revisado | O que aproveitar | O que descartar | Mudou na revisão? |
+| :--- | :--- | :--- | :--- | :--- |
+| **Google Maps** | **Manter (pilar)** | Mapa com gaveta→lista, ficha prática e cobertura *Só no Guia*. | Ruído de milhares de reviews genéricos e serviços não gastronômicos. | Não — agora ainda mais forte para viajantes e metrópoles. |
+| **Airbnb** | **Manter (pilar)** | Filtros por ocasião/contexto, curadoria confiável e uso natural em viagens. | Fluxos longos de hospedagem e fricção de reserva antecipada onde não cabe. | Não — central no cenário de viagem e excesso de escolha. |
+| **Letterboxd** | **Manter (pilar)** | Memória pessoal limpa: lugares vividos, datas, notas curtas, listas e retrospectiva anual. | Feed público barulhento, guerra de seguidores e resenha performática. | Não — base do valor acumulado sem parceiros novos. |
+| **Beli** | **Reativar (privado)** | **Afinidade e comparação leve no Diário** (o que amei, onde volto, preferências por ocasião/culinária). | Ranking público competitivo e grafo social obrigatório para funcionar. | **Sim.** Antes descartei olhando só para 5 casas; em metrópoles e viagens, afinidade resolve escolha e memória. |
+| **Spotify** | **Reativar (curadoria)** | Coleções editoriais curtas por ocasião/bairro e retomada do que você já curte (*"seus clássicos"*). | Rolagem passiva infinita e consumo diário forçado. | **Sim.** Vital para cortar paralisia de escolha em metrópoles e destinos desconhecidos. |
+| **Pinterest** | **Reativar (salvos)** | Gesto rápido de salvar e organizar listas úteis (ex.: *Quero Provar* por cidade/viagem quando houver volume). | Feed visual infinito de descoberta sem intenção e excesso de pastas no início. | **Sim.** Resolve bem planejamento de viagem e organização em cidades grandes. |
+| **iFood** | **Manter (transação)** | Status claro de loja (aberta/fechada/pausada), pedido confiável e recompra rápida. | Vitrine de pratos misturados, guerra de subsídio e cara exclusiva de delivery. | Não. |
+| **aiqfome** | **Manter (expansão)** | Disciplina operacional para entrar cidade a cidade e falar a língua do lojista local. | Limitar o posicionamento do KÔMI a cidades do interior ou depender só de frete. | **Sim.** É referência de *playbook* de rollout local, não teto de mercado. |
+| **Duo Gourmet** | **Manter (tese Clube)** | Modelo de benefício recorrente bancado por economia real do parceiro (ociosidade/ticket), sem subsídio da plataforma. | Lançar em praça sem densidade de parceiros ou subsidiar desconto com caixa próprio. | **Sim.** Deixou de ser "inviável" para virar camada testada quando houver densidade. |
+| **TikTok** | **Descartar (feed)** | No máximo, mídia curta opcional *dentro* da ficha do lugar para ajudar a decidir. | Feed infinito vertical, algoritmo de retenção e obrigação de produção contínua. | Não — feed só aumenta rolagem. |
+| **Instagram** | **Descartar (rede)** | No máximo, estética fotográfica limpa e compartilhamento voluntário de uma ficha/lista via link. | Postagem aberta, curtidas, comentários e dinâmica de influenciador. | Não — não compete por atenção social. |
+| **Strava** | **Descartar (pressão)** | Apenas reflexo discreto de conquistas pessoais (ex.: cidades e casas no seu próprio Diário). | Placares, desafios públicos e comparação de volume de consumo. | Não. |
+| **Duolingo** | **Descartar (ofensiva)** | Apenas micro-feedback amigável da Marmitinha ao concluir ações reais (salvar, registrar). | Ofensiva diária (*streak*), notificação de culpa e gamificação infantil. | Não. |
+
+---
+
+### 4. Monetização: piloto vs. escala
+
+**Regras de disciplina financeira:**
+- **GMV (vendas do restaurante) ≠ Receita do KÔMI ≠ Lucro** (receita líquida depois de impostos, gateway, suporte, chargeback/fraude, aquisição e horas do time/fundador).
+- **Pedido atribuído ≠ venda incremental automática:** se um cliente fiel da casa apenas troca o WhatsApp pelo KÔMI, o pedido aparece como "atribuído", mas não trouxe receita nova — o dono percebe isso rápido.
+- **Interesse ≠ pagamento.** E o **canal próprio da loja nunca paga comissão**.
+
+| Modelo | Quem paga e por quê | Custo para entregar | Onde faz sentido (piloto vs. escala) | Armadilha principal |
+| :--- | :--- | :--- | :--- | :--- |
+| **Comissão por pedido trazido pelo KÔMI** | **Restaurante**, por pedido concluído originado no KÔMI (idealmente demanda nova ou reativação comprovada, nunca canal próprio). | Baixo por pedido após automatizar; **alto no início** se exigir conciliação manual, suporte e cobrança caso a caso. | **Piloto e escala** (onde há retirada, encomenda ou entrega ativa). Cresce junto com densidade de demanda e catálogo. | Confundir GMV com receita; cobrar sobre cliente recorrente da própria loja (atrito de não incrementalidade); vazamento para WhatsApp. |
+| **Clube (assinatura de benefícios reais)** | **Consumidor**, para economizar mais do que paga usando benefícios reais (dias/horários ociosos) sem subsídio do KÔMI. | Baixo custo de software; **alto custo comercial/editorial** para fechar, auditar e manter benefícios confiáveis em cada praça. | **Escala / praças densas** (metrópoles, polos turísticos ou rede regional consolidada). Não se sustenta com 5 casas isoladas. | Churn alto se o usuário não achar benefício usável na rotina ou na viagem; virar cupom furado que queima a marca. |
+| **Patrocínio / publicidade identificada** | **Restaurantes ou marcas/grupos** (lançamentos, eventos, temporadas, curadorias patrocinadas sempre rotuladas). | Baixo se vendido em formato fixo e padronizado (não pacote sob medida de agência). | **Escala de audiência** (quando há volume recorrente em uma cidade, categoria ou rota de viagem). | Vender posição orgânica ou parecer "lista comprada", destruindo a confiança que sustenta o Guia e o viajante. |
+| **Ofertas pagas para restaurantes** *(ferramentas / visibilidade padronizada)* | **Restaurante**, por recursos *self-service* que ajudam a converter quem já busca no KÔMI (ex.: vitrine avançada, campanhas sazonais padronizadas, dados agregados de intenção) — **sem invadir o KÔMA**. | **Perigoso se virar serviço** (agência = tempo caro e não escalável); barato apenas se for produto padronizado *self-service*. | **Escala**, depois de existir tráfego relevante para justificar o pagamento recorrente. | Virar agência local (foto/cardápio/social) ou competir/confundir proposta com o KÔMA. |
+
+---
+
+### 5. Piloto de 4 semanas com 5 casas (preservando o rigor, ajustando o alcance)
+
+O piloto mantém o que já estava certo: **4 semanas, pouco caixa, zero subsídio, horas do fundador registradas desde o dia 1 e dinheiro efetivamente recebido como evidência.**
+
+O ajuste crítico é **separar o que esse piloto prova do que ele não tem como provar:**
+
+| O piloto de 5 casas consegue responder | Exige teste separado (não julgue pelas 5 casas) |
+| :--- | :--- |
+| Se as pessoas distinguem *Só no Guia* de loja habilitada sem frustração. | Se filtros, curadoria (*Spotify*) e afinidade (*Beli*) vencem excesso de escolha em **metrópole com catálogo grande**. |
+| Se o consumidor inicia pedido/encomenda pelo KÔMI em vez de ir direto ao WhatsApp. | Se **viajantes** abrem, confiam, salvam em *Quero Provar* e voltam ao Diário em cidade/país novo. |
+| Se o restaurante paga comissão real sobre pedidos atribuídos **sem** reclamar de não incrementalidade (e se aceita o canal próprio isento). | Se o **Clube** retém assinantes mês a mês em uma praça com variedade suficiente de benefícios não subsidiados. |
+| Qual é o custo real em **horas do fundador** por casa e por pedido antes de automatizar. | Se **patrocínio identificado** ou **ferramentas pagas *self-service*** têm margem e demanda com tráfego real. |
+
+- **Regra contábil do piloto:** `Resultado do piloto = Comissão efetivamente recebida − impostos − custos variáveis − gasto de divulgação − (horas reais do fundador × valor-hora mínimo)`.
+- **Limiares do piloto (não são veredito global):** metas como *"pelo menos 2 das 5 casas pagam a comissão recebida sem desconto"* e *"recompra espontânea de clientes"* servem **apenas para decidir se vale automatizar e expandir esse formato comercial local** — falhar com 5 casas significa ajustar oferta, fricção ou praça de teste, não enterrar a tese global do KÔMI.
+
+---
+
+### 6. Novo Guia do KÔMI (uma página)
+
+**Promessa global (em uma frase):**
+> **O lugar certo para decidir onde comer, guardar o que quer provar, lembrar o que amou e pedir ou aproveitar benefícios onde estivermos operando — em qualquer cidade.**
+
+#### Papel de cada superfície
+- **Início:** ação rápida e recorrência onde há oferta — procurar restaurantes, pedir e repetir (vitrine de restaurantes, não pratos misturados). Em praças ainda sem pedidos, orienta de forma limpa para o Explorar e para a memória do usuário.
+- **Explorar:** descoberta por espaço e contexto — mapa com gaveta→lista, filtros por ocasião, curadoria editorial enxuta e cobertura honesta (inclusive *Só no Guia*), servindo moradores de metrópoles, cidades menores e viajantes.
+- **Ficha:** fonte única da verdade do lugar — separa *Só no Guia* de loja que aceita pedidos, mostra status honesto (aberta/fechada/pausada/*Só no Guia*), concentra *Quero Provar* e abre ponte para pedido (quando houver) ou registro no Diário.
+- **Quero Provar:** intenção organizada sem virar rede social — guardar lugares para depois (com organização por cidade/viagem quando o usuário começar a acumular).
+- **Diário:** memória e afinidade que crescem mesmo sem parceiros novos — registrar onde comi, o que provei, se vale voltar e preferências pessoais (*seu* histórico gastronômico privado ao longo do tempo e das viagens).
+- **Clube:** camada de benefícios reais e recorrentes sem subsídio do KÔMI — ativada apenas em praças/redes onde a economia para o consumidor e a margem para a casa fecharem a conta.
+
+#### Priorização enxuta
+
+| Construir agora | Testar depois | Descartar |
+| :--- | :--- | :--- |
+| Ficha unificada (4 estados honestos + *Só no Guia* sem beco sem saída). | Afinidade/comparação privada no Diário (*tipo Beli*, sem ranking público). | Feed infinito e postagem aberta. |
+| *Quero Provar* + Diário privado básico com memória útil desde o 1º uso. | Curadoria editorial por ocasião/bairro e listas por destino/viagem. | Rede social (seguidores, curtidas, comentários públicos). |
+| Separação limpa Início (ação/recorrência) vs. Explorar (mapa/ocasião). | Fluxo automatizado de pedidos/split após validação manual e integração opcional com KÔMA. | Ofensivas diárias (*streak*), placares e notificações de culpa. |
+| Piloto enxuto de pedido atribuído com atribuição por código/ID e medição de horas. | Clube sem subsídio (em praça densa), patrocínio identificado e ferramentas *self-service* para restaurantes. | Subsídio de frete/cupom, agência local manual e desconto automático de comissão por usar KÔMA. |
+
+#### Receita mais promissora para testar primeiro
+**Comissão apenas sobre pedidos concluídos realmente originados no KÔMI** (mantendo canal próprio da loja em 0%). É a que testa dinheiro real com menor caixa, não exige audiência gigante nem rede de parceiros densa como o Clube, não compromete a confiança editorial como publicidade prematura e respeita a independência entre KÔMI e KÔMA.
+
+#### O que poderia fazer eu mudar de ideia
+1. **Desintermediação / não incrementalidade crônica:** se os restaurantes recusarem pagar comissão porque o pedido "já viria pelo WhatsApp" ou se os consumidores consistentemente olharem no KÔMI mas fecharem fora do app, mesmo com boa usabilidade.
+2. **Custo de operação que mata a margem:** se, mesmo automatizando o básico, o suporte/cobrança/estorno por pedido consumir mais margem do que a comissão comporta (sinal de que a receita direta do consumidor via **Clube** em praça densa, ou parcerias/pacotes fixos sobre audiência qualificada de viagem/metrópole, pode ter economia unitária melhor).
+3. **Tração forte de descoberta/viagem sem uso de transação:** se um teste separado com metrópole/viajantes mostrar retenção alta em *Explorar + Quero Provar + Diário* — mas demanda quase nula por pedir dentro do app —, então o caminho de receita mais promissor vira **Clube/benefícios** ou **assinatura de valor real para o usuário viajante/explorador**, e não marketplace de pedidos.

@@ -43,8 +43,26 @@ function Tools({store,item}:{store:PrototypeRestaurant;item?:PrototypeMenuItem})
     </Sheet>}
   </div>;
 }
-function Reviews({store}:{store:PrototypeRestaurant}){
+function VisitMemory({store}:{store:PrototypeRestaurant}){
   const {identity,go}=useKomi();
+  const latest=identity.entries.reduce<(typeof identity.entries)[number] | undefined>((current,entry)=>
+    entry.restaurantId===store.id && (!current || entry.date>current.date) ? entry : current, undefined);
+  return <section className="kr-visit-memory" aria-label="Meu Diário nesta casa">
+    {latest ? <>
+      <div className="kr-visit-memory-copy">
+        <span className="kr-label">Última visita · Privada</span>
+        <strong>{latest.dishName || 'Visita registrada'}</strong>
+        <small>{formatVisitDate(latest.date)}{identity.details[latest.id]?.repeat ? ' · Repetiria' : ''}</small>
+      </div>
+      <button className="kr-btn secondary" onClick={()=>go('journal',store.id)}>Ver no Diário</button>
+    </> : null}
+    <button className="kr-btn secondary" onClick={()=>go('register',store.id)}>
+      <BookOpen size={18} aria-hidden="true"/>{latest?'Nova visita':'Registrar visita'}
+    </button>
+  </section>;
+}
+function Reviews({store}:{store:PrototypeRestaurant}){
+  const {identity}=useKomi();
   const entries=privateReviews(identity, store.id);
   return <div className="kr-stack">
     {hasVerifiedCatalogRating(store)?<div className="kr-stack">
@@ -56,7 +74,6 @@ function Reviews({store}:{store:PrototypeRestaurant}){
       <strong>{e.rating} de 5 · {e.dishName || store.name}</strong>
       <p>{e.note}</p><small>Privada · Sem verificação · {formatVisitDate(e.date)}</small>
     </article>):<p className="kr-muted">Só você vê suas notas. A média da casa fica separada.</p>}
-    <button className="kr-btn secondary" onClick={()=>go('register',store.id)}>Registrar visita</button>
   </div>;
 }
 function Content({store}:{store:PrototypeRestaurant}){
@@ -87,7 +104,6 @@ function About({store}:{store:PrototypeRestaurant}){
     <p className="kr-muted">Estabelecimento fictício. Fotos e vídeos ilustrativos. Sem benefícios ativos do Clube.</p>
     <div>
       {!info.address && city===store.city && store.marketplace?.location && <LinkRow icon={<MapPin size={20}/>} onClick={()=>go('map','all',store.id)}>Ver no mapa</LinkRow>}
-      <LinkRow icon={<BookOpen size={20}/>} onClick={()=>go('register',store.id)}>Registrar visita</LinkRow>
       {!store.isPartner && <LinkRow icon={<Store size={20}/>} onClick={()=>go('claim',store.id)}>Reivindicar estabelecimento</LinkRow>}
     </div>
   </div>;
@@ -161,6 +177,7 @@ export function Restaurant({store}:{store:PrototypeRestaurant}){
           {!sheet.hasMenu && sheet.directions && <a className="kr-btn" href={sheet.directions} target="_blank" rel="noreferrer"><MapPin size={18}/> Como chegar</a>}
           <Save store={store} visibleLabel/>
         </div>
+        <VisitMemory store={store}/>
       </header>
       <nav aria-label="Restaurante" className="kr-store-tabs">{sheet.sections.map(section=>
         <button key={section} aria-current={section===tab?'page':undefined} onClick={()=>select(section)}>{section}</button>)}</nav>

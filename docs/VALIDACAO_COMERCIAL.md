@@ -1,5 +1,7 @@
 # Plano de Validação Comercial e Escolha da Cidade (`C9`)
 
+> Este documento registra hipóteses da praça inicial. Para a direção atual, o piloto de quatro semanas e as regras de novos acordos, ver [KÔMI global: receita e validação](KOMI_PRODUTO_GLOBAL.md#receita-e-gatilhos-de-validação). As faixas abaixo são históricas, não preços novos aprovados. O [plano comercial atualizado](PLANO_COMERCIAL_KOMI_KOMA.md) separa o teste de QA de eventual operação autorizada e mantém os TXTs originais como anexos.
+
 ## 1. Critério de Campo — Limoeiro do Norte vs. Russas (`C1.03`)
 - **Pontuação preliminar:** Limoeiro do Norte (`7,08/10`) vs Russas (`6,90/10`) — empate técnico.
 - **Auditoria obrigatória em campo (sem inventar entrevistas):**

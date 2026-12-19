@@ -263,3 +263,104 @@ button.kr-x-buffer { top:48%; translate:-50% -50%; pointer-events:auto; }
 .kr-x-nav[data-video] button { font-size:clamp(12px,3.35vw,15px); }
 .kr-x-video-tabs { display:contents; }
 .kr-x-nav .kr-x-following[aria-pressed="true"] { color:var(--koma-r-corn); text-decoration:underline; text-underline-offset:6px; }
+
+/* Guide entrance: the first venue stays above the fold. */
+.kr-local-guide { gap:12px; }
+.kr-local-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.kr-local-guide .kr-x-find input { min-width:0; width:100%; }
+.kr-local-guide .kr-local-rail { flex-wrap:nowrap; gap:8px; overflow:auto; scrollbar-width:none; padding:2px 3px; }
+.kr-local-guide .kr-local-rail button { flex:none; white-space:nowrap; border:1px solid var(--koma-r-line); border-radius:40px; padding-inline:12px; }
+.kr-local-guide .kr-local-rail button[aria-pressed=true] { color:var(--koma-r-bg); background:var(--koma-r-ink); box-shadow:none; }
+.kr-local-result-label { display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin:1px 0 4px; }
+.kr-local-result-label h2 { font-size:19px; }
+.kr-local-result-label span { color:var(--koma-r-muted); font-size:13px; font-variant-numeric:tabular-nums; }
+.kr-local-results { min-width:0; }
+.kr-local-results .kr-x-place { padding:9px 0; }
+.kr-local-results .kr-x-place .kr-storeart { width:64px; height:62px; border-radius:14px; }
+.kr-local-results .kr-x-place-name strong { font-size:16px; }
+.kr-local-results .kr-save { background:var(--koma-r-tint); }
+.kr-local-more { display:flex; flex-wrap:wrap; gap:8px; border-top:1px solid var(--koma-r-line); padding-top:8px; }
+.kr-local-more button { padding:0 12px; border-radius:12px; font-weight:650; background:var(--koma-r-tint); }
+
+.kr-local-results .kr-status::before { margin-right:5px; }
+
+/* Renaissance city atlas: local OSM geometry, never a tile API at runtime. */
+.kr-atlas-stack { border:1px solid var(--koma-r-line); border-radius:22px; overflow:hidden; background:var(--koma-r-paper); }
+.kr-atlas-surface { position:relative; isolation:isolate; height:clamp(225px,33dvh,304px); overflow:hidden; background:var(--koma-r-tint); }
+.kr-atlas-surface > svg { position:absolute; inset:0; width:100%; height:100%; }
+.kr-atlas-surface > svg[data-zoomed] { touch-action:none; cursor:grab; }
+.kr-atlas-surface > svg[data-zoomed]:active { cursor:grabbing; }
+.kr-atlas-surface svg > path { fill:none; vector-effect:non-scaling-stroke; stroke-linejoin:round; stroke-linecap:round; }
+.kr-atlas-water { stroke:var(--koma-r-palm); stroke-width:7; opacity:.48; }
+.kr-atlas-lanes { stroke:var(--koma-r-muted); stroke-width:1; opacity:.34; }
+.kr-atlas-roads { stroke:var(--koma-r-accent); stroke-width:1.55; opacity:.48; }
+.kr-atlas-road-name { fill:var(--koma-r-ink); stroke:var(--koma-r-tint); stroke-width:6; paint-order:stroke; font-weight:700; text-anchor:middle; }
+.kr-atlas-pins { position:absolute; inset:0; pointer-events:none; }
+.kr-atlas-pins button { position:absolute; transform:translate(-50%,-50%); width:44px; height:44px; min-height:44px; display:grid; place-items:center; pointer-events:auto; }
+.kr-atlas-pins button > span { display:grid; place-items:center; width:32px; height:32px; border-radius:50%; color:var(--koma-r-ink); background:var(--koma-r-paper); border:1px solid var(--koma-r-muted); }
+.kr-atlas-pins button[data-available] > span { color:var(--koma-r-green); border-color:var(--koma-r-green); }
+.kr-atlas-pins button[aria-pressed=true] { z-index:1; }
+.kr-atlas-pins button[aria-pressed=true] > span { color:var(--koma-r-bg); background:var(--koma-r-ink); border:2px solid var(--koma-r-accent); width:36px; height:36px; }
+.kr-atlas-you { position:absolute; width:14px; height:14px; border-radius:50%; background:var(--koma-r-palm); border:2px solid var(--koma-r-cream); transform:translate(-50%,-50%); }
+.kr-atlas-controls { position:absolute; top:8px; right:8px; display:flex; flex-direction:column; border:1px solid var(--koma-r-line); border-radius:14px; background:var(--koma-r-paper); }
+.kr-atlas-controls button { display:grid; place-items:center; width:44px; height:44px; }
+.kr-atlas-controls button + button { border-top:1px solid var(--koma-r-line); }
+.kr-atlas-controls button:disabled { opacity:.42; }
+.kr-atlas-demo,.kr-atlas-credit { position:absolute; color:var(--koma-r-muted); background:var(--koma-r-paper); padding:4px 9px; font-size:11px; border-radius:30px; font-weight:700; }
+.kr-atlas-demo { top:10px; left:10px; }
+.kr-atlas-credit { bottom:3px; left:7px; display:flex; align-items:center; min-height:44px; text-decoration:underline; }
+.kr-atlas-credit:focus-visible,.kr-atlas-credit:hover { background:var(--koma-r-paper); color:var(--koma-r-ink); }
+.kr-atlas-unavailable { display:grid; justify-items:center; align-content:center; gap:8px; height:100%; padding:12px; }
+.kr-atlas-location { padding:8px 12px 0; color:var(--koma-r-muted); margin:0; }
+.kr-atlas-drawer { position:relative; padding:0 10px 10px; }
+.kr-atlas-handle { display:flex; align-items:center; gap:8px; width:100%; position:relative; text-align:left; font-weight:750; min-height:52px; padding:12px 5px 4px; touch-action:pan-x; }
+.kr-atlas-handle::before { content:""; width:40px; height:4px; border-radius:6px; background:var(--koma-r-muted); position:absolute; top:5px; left:calc(50% - 20px); }
+.kr-atlas-handle small { margin-left:auto; color:var(--koma-r-muted); font-weight:600; }
+.kr-atlas-venue { display:flex; align-items:center; gap:5px; padding:6px 7px; border-radius:14px; background:var(--koma-r-bg); }
+.kr-atlas-ficha { min-width:0; flex:1; display:flex; align-items:center; text-align:left; gap:9px; }
+.kr-atlas-ficha > span:nth-child(2) { flex:1; min-width:0; display:grid; gap:1px; }
+.kr-atlas-ficha strong { font:700 17px/1.13 var(--koma-r-serif); }
+.kr-atlas-ficha small { font-size:12px; color:var(--koma-r-muted); }
+.kr-atlas-ficha img,.kr-atlas-ficha .kr-storeart { width:clamp(64px,19vw,80px); height:70px; object-fit:cover; border-radius:10px; flex:none; }
+.kr-atlas-ficha > svg { flex:none; color:var(--koma-r-accent); }
+.kr-atlas-venue > .kr-save { flex:none; }
+#kr-atlas-guide-list:not([hidden]) { display:grid; gap:12px; }
+@media (max-height:710px) {
+  .kr-local-guide { padding-top:10px; }
+  .kr-atlas-surface { height:167px; }
+  .kr-atlas-ficha img,.kr-atlas-ficha .kr-storeart { height:62px; }
+  .kr-atlas-controls { display:grid; grid-template-columns:1fr 1fr; }
+  .kr-atlas-controls button + button { border-top:0; }
+  .kr-atlas-controls button:nth-child(even) { border-left:1px solid var(--koma-r-line); }
+  .kr-atlas-controls button:nth-child(n+3) { border-top:1px solid var(--koma-r-line); }
+}
+.kr-atlas:focus-visible { outline:2px solid var(--koma-r-accent); outline-offset:-3px; }
+
+/* Editorial Guide: a single art slot, with an honest monogram fallback. */
+.kr-guide-views { display:flex; flex:none; align-items:center; gap:2px; padding:2px; border:1px solid var(--koma-r-line); border-radius:26px; background:var(--koma-r-paper); }
+.kr-guide-views button { display:flex; align-items:center; justify-content:center; gap:4px; min-height:44px; padding:0 8px; border-radius:24px; font-size:12px; font-weight:700; }
+.kr-guide-views button[aria-pressed=true] { color:var(--koma-r-bg); background:var(--koma-r-ink); }
+.kr-local-guide { padding-bottom:clamp(28px,5dvh,48px); }
+.kr-local-guide button { scroll-margin-bottom:calc(var(--koma-r-dock) + 12px); }
+.kr-guide-art { display:grid; flex:none; width:64px; height:62px; border-radius:13px; place-items:center; overflow:hidden; object-fit:cover; }
+.kr-guide-monogram { position:relative; color:var(--koma-r-ink); background:var(--koma-r-tint); border:1px solid var(--koma-r-line); }
+.kr-guide-monogram::before { content:""; position:absolute; inset:5px; border:1px solid currentColor; opacity:.24; border-radius:9px; }
+.kr-guide-monogram strong { font:680 23px/1 var(--koma-r-serif); place-self:center; margin-top:-4px; }
+.kr-guide-monogram svg { position:absolute; right:7px; bottom:6px; }
+.kr-guide-monogram[data-kind="coffee"] { background:var(--koma-r-palm); color:var(--koma-r-cream); }
+.kr-guide-monogram[data-kind="pizza"],.kr-guide-monogram[data-kind="dessert"] { background:var(--koma-r-berry); color:var(--koma-r-cream); }
+.kr-guide-monogram[data-kind="marmita"],.kr-guide-monogram[data-kind="regional"] { background:var(--koma-r-corn); color:var(--koma-r-black); }
+.kr-guide-benefit,.kr-local-guide .kr-local-rail .kr-guide-club-chip { display:inline-flex; align-items:center; gap:4px; width:max-content; color:var(--koma-r-corn); background:var(--koma-r-palm); border:1px solid var(--koma-r-corn); border-radius:16px; padding:1px 8px; }
+.kr-local-guide .kr-local-rail .kr-guide-club-chip[aria-pressed=true] { background:var(--koma-r-corn); color:var(--koma-r-black); }
+.kr-atlas-drawer { border-radius:17px 17px 0 0; background:var(--koma-r-paper); margin-top:-12px; }
+.kr-atlas-credit { bottom:12px; }
+.kr-atlas-venue { padding:7px; }
+.kr-atlas-ficha > .kr-guide-art { width:clamp(66px,23vw,92px); height:clamp(69px,23vw,92px); border-radius:15px; }
+.kr-atlas-ficha .kr-atlas-ver-ficha { color:var(--koma-r-accent); font-weight:750; margin-top:3px; }
+@media (max-height:710px) {
+  .kr-atlas-ficha > .kr-guide-art { height:66px; }
+}
+@media (max-width:355px) {
+  .kr-guide-views button { padding:0 7px; }
+  .kr-guide-views button svg { display:none; }
+}

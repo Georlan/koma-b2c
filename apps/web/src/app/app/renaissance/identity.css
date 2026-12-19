@@ -252,3 +252,9 @@
 .ki-almanac dl div { padding:10px; border-block-start:1px solid var(--koma-r-line); }
 .ki-almanac dt { font-size:.85rem; }
 .ki-almanac dd { margin:4px 0 0; font-size:1.5rem; font-variant-numeric:tabular-nums; }
+.ki-journal-placement{flex-wrap:wrap;gap:0 12px}
+.ki-journal-placement .ki-text-btn{min-height:44px}
+.ki-journal-search{display:flex;gap:6px;align-items:center}
+.ki-journal-search .kr-find{min-width:0;flex:1}
+.ki-journal-search input{width:100%;min-height:44px}
+.ki-journal-search input::-webkit-search-cancel-button{appearance:none}

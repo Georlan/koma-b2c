@@ -47,3 +47,18 @@
   .kr-club-page h1{font-size:44px}
 }
 .kr-welcome-art .kr-welcome-sign{background:var(--koma-r-cream);padding:2% 3%;clip-path:polygon(0 4%,98% 0,100% 94%,2% 100%)}
+
+.kr-theme-controls{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:10px}
+.kr .kr-theme-toggle{flex:none}
+.kr-theme-controls .kr-field{min-width:0}
+.kr-theme-toggle .kr-theme-moon,.kr-theme-toggle .kr-theme-sun{display:none}
+:root[data-koma-theme="light"] .kr-theme-toggle .kr-theme-moon,
+:root[data-koma-theme="dark"] .kr-theme-toggle .kr-theme-sun{display:block}
+
+/* Opt out of the native crossfade only during the KÔMI reveal. */
+:root[data-komi-theme-reveal]::view-transition-group(root),
+:root[data-komi-theme-reveal]::view-transition-old(root),
+:root[data-komi-theme-reveal]::view-transition-new(root){animation:none;mix-blend-mode:normal}
+:root[data-komi-theme-reveal]::view-transition-image-pair(root){isolation:isolate}
+:root[data-komi-theme-reveal]::view-transition{pointer-events:none}
+:root[data-komi-theme-reveal]::view-transition-new(root){clip-path:url("#komi-theme-bubbles")}

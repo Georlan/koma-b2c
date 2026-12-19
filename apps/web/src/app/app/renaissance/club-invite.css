@@ -1,0 +1,30 @@
+.kr-club-invite{display:grid;gap:18px}
+.kr-pass-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border:1px solid var(--koma-r-line);border-radius:13px;background:var(--koma-r-bg)}
+.kr-pass-tabs button{min-height:44px;border-radius:9px;font-size:.88rem;font-weight:730;color:var(--koma-r-muted)}
+.kr-pass-tabs button[aria-selected=true]{background:var(--koma-r-tint);color:var(--koma-r-ink);box-shadow:0 1px 0 var(--koma-r-line)}
+.kr-pass-card{position:relative;isolation:isolate;overflow:hidden;display:grid;gap:15px;padding:17px 17px 0;
+  background:var(--koma-r-palm);color:var(--koma-r-cream);border-radius:15px;
+  border:1px solid color-mix(in srgb,var(--koma-r-cream) 25%,var(--koma-r-palm))}
+.kr-pass-card-label,.kr-pass-stub{display:flex;justify-content:space-between;align-items:center;gap:10px;
+  font-size:.66rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase;font-variant-numeric:tabular-nums}
+.kr-pass-card strong{position:relative;font:720 clamp(29px,8vw,42px)/.98 var(--koma-r-serif);letter-spacing:-.04em}
+.kr-pass-imprint{position:absolute;z-index:-1;right:12px;top:45px;display:grid;place-items:center;width:76px;height:76px;
+  transform:rotate(-12deg);border-radius:50%;color:var(--koma-r-corn);border:2px double currentColor;
+  background:var(--koma-r-palm);box-shadow:0 0 0 5px color-mix(in srgb,var(--koma-r-corn) 15%,transparent)}
+.kr-pass-stub{border-block-start:1px dashed color-mix(in srgb,var(--koma-r-cream) 54%,transparent);min-height:47px;position:relative}
+.kr-pass-stub::before,.kr-pass-stub::after{content:"";position:absolute;top:-8px;width:15px;height:15px;border-radius:50%;background:var(--koma-r-paper)}
+.kr-pass-stub::before{left:-25px}.kr-pass-stub::after{right:-25px}
+.kr-pass-stub span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kr-club-invite p{color:var(--koma-r-muted);font-size:.875rem;line-height:1.5;margin-block:11px 0}
+.kr-club-invite h3{font:690 1.35rem/1.05 var(--koma-r-serif);margin-block:12px 0}
+.kr-pass-photo-pair{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.kr-pass-photo-pair img{display:block;width:100%;height:auto;aspect-ratio:1.25;object-fit:cover;border-radius:12px}
+.kr-pass-fact{display:flex;align-items:center;gap:7px;margin-top:12px;font-size:.76rem;color:var(--koma-r-ink)}
+.kr-pass-fact svg{flex:none;color:var(--koma-r-accent)}
+.kr .kr-pass-cta{justify-content:space-between;box-shadow:0 3px 0 color-mix(in srgb,var(--koma-r-orange) 65%,var(--koma-r-black))}
+.kr .kr-pass-cta:active{transform:translateY(2px)}
+@media(max-width:350px){
+  .kr-pass-card{gap:13px}
+  .kr-pass-imprint{right:9px;width:53px;height:53px;top:46px}
+  .kr-pass-imprint svg{width:34px}
+}

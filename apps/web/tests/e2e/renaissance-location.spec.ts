@@ -31,8 +31,8 @@ test('endereço com apelido persiste no perfil local e o mascote abre o Clube', 
   await expect(mascot.locator('img[src$="entry-v2/face.png"]')).toBeVisible();
   await expect(mascot.locator('.kr-marmitinha')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   await mascot.click();
-  await expect(page).toHaveURL(/#club$/);
-  await expect(page.getByRole('heading', { name: 'Clube KÔMI' })).toBeVisible();
+  await expect(page).toHaveURL(/#home$/);
+  await expect(page.getByRole('dialog',{name:'Clube KÔMI'}).getByRole('heading', { name: 'Clube KÔMI' })).toBeVisible();
 });
 
 test('último endereço na Home; a troca por distância só é oferecida ao concluir entrega', async ({ page, context }) => {

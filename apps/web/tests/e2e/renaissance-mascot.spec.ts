@@ -86,7 +86,13 @@ for (const colorScheme of ['light', 'dark'] as const) {
     const inactive = await colors();
     expect(inactive.actual).toBe(inactive.orange);
     await mascot.click();
+    const drawer=page.getByRole('dialog',{name:'Clube KÔMI'});
+    await expect(drawer.getByRole('heading', { name: 'Clube KÔMI' })).toBeVisible();
+    await expect(page).toHaveURL(/#home$/);
+    await drawer.getByRole('button',{name:'Fechar'}).click();
+    await club.click();
     await expect(club).toHaveAttribute('aria-current', 'page');
+    if (await page.evaluate(() => matchMedia('(hover: hover)').matches)) await page.mouse.move(1,1);
     const active = await colors();
     expect(active.actual).toBe(active.orange);
     expect(await club.evaluate(button => getComputedStyle(button, '::after').top)).toBe('2px');
@@ -120,7 +126,7 @@ test('favicon responde e as duas faces Fraunces carregam de arquivos locais', as
   expect(fonts.every(url => new URL(url).origin === new URL(page.url()).origin)).toBe(true);
 });
 
-test('dica do Clube persiste até abrir o Clube sem deslocar ou notificar o sino', async ({page})=>{
+test('dica do Clube abre gaveta e volta sempre à Home', async ({page})=>{
   await page.clock.install();
   await page.goto('/app/renaissance#home');
   const mascot=page.getByRole('button',{name:/Marmitinha, abrir Clube KÔMI/});
@@ -140,11 +146,22 @@ test('dica do Clube persiste até abrir o Clube sem deslocar ou notificar o sino
   await page.clock.fastForward(1500);
   await expect(page.getByRole('button',{name:'Benefícios do Clube'})).toBeVisible();
   await page.getByRole('button',{name:'Benefícios do Clube'}).click();
-  await expect(page).toHaveURL(/#club$/);
+  const drawer=page.getByRole('dialog',{name:'Clube KÔMI'});
+  await expect(drawer).toBeVisible();
+  await expect(drawer).toHaveAttribute('data-variant','side');
+  await expect(page).toHaveURL(/#home$/);
+  await expect(page.locator('.kr-dock [data-tab="home"]')).toHaveAttribute('aria-current','page');
+  await drawer.getByRole('button',{name:'Fechar'}).click();
+  await expect(cue).toBeVisible();
+  await expect(cue).toBeFocused();
+  await page.getByRole('button',{name:'Diário',exact:true}).click();
   await page.getByRole('button',{name:'Início',exact:true}).click();
+  await expect(cue).toBeVisible();
   await page.reload();
-  await page.clock.fastForward(1500);
-  await expect(page.getByRole('button',{name:'Benefícios do Clube'})).toHaveCount(0);
+  await expect(cue).toBeVisible();
+  await bell.click();
+  await expect(page.getByRole('dialog',{name:'Avisos'})).toBeVisible();
+  await page.keyboard.press('Escape');
   expect((await page.getByRole('banner').boundingBox())!.height).toBe(headerHeight);
 });
 
@@ -230,13 +247,14 @@ test('balão cabe na linha com a Marmitinha, respeita zoom e some em cidade sem 
   await expect(invite).toHaveCount(0);
   await expect(mascot).toBeVisible();
   await mascot.press('Enter');
-  await expect(page.getByText('Sem cobertura nesta cidade')).toBeVisible();
-  await page.getByRole('button',{name:'Início',exact:true}).click();
+  await expect(page.getByText(/Sem cobertura nesta cidade/)).toBeVisible();
+  await page.getByRole('dialog',{name:'Clube KÔMI'}).getByRole('button',{name:'Fechar'}).click();
   await page.getByRole('button',{name:/Escolher localização/}).click();
   await page.getByRole('dialog').getByRole('button',{name:'Limoeiro do Norte',exact:true}).click();
   await expect(invite).toBeVisible();
   await invite.press('Enter');
-  await expect(page).toHaveURL(/#club$/);
+  await expect(page.getByRole('dialog',{name:'Clube KÔMI'})).toBeVisible();
+  await expect(page).toHaveURL(/#home$/);
 });
 
 
@@ -255,6 +273,54 @@ test('indicador do dock tem respiro e o aviso segue a ordem do teclado',async({p
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button',{name:'Benefícios do Clube'})).toBeFocused();
   await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog',{name:'Clube KÔMI'})).toBeVisible();
+  await expect(page).toHaveURL(/#home$/);
+  await expect(page.locator('.kr-dock [data-tab=home]')).toHaveAttribute('aria-current','page');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button',{name:'Benefícios do Clube'})).toBeFocused();
+  await tabs.nth(2).click();
   await expect(page).toHaveURL(/#club$/);
   await expect(tabs.nth(2)).toHaveAttribute('aria-current','page');
+});
+
+
+test('toque encena a batida do sino e amassa a pílula antes da gaveta',async({page,hasTouch})=>{
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.goto('/app/renaissance#home');
+  const cue=page.getByRole('button',{name:'Benefícios do Clube'});
+  await cue.evaluate(node=>node.addEventListener('click',()=>{
+    const header=node.closest('header')!;
+    requestAnimationFrame(()=>{
+      const bell=header.querySelector('.kr-inbox-bell svg')!;
+      const pill=header.querySelector('.kr-club-cue-surface')!;
+      document.documentElement.dataset.clubMotion=[getComputedStyle(bell).animationName,getComputedStyle(pill).animationName].join('/');
+    });
+  },{once:true}));
+  if(hasTouch) await cue.tap(); else await cue.click();
+  await expect(page.locator('html')).toHaveAttribute('data-club-motion','kr-club-bell-strike/kr-club-cue-crush');
+  await expect(page.getByRole('dialog',{name:'Clube KÔMI'})).toBeVisible();
+  await expect(page).toHaveURL(/#home$/);
+});
+
+
+test('Marmitinha lança o passe, abas da gaveta funcionam e o Clube completo é opcional',async({page,hasTouch})=>{
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.goto('/app/renaissance#home');
+  const mascot=page.getByRole('button',{name:/Marmitinha, abrir Clube/});
+  if(hasTouch) await mascot.tap(); else await mascot.press('Enter');
+  const pass=page.locator('.kr-club-flying-pass');
+  await expect(pass).toHaveCSS('animation-name','kr-club-pass-flight');
+  await expect(pass).toHaveCSS('animation-duration','0.62s');
+  const drawer=page.getByRole('dialog',{name:'Clube KÔMI'});
+  await expect(drawer.getByRole('tab',{name:'Seu passe'})).toHaveAttribute('aria-selected','true');
+  await expect(drawer.getByRole('tabpanel')).toHaveText(/Seu passe/);
+  await expect(drawer.getByText('Sua economia')).toHaveCount(0);
+  await drawer.getByRole('tab',{name:'Seu passe'}).press('ArrowRight');
+  await expect(drawer.getByRole('tab',{name:'Benefícios'})).toBeFocused();
+  await expect(drawer.getByRole('tabpanel').locator('img')).toHaveCount(2);
+  await expect(page).toHaveURL(/#home$/);
+  await drawer.getByRole('button',{name:'Ver Clube completo'}).click();
+  await expect(page).toHaveURL(/#club$/);
+  await expect(drawer).toHaveCount(0);
+  await expect(page.getByText('Sua economia')).toBeVisible();
 });

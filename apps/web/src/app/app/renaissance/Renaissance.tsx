@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef, useState, useCallback, useTransition, type ReactNode } from 'react';
-import { ArrowLeft, X, Bell, ReceiptText, ShoppingBag } from 'lucide-react';
+import { useEffect, useLayoutEffect, useRef, useState, useCallback, useTransition, type MouseEvent, type ReactNode } from 'react';
+import { ArrowLeft, X, Bell, ReceiptText, ShoppingBag, TicketCheck } from 'lucide-react';
 import { MarmitinhaArt } from './MarmitinhaArt';
-import { CLUB_HOME_INVITE_LABEL, CLUB_HOME_INVITE_REVISION, shouldShowClubHomeInvite } from '@koma-b2c/domain/prototype-club-home';
+import { CLUB_HOME_INVITE_LABEL, CLUB_HOME_NAME, shouldShowClubHomeInvite } from '@koma-b2c/domain/prototype-club-home';
 import { RENAISSANCE_CATALOG } from '@koma-b2c/domain/renaissance-catalog';
 import { BADGES, CASHEW, grantAwards } from '@koma-b2c/domain/identity-engine';
 import { toggleJournalFavorite } from '@koma-b2c/domain/prototype-journal';
@@ -22,6 +22,7 @@ import { Home, HomeSkeleton } from './Home';
 import { Table } from './Table';
 import { Commerce } from './Commerce';
 import { Account } from './Account';
+import { ClubInvite } from './ClubInvite';
 import { Explore } from './Explore';
 import { IdentityView } from './Identity';
 import { LocationSelector } from './LocationSelector';
@@ -73,7 +74,7 @@ function Inbox(){
   const unread=keys.filter(k=>!data.seen.includes(k)).length;
   function visit(screen:Screen,id?:string){setOpen(false);go(screen,id)}
   return <>
-    <button className="kr-icon kr-header-action" aria-label={'Avisos e pedidos'+(unread?', '+unread+' novos':'')}
+    <button className="kr-icon kr-header-action kr-inbox-bell" aria-label={'Avisos e pedidos'+(unread?', '+unread+' novos':'')}
       aria-haspopup="dialog" onClick={()=>{setOpen(true);if(unread)update({seen:keys})}}>
       <Bell size={22}/>{!!unread && <b className="kr-count">{unread}</b>}
     </button>
@@ -93,20 +94,15 @@ function Inbox(){
     </Sheet>}
   </>;
 }
-function ClubMascot({open,invite}: {open:()=>void;invite:boolean}){
-  const {update}=useSession();
+function ClubMascot({open,invite,expanded,launching,onLanding}: {open:(event:MouseEvent<HTMLButtonElement>)=>void;invite:boolean;expanded:boolean;launching:boolean;onLanding:()=>void}){
   const [ready,setReady]=useState(false);
   useEffect(()=>{
     const show=window.setTimeout(()=>setReady(true),650);
     return ()=>window.clearTimeout(show);
   },[]);
-  function openClub(){
-    if(invite)update({clubCueRevision:CLUB_HOME_INVITE_REVISION});
-    open();
-  }
   return <div className="kr-club-anchor">
     {invite && <button type="button" className="kr-club-cue" data-ready={ready || undefined}
-      aria-label={CLUB_HOME_INVITE_LABEL} onClick={openClub}>
+      aria-label={CLUB_HOME_INVITE_LABEL} aria-haspopup="dialog" aria-expanded={expanded} onClick={open}>
       <span className="kr-club-cue-surface" aria-hidden="true">
         <span className="kr-club-cue-shine"/>
         <span className="kr-club-cue-label kr-club-cue-short">Clube</span>
@@ -115,26 +111,45 @@ function ClubMascot({open,invite}: {open:()=>void;invite:boolean}){
     </button>}
     <button type="button" className="kr-icon kr-header-action kr-club-mascot"
       data-cue={invite && ready || undefined} data-ready={ready || undefined}
-      aria-label="Marmitinha, abrir Clube KÔMI" onClick={openClub}>
+      aria-label="Marmitinha, abrir Clube KÔMI" aria-haspopup="dialog" aria-expanded={expanded} onClick={open}>
       <MarmitinhaArt/>
     </button>
+    {launching && <span className="kr-club-flying-pass" aria-hidden="true" onAnimationEnd={onLanding}><TicketCheck size={22}/></span>}
   </div>;
 }
 
 function Header({clubInvite}:{clubInvite:boolean}){
   const {route, go, back} = useKomi();
   const {cart} = useSession();
+  const [club,setClub]=useState<'idle'|'pill'|'mascot'|'open'>('idle');
+  useEffect(()=>{
+    if(club!=='pill' && club!=='mascot')return;
+    // A fallback keeps the drawer usable if playback stops mid-flight.
+    const open=window.setTimeout(()=>setClub('open'),700);
+    return ()=>window.clearTimeout(open);
+  },[club]);
+  function openClub(event:MouseEvent<HTMLButtonElement>){
+    if(club!=='idle')return;
+    event.currentTarget.focus({preventScroll:true});
+    const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setClub(reduced ? 'open' : event.currentTarget.classList.contains('kr-club-cue') ? 'pill' : 'mascot');
+  }
   const showBack = personal.includes(route.screen) && (!['profile','journal'].includes(route.screen)||route.id)
     || route.screen==='creator'||route.screen==='mesa';
   const showBag = cart.totalCount>0 && !['home','explore'].includes(route.screen);
-  return <header className="kr-header local-header" role="banner">
+  return <header className="kr-header local-header" data-club-impact={club==='pill' || club==='mascot' ? club : undefined} role="banner">
     {showBack && <button className="kr-icon" aria-label="Voltar" onClick={back}><ArrowLeft/></button>}
     <LocationSelector/>
     {showBag && <button className="kr-icon" aria-label={'Sacola, '+cart.totalCount+' itens'} onClick={()=>go('cart')}>
       <ShoppingBag size={22}/><b key={cart.pulse} className="kr-count">{cart.totalCount}</b>
     </button>}
     <Inbox key={route.screen}/>
-    {route.screen==='home' && <ClubMascot open={()=>go('club')} invite={clubInvite}/>}
+    {route.screen==='home' && <>
+      <ClubMascot open={openClub} invite={clubInvite} expanded={club==='open'} launching={club==='pill' || club==='mascot'} onLanding={()=>setClub('open')}/>
+      {club==='open' && <Sheet title={CLUB_HOME_NAME} variant="side" close={()=>setClub('idle')}>
+        <ClubInvite/>
+      </Sheet>}
+    </>}
   </header>;
 }
 
@@ -294,7 +309,7 @@ function App({seed,setSeed}:{seed:Seed;setSeed:(s:Seed)=>void}){
     else setShareText(copy);
   }
   const {identity,discovery,city,saved,sound,dataSaver,isPublic}=data;
-  const clubInvite=route.screen==='home' && shouldShowClubHomeInvite(city,RENAISSANCE_CATALOG,data.clubCueRevision);
+  const clubInvite=route.screen==='home' && shouldShowClubHomeInvite(city,RENAISSANCE_CATALOG);
   return <SessionContext.Provider value={{member,members:seed.members,data,update,account,cart}}>
     <KomiContext.Provider value={{route,go,back,city,catalog:RENAISSANCE_CATALOG,name:member.name,identity,setIdentity,saved,toggleSaved,favorite,discovery,setDiscovery:next=>update({discovery:next}),share,notify,sound,dataSaver,isPublic}}>
       <div className="kr" data-screen={route.screen}>

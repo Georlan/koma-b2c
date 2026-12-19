@@ -62,3 +62,6 @@
 :root[data-komi-theme-reveal]::view-transition-image-pair(root){isolation:isolate}
 :root[data-komi-theme-reveal]::view-transition{pointer-events:none}
 :root[data-komi-theme-reveal]::view-transition-new(root){clip-path:url("#komi-theme-bubbles")}
+
+.kr-sheet[data-variant=side] .kr-club-page{grid-template-columns:minmax(0,1fr)}
+.kr-sheet[data-variant=side] .kr-club-page>*{grid-area:auto}

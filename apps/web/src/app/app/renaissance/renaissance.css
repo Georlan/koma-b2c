@@ -180,3 +180,44 @@ body:has(.kr dialog[open]){overflow:hidden}
 .kr-sheet[data-variant=above-dock]{margin:auto auto calc(var(--koma-r-dock) + 8px);width:min(calc(100vw - 24px),438px);max-height:min(54dvh,calc(100dvh - var(--koma-r-dock) - 24px));border-radius:20px;border:1px solid var(--koma-r-line)}
 .kr-sheet[data-variant=above-dock] .kr-page{padding-bottom:18px}
 .kr-home-uncovered-links{flex-wrap:wrap;gap:2px 16px}
+
+/* Only the visible layers move: the bell and invitation keep their touch targets. */
+.kr .kr-club-cue-surface{
+  font-weight:810;box-shadow:0 3px 0 color-mix(in srgb,var(--koma-r-accent) 53%,var(--koma-r-black));
+  border:1px solid color-mix(in srgb,var(--koma-r-accent) 82%,var(--koma-r-cream));
+  transform-origin:100% 55%;
+}
+.kr .kr-club-cue-surface::after{border-radius:1px}
+@media(prefers-reduced-motion:no-preference){
+  .kr-header[data-club-impact=true] .kr-inbox-bell>svg{
+    position:relative;z-index:3;animation:kr-club-bell-strike 240ms both;pointer-events:none
+  }
+  .kr-header[data-club-impact=true] .kr-club-cue-surface{animation:kr-club-cue-crush 240ms both}
+}
+@keyframes kr-club-bell-strike{
+  0%{transform:none}
+  26%{transform:translateX(-4px) rotate(-21deg) scale(.92,1.12)}
+  55%{transform:translateX(27px) rotate(24deg) scale(1.15,.89)}
+  76%{transform:translateX(13px) rotate(10deg)}
+  100%{transform:none}
+}
+@keyframes kr-club-cue-crush{
+  0%,40%{transform:none}
+  59%{transform:translateY(3px) rotate(4deg) scale(.74,.68)}
+  79%{transform:translateY(-1px) rotate(-2deg) scale(1.04,1.07)}
+  100%{transform:none}
+}
+
+.kr-sheet[data-variant=side]{
+  inset:0;margin-block:0;margin-inline:auto max(0px,calc((100vw - 780px) / 2));
+  inline-size:min(404px,calc(100vw - 26px));max-inline-size:none;
+  block-size:100dvh;max-block-size:none;border:0;border-inline-start:1px solid var(--koma-r-line);
+  border-radius:20px 0 0 20px;
+}
+.kr-sheet[data-variant=side][open]{animation:kr-club-drawer-enter 280ms var(--koma-r-ease) both}
+.kr-sheet[data-variant=side]>.kr-page{
+  padding-block-start:max(var(--koma-r-gap),env(safe-area-inset-top));
+  padding-inline-end:max(var(--koma-r-gap),env(safe-area-inset-right));
+}
+.kr-sheet[data-variant=side] h2{font:700 clamp(23px,6vw,30px)/1.1 var(--koma-r-serif);letter-spacing:-.04em}
+@keyframes kr-club-drawer-enter{from{transform:translateX(100%)}to{transform:none}}

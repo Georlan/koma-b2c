@@ -1,6 +1,6 @@
 import { privateReviews } from '@koma-b2c/domain/consumer-profile';
-import { useState, useEffect, useRef, type MouseEvent } from 'react';
-import { ArrowLeft, Ellipsis, Heart, Share2, Star, Search, MapPin, BookOpen, Play, Clock, ShoppingBag, ChevronRight, Store, Utensils, Plus, Minus, Trash2, Check, ChevronDown } from 'lucide-react';
+import { useState, useEffect, useRef, type CSSProperties, type MouseEvent } from 'react';
+import { ArrowLeft, ArrowUpRight, Ellipsis, Heart, Share2, Star, Search, MapPin, BookOpen, Play, Clock, ShoppingBag, ChevronRight, Store, Utensils, Plus, Minus, Trash2, Check, ChevronDown } from 'lucide-react';
 import {
   checkPrototypeConfiguration, getPrototypeMenuPriceFrom, getPrototypeQuantityLimit, getPrototypeUnitPriceCents,
   type PrototypeRestaurant, type PrototypeMenuItem,
@@ -198,6 +198,23 @@ function Menu({store,notice,canOrder}:{store:PrototypeRestaurant;notice:string|n
     </Sheet>}
   </div>;
 }
+function StoreRating({value,count}:{value:number;count:number}){
+  const score=value.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1});
+  return <span className="kr-title-rating" role="img" aria-label={`${score} de 5, ${count} avaliações`}>
+    <span className="kr-rating-stars" aria-hidden="true">
+      {Array.from({length:5},(_,index)=>{
+        const fill=Math.round(Math.min(1,Math.max(0,value-index))*100);
+        return <span className="kr-rating-star" key={index}
+          style={{'--kr-star-unfilled':100-fill+'%','--kr-star-delay':120+index*81+'ms'} as CSSProperties}>
+          <Star className="kr-rating-outline" size={12} strokeWidth={1.65}/>
+          {fill>0 && <Star className="kr-rating-ink" size={12} strokeWidth={1.65} fill="currentColor"/>}
+        </span>;
+      })}
+    </span>
+    <b aria-hidden="true">{score}</b>
+  </span>;
+}
+
 export function Restaurant({store}:{store:PrototypeRestaurant}){
   const {go,city}=useKomi();
   const {cart}=useSession();
@@ -210,9 +227,12 @@ export function Restaurant({store}:{store:PrototypeRestaurant}){
   const hasMap=city===store.city && !!store.marketplace?.location;
   const deliveryModes=[summary.delivery?'Entrega':null,summary.pickup?'Retirada':null,summary.dineIn?'Salão':null].filter(Boolean);
   const hasRating=hasVerifiedCatalogRating(store);
+  const split=store.name.trim().lastIndexOf(' ');
+  const titleStart=split===-1?'':store.name.slice(0,split)+' ';
+  const titleEnd=split===-1?store.name:store.name.slice(split+1);
   const location=<>
     <MapPin size={19} aria-hidden="true"/>
-    <span className="kr-fact-value"><span>{commercial.address?'Endereço':'Localização'}</span>
+    <span className="kr-fact-value"><span className="kr-read">{commercial.address?'Endereço: ':'Localização: '}</span>
       <strong>{commercial.address || [store.neighborhood,store.city].filter(Boolean).join(' · ')}</strong></span>
   </>;
   function select(section:RestaurantSection){
@@ -227,29 +247,32 @@ export function Restaurant({store}:{store:PrototypeRestaurant}){
     <div className="kr-page kr-stack">
       <header className="kr-store-head">
         <span className="kr-label">{store.category}</span>
-        <h1 className="kr-title">{store.name}</h1>
-        {(!sheet.canOrder || hasRating) && <div className="kr-row kr-ficha-facts">
-          {!sheet.canOrder && <span className="kr-status" data-state={sheet.hasMenu?'fechada':'guia'}>{sheet.label}</span>}
+        <h1 className="kr-title kr-store-title" aria-label={store.name}>
+          {hasRating ? <>{titleStart}<span className="kr-title-tail" data-wrap={titleEnd.length>16||undefined}>{titleEnd}{' '}
+            <StoreRating value={store.verifiedRating} count={store.verifiedCount}/>
+          </span></> : store.name}
+        </h1>
+        {!sheet.canOrder && <div className="kr-row kr-ficha-facts">
+          <span className="kr-status" data-state={sheet.hasMenu?'fechada':'guia'}>{sheet.label}</span>
           {summary.stateDetail && summary.availability==='fechada' && summary.stateDetail!=='Horário não informado' &&
             <span className="kr-muted">{summary.stateDetail}</span>}
-          {hasRating && <span className="kr-rating"><Star fill="currentColor" size={14} aria-hidden="true"/>{store.verifiedRating.toFixed(1).replace('.',',')} ({store.verifiedCount})</span>}
         </div>}
         <div className="kr-restaurant-facts" aria-label="Informações do restaurante" role="group">
+          {sheet.directions
+            ? <a className="kr-fact-location" href={sheet.directions} target="_blank" rel="noreferrer" aria-label={'Como chegar: '+commercial.address}>
+                {location}<span className="kr-fact-map">Rotas <ArrowUpRight size={13} aria-hidden="true"/></span>
+              </a>
+            : hasMap
+              ? <button className="kr-fact-location" type="button" onClick={()=>go('map','all',store.id)}>
+                  {location}<span className="kr-fact-map">Mapa <ArrowUpRight size={13} aria-hidden="true"/></span>
+                </button>
+              : <div className="kr-fact-location">{location}</div>}
           {sheet.canOrder && <dl className="kr-order-facts">
             <div><dt>Pedido mínimo</dt><dd data-unknown={commercial.minimumCents===null||undefined}>
               {commercial.minimumCents===null?'Não informado':commercial.minimumCents===0?'Sem mínimo':formatMoney(commercial.minimumCents)}
             </dd></div>
             {!!deliveryModes.length && <div><dt>Atendimento</dt><dd>{deliveryModes.join(' · ')}</dd></div>}
           </dl>}
-          {sheet.directions
-            ? <a className="kr-fact-location" href={sheet.directions} target="_blank" rel="noreferrer" aria-label={'Como chegar: '+commercial.address}>
-                {location}<ChevronRight size={17} aria-hidden="true"/>
-              </a>
-            : hasMap
-              ? <button className="kr-fact-location" type="button" onClick={()=>go('map','all',store.id)}>
-                  {location}<ChevronRight size={17} aria-hidden="true"/>
-                </button>
-              : <div className="kr-fact-location">{location}</div>}
         </div>
         {!sheet.canOrder && <VisitMemory store={store}/>}
       </header>

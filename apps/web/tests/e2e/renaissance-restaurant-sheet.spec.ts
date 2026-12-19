@@ -240,3 +240,24 @@ test('topo alinha condições e localização e mantém o mapa como ação expl�
   await expect(facts.getByRole('link')).toHaveCount(0);
   await expect(facts.getByRole('button')).toHaveCount(0);
 });
+
+test('estrelas crescem até a fração real junto do nome e respeitam movimento reduzido', async({page})=>{
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.goto('/app/renaissance#store/rest-01');
+  const heading=page.getByRole('heading',{name:'Brasa do Vale Burger',exact:true});
+  const rating=heading.getByRole('img',{name:'4,9 de 5, 42 avaliações'});
+  await expect(rating).toBeVisible();
+  await expect(rating.locator('.kr-rating-star')).toHaveCount(5);
+  const last=rating.locator('.kr-rating-ink').last();
+  await expect(last).toHaveCSS('animation-name','kr-rating-fill');
+  await expect(last).toHaveCSS('clip-path','inset(0px 10% 0px 0px)');
+  const label=await rating.boundingBox();
+  const tail=await heading.locator('.kr-title-tail').boundingBox();
+  expect(label!.y).toBeLessThan(tail!.y+tail!.height);
+  if(page.viewportSize()?.width===390)expect(await heading.evaluate(el=>el.clientHeight/parseFloat(getComputedStyle(el).lineHeight))).toBeLessThan(1.2);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await expect(last).toHaveCSS('animation-name','none');
+  await expect(last).toHaveCSS('clip-path','inset(0px 10% 0px 0px)');
+  await page.goto('/app/renaissance#store/guia-luar');
+  await expect(page.locator('.kr-title-rating')).toHaveCount(0);
+});

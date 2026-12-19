@@ -227,18 +227,44 @@
 }
 .kr .kr-menu-quantity .kr-icon:active:not(:disabled) .kr-qty-glyph{translate:0 1px}
 
-/* Commercial conditions share one baseline; location wraps independently. */
-.kr-restaurant-facts{display:grid;border:1px solid var(--koma-r-line);border-radius:12px;background:var(--koma-r-paper)}
-.kr-order-facts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);padding:9px 12px;gap:10px;margin:0}
-.kr-order-facts>div{min-width:0;align-self:start}
+/* A ficha segue a leitura de um cardápio impresso, sem outra caixa. */
+.kr-restaurant-facts{display:grid;border-block-end:1px solid var(--koma-r-line);margin-block-start:2px}
+.kr-fact-location{display:flex;align-items:center;gap:8px;padding-block:5px;min-height:44px;text-align:start;text-decoration:none}
+.kr-fact-location>svg{flex:none;color:var(--koma-r-muted)}
+.kr-fact-value{flex:1;min-width:0}
+.kr-fact-value>strong{font-size:.92rem;line-height:1.25;font-weight:750;color:var(--koma-r-ink);overflow-wrap:anywhere}
+.kr-fact-map{display:inline-flex;align-items:center;gap:2px;flex:none;color:var(--koma-r-accent);font-size:.75rem;font-weight:710}
+@media(hover:hover){.kr-fact-location:is(button,a):hover .kr-fact-map{text-decoration:underline;text-underline-offset:3px}}
+.kr-order-facts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:12px;margin:0;padding:0 0 10px}
+.kr-order-facts>div{min-width:0}
 .kr-order-facts>div+div{border-inline-start:1px solid var(--koma-r-line);padding-inline-start:10px}
-.kr-order-facts dt,.kr-fact-value>span{font-size:.7rem;font-weight:630;color:var(--koma-r-muted);line-height:1.25}
-.kr-order-facts dd,.kr-fact-value>strong{margin:2px 0 0;font-size:.82rem;font-weight:750;color:var(--koma-r-ink);line-height:1.3}
-.kr-order-facts dd[data-unknown=true]{color:var(--koma-r-muted);font-weight:580}
-.kr-fact-location{display:flex;align-items:center;gap:9px;padding:8px 12px;min-height:44px;text-align:start;text-decoration:none;border-radius:inherit}
-.kr-order-facts+.kr-fact-location{border-block-start:1px solid var(--koma-r-line);border-radius:0 0 11px 11px}
-.kr-fact-location svg{flex:none;color:var(--koma-r-muted)}
-.kr-fact-location:is(button,a)>svg:first-child{color:var(--koma-r-accent)}
-.kr-fact-value{flex:1;display:grid;min-width:0}
-.kr-fact-value>strong{margin:0;overflow-wrap:anywhere}
-@media(hover:hover){.kr-fact-location:is(button,a):hover{background:var(--koma-r-tint)}}
+.kr-order-facts dt{font-size:.68rem;font-weight:625;color:var(--koma-r-muted);line-height:1.2}
+.kr-order-facts dd{margin:3px 0 0;font-size:.79rem;font-weight:710;color:var(--koma-r-ink);line-height:1.25}
+.kr-order-facts dd[data-unknown=true]{color:var(--koma-r-muted);font-weight:530}
+
+.kr-title-tail{white-space:nowrap}
+.kr-title-rating{
+  display:inline-flex;align-items:center;gap:5px;vertical-align:.33em;margin-inline-start:2px;
+  color:var(--koma-r-ink);font:730 .75rem/1 var(--koma-font-body),sans-serif;
+  font-variant-numeric:tabular-nums;letter-spacing:0
+}
+.kr-rating-stars{display:inline-flex;gap:1px;color:var(--koma-r-accent)}
+.kr-rating-star{display:block;position:relative;width:12px;height:12px}
+.kr-rating-star svg{position:absolute;inset:0;max-width:none}
+.kr-rating-outline{opacity:.67}
+.kr-rating-ink{clip-path:inset(0 var(--kr-star-unfilled) 0 0)}
+@media(prefers-reduced-motion:no-preference){
+  .kr-rating-ink{animation:kr-rating-fill 510ms var(--koma-r-ease) var(--kr-star-delay) both}
+}
+@keyframes kr-rating-fill{
+  from{clip-path:inset(0 100% 0 0)}
+  to{clip-path:inset(0 var(--kr-star-unfilled) 0 0)}
+}
+@media(max-width:350px){
+  .kr-title-rating{gap:4px}
+  .kr-rating-star,.kr-rating-star svg{width:11px;height:11px}
+}
+.kr-title-tail[data-wrap=true]{white-space:normal}
+@media(max-width:520px){
+  .kr-store-title:has(.kr-title-rating){font-size:clamp(25px,6.95vw,37px)}
+}

@@ -147,13 +147,13 @@ function Settings(){
     <button className="kr-textlink" onClick={()=>go('welcome')}>Rever boas-vindas <ChevronRight size={16}/></button>
   </section>;
 }
-export function Club({embedded=false}:{embedded?:boolean}={}){
+function Club(){
   const {city}=useKomi();
   const [annual,setAnnual]=useState(false);
-  return <section className={embedded ? "kr-stack kr-club-page" : "kr-page kr-stack kr-club-page"}>
+  return <section className="kr-page kr-stack kr-club-page">
     <div className="kr-club">
       <div className="kr-row kr-spread"><span>Prévia</span><span>{city}</span></div>
-      {!embedded && <h1>Clube <em>KÔMI</em></h1>}
+      <h1>Clube <em>KÔMI</em></h1>
       <Supper/>
       <strong>Sem cobertura nesta cidade</strong>
     </div>

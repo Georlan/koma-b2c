@@ -247,7 +247,7 @@ test('balão cabe na linha com a Marmitinha, respeita zoom e some em cidade sem 
   await expect(invite).toHaveCount(0);
   await expect(mascot).toBeVisible();
   await mascot.press('Enter');
-  await expect(page.getByText('Sem cobertura nesta cidade')).toBeVisible();
+  await expect(page.getByText(/Sem cobertura nesta cidade/)).toBeVisible();
   await page.getByRole('dialog',{name:'Clube KÔMI'}).getByRole('button',{name:'Fechar'}).click();
   await page.getByRole('button',{name:/Escolher localização/}).click();
   await page.getByRole('dialog').getByRole('button',{name:'Limoeiro do Norte',exact:true}).click();
@@ -300,4 +300,26 @@ test('toque encena a batida do sino e amassa a pílula antes da gaveta',async({p
   await expect(page.locator('html')).toHaveAttribute('data-club-motion','kr-club-bell-strike/kr-club-cue-crush');
   await expect(page.getByRole('dialog',{name:'Clube KÔMI'})).toBeVisible();
   await expect(page).toHaveURL(/#home$/);
+});
+
+
+test('Marmitinha lança o passe, abas da gaveta funcionam e o Clube completo é opcional',async({page,hasTouch})=>{
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.goto('/app/renaissance#home');
+  const mascot=page.getByRole('button',{name:/Marmitinha, abrir Clube/});
+  if(hasTouch) await mascot.tap(); else await mascot.press('Enter');
+  const pass=page.locator('.kr-club-flying-pass');
+  await expect(pass).toHaveCSS('animation-name','kr-club-pass-flight');
+  const drawer=page.getByRole('dialog',{name:'Clube KÔMI'});
+  await expect(drawer.getByRole('tab',{name:'Seu passe'})).toHaveAttribute('aria-selected','true');
+  await expect(drawer.getByRole('tabpanel')).toHaveText(/Seu passe/);
+  await expect(drawer.getByText('Sua economia')).toHaveCount(0);
+  await drawer.getByRole('tab',{name:'Seu passe'}).press('ArrowRight');
+  await expect(drawer.getByRole('tab',{name:'Benefícios'})).toBeFocused();
+  await expect(drawer.getByRole('tabpanel').locator('img')).toHaveCount(2);
+  await expect(page).toHaveURL(/#home$/);
+  await drawer.getByRole('button',{name:'Ver Clube completo'}).click();
+  await expect(page).toHaveURL(/#club$/);
+  await expect(drawer).toHaveCount(0);
+  await expect(page.getByText('Sua economia')).toBeVisible();
 });

@@ -189,10 +189,10 @@ body:has(.kr dialog[open]){overflow:hidden}
 }
 .kr .kr-club-cue-surface::after{border-radius:1px}
 @media(prefers-reduced-motion:no-preference){
-  .kr-header[data-club-impact=true] .kr-inbox-bell>svg{
+  .kr-header[data-club-impact=pill] .kr-inbox-bell>svg{
     position:relative;z-index:3;animation:kr-club-bell-strike 240ms both;pointer-events:none
   }
-  .kr-header[data-club-impact=true] .kr-club-cue-surface{animation:kr-club-cue-crush 240ms both}
+  .kr-header[data-club-impact=pill] .kr-club-cue-surface{animation:kr-club-cue-crush 240ms both}
 }
 @keyframes kr-club-bell-strike{
   0%{transform:none}
@@ -210,7 +210,7 @@ body:has(.kr dialog[open]){overflow:hidden}
 
 .kr-sheet[data-variant=side]{
   inset:0;margin-block:0;margin-inline:auto max(0px,calc((100vw - 780px) / 2));
-  inline-size:min(404px,calc(100vw - 26px));max-inline-size:none;
+  inline-size:min(374px,calc(100vw - 34px));max-inline-size:none;
   block-size:100dvh;max-block-size:none;border:0;border-inline-start:1px solid var(--koma-r-line);
   border-radius:20px 0 0 20px;
 }
@@ -221,3 +221,28 @@ body:has(.kr dialog[open]){overflow:hidden}
 }
 .kr-sheet[data-variant=side] h2{font:700 clamp(23px,6vw,30px)/1.1 var(--koma-r-serif);letter-spacing:-.04em}
 @keyframes kr-club-drawer-enter{from{transform:translateX(100%)}to{transform:none}}
+
+
+.kr-club-anchor{position:relative}
+.kr-club-flying-pass{position:absolute;z-index:5;inset-inline-end:4px;top:5px;
+  display:grid;place-items:center;width:38px;height:28px;border-radius:6px;
+  background:var(--koma-r-corn);color:var(--koma-r-black);border:1px solid var(--koma-r-black);
+  box-shadow:0 2px 0 var(--koma-r-black);pointer-events:none;opacity:0}
+@media(prefers-reduced-motion:no-preference){
+  .kr-header[data-club-impact] .kr-club-mascot .kr-marmitinha{animation:kr-club-stamp 380ms both}
+  .kr-header[data-club-impact] .kr-club-flying-pass{animation:kr-club-pass-flight 380ms both}
+}
+@keyframes kr-club-stamp{
+  0%,14%{transform:none}
+  32%{transform:translateY(2px) scale(1.13,.82)}
+  53%{transform:translateY(-7px) rotate(-10deg) scale(.91,1.12)}
+  76%{transform:translateY(2px) scale(1.06,.91)}
+  100%{transform:none}
+}
+@keyframes kr-club-pass-flight{
+  0%,30%{opacity:0;transform:translate(-6px,4px) rotate(-16deg) scale(.45)}
+  49%{opacity:1;transform:translate(-13px,16px) rotate(-16deg) scale(.9)}
+  72%{opacity:1;transform:translate(-10px,37px) rotate(6deg) scale(1.1)}
+  91%{opacity:1;transform:translate(4px,47px) rotate(15deg) scale(.96)}
+  100%{opacity:0;transform:translate(7px,49px) rotate(17deg) scale(.86)}
+}

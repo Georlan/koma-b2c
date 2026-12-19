@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, useState, useCallback, useTransition, type MouseEvent, type ReactNode } from 'react';
-import { ArrowLeft, X, Bell, ReceiptText, ShoppingBag } from 'lucide-react';
+import { ArrowLeft, X, Bell, ReceiptText, ShoppingBag, TicketCheck } from 'lucide-react';
 import { MarmitinhaArt } from './MarmitinhaArt';
 import { CLUB_HOME_INVITE_LABEL, CLUB_HOME_NAME, shouldShowClubHomeInvite } from '@koma-b2c/domain/prototype-club-home';
 import { RENAISSANCE_CATALOG } from '@koma-b2c/domain/renaissance-catalog';
@@ -21,7 +21,8 @@ import './renaissance.css';
 import { Home, HomeSkeleton } from './Home';
 import { Table } from './Table';
 import { Commerce } from './Commerce';
-import { Account, Club } from './Account';
+import { Account } from './Account';
+import { ClubInvite } from './ClubInvite';
 import { Explore } from './Explore';
 import { IdentityView } from './Identity';
 import { LocationSelector } from './LocationSelector';
@@ -93,7 +94,7 @@ function Inbox(){
     </Sheet>}
   </>;
 }
-function ClubMascot({open,invite,expanded}: {open:(event:MouseEvent<HTMLButtonElement>)=>void;invite:boolean;expanded:boolean}){
+function ClubMascot({open,invite,expanded,launching}: {open:(event:MouseEvent<HTMLButtonElement>)=>void;invite:boolean;expanded:boolean;launching:boolean}){
   const [ready,setReady]=useState(false);
   useEffect(()=>{
     const show=window.setTimeout(()=>setReady(true),650);
@@ -113,28 +114,29 @@ function ClubMascot({open,invite,expanded}: {open:(event:MouseEvent<HTMLButtonEl
       aria-label="Marmitinha, abrir Clube KÔMI" aria-haspopup="dialog" aria-expanded={expanded} onClick={open}>
       <MarmitinhaArt/>
     </button>
+    {launching && <span className="kr-club-flying-pass" aria-hidden="true"><TicketCheck size={22}/></span>}
   </div>;
 }
 
 function Header({clubInvite}:{clubInvite:boolean}){
   const {route, go, back} = useKomi();
   const {cart} = useSession();
-  const [club,setClub]=useState<'idle'|'impact'|'open'>('idle');
+  const [club,setClub]=useState<'idle'|'pill'|'mascot'|'open'>('idle');
   useEffect(()=>{
-    if(club!=='impact')return;
-    const open=window.setTimeout(()=>setClub('open'),240);
+    if(club!=='pill' && club!=='mascot')return;
+    const open=window.setTimeout(()=>setClub('open'),385);
     return ()=>window.clearTimeout(open);
   },[club]);
   function openClub(event:MouseEvent<HTMLButtonElement>){
     if(club!=='idle')return;
     event.currentTarget.focus({preventScroll:true});
     const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    setClub(!reduced && event.currentTarget.classList.contains('kr-club-cue') ? 'impact' : 'open');
+    setClub(reduced ? 'open' : event.currentTarget.classList.contains('kr-club-cue') ? 'pill' : 'mascot');
   }
   const showBack = personal.includes(route.screen) && (!['profile','journal'].includes(route.screen)||route.id)
     || route.screen==='creator'||route.screen==='mesa';
   const showBag = cart.totalCount>0 && !['home','explore'].includes(route.screen);
-  return <header className="kr-header local-header" data-club-impact={club==='impact' || undefined} role="banner">
+  return <header className="kr-header local-header" data-club-impact={club==='pill' || club==='mascot' ? club : undefined} role="banner">
     {showBack && <button className="kr-icon" aria-label="Voltar" onClick={back}><ArrowLeft/></button>}
     <LocationSelector/>
     {showBag && <button className="kr-icon" aria-label={'Sacola, '+cart.totalCount+' itens'} onClick={()=>go('cart')}>
@@ -142,9 +144,9 @@ function Header({clubInvite}:{clubInvite:boolean}){
     </button>}
     <Inbox key={route.screen}/>
     {route.screen==='home' && <>
-      <ClubMascot open={openClub} invite={clubInvite} expanded={club==='open'}/>
+      <ClubMascot open={openClub} invite={clubInvite} expanded={club==='open'} launching={club==='pill' || club==='mascot'}/>
       {club==='open' && <Sheet title={CLUB_HOME_NAME} variant="side" close={()=>setClub('idle')}>
-        <Club embedded/>
+        <ClubInvite/>
       </Sheet>}
     </>}
   </header>;

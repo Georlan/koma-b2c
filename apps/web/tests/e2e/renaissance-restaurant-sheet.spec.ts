@@ -19,9 +19,10 @@ test('Ficha só no Guia abre em Sobre, sem menu vazio, e guarda a intenção', a
 test('Ficha aberta destaca o cardápio e retorna do prato mantendo a ficha', async ({ page }) => {
   await page.goto('/app/renaissance#store/rest-01');
   await expect(page.getByText('Aceita pedidos', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Ver cardápio', exact: true }).click();
+  const nav=page.getByRole('navigation',{name:'Restaurante'});
+  await expect(nav.getByRole('button',{name:'Cardápio',exact:true})).toHaveAttribute('aria-current','page');
+  await expect(page.getByRole('button',{name:'Ver cardápio',exact:true})).toHaveCount(0);
   const menu = page.getByRole('region', { name: 'Cardápio' });
-  await expect(menu).toBeFocused();
   const item = menu.locator('.kr-menuitem').first();
   await item.click();
   const sheet = page.getByRole('dialog', { name: 'Smash Duplo da Casa' });
@@ -48,7 +49,7 @@ test('Ficha mantém os controles utilizáveis nos temas claro e escuro', async (
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
     await page.goto('/app/renaissance#store/rest-01');
     await expect(page.locator('html')).toHaveAttribute('data-koma-theme', colorScheme);
-    const action = page.getByRole('button', { name: 'Ver cardápio', exact: true });
+    const action = page.getByRole('navigation',{name:'Restaurante'}).getByRole('button', { name: 'Cardápio', exact: true });
     await expect(action).toBeInViewport();
     const size = await action.boundingBox();
     expect(size?.height).toBeGreaterThanOrEqual(44);
@@ -191,4 +192,23 @@ test('pendências indicam e focam a próxima escolha obrigatória sem pintar opc
   const burger=page.getByRole('dialog',{name:'Smash Duplo da Casa'});
   await expect(burger.locator('.kr-choice-status[data-state=optional]')).toHaveText('Opcional');
   await expect(burger.locator('.kr-choice-status[data-state=pending]')).toHaveCount(1);
+});
+
+
+test('marcador na capa pula só o ícone e continua acessível no movimento reduzido', async ({page})=>{
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.goto('/app/renaissance#store/rest-01');
+  const cover=page.locator('.kr-store-hero');
+  const save=cover.getByRole('button',{name:/Salvar Brasa do Vale Burger em Quero Provar/});
+  await expect(save).toBeVisible();
+  await expect(save.locator('svg')).toHaveCSS('animation-name','kr-cover-bookmark-hop');
+  const before=await save.boundingBox();
+  expect(Math.min(before!.width,before!.height)).toBeGreaterThanOrEqual(44);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await expect(save.locator('svg')).toHaveCSS('animation-name','none');
+  expect(await save.boundingBox()).toEqual(before);
+  await save.press('Enter');
+  await expect(cover.getByRole('button',{name:/Remover Brasa do Vale Burger em Quero Provar/})).toHaveAttribute('aria-pressed','true');
+  await page.reload();
+  await expect(cover.getByRole('button',{name:/Remover Brasa do Vale Burger em Quero Provar/})).toHaveAttribute('aria-pressed','true');
 });

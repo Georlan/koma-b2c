@@ -294,12 +294,13 @@ function App({seed,setSeed}:{seed:Seed;setSeed:(s:Seed)=>void}){
     if(!setIdentity({...identity,[property]:next}))return false;
     notify(next.includes(id)?'Adicionado aos favoritos':'Removido dos favoritos',next.includes(id)?{screen:'profile',id:'favorites'}:undefined);return true;
   }
-  function toggleSaved(id:string){
+  function toggleSaved(id:string,{announce=true}:{announce?:boolean}={}){
     const list=value.current.saved;
     const remove=list.includes(id);
     if(!update({saved:remove?list.filter(i=>i!==id):[...list,id]}))return false;
     if (!remove && data.sound) playCue('save');
-    notify(remove?'Removido de Quero Provar':'Salvo em Quero Provar',remove?undefined:{screen:'saved'});return true;
+    if(announce)notify(remove?'Removido de Quero Provar':'Salvo em Quero Provar',remove?undefined:{screen:'saved'});
+    return true;
   }
   function share(title:string,text:string,destination?:Destination){
     const url=destination && ['store','dish','explore','creator','guide'].includes(destination.screen)

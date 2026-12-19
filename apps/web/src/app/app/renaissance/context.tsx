@@ -15,7 +15,7 @@ export type ViewModel = {
   identity: Identity;
   setIdentity: (next: Identity) => boolean;
   saved: string[];
-  toggleSaved: (storeId: string) => boolean;
+  toggleSaved: (storeId: string, options?:{announce?:boolean}) => boolean;
   favorite: (storeId: string, itemId?: string) => boolean;
   discovery: Discovery;
   setDiscovery: (next: Discovery) => boolean;

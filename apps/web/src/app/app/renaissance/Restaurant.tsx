@@ -28,7 +28,7 @@ function Tools({store,item}:{store:PrototypeRestaurant;item?:PrototypeMenuItem})
     <div style={{flex:1}}/>
     {item?<button className="kr-icon kr-heart" aria-label={fav} aria-pressed={pressed} onClick={()=>favorite(store.id,item.id)}>
       <Heart size={21} fill={pressed?'currentColor':'none'}/>
-    </button>:null}
+    </button>:<Save store={store} stamp placement="cover"/>}
     <button className="kr-icon" aria-label={'Opções do '+label} aria-haspopup="dialog" onClick={()=>setOpen(true)}><Ellipsis size={22}/></button>
     {open && <Sheet title={item?.name??store.name} close={()=>setOpen(false)}>
       <div>
@@ -166,16 +166,16 @@ function Menu({store,notice,canOrder}:{store:PrototypeRestaurant;notice:string|n
                 if(lines.length!==1){open(event,item,lines);return;}
                 if(quantity===1)event.currentTarget.parentElement?.querySelector<HTMLButtonElement>('button:last-of-type')?.focus({preventScroll:true});
                 cart.updateQuantity(lines[0].id,-1);
-              }}><Minus size={17}/></button>
+              }}><span className="kr-qty-glyph" aria-hidden="true">−</span></button>
             <strong aria-live="polite">{quantity}</strong>
           </>}
-          <button className="kr-icon" type="button" aria-label={plusOpens?'Escolher versão para adicionar':'Aumentar quantidade'}
+          <button className="kr-icon kr-qty-add" type="button" aria-label={plusOpens?'Escolher versão para adicionar':'Aumentar quantidade'}
             aria-haspopup={plusOpens?'dialog':undefined} disabled={cart.busy || quantity>=limit}
             onClick={event=>{
               if(plusOpens){open(event,item,lines);return;}
               if(lines.length===1){cart.updateQuantity(lines[0].id,1);return;}
               cart.placeItem(store,{itemId:item.id,quantity:1,configuration:defaults},{announce:false});
-            }}><Plus size={19}/></button>
+            }}><span className="kr-qty-glyph" aria-hidden="true">+</span></button>
         </div>}
       </div>;
     })}</div>:<div className="kr-stack">
@@ -205,15 +205,10 @@ export function Restaurant({store}:{store:PrototypeRestaurant}){
     history.state?.krStoreSection?.id===store.id ? history.state.krStoreSection.section : undefined);
   const sheet=restaurantSheet(store, remembered);
   const tab=sheet.selected;
-  const content=useRef<HTMLDivElement>(null);
   const summary=getHomeRestaurantRow(store);
   function select(section:RestaurantSection){
     setTab(section);
     history.replaceState({...history.state,krStoreSection:{id:store.id,section}},'');
-  }
-  function openMenu(){
-    select('Cardápio');
-    requestAnimationFrame(()=>content.current?.focus());
   }
   return <section className="kr-store" data-ordering={sheet.canOrder || undefined}>
     <div className="kr-store-hero" data-store={store.id}>
@@ -230,16 +225,14 @@ export function Restaurant({store}:{store:PrototypeRestaurant}){
             <span className="kr-muted">{summary.stateDetail}</span>}
           {hasVerifiedCatalogRating(store) && <span className="kr-rating"><Star fill="currentColor" size={14}/>{store.verifiedRating.toFixed(1).replace('.',',')} ({store.verifiedCount})</span>}
         </div>
-        <div className="kr-ficha-actions" data-main={sheet.canOrder || Boolean(sheet.directions && !sheet.hasMenu)}>
-          {sheet.canOrder && <button className="kr-btn" onClick={openMenu}><Utensils size={18}/> Ver cardápio</button>}
-          {!sheet.hasMenu && sheet.directions && <a className="kr-btn" href={sheet.directions} target="_blank" rel="noreferrer"><MapPin size={18}/> Como chegar</a>}
-          <Save store={store} visibleLabel/>
-        </div>
+        {!sheet.hasMenu && sheet.directions && <div className="kr-ficha-actions">
+          <a className="kr-btn" href={sheet.directions} target="_blank" rel="noreferrer"><MapPin size={18}/> Como chegar</a>
+        </div>}
         {!sheet.canOrder && <VisitMemory store={store}/>}
       </header>
       <nav aria-label="Restaurante" className="kr-store-tabs">{sheet.sections.map(section=>
         <button key={section} aria-current={section===tab?'page':undefined} onClick={()=>select(section)}>{section}</button>)}</nav>
-      <div ref={content} tabIndex={-1} className="kr-ficha-content" role="region" aria-label={tab}>
+      <div tabIndex={-1} className="kr-ficha-content" role="region" aria-label={tab}>
         {tab==='Cardápio'?<Menu key={store.id} store={store} notice={sheet.notice} canOrder={sheet.canOrder}/>:tab==='Conteúdo'?<Content store={store}/>:tab==='Avaliações'?<Reviews store={store}/>:<About store={store}/>}
       </div>
       {sheet.canOrder && <VisitMemory store={store}/>}

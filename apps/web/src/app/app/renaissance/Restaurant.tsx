@@ -199,13 +199,22 @@ function Menu({store,notice,canOrder}:{store:PrototypeRestaurant;notice:string|n
   </div>;
 }
 export function Restaurant({store}:{store:PrototypeRestaurant}){
-  const {go}=useKomi();
+  const {go,city}=useKomi();
   const {cart}=useSession();
   const [remembered,setTab]=useState<RestaurantSection|undefined>(()=>
     history.state?.krStoreSection?.id===store.id ? history.state.krStoreSection.section : undefined);
   const sheet=restaurantSheet(store, remembered);
   const tab=sheet.selected;
   const summary=getHomeRestaurantRow(store);
+  const commercial=restaurantCommercialInfo(store);
+  const hasMap=city===store.city && !!store.marketplace?.location;
+  const deliveryModes=[summary.delivery?'Entrega':null,summary.pickup?'Retirada':null,summary.dineIn?'Salão':null].filter(Boolean);
+  const hasRating=hasVerifiedCatalogRating(store);
+  const location=<>
+    <MapPin size={19} aria-hidden="true"/>
+    <span className="kr-fact-value"><span>{commercial.address?'Endereço':'Localização'}</span>
+      <strong>{commercial.address || [store.neighborhood,store.city].filter(Boolean).join(' · ')}</strong></span>
+  </>;
   function select(section:RestaurantSection){
     setTab(section);
     history.replaceState({...history.state,krStoreSection:{id:store.id,section}},'');
@@ -217,17 +226,31 @@ export function Restaurant({store}:{store:PrototypeRestaurant}){
     </div>
     <div className="kr-page kr-stack">
       <header className="kr-store-head">
-        <span className="kr-label">{[store.category,store.neighborhood].filter(Boolean).join(' · ')}</span>
+        <span className="kr-label">{store.category}</span>
         <h1 className="kr-title">{store.name}</h1>
-        <div className="kr-row kr-ficha-facts">
-          <span className="kr-status" data-state={sheet.canOrder?'pedidos':sheet.hasMenu?'fechada':'guia'}>{sheet.label}</span>
+        {(!sheet.canOrder || hasRating) && <div className="kr-row kr-ficha-facts">
+          {!sheet.canOrder && <span className="kr-status" data-state={sheet.hasMenu?'fechada':'guia'}>{sheet.label}</span>}
           {summary.stateDetail && summary.availability==='fechada' && summary.stateDetail!=='Horário não informado' &&
             <span className="kr-muted">{summary.stateDetail}</span>}
-          {hasVerifiedCatalogRating(store) && <span className="kr-rating"><Star fill="currentColor" size={14}/>{store.verifiedRating.toFixed(1).replace('.',',')} ({store.verifiedCount})</span>}
-        </div>
-        {!sheet.hasMenu && sheet.directions && <div className="kr-ficha-actions">
-          <a className="kr-btn" href={sheet.directions} target="_blank" rel="noreferrer"><MapPin size={18}/> Como chegar</a>
+          {hasRating && <span className="kr-rating"><Star fill="currentColor" size={14} aria-hidden="true"/>{store.verifiedRating.toFixed(1).replace('.',',')} ({store.verifiedCount})</span>}
         </div>}
+        <div className="kr-restaurant-facts" aria-label="Informações do restaurante" role="group">
+          {sheet.canOrder && <dl className="kr-order-facts">
+            <div><dt>Pedido mínimo</dt><dd data-unknown={commercial.minimumCents===null||undefined}>
+              {commercial.minimumCents===null?'Não informado':commercial.minimumCents===0?'Sem mínimo':formatMoney(commercial.minimumCents)}
+            </dd></div>
+            {!!deliveryModes.length && <div><dt>Atendimento</dt><dd>{deliveryModes.join(' · ')}</dd></div>}
+          </dl>}
+          {sheet.directions
+            ? <a className="kr-fact-location" href={sheet.directions} target="_blank" rel="noreferrer" aria-label={'Como chegar: '+commercial.address}>
+                {location}<ChevronRight size={17} aria-hidden="true"/>
+              </a>
+            : hasMap
+              ? <button className="kr-fact-location" type="button" onClick={()=>go('map','all',store.id)}>
+                  {location}<ChevronRight size={17} aria-hidden="true"/>
+                </button>
+              : <div className="kr-fact-location">{location}</div>}
+        </div>
         {!sheet.canOrder && <VisitMemory store={store}/>}
       </header>
       <nav aria-label="Restaurante" className="kr-store-tabs">{sheet.sections.map(section=>

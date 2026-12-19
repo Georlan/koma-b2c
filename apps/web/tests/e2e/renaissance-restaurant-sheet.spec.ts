@@ -18,7 +18,11 @@ test('Ficha só no Guia abre em Sobre, sem menu vazio, e guarda a intenção', a
 
 test('Ficha aberta destaca o cardápio e retorna do prato mantendo a ficha', async ({ page }) => {
   await page.goto('/app/renaissance#store/rest-01');
-  await expect(page.getByText('Aceita pedidos', { exact: true })).toBeVisible();
+  const facts=page.getByRole('group',{name:'Informações do restaurante'});
+  await expect(facts).toContainText('Pedido mínimo');
+  await expect(facts).toContainText('Não informado');
+  await expect(facts).toContainText('Entrega');
+  await expect(page.getByText('Aceita pedidos',{exact:true})).toHaveCount(0);
   const nav=page.getByRole('navigation',{name:'Restaurante'});
   await expect(nav.getByRole('button',{name:'Cardápio',exact:true})).toHaveAttribute('aria-current','page');
   await expect(page.getByRole('button',{name:'Ver cardápio',exact:true})).toHaveCount(0);
@@ -211,4 +215,28 @@ test('marcador na capa pula só o ícone e continua acessível no movimento redu
   await expect(cover.getByRole('button',{name:/Remover Brasa do Vale Burger em Quero Provar/})).toHaveAttribute('aria-pressed','true');
   await page.reload();
   await expect(cover.getByRole('button',{name:/Remover Brasa do Vale Burger em Quero Provar/})).toHaveAttribute('aria-pressed','true');
+});
+
+
+test('topo alinha condições e localização e mantém o mapa como ação explícita', async ({page})=>{
+  await page.goto('/app/renaissance#store/rest-01');
+  const facts=page.getByRole('group',{name:'Informações do restaurante'});
+  const location=facts.getByRole('button',{name:/Localização.*Centro.*Limoeiro do Norte/});
+  await expect(location).toBeVisible();
+  expect(await location.evaluate(el=>el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+  expect(await facts.evaluate(el=>{
+    const values=[...el.querySelectorAll('dt')].map(v=>v.getBoundingClientRect().top);
+    return values.length===2&&Math.abs(values[0]-values[1])<=1&&el.scrollWidth<=el.clientWidth+1;
+  })).toBe(true);
+  await location.click();
+  await expect(page).toHaveURL(/#map\/all\/rest-01$/);
+  await page.goBack();
+  await expect(facts).toBeVisible();
+  await page.goto('/app/renaissance#store/rest-04');
+  await expect(page.getByText('Fechado agora',{exact:true})).toBeVisible();
+  await expect(facts.getByText('Pedido mínimo',{exact:true})).toHaveCount(0);
+  await page.goto('/app/renaissance#store/guia-luar');
+  await expect(page.getByText('Só no Guia',{exact:true})).toBeVisible();
+  await expect(facts.getByRole('link')).toHaveCount(0);
+  await expect(facts.getByRole('button')).toHaveCount(0);
 });

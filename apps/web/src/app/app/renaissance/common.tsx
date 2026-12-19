@@ -19,18 +19,17 @@ export function LinkRow({icon,children,to,onClick,detail}: {icon?: ReactNode;chi
     {icon}<span>{children}{detail && <small className="kr-muted">{detail}</small>}</span><ChevronRight size={18}/>
   </button>;
 }
-export function Save({store,stamp,visibleLabel}: {store: PrototypeRestaurant;stamp?:boolean;visibleLabel?:boolean}) {
+export function Save({store,stamp,placement}: {store: PrototypeRestaurant;stamp?:boolean;placement?:'cover'}) {
   const {toggleSaved, saved} = useKomi();
   const selected = saved.includes(store.id);
   const [imprint,setImprint]=useState(0);
   function toggle(){
-    const savedOK=toggleSaved(store.id);
+    const savedOK=toggleSaved(store.id,{announce:placement!=='cover'});
     if(stamp && savedOK && !selected)setImprint(n=>n+1);
   }
-  return <button className={visibleLabel ? "kr-btn secondary kr-save kr-ficha-save" : "kr-icon kr-save"} aria-pressed={selected} aria-label={(selected?'Remover ':'Salvar ')+store.name+' em Quero Provar'}
+  return <button className={placement==='cover' ? "kr-icon kr-save kr-cover-save" : "kr-icon kr-save"} aria-pressed={selected} aria-label={(selected?'Remover ':'Salvar ')+store.name+' em Quero Provar'}
     data-stamp={stamp ? selected && imprint ? 'play':'idle':undefined} onClick={toggle}>
     <Bookmark key={selected ? 'saved-'+imprint:'unsaved'} size={21} fill={selected?'currentColor':'none'}/>
-    {visibleLabel && (selected ? 'Salvo' : 'Quero Provar')}
   </button>;
 }
 export function StoreArt({store}: {store: PrototypeRestaurant}) {
@@ -43,7 +42,7 @@ export function Status({store}: {store: PrototypeRestaurant}) {
   return <span className="kr-status" data-state={status}>{status==='pedidos'?'Aceita pedidos':status==='guia'?'Só no Guia':store.marketplace?.onlineOrdersPaused?'Pedidos pausados':'Fechado'}</span>;
 }
 export const SHEET_CHANGE = 'komi:qa-sheet-change';
-export function Sheet({title, close, children, variant}: {title:string;close:()=>void;children:ReactNode;variant?:'above-dock'|'side'}) {
+export function Sheet({title, close, children, variant}: {title:string;close:()=>void;children:ReactNode;variant?:'above-dock'|'side'|'product'}) {
   const ref = useRef<HTMLDialogElement>(null);
   useLayoutEffect(()=>{
     const node = ref.current!;

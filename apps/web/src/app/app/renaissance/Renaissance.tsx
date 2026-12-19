@@ -153,10 +153,10 @@ function Header({clubInvite}:{clubInvite:boolean}){
   </header>;
 }
 
-function renderScreen(screen:Screen,pendingCity:boolean,clubInvite:boolean): ReactNode {
+function renderScreen(screen:Screen,pendingCity:boolean,clubInvite:boolean,notice?:ReactNode): ReactNode {
   if (screen==='home') return <Home pendingCity={pendingCity} header={<Header clubInvite={clubInvite}/>}/>;
   if (screen==='mesa') return <Table/>;
-  if (market.includes(screen)) return <Commerce/>;
+  if (market.includes(screen)) return <Commerce notice={notice}/>;
   if (exploration.includes(screen)) return <Explore/>;
   if (personal.includes(screen)) return <IdentityView/>;
   return <Account/>;
@@ -294,12 +294,13 @@ function App({seed,setSeed}:{seed:Seed;setSeed:(s:Seed)=>void}){
     if(!setIdentity({...identity,[property]:next}))return false;
     notify(next.includes(id)?'Adicionado aos favoritos':'Removido dos favoritos',next.includes(id)?{screen:'profile',id:'favorites'}:undefined);return true;
   }
-  function toggleSaved(id:string){
+  function toggleSaved(id:string,{announce=true}:{announce?:boolean}={}){
     const list=value.current.saved;
     const remove=list.includes(id);
     if(!update({saved:remove?list.filter(i=>i!==id):[...list,id]}))return false;
     if (!remove && data.sound) playCue('save');
-    notify(remove?'Removido de Quero Provar':'Salvo em Quero Provar',remove?undefined:{screen:'saved'});return true;
+    if(announce)notify(remove?'Removido de Quero Provar':'Salvo em Quero Provar',remove?undefined:{screen:'saved'});
+    return true;
   }
   function share(title:string,text:string,destination?:Destination){
     const url=destination && ['store','dish','explore','creator','guide'].includes(destination.screen)
@@ -310,17 +311,19 @@ function App({seed,setSeed}:{seed:Seed;setSeed:(s:Seed)=>void}){
   }
   const {identity,discovery,city,saved,sound,dataSaver,isPublic}=data;
   const clubInvite=route.screen==='home' && shouldShowClubHomeInvite(city,RENAISSANCE_CATALOG);
+  const noticeInPurchase=route.screen==='cart'||route.screen==='checkout';
+  const noticeNode=notice.message && <div className={noticeInPurchase?'kr-purchase-notice':'kr-notice'}>
+    <span role="status">{notice.message}</span>
+    {notice.target && <button onClick={()=>{if(notice.target)go(notice.target.screen,notice.target.id);notify('')}}>Ver</button>}
+    <button className="kr-icon" aria-label="Dispensar aviso" onClick={()=>notify('')}><X size={18}/></button>
+  </div>;
   return <SessionContext.Provider value={{member,members:seed.members,data,update,account,cart}}>
     <KomiContext.Provider value={{route,go,back,city,catalog:RENAISSANCE_CATALOG,name:member.name,identity,setIdentity,saved,toggleSaved,favorite,discovery,setDiscovery:next=>update({discovery:next}),share,notify,sound,dataSaver,isPublic}}>
       <div className="kr" data-screen={route.screen}>
         {!market.includes(route.screen) && !['welcome','login','signup','city','settings','privacy','claim','home'].includes(route.screen) && <Header clubInvite={clubInvite}/>}
-        <main tabIndex={-1} ref={main}>{renderScreen(route.screen,pendingCity,clubInvite)}</main>
+        <main tabIndex={-1} ref={main}>{renderScreen(route.screen,pendingCity,clubInvite,noticeInPurchase?noticeNode:undefined)}</main>
         {route.screen!=='welcome' && <Dock/>}
-        {notice.message && <div className="kr-notice">
-          <span role="status">{notice.message}</span>
-          {notice.target && <button onClick={()=>{if(notice.target)go(notice.target.screen,notice.target.id);notify('')}}>Ver</button>}
-          <button className="kr-icon" aria-label="Dispensar aviso" onClick={()=>notify('')}><X size={18}/></button>
-        </div>}
+        {!noticeInPurchase && noticeNode}
         {shareText && <Sheet title="Compartilhar" close={()=>setShareText('')}>
           <textarea readOnly aria-label="Texto para copiar" rows={5} value={shareText} onFocus={e=>e.target.select()}/>
           <button className="kr-btn" onClick={async()=>{try{await navigator.clipboard.writeText(shareText);setShareText('');notify('Copiado.')}catch{notify('Selecione o texto para copiar.')}}}>Copiar texto</button>

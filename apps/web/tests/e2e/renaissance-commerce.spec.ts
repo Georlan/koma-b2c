@@ -42,6 +42,8 @@ test('sacola reidratada, simulação, avanço separado de pagamento e recompra',
   await page.getByLabel('Triplo 270g',{exact:false}).check();
   await page.getByLabel(/Bacon crocante/).check();
   await btn(page,/Adicionar · R\$\s*43,00/).click();
+  await expect(page).toHaveURL(/#store\/rest-01$/);
+  await btn(page,/Ver sacola ·/).click();
   await expect(page.getByRole('heading',{name:'Sua sacola'})).toBeVisible();
   await page.reload();
   await btn(page,'Retirada').click();
@@ -168,6 +170,7 @@ test('filtros do cardápio, menu de prato e cancelamento por Escape preservam a 
   await btn(page,'Bebidas').click();
   await expect(btn(page,/Smash Duplo/)).toHaveCount(0);
   await btn(page,/Limonada com Hortelã/).click();
+  await btn(page,'Ver detalhes do prato').click();
   await btn(page,'Opções do prato').click();
   await expect(page.getByRole('dialog').getByText('Registrar no Diário')).toBeVisible();
   await page.keyboard.press('Escape');

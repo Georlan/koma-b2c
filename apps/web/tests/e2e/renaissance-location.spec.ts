@@ -23,6 +23,7 @@ test('endereço com apelido persiste no perfil local e o mascote abre o Clube', 
   await page.getByRole('button', { name: /Brasa do Vale Burger.*Hamburgueria/ }).click();
   await page.getByRole('button', { name: /Limonada com Hortelã/ }).click();
   await page.getByRole('button', { name: /Adicionar ·/ }).click();
+  await page.getByRole('button', { name: /Ver sacola ·/ }).click();
   await page.getByRole('button', { name: 'Entrega' }).click();
   await page.getByRole('button', { name: 'Continuar' }).click();
   await expect(page.getByLabel('Endereço fictício de entrega')).toHaveValue(/^saved:/);
@@ -44,6 +45,7 @@ test('último endereço na Home; a troca por distância só é oferecida ao conc
     await page.getByRole('button', { name:/Brasa do Vale Burger.*Hamburgueria/ }).click();
     await page.getByRole('button', { name:/Limonada com Hortelã/ }).click();
     await page.getByRole('button', { name: /Adicionar ·/ }).click();
+    await page.getByRole('button', { name: /Ver sacola ·/ }).click();
     await page.getByRole('button', { name: 'Entrega', exact:true }).click();
     await page.getByRole('button', { name: 'Continuar' }).click();
   };

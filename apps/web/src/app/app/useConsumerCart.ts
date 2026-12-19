@@ -5,7 +5,7 @@ import { useRef, useState, useEffect } from 'react';
 import { PrototypeOrderError, simulatePrototypeOrder, type PrototypeOrderResult } from '@koma-b2c/api-client';
 import {
   checkPrototypeConfiguration, getPrototypeQuantityLimit, getPrototypeUnitPriceCents, type PrototypeFulfillmentModality,
-  type PrototypeRestaurant,
+  type PrototypeRestaurant, type PrototypeMenuItem,
 } from '@koma-b2c/domain';
 import { getStoreStatus } from '@koma-b2c/domain/prototype-explore';
 import type { ConfiguredDish } from '@/components/ds/DishDetail';
@@ -42,6 +42,22 @@ const checkoutErrors: Record<string, string> = {
 
 function countItem(lines: CartLine[], itemId: string) {
   return lines.reduce((total, line) => line.itemId === itemId ? total + line.quantity : total, 0);
+}
+
+function makeLine(item: PrototypeMenuItem, data: ConfiguredDish, quantityLimit: number): CartLine {
+  const configuration = {
+    sizeId: data.configuration.sizeId,
+    addonIds: [...(data.configuration.addonIds ?? [])].sort(),
+  };
+  const id = JSON.stringify([data.itemId, configuration.sizeId, configuration.addonIds]);
+  const summary = [
+    item.sizes?.find((size) => size.id === configuration.sizeId)?.label,
+    ...(item.addons ?? []).filter((addon) => configuration.addonIds.includes(addon.id)).map((addon) => addon.label),
+  ].filter(Boolean).join(' · ');
+  return {
+    ...data, id, configuration, name: item.name, summary, quantityLimit,
+    unitPriceCents: getPrototypeUnitPriceCents(item, configuration),
+  };
 }
 
 export function useConsumerCart(notify: (message: string) => void, draftKey?: string, orderApi = apiBase) {
@@ -101,7 +117,7 @@ export function useConsumerCart(notify: (message: string) => void, draftKey?: st
     return true;
   }
 
-  function placeItem(restaurant: PrototypeRestaurant, data: ConfiguredDish) {
+  function placeItem(restaurant: PrototypeRestaurant, data: ConfiguredDish, {announce=true}:{announce?:boolean}={}) {
     const item = restaurant.menu.find(({ id }) => id === data.itemId);
     if (inFlight.current || getStoreStatus(restaurant) !== 'pedidos' || !item || item.available === false) return;
     if (!Number.isInteger(data.quantity) || data.quantity < 1 || checkPrototypeConfiguration(item, data.configuration)) return;
@@ -114,20 +130,9 @@ export function useConsumerCart(notify: (message: string) => void, draftKey?: st
       return;
     }
 
-    const configuration = {
-      sizeId: data.configuration.sizeId,
-      addonIds: [...(data.configuration.addonIds ?? [])].sort(),
-    };
-    const id = JSON.stringify([data.itemId, configuration.sizeId, configuration.addonIds]);
+    const line = makeLine(item, data, quantityLimit);
+    const {id}=line;
     if (!guardTap(id)) return;
-    const summary = [
-      item.sizes?.find((size) => size.id === configuration.sizeId)?.label,
-      ...(item.addons ?? []).filter((addon) => configuration.addonIds.includes(addon.id)).map((addon) => addon.label),
-    ].filter(Boolean).join(' · ');
-    const line: CartLine = {
-      ...data, id, configuration, name: item.name, summary, quantityLimit,
-      unitPriceCents: getPrototypeUnitPriceCents(item, configuration),
-    };
     if (current && !sameStore) {
       setReplacement({ restaurant, lines: [line] });
       return;
@@ -141,7 +146,30 @@ export function useConsumerCart(notify: (message: string) => void, draftKey?: st
     changeBag({ restaurant, lines });
     setShowConfirmation(false);
     setPulse((previous) => previous + 1);
-    notify(`${line.quantity}× ${line.name} na sacola`);
+    if(announce)notify(`${line.quantity}× ${line.name} na sacola`);
+    return true;
+  }
+
+  function editLine(id: string, data: ConfiguredDish) {
+    const current=bagRef.current;
+    const previous=current?.lines.find(line=>line.id===id);
+    const item=current?.restaurant.menu.find(item=>item.id===data.itemId);
+    if (!current || !previous || previous.itemId!==data.itemId || !item || inFlight.current ||
+      getStoreStatus(current.restaurant)!=='pedidos' || item.available===false ||
+      !Number.isInteger(data.quantity) || data.quantity<1 || checkPrototypeConfiguration(item,data.configuration)) return false;
+    const limit=getPrototypeQuantityLimit(item);
+    if(countItem(current.lines,item.id)-previous.quantity+data.quantity>limit){
+      notify(`Limite disponível para ${item.name}: ${limit}.`);
+      return false;
+    }
+    if(!guardTap('edit:'+id))return false;
+    const next=makeLine(item,data,limit);
+    const matching=current.lines.find(line=>line.id===next.id && line.id!==id);
+    const lines=current.lines.filter(line=>line.id!==matching?.id).map(line=>line.id===id
+      ? {...next,quantity:next.quantity+(matching?.quantity??0)}
+      : line);
+    changeBag({...current,lines});
+    setPulse(previous=>previous+1);
     return true;
   }
 
@@ -234,7 +262,7 @@ export function useConsumerCart(notify: (message: string) => void, draftKey?: st
   return {
     receiptKey, bag, totalCount, totalCents, pulse, replacement, order, showConfirmation, busy, error, modality,
     placeItem, acceptReplacement, cancelReplacement: () => setReplacement(null),
-    updateQuantity, checkout,
+    updateQuantity, editLine, checkout,
     setModality(mode: PrototypeFulfillmentModality) {
       if (inFlight.current) return;
       setModality(mode);

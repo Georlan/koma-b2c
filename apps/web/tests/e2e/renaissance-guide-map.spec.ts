@@ -93,10 +93,13 @@ test('Lista e Mapa têm seleção explícita e a dock não cobre a ação final'
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   const [cta, bar] = await Promise.all([invite.boundingBox(), dock.boundingBox()]);
   expect(cta!.y + cta!.height).toBeLessThanOrEqual(bar!.y);
-  expect(await dock.locator('button > span').evaluateAll(els => {
-    const tops = els.map(e => e.getBoundingClientRect().top);
-    return Math.max(...tops) - Math.min(...tops);
-  })).toBeLessThanOrEqual(1);
+  const standardGlyphs = dock.locator('button:not([data-tab="club"]) > span');
+  await expect(standardGlyphs).toHaveCount(4);
+  const tops = await standardGlyphs.evaluateAll(els => els.map(e => e.getBoundingClientRect().top));
+  expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(1);
+  const clubGlyph = await dock.locator('button[data-tab="club"] > span').boundingBox();
+  expect(clubGlyph!.y).toBeLessThan(Math.min(...tops));
+  await invite.click({ trial: true });
   await expect(page.getByRole('group', { name: 'Recortes do Guia' }).getByRole('button', { name: 'Clube', exact: true })).toHaveCount(0);
 });
 

@@ -139,3 +139,56 @@ test('duas versões do mesmo prato exigem escolher qual vai mudar', async ({page
   await expect(modal.getByLabel(/Duplo 180g/)).toBeChecked();
   await expect(modal.getByLabel(/Triplo 270g/)).not.toBeChecked();
 });
+
+test('foto, texto e quantidade ocupam três colunas sem roubar o toque do card', async ({page})=>{
+  await page.goto('/app/renaissance#store/rest-01');
+  const row=page.locator('.kr-menu-row').filter({hasText:'Limonada com Hortelã'});
+  const body=row.getByRole('button',{name:/Limonada com Hortelã/});
+  const plus=row.getByRole('button',{name:'Aumentar quantidade'});
+  const check=async()=>{
+    const art=await row.locator('.kr-menuitem-art').boundingBox();
+    const text=await row.locator('.kr-menuitem-copy').boundingBox();
+    const button=await plus.boundingBox();
+    const box=await body.boundingBox();
+    expect(art!.x+art!.width).toBeLessThan(text!.x);
+    expect(box!.x+box!.width).toBeLessThan(button!.x);
+    expect(button!.y).toBeLessThan(text!.y+text!.height);
+    expect(button!.y+button!.height).toBeGreaterThan(text!.y);
+    expect(Math.min(button!.width,button!.height)).toBeGreaterThanOrEqual(44);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
+  };
+  await check();
+  await plus.click();
+  await expect(row.locator('.kr-menu-quantity strong')).toHaveText('1');
+  await check();
+  await body.click();
+  await expect(page.getByRole('dialog',{name:'Limonada com Hortelã'})).toBeVisible();
+});
+
+test('pendências indicam e focam a próxima escolha obrigatória sem pintar opcionais de alerta', async ({page})=>{
+  await page.goto('/app/renaissance#store/rest-02');
+  await page.getByRole('button',{name:/Marmita M Frango/}).click();
+  const sheet=page.getByRole('dialog',{name:/Marmita M Frango/});
+  await expect(sheet.locator('.kr-choice-status[data-state=pending]')).toHaveCount(2);
+  const next=sheet.getByRole('button',{name:/Falta escolher/});
+  await expect(next).toContainText('tamanho');
+  await next.click();
+  const size=sheet.locator('input[name=size]').first();
+  await expect(size).toBeFocused();
+  await size.check();
+  await expect(next).not.toContainText('tamanho');
+  await expect(sheet.locator('.kr-choice-status[data-state=done]')).toHaveCount(1);
+  await next.click();
+  const side=sheet.locator('input[name=side]').first();
+  await expect(side).toBeFocused();
+  await side.check();
+  await expect(next).toHaveCount(0);
+  await expect(sheet.locator('.kr-choice-status[data-state=done]')).toHaveCount(2);
+  await expect(sheet.getByRole('button',{name:/Adicionar ·/})).toBeEnabled();
+  await page.keyboard.press('Escape');
+  await page.goto('/app/renaissance#store/rest-01');
+  await page.getByRole('button',{name:/Smash Duplo da Casa/}).click();
+  const burger=page.getByRole('dialog',{name:'Smash Duplo da Casa'});
+  await expect(burger.locator('.kr-choice-status[data-state=optional]')).toHaveText('Opcional');
+  await expect(burger.locator('.kr-choice-status[data-state=pending]')).toHaveCount(1);
+});

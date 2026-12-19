@@ -1,6 +1,6 @@
 import { privateReviews } from '@koma-b2c/domain/consumer-profile';
 import { useState, useEffect, useRef, type MouseEvent } from 'react';
-import { ArrowLeft, Ellipsis, Heart, Share2, Star, Search, MapPin, BookOpen, Play, Clock, ShoppingBag, ChevronRight, Store, Utensils, Plus, Minus, Trash2 } from 'lucide-react';
+import { ArrowLeft, Ellipsis, Heart, Share2, Star, Search, MapPin, BookOpen, Play, Clock, ShoppingBag, ChevronRight, Store, Utensils, Plus, Minus, Trash2, Check, ChevronDown } from 'lucide-react';
 import {
   checkPrototypeConfiguration, getPrototypeMenuPriceFrom, getPrototypeQuantityLimit, getPrototypeUnitPriceCents,
   type PrototypeRestaurant, type PrototypeMenuItem,
@@ -151,13 +151,15 @@ function Menu({store,notice,canOrder}:{store:PrototypeRestaurant;notice:string|n
           if(!canConfigure){go('dish',store.id,item.id);return;}
           open(event,item,lines);
         }}>
-          <span>{store.signatureDishId===item.id&&<span className="kr-label">Especialidade</span>}
+          <span className="kr-menuitem-art" aria-hidden="true">
+            {item.imageUrl ? <img src={item.imageUrl} alt=""/> : item.id==='item-03'?<LunchPrint/>:<Utensils size={22} strokeWidth={1.6}/>}
+          </span>
+          <span className="kr-menuitem-copy">{store.signatureDishId===item.id&&<span className="kr-label">Especialidade</span>}
             <strong>{item.name}</strong>
             <span className="kr-desc">{item.category} · {item.prepMinutes} min</span>
             <b>{!limit?'Esgotado':price.priceCents===null?'Ver opções':(price.adjustable?'A partir de ':'')+formatMoney(price.priceCents)}</b></span>
-          {item.imageUrl ? <img src={item.imageUrl} alt=""/> : item.id==='item-03'?<LunchPrint/>:<ChevronRight/>}
         </button>
-        {canConfigure && <div className="kr-menu-quantity" role="group" aria-label={`Quantidade de ${item.name}`}>
+        {canConfigure && <div className="kr-menu-quantity" data-filled={quantity>0||undefined} role="group" aria-label={`Quantidade de ${item.name}`}>
           {quantity>0 && <>
             <button className="kr-icon" type="button" aria-label="Diminuir quantidade" aria-haspopup={lines.length>1?'dialog':undefined}
               disabled={cart.busy} onClick={event=>{
@@ -255,6 +257,12 @@ export function Stepper({quantity,onChange,label,limit,disabled=false,remove=fal
     <button className="kr-icon" disabled={disabled||quantity>=limit} aria-label={'Aumentar '+label} onClick={()=>onChange(1)}><Plus size={17}/></button>
   </div>;
 }
+function ChoiceStatus({state}:{state:'pending'|'done'|'optional'}){
+  return <small className="kr-choice-status" data-state={state}>
+    {state==='done' && <Check size={12} aria-hidden="true"/>}
+    {state==='pending'?'Falta 1':state==='done'?'Pronto':'Opcional'}
+  </small>;
+}
 export function Dish({store,item,onAdded,editing,onNewVersion}:{store:PrototypeRestaurant;item:PrototypeMenuItem;onAdded?:()=>void;editing?:Bag['lines'][number];onNewVersion?:()=>void}){
   const {cart,update}=useSession();
   const {go,city}=useKomi();
@@ -262,6 +270,15 @@ export function Dish({store,item,onAdded,editing,onNewVersion}:{store:PrototypeR
   const [sizeId,setSize]=useState<string|undefined>(editing?.configuration.sizeId??(item.requiresConfiguration?undefined:item.sizes?.[0]?.id));
   const [addonIds,setAddons]=useState<string[]>(()=>[...(editing?.configuration.addonIds??[])]);
   const required=item.requiredAddonGroup;
+  const sizeGroup=useRef<HTMLFieldSetElement>(null);
+  const addonGroup=useRef<HTMLFieldSetElement>(null);
+  const needsSize=!!item.requiresConfiguration && !!item.sizes?.length;
+  const missingSize=needsSize && !sizeId;
+  const missingAddon=!!required && !required.optionIds.some(id=>addonIds.includes(id));
+  const pending=[...(missingSize?['tamanho']:[]),...(missingAddon && required ? [required.label.replace(/^escolha\s+(?:o |a |os |as )?/i,'')] : [])];
+  function focusNext(){
+    (missingSize?sizeGroup.current:addonGroup.current)?.querySelector('input')?.focus();
+  }
   const configuration={sizeId,addonIds};
   const total=getPrototypeUnitPriceCents(item,configuration)*quantity;
   const limit=getPrototypeQuantityLimit(item);
@@ -289,14 +306,14 @@ export function Dish({store,item,onAdded,editing,onNewVersion}:{store:PrototypeR
           <p className="kr-muted">{item.description}</p>
         </div>}
         <div className="kr-row kr-dish-facts"><strong>{formatMoney(item.priceCents)}</strong><Clock size={15}/>{item.prepMinutes} min <small>Simulação</small></div>
-    {orderable && !!item.sizes?.length && <fieldset className="kr-choices">
-      <legend>Tamanho {item.requiresConfiguration && <small>Obrigatório</small>}</legend>
+    {orderable && !!item.sizes?.length && <fieldset ref={sizeGroup} className="kr-choices">
+      <legend>Tamanho <ChoiceStatus state={needsSize?(missingSize?'pending':'done'):'optional'}/></legend>
       {item.sizes.map(o=><label key={o.id}><input type="radio" name="size" checked={sizeId===o.id} onChange={()=>setSize(o.id)}/>{o.label}<strong>{formatMoney(item.priceCents+o.priceDeltaCents)}</strong></label>)}
     </fieldset>}
     {orderable && [true,false].map(single=>{
       const list=item.addons?.filter(o=>Boolean(required?.optionIds.includes(o.id))===single);
-      return list?.length?<fieldset className="kr-choices" key={String(single)}>
-        <legend>{single?required?.label:'Adicionais'} <small>{single?'Obrigatório':'Opcional'}</small></legend>
+      return list?.length?<fieldset className="kr-choices" key={String(single)} ref={single?addonGroup:undefined}>
+        <legend>{single?required?.label:'Adicionais'} <ChoiceStatus state={single?(missingAddon?'pending':'done'):'optional'}/></legend>
         {list.map(o=><label key={o.id}>
           <input type={single?'radio':'checkbox'} name={single?'side':o.id} checked={addonIds.includes(o.id)} onChange={()=>{
             if(single)setAddons([...addonIds.filter(a=>!required?.optionIds.includes(a)),o.id]);
@@ -309,7 +326,10 @@ export function Dish({store,item,onAdded,editing,onNewVersion}:{store:PrototypeR
     {!elsewhere && !orderable && <p role="status">{!limit?'Item esgotado.':'Pedidos indisponíveis neste restaurante.'}</p>}
       </div>
     </div>
-    {orderable && <div className="kr-floor kr-add">
+    {orderable && <div className="kr-floor kr-add" data-pending={pending.length>0 || undefined}>
+      {pending.length>0 && <button className="kr-next-choice" type="button" aria-label={'Falta escolher: '+pending.join(' e ')} onClick={focusNext}>
+        <span role="status"><strong>Falta escolher:</strong> {pending.join(' e ')}</span><ChevronDown size={17} aria-hidden="true"/>
+      </button>}
       <Stepper label={item.name} limit={limit} quantity={quantity} onChange={delta=>setQuantity(quantity+delta)}/>
       <button className="kr-btn" disabled={!valid || cart.busy} onClick={()=>{
         const line={itemId:item.id,quantity,configuration};

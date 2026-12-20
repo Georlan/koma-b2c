@@ -104,11 +104,13 @@ function ClubMascot({open,invite,expanded,launching,onLanding}: {open:(event:Mou
   },[]);
   return <>
     {invite && <button type="button" className="kr-club-cue kr-club-strip"
+      data-attention={ready && !launching && !expanded || undefined}
       aria-label={CLUB_HOME_INVITE_LABEL} aria-haspopup="dialog" aria-expanded={expanded} onClick={open}>
       <span className="kr-club-cue-surface" aria-hidden="true">
         <svg className="kr-club-pointer" viewBox="0 0 32 25" preserveAspectRatio="none">
           <path d="M0 25C9 24 12 16 15 3 15.5.8 17.4.8 18 3c2 13 6 21 14 22Z"/>
         </svg>
+        <span className="kr-club-cue-shine"/>
         <span className="kr-club-cue-label kr-club-bubble-short">Clube</span>
         <span className="kr-club-cue-label kr-club-bubble-long">{CLUB_HOME_INVITE_LABEL}</span>
       </span>

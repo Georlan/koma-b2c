@@ -6,7 +6,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
   test(`curadoria tem superfície própria sem ocupar mais espaço (${colorScheme})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
     await page.clock.setFixedTime(new Date('2026-12-18T15:00:00Z')); // Meio-dia em Fortaleza.
-    await page.goto('/app/renaissance#home');
+    await page.goto('/app/renaissance?estudo-guia=1#home');
 
     const editorial = page.getByRole('region', { name: 'Para o almoço' });
     const commercial = page.getByRole('region', { name: 'Abertos agora' });

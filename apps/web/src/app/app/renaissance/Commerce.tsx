@@ -18,7 +18,7 @@ export function Missing(){
   return <section className="kr-page kr-stack">
     <Heading>Item indisponível</Heading>
     <p>Este endereço não corresponde a um item do catálogo atual.</p>
-    <LinkRow icon={<BookOpen/>} to="guide">Voltar ao Guia</LinkRow>
+    <LinkRow icon={<BookOpen/>} to="home">Voltar aos restaurantes</LinkRow>
   </section>;
 }
 function EmptyCart({orders=false}:{orders?:boolean}){
@@ -31,7 +31,7 @@ function EmptyCart({orders=false}:{orders?:boolean}){
       <p>{orders?'Aqui ficam suas simulações.':'Escolha um prato para começar.'}</p>
     </div>
     {orders&&cart.totalCount>0?<button className="kr-btn" onClick={()=>go('cart')}>Ver sacola · {formatMoney(cart.totalCents)}</button>:
-      <button className="kr-btn" onClick={()=>go('guide')}>Explorar restaurantes <ArrowRight size={18}/></button>}
+      <button className="kr-btn" onClick={()=>go('home')}>Explorar restaurantes <ArrowRight size={18}/></button>}
   </section>;
 }
 async function checkCheckoutLocation(address: DeliveryAddress) {

@@ -21,7 +21,8 @@ test('carregamento inicial representa a Home antes de hidratar, sem bloquear dad
 
 test('busca e cozinhas ficam no topo enquanto a campanha sai e o convite não toca na busca',async({page})=>{
   await page.emulateMedia({reducedMotion:'reduce'});
-  await page.goto(home);
+  // Exercise the long synthetic catalog; the default partner fixtures may fit without scrolling.
+  await page.goto('/app/renaissance?estudo-guia=1#home');
   const search=page.getByRole('searchbox',{name:'Buscar restaurante ou cozinha'});
   const filters=page.locator('.kr-home-filters');
   const kitchens=filters.getByRole('group',{name:'Tipos de cozinha'});
@@ -55,7 +56,8 @@ test('busca e cozinhas ficam no topo enquanto a campanha sai e o convite não to
 
 test('o cabeçalho da lista também permanece com sacola e a cidade sem catálogo não fica carregando',async({page})=>{
   await page.emulateMedia({reducedMotion:'reduce'});
-  await page.goto(home);
+  // Exercise the long synthetic catalog; the default partner fixtures may fit without scrolling.
+  await page.goto('/app/renaissance?estudo-guia=1#home');
   await page.getByRole('button',{name:/Brasa do Vale Burger.*Hamburgueria/}).click();
   await page.getByRole('button',{name:/Limonada com Hortelã/}).click();
   await page.getByRole('button',{name:/Adicionar ·/}).click();

@@ -79,8 +79,8 @@ function Reviews({store}:{store:PrototypeRestaurant}){
   </div>;
 }
 function Content({store}:{store:PrototypeRestaurant}){
-  const {go,discovery}=useKomi();
-  const reels=discoveryFeed([store],store.city,discovery.blocked);
+  const {go,discovery,guideStudy}=useKomi();
+  const reels=guideStudy ? discoveryFeed([store],store.city,discovery.blocked) : [];
   return <div className="kr-stack">
     <h2>Da cozinha</h2>
     {reels.length?<div className="kr-stories">
@@ -88,11 +88,11 @@ function Content({store}:{store:PrototypeRestaurant}){
         <img src={r.poster} alt=""/><span><Play fill="currentColor" size={16}/>{r.title}</span>
       </button>)}
     </div>:<p className="kr-muted">Sem vídeos editoriais disponíveis para esta casa.</p>}
-    <LinkRow to="explore" icon={<Play size={18}/>}>Ver mais no Explorar</LinkRow>
+    {guideStudy && <LinkRow to="explore" icon={<Play size={18}/>}>Ver mais no Explorar</LinkRow>}
   </div>;
 }
 function About({store}:{store:PrototypeRestaurant}){
-  const {go,city}=useKomi();
+  const {go,city,guideStudy}=useKomi();
   const info=restaurantCommercialInfo(store);
   return <div className="kr-stack">
     <div className="kr-row"><MapPin size={20}/>{info.address ?? store.neighborhood+' · '+store.city}</div>
@@ -105,7 +105,7 @@ function About({store}:{store:PrototypeRestaurant}){
     {!!info.modalities.length && <div className="kr-row"><Utensils size={20}/>{info.modalities.join(' · ')}</div>}
     <p className="kr-muted">Estabelecimento fictício. Fotos e vídeos ilustrativos. Sem benefícios ativos do Clube.</p>
     <div>
-      {!info.address && city===store.city && store.marketplace?.location && <LinkRow icon={<MapPin size={20}/>} onClick={()=>go('map','all',store.id)}>Ver no mapa</LinkRow>}
+      {guideStudy && !info.address && city===store.city && store.marketplace?.location && <LinkRow icon={<MapPin size={20}/>} onClick={()=>go('map','all',store.id)}>Ver no mapa</LinkRow>}
       {!store.isPartner && <LinkRow icon={<Store size={20}/>} onClick={()=>go('claim',store.id)}>Reivindicar estabelecimento</LinkRow>}
     </div>
   </div>;
@@ -221,7 +221,7 @@ function StoreRating({value,count}:{value:number;count:number}){
 }
 
 export function Restaurant({store}:{store:PrototypeRestaurant}){
-  const {go,city}=useKomi();
+  const {go,city,guideStudy}=useKomi();
   const {cart}=useSession();
   const [remembered,setTab]=useState<RestaurantSection|undefined>(()=>
     history.state?.krStoreSection?.id===store.id ? history.state.krStoreSection.section : undefined);
@@ -229,7 +229,7 @@ export function Restaurant({store}:{store:PrototypeRestaurant}){
   const tab=sheet.selected;
   const summary=getHomeRestaurantRow(store);
   const commercial=restaurantCommercialInfo(store);
-  const hasMap=city===store.city && !!store.marketplace?.location;
+  const hasMap=guideStudy && city===store.city && !!store.marketplace?.location;
   const deliveryModes=[summary.delivery?'Entrega':null,summary.pickup?'Retirada':null,summary.dineIn?'Salão':null].filter(Boolean);
   const hasRating=hasVerifiedCatalogRating(store);
   const split=store.name.trim().lastIndexOf(' ');

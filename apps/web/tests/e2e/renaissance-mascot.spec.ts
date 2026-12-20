@@ -192,7 +192,8 @@ test('Marmitinha mexe em mais de um ciclo sem mover os botões e respeita movime
   expect(samples?.second).toBeLessThan(-3.5);
   const invite=page.locator('.kr-club-cue');
   await expect(page.locator('.kr-club-spark')).toHaveCount(0);
-  await expect(invite.locator('.kr-club-cue-shine, .kr-club-tooth')).toHaveCount(0);
+  await expect(invite.locator('.kr-club-tooth')).toHaveCount(0);
+  await expect(invite.locator('.kr-club-cue-shine')).toHaveCount(1);
   await expect(invite.locator('.kr-club-pointer')).toBeVisible();
   expect([await mascot.boundingBox(),await bell.boundingBox()]).toEqual(rootBefore);
   await page.emulateMedia({reducedMotion:'reduce'});
@@ -252,8 +253,9 @@ test('indicador do dock tem respiro e o aviso segue a ordem do teclado',async({p
   await page.goto('/app/renaissance#home');
   const dock=page.getByRole('navigation',{name:'Navegação principal'});
   const tabs=dock.getByRole('button');
-  await expect(tabs).toHaveCount(5);
-  await expect(tabs.nth(2)).toHaveAccessibleName('Clube');
+  await expect(tabs).toHaveCount(4);
+  const club=dock.getByRole('button',{name:'Clube',exact:true});
+  await expect(club).toBeVisible();
   expect(await dock.evaluate(n=>parseFloat(getComputedStyle(n).paddingBottom))).toBeGreaterThanOrEqual(5);
   const current=dock.getByRole('button',{name:'Início',exact:true});
   expect(await current.evaluate(n=>getComputedStyle(n,'::after').top)).toBe('2px');
@@ -271,9 +273,9 @@ test('indicador do dock tem respiro e o aviso segue a ordem do teclado',async({p
   await expect(page.getByRole('button',{name:/Marmitinha, abrir Clube/})).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(bell).toBeFocused();
-  await tabs.nth(2).click();
+  await club.click();
   await expect(page).toHaveURL(/#club$/);
-  await expect(tabs.nth(2)).toHaveAttribute('aria-current','page');
+  await expect(club).toHaveAttribute('aria-current','page');
 });
 
 

@@ -102,3 +102,9 @@ Na prévia Renaissance Web e Expo, o toque em Explorar abre o Guia, sem montar p
 - Mapa | Lista são dois botões acessíveis de um mesmo controle. O modo Lista desmonta cartão e mapa; salvos e seleção continuam pertencendo ao Guia. O CTA da ficha é único, com Salvar independente. A lista usa o acervo disponível do catálogo, ou monograma + grafismo da categoria quando não tem imagem.
 - A dock usa o mesmo centro óptico nas cinco abas e mantém o ticket do Clube no seu espaço. O diálogo de Avisos continua modal e devolve foco ao sino, mas a superfície agora termina acima da dock.
 - O filtro/selo do Clube exige oferta não demonstrativa na cidade. A fonte atual do QA não contém ofertas reais, portanto os dois ficam ocultos. O rótulo dos pinos permanece visível nas prévias para não confundir coordenadas sintéticas com verificadas.
+
+### Guia da Cidade fora da navegação padrão
+
+A Home web Renaissance mostra parceiros do catálogo sintético e não oferece Guia, mapa avulso ou atalhos de coleções. A dock tem Início, Clube, Diário e Perfil. Links antigos do Guia ou para fichas avulsas retornam à Home sem zerar sacola e preferências. Estudos históricos seguem acessíveis, só em desenvolvimento ou CI explicitamente habilitado, por `?estudo-guia=1`; não são uma oferta de publicação de lugares. Esta mudança não migra o APK nem a rota legada `/app`.
+
+O convite mantém a animação de toque aprovada. Em repouso, só o brilho atravessa a pílula depois do salto da Marmitinha, sem mover o alvo, e fica estático com movimento reduzido.

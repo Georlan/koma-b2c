@@ -48,7 +48,7 @@ function Venue({ store, editorial }: { store: PrototypeRestaurant; editorial: bo
 }
 
 function CityHome() {
-  const { city, go, catalog, saved } = useKomi();
+  const { city, go, catalog, saved, guideStudy } = useKomi();
   const { data } = useSession();
   const [minute, setMinute] = useState(() => localEditorialMinute(new Date()));
   useEffect(() => {
@@ -85,7 +85,7 @@ function CityHome() {
     <p>Ainda não temos restaurantes aqui.</p>
     <button className="kr-btn" onClick={() => go('city')}>Trocar de cidade <ArrowRight size={18}/></button>
     <div className="kr-row kr-home-uncovered-links">
-      <button className="kr-textlink" onClick={() => go('guide')}>Explorar o Guia <ArrowUpRight size={16}/></button>
+      {guideStudy && <button className="kr-textlink" onClick={() => go('guide')}>Explorar o Guia <ArrowUpRight size={16}/></button>}
       <button className="kr-textlink" onClick={() => go('journal')}><BookOpen size={16} aria-hidden="true"/>Abrir meu Diário</button>
     </div>
   </section>;
@@ -110,23 +110,23 @@ function CityHome() {
     </div>
     </div>
     <RestaurantPosters campaigns={campaigns}/>
-    {!canOrder && <p className="kr-muted">Guia informativo · Sem pedidos disponíveis agora.</p>}
+    {!canOrder && <p className="kr-muted">{guideStudy ? 'Guia informativo · Sem pedidos disponíveis agora.' : 'Sem pedidos disponíveis agora.'}</p>}
     {filtered && <span role="status" className="kr-read">{sections[0]?.stores.length ?? 0} restaurantes encontrados</span>}
     {sections.map(({ title, stores, editorial }, i) => <section key={title} className="kr-places" data-editorial={editorial || undefined} aria-label={title}>
       <div className="kr-row kr-spread">
         {i === 0 ? <h1>{title}</h1> : <h2>{title}</h2>}
-        {i === 0 && !canOrder && <button className="kr-textlink" onClick={() => go('guide')}>Ver Guia <ArrowUpRight size={16}/></button>}
+        {guideStudy && i === 0 && !canOrder && <button className="kr-textlink" onClick={() => go('guide')}>Ver Guia <ArrowUpRight size={16}/></button>}
       </div>
       {stores.map(store => <Venue key={store.id} store={store} editorial={editorial}/>)}
     </section>)}
     {!sections.length && <section className="kr-stack">
       <h1>{category && !query ? 'Sem restaurantes desta categoria aqui' : 'Nenhum restaurante encontrado'}</h1>
       <button className="kr-btn secondary" onClick={() => { setQuery(''); setCategory(''); input.current?.focus(); }}>Limpar busca e filtros</button>
-      <button className="kr-textlink" onClick={() => go('guide')}>Ver Guia <ArrowUpRight size={16}/></button>
+      {guideStudy && <button className="kr-textlink" onClick={() => go('guide')}>Ver Guia <ArrowUpRight size={16}/></button>}
     </section>}
     {!filtered && (saved.length > 0 ?
       <button className="kr-resume" onClick={() => go('saved')}><Bookmark size={22}/><span>Quero Provar · {saved.length}</span><ArrowRight size={19}/></button> :
-      <button className="kr-resume" onClick={() => go('collections')}><BookOpen size={23}/><span>Roteiros e coleções</span><ArrowRight size={19}/></button>)}
+      guideStudy && <button className="kr-resume" onClick={() => go('collections')}><BookOpen size={23}/><span>Roteiros e coleções</span><ArrowRight size={19}/></button>)}
   </>;
 }
 

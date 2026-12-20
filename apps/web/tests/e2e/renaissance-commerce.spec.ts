@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 test.skip(process.env.KOMI_RENAISSANCE_QA !== '1','Experiência de QA isolada');
-const base='/app/renaissance';
+const base='/app/renaissance?estudo-guia=1';
 const btn=(page:Page,name:string|RegExp)=>page.getByRole('button',{name,exact:typeof name==='string'});
 async function check(page: Page) {
   await expect(page.locator('main')).toBeVisible();

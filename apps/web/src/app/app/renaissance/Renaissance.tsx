@@ -37,6 +37,15 @@ const tabs = [
   ['profile','Perfil'],
 ] as const;
 const exploration = ['search','explore','map','guide','collections','creator'];
+const partnerCatalog = RENAISSANCE_CATALOG.filter(store=>store.isPartner);
+function consumerRoute(route:Destination, guideStudy:boolean):Destination {
+  if (guideStudy) return route;
+  if (exploration.includes(route.screen) || route.screen === 'claim' ||
+      (['store','dish'].includes(route.screen) && RENAISSANCE_CATALOG.some(s=>s.id===route.id && !s.isPartner))) {
+    return {screen:'home'};
+  }
+  return route;
+}
 const personal = ['journal','register','profile','saved','badges','dna','passport'];
 const market = ['orders','cart','checkout','store','dish'];
 const screens = new Set(['home','mesa','club','city','claim','search','privacy','settings','welcome','login','signup', ...exploration, ...personal, ...market]);
@@ -49,12 +58,12 @@ function fromHash(): Destination {
   return screens.has(screen) ? {screen:screen as Screen,id:id || undefined,item:item || undefined} : {screen:'home'};
 }
 function Dock() {
-  const {route:{screen},go} = useKomi();
+  const {route:{screen},go,guideStudy} = useKomi();
   const [gesture,setGesture] = useState<{key:DockArtName;count:number}>();
   const selected = exploration.includes(screen) ? 'explore' : screen==='register'?'journal':
     ['settings','privacy','login','signup','saved','badges','dna','passport'].includes(screen)?'profile':screen;
   return <nav aria-label="Navegação principal" className="kr-dock">
-    {tabs.map(([key,label])=><button key={key} data-tab={key} onClick={()=>{
+    {tabs.filter(([key])=>guideStudy || key!=='explore').map(([key,label])=><button key={key} data-tab={key} onClick={()=>{
       setGesture(previous=>({key,count:(previous?.count??0)+1}));
       const next = key === 'explore' ? 'guide' : key;
       if(screen !== next || next === 'home' || next === 'journal') go(next);
@@ -171,22 +180,23 @@ function renderScreen(screen:Screen,pendingCity:boolean,clubInvite:boolean,notic
 }
 
 type Seed = ReturnType<typeof profiles> & { data: Data; route:Destination; error?:string };
-export function Renaissance(){
+export function Renaissance({guideStudy=false}:{guideStudy?:boolean}){
   const [seed,setSeed]=useState<Seed>();
   useEffect(()=>{
     try {
       const p = profiles();
       const data = readData(p.current.id);
-      const route:Destination = !location.hash && !localStorage.getItem(DEVICE+':welcome') ? {screen:'welcome'} : fromHash();
+      const route:Destination = !location.hash && !localStorage.getItem(DEVICE+':welcome') ? {screen:'welcome'} : consumerRoute(fromHash(),guideStudy);
       setSeed({...p,data,route});
     } catch {
-      setSeed({current:guest,members:[],data:EMPTY_DATA,route:fromHash(),error:'Dados locais indisponíveis. Confira o armazenamento antes de salvar.'});
+      setSeed({current:guest,members:[],data:EMPTY_DATA,route:consumerRoute(fromHash(),guideStudy),error:'Dados locais indisponíveis. Confira o armazenamento antes de salvar.'});
     }
-  },[]);
+  },[guideStudy]);
   if (!seed) return <HomeSkeleton initial/>;
-  return <App key={seed.current.id} seed={seed} setSeed={setSeed}/>;
+  return <App key={seed.current.id} seed={seed} setSeed={setSeed} guideStudy={guideStudy}/>;
 }
-function App({seed,setSeed}:{seed:Seed;setSeed:(s:Seed)=>void}){
+function App({seed,setSeed,guideStudy}:{seed:Seed;setSeed:(s:Seed)=>void;guideStudy:boolean}){
+  const catalog=guideStudy ? RENAISSANCE_CATALOG : partnerCatalog;
   const member = seed.current;
   const key = dataKey(member.id);
   const [route,setRoute] = useState(seed.route);
@@ -243,8 +253,8 @@ function App({seed,setSeed}:{seed:Seed;setSeed:(s:Seed)=>void}){
   },[data.city,route.screen]);
   function go(screen:Screen,id?:string,item?:string,query?:string){
     if (notice.message) notify('');
-    const next={screen,id,item,query};
-    if (screen===route.screen && id===route.id && item===route.item && query===route.query) {restore(0,0);return;}
+    const next=consumerRoute({screen,id,item,query},guideStudy);
+    if (next.screen===route.screen && next.id===route.id && next.item===route.item && next.query===route.query) {restore(0,0);return;}
     const depth = history.state?.krDepth ?? 0;
     if(history.state?.[DISH_MORPH_HISTORY]) {
       // A full destination replaces the temporary same-URL dish entry.
@@ -268,10 +278,16 @@ function App({seed,setSeed}:{seed:Seed;setSeed:(s:Seed)=>void}){
   useEffect(()=>{
     const prev=history.scrollRestoration;
     history.scrollRestoration='manual';
-    history.replaceState({...history.state,krDepth:history.state?.krDepth ?? 0,krRoute:seed.route},'');
+    const initialHash=location.hash && address(fromHash())!==address(seed.route) ? address(seed.route) : undefined;
+    history.replaceState({...history.state,krDepth:history.state?.krDepth ?? 0,krRoute:seed.route},'',initialHash);
     if(!location.hash && !matchMedia('(prefers-reduced-motion: reduce)').matches) setIntro(true);
     function pop(e:PopStateEvent){
-      const dest=fromHash();
+      const raw=fromHash();
+      const dest=consumerRoute(raw,guideStudy);
+      if(dest!==raw){
+        history.replaceState({...e.state,krRoute:dest},'',address(dest));
+        show(dest);return;
+      }
       show(e.state?.krRoute?.screen===dest.screen ? e.state.krRoute:dest, e.state?.krScroll??0,e.state?.krInner??0);
     }
     function sync(e:StorageEvent) {
@@ -281,7 +297,7 @@ function App({seed,setSeed}:{seed:Seed;setSeed:(s:Seed)=>void}){
     window.addEventListener('popstate',pop);
     window.addEventListener('storage',sync);
     return ()=>{clearTimeout(timer.current);window.removeEventListener('popstate',pop);window.removeEventListener('storage',sync);history.scrollRestoration=prev};
-  },[key,member.id,notify,seed.route]);
+  },[key,member.id,notify,seed.route,guideStudy]);
   function account(target:Member|null,create=false){
     if(cart.busy){notify('Aguarde a simulação terminar.');return;}
     try{
@@ -323,7 +339,7 @@ function App({seed,setSeed}:{seed:Seed;setSeed:(s:Seed)=>void}){
     else setShareText(copy);
   }
   const {identity,discovery,city,saved,sound,dataSaver,isPublic}=data;
-  const clubInvite=route.screen==='home' && shouldShowClubHomeInvite(city,RENAISSANCE_CATALOG);
+  const clubInvite=route.screen==='home' && shouldShowClubHomeInvite(city,catalog);
   const noticeInPurchase=route.screen==='cart'||route.screen==='checkout';
   const noticeNode=notice.message && <div className={noticeInPurchase?'kr-purchase-notice':'kr-notice'}>
     <span role="status">{notice.message}</span>
@@ -331,7 +347,7 @@ function App({seed,setSeed}:{seed:Seed;setSeed:(s:Seed)=>void}){
     <button className="kr-icon" aria-label="Dispensar aviso" onClick={()=>notify('')}><X size={18}/></button>
   </div>;
   return <SessionContext.Provider value={{member,members:seed.members,data,update,account,cart}}>
-    <KomiContext.Provider value={{route,go,back,city,catalog:RENAISSANCE_CATALOG,name:member.name,identity,setIdentity,saved,toggleSaved,favorite,discovery,setDiscovery:next=>update({discovery:next}),share,notify,sound,dataSaver,isPublic}}>
+    <KomiContext.Provider value={{route,go,back,city,catalog,guideStudy,name:member.name,identity,setIdentity,saved,toggleSaved,favorite,discovery,setDiscovery:next=>update({discovery:next}),share,notify,sound,dataSaver,isPublic}}>
       <div className="kr" data-screen={route.screen}>
         {!market.includes(route.screen) && !['welcome','login','signup','city','settings','privacy','claim','home'].includes(route.screen) && <Header clubInvite={clubInvite}/>}
         <main tabIndex={-1} ref={main}>{renderScreen(route.screen,pendingCity,clubInvite,noticeInPurchase?noticeNode:undefined)}</main>

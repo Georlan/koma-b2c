@@ -12,6 +12,7 @@ export type ViewModel = {
   city: string;
   name: string;
   catalog: PrototypeRestaurant[];
+  guideStudy: boolean;
   identity: Identity;
   setIdentity: (next: Identity) => boolean;
   saved: string[];

@@ -109,7 +109,7 @@ function BadgeDetail({ id }: { id: BadgeId }) {
     {award ? <>
       <button className="kr-btn" aria-pressed={pinned} onClick={toggle}><Pin size={18}/>{pinned ? 'Retirar da vitrine' : 'Destacar no Perfil'}</button>
       <CardActions badge={badge} collection={BADGE_SERIES}/>
-    </> : <button className="kr-btn" onClick={() => id === 'fruit' ? go('guide') : go('register')}>
+    </> : <button className="kr-btn" onClick={() => id === 'fruit' ? go('home') : go('register')}>
       {id === 'fruit' ? 'Escolher favoritos' : 'Registrar no Diário'}
     </button>}
   </div>;
@@ -304,10 +304,10 @@ export function TasteProfile() {
 }
 
 export function Passport() {
-  const { identity, go } = useKomi();
+  const { identity, go, guideStudy } = useKomi();
   const taste = getTaste(identity);
   const regional = identity.entries.filter(entry => identity.details[entry.id]?.regional);
-  const inMap = identity.entries.some(entry => !!getJournalStore(entry.restaurantId)?.marketplace?.location);
+  const inMap = guideStudy && identity.entries.some(entry => !!getJournalStore(entry.restaurantId)?.marketplace?.location);
   return <div className="kr-stack">
     <h1 className="kr-title">Passaporte</h1>
     <div className="ki-passport">

@@ -5,7 +5,7 @@ test.skip(process.env.KOMI_RENAISSANCE_QA !== '1', 'Prévia local com catálogo 
 test('a Home longa alterna contextos sem duplicar lojas nem vender pratos na vitrine', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.clock.setFixedTime(new Date('2026-12-18T19:00:00Z'));
-  await page.goto('/app/renaissance#home');
+  await page.goto('/app/renaissance?estudo-guia=1#home');
   const main = page.getByRole('main');
   const storefronts = main.locator('.kr-venue > button:first-child');
   await expect(storefronts).toHaveCount(7);

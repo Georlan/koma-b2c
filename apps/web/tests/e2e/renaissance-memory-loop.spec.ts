@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 test.skip(process.env.KOMI_RENAISSANCE_QA !== '1', 'Prévia local Renaissance.');
 
 test('salva a casa, registra sem pedir e recupera a última visita na ficha', async ({ page }) => {
-  await page.goto('/app/renaissance#store/rest-01');
+  await page.goto('/app/renaissance?estudo-guia=1#store/rest-01');
   const main = page.getByRole('main');
   await main.getByRole('button', { name: /Salvar Brasa do Vale Burger/ }).click();
   const visit = main.getByRole('region', { name: 'Meu Diário nesta casa' });
@@ -17,10 +17,10 @@ test('salva a casa, registra sem pedir e recupera a última visita na ficha', as
   await main.getByRole('button', { name: 'Ver Diário', exact: true }).click();
   await expect(main.getByRole('article')).toContainText('Hambúrguer da visita');
 
-  await page.goto('/app/renaissance#store/rest-02');
+  await page.goto('/app/renaissance?estudo-guia=1#store/rest-02');
   await expect(visit).not.toContainText('Hambúrguer da visita');
   await expect(main).not.toContainText('Lembrança particular da visita');
-  await page.goto('/app/renaissance#store/rest-01');
+  await page.goto('/app/renaissance?estudo-guia=1#store/rest-01');
   await expect(visit).toContainText('Última visita');
   await expect(visit).toContainText('Hambúrguer da visita');
   await expect(visit).toContainText('Repetiria');
@@ -35,7 +35,7 @@ test('salva a casa, registra sem pedir e recupera a última visita na ficha', as
 });
 
 test('recupera memória por prato ou cidade sem acento e limpa busca vazia', async ({page})=>{
-  await page.goto('/app/renaissance#register');
+  await page.goto('/app/renaissance?estudo-guia=1#register');
   const main=page.getByRole('main');
   await main.getByLabel('Onde você comeu?').fill('Café de teste');
   await main.getByLabel('Cidade', {exact:true}).fill('São Paulo');
@@ -55,7 +55,7 @@ test('recupera memória por prato ou cidade sem acento e limpa busca vazia', asy
 });
 
 test('casa Só no Guia registra uma visita sem habilitar pedido', async ({page})=>{
-  await page.goto('/app/renaissance#store/rest-03');
+  await page.goto('/app/renaissance?estudo-guia=1#store/rest-03');
   const main=page.getByRole('main');
   await expect(main.getByRole('heading',{name:'Cantina do Sertão'})).toBeVisible();
   await expect(main.getByText('Só no Guia',{exact:true})).toBeVisible();

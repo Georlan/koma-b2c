@@ -6,7 +6,7 @@ test.skip(process.env.KOMI_RENAISSANCE_QA !== '1', 'Prévia isolada de QA.');
 test('abre opções de pratos de lojas com pedidos habilitados sem criar pedido', async ({ page }) => {
   const writes: string[] = [];
   page.on('request', r => { if (r.method() !== 'GET') writes.push(r.url()); });
-  await page.goto('/app/renaissance#home');
+  await page.goto('/app/renaissance?estudo-guia=1#home');
   await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: 'Explorar' }).click();
   await page.getByRole('button', { name: /Ver lista do Guia/ }).click();
   await page.getByRole('button', { name: /^O que comer/ }).click();
@@ -20,7 +20,7 @@ test('abre opções de pratos de lojas com pedidos habilitados sem criar pedido'
 
 test('Seguindo é local, persiste e não esconde links diretos nem o feed geral', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/app/renaissance#explore');
+  await page.goto('/app/renaissance?estudo-guia=1#explore');
   const main = page.getByRole('main');
   const following = main.getByRole('button', { name: 'Seguindo', exact: true });
   await following.click();
@@ -30,16 +30,16 @@ test('Seguindo é local, persiste e não esconde links diretos nem o feed geral'
   const author = main.getByRole('button', { name: 'Da feira à mesa' });
   await author.click();
   await main.getByRole('button', { name: 'Seguir', exact: true }).click();
-  await page.goto('/app/renaissance#explore');
+  await page.goto('/app/renaissance?estudo-guia=1#explore');
   await expect(following).toHaveAttribute('aria-pressed', 'true');
   await expect(main.getByRole('heading', { name: 'Cores do almoço' })).toBeVisible();
   await expect(main.locator('.kr-x-feed article')).toHaveCount(2);
   await page.reload();
   await expect(following).toHaveAttribute('aria-pressed', 'true');
-  await page.goto('/app/renaissance#explore/brasa');
+  await page.goto('/app/renaissance?estudo-guia=1#explore/brasa');
   await expect(main.getByRole('heading', { name: 'Duplo na chapa' })).toBeVisible();
   await expect(following).toHaveAttribute('aria-pressed', 'false');
-  await page.goto('/app/renaissance#explore');
+  await page.goto('/app/renaissance?estudo-guia=1#explore');
   await expect(following).toHaveAttribute('aria-pressed', 'true');
   await main.getByRole('button', { name: 'Para você', exact: true }).click();
   await expect(main.locator('.kr-x-feed article')).toHaveCount(3);
@@ -48,7 +48,7 @@ test('Seguindo é local, persiste e não esconde links diretos nem o feed geral'
 });
 
 test('Almanaque exige dois registros e baixa um PNG sem expor dados privados na tela', async ({ page }, info) => {
-  await page.goto('/app/renaissance#journal');
+  await page.goto('/app/renaissance?estudo-guia=1#journal');
   const main = page.getByRole('main');
   async function open() {
     await main.getByRole('button', { name: 'Mais opções do Diário' }).click();
@@ -58,7 +58,7 @@ test('Almanaque exige dois registros e baixa um PNG sem expor dados privados na 
   await expect(await open()).toContainText('dois registros');
   await page.keyboard.press('Escape');
   for (const name of ['Lugar privado A', 'Lugar privado B']) {
-    await page.goto('/app/renaissance#register');
+    await page.goto('/app/renaissance?estudo-guia=1#register');
     await main.getByLabel('Onde você comeu?').fill(name);
     await main.getByLabel('Impressões').fill('Comentário privado');
     await main.getByRole('button', { name: 'Salvar registro' }).click();

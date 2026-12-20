@@ -148,7 +148,7 @@ function Settings(){
   </section>;
 }
 function Club(){
-  const {city}=useKomi();
+  const {city,guideStudy}=useKomi();
   const [annual,setAnnual]=useState(false);
   return <section className="kr-page kr-stack kr-club-page">
     <div className="kr-club">
@@ -168,7 +168,7 @@ function Club(){
       <summary>Sua economia</summary>
       <p className="kr-row"><TicketCheck/>Sem resgates. Só entram aqui os descontos confirmados pela casa.</p>
     </details>
-    <LinkRow icon={<Utensils/>} to="guide">Explorar o Guia</LinkRow>
+    <LinkRow icon={<Utensils/>} to={guideStudy ? "guide" : "home"}>{guideStudy ? 'Explorar o Guia' : 'Ver restaurantes'}</LinkRow>
   </section>;
 }
 function Claim(){

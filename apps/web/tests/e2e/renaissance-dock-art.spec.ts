@@ -6,7 +6,7 @@ const navName='Navegação principal';
 
 test('dock tem cinco ícones próprios, um estado ativo e o Clube continua destacado',async({page})=>{
   await page.emulateMedia({reducedMotion:'no-preference'});
-  await page.goto('/app/renaissance#home');
+  await page.goto('/app/renaissance?estudo-guia=1#home');
   const dock=page.getByRole('navigation',{name:navName});
   await expect(dock.getByRole('button')).toHaveCount(5);
   const buttons=[['Início','home'],['Explorar','explore'],['Clube','club'],['Diário','journal'],['Perfil','profile']] as const;
@@ -48,7 +48,7 @@ test('dock tem cinco ícones próprios, um estado ativo e o Clube continua desta
 
 test('troca as cinco rotas sem animação em movimento reduzido',async({page})=>{
   await page.emulateMedia({reducedMotion:'reduce'});
-  await page.goto('/app/renaissance#home');
+  await page.goto('/app/renaissance?estudo-guia=1#home');
   const dock=page.getByRole('navigation',{name:navName});
   for(const [label,hash] of [['Explorar','guide'],['Clube','club'],['Diário','journal'],['Perfil','profile'],['Início','home']]){
     const button=dock.getByRole('button',{name:label,exact:true});

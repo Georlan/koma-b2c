@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 test.skip(process.env.KOMI_RENAISSANCE_QA !== '1', 'Prévia local com catálogo sintético');
 
 test('Ficha só no Guia abre em Sobre, sem menu vazio, e guarda a intenção', async ({ page }) => {
-  await page.goto('/app/renaissance#store/guia-luar');
+  await page.goto('/app/renaissance?estudo-guia=1#store/guia-luar');
   await expect(page.getByRole('heading', { name: 'Luar Pizzaria' })).toBeVisible();
   const nav = page.getByRole('navigation', { name: 'Restaurante' });
   await expect(nav.getByRole('button', { name: 'Sobre' })).toHaveAttribute('aria-current', 'page');
@@ -17,7 +17,7 @@ test('Ficha só no Guia abre em Sobre, sem menu vazio, e guarda a intenção', a
 });
 
 test('Ficha aberta destaca o cardápio e retorna do prato mantendo a ficha', async ({ page }) => {
-  await page.goto('/app/renaissance#store/rest-01');
+  await page.goto('/app/renaissance?estudo-guia=1#store/rest-01');
   const facts=page.getByRole('group',{name:'Informações do restaurante'});
   await expect(facts).toContainText('Pedido mínimo');
   await expect(facts).toContainText('Não informado');
@@ -39,7 +39,7 @@ test('Ficha aberta destaca o cardápio e retorna do prato mantendo a ficha', asy
 });
 
 test('Ficha fechada permite consultar, mas não adicionar um prato', async ({ page }) => {
-  await page.goto('/app/renaissance#store/rest-04');
+  await page.goto('/app/renaissance?estudo-guia=1#store/rest-04');
   await expect(page.getByText('Fechado agora', { exact: true })).toBeVisible();
   const menu = page.getByRole('region', { name: 'Cardápio' });
   await expect(menu).toContainText('Você ainda pode consultar o cardápio.');
@@ -51,7 +51,7 @@ test('Ficha fechada permite consultar, mas não adicionar um prato', async ({ pa
 test('Ficha mantém os controles utilizáveis nos temas claro e escuro', async ({ page }) => {
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
-    await page.goto('/app/renaissance#store/rest-01');
+    await page.goto('/app/renaissance?estudo-guia=1#store/rest-01');
     await expect(page.locator('html')).toHaveAttribute('data-koma-theme', colorScheme);
     const action = page.getByRole('navigation',{name:'Restaurante'}).getByRole('button', { name: 'Cardápio', exact: true });
     await expect(action).toBeInViewport();
@@ -63,7 +63,7 @@ test('Ficha mantém os controles utilizáveis nos temas claro e escuro', async (
 
 
 test('dois itens são adicionados pelo corpo do card sem abandonar o menu', async ({ page }) => {
-  await page.goto('/app/renaissance#store/rest-01');
+  await page.goto('/app/renaissance?estudo-guia=1#store/rest-01');
   const menu = page.getByRole('region', { name: 'Cardápio' });
   const drink=menu.getByRole('button',{name:/Limonada com Hortelã/});
   await drink.click();
@@ -91,7 +91,7 @@ test('dois itens são adicionados pelo corpo do card sem abandonar o menu', asyn
 
 test('mais e menos conservam a configuração e o corpo edita os adicionais', async ({ page }) => {
   const r=page.getByRole('region',{name:'Cardápio'});
-  await page.goto('/app/renaissance#store/rest-01');
+  await page.goto('/app/renaissance?estudo-guia=1#store/rest-01');
   const qtyDrink=r.getByRole('group',{name:'Quantidade de Limonada com Hortelã'});
   await qtyDrink.getByRole('button',{name:'Aumentar quantidade'}).click();
   await expect(qtyDrink.locator('strong')).toHaveText('1');
@@ -123,7 +123,7 @@ test('mais e menos conservam a configuração e o corpo edita os adicionais', as
 });
 
 test('duas versões do mesmo prato exigem escolher qual vai mudar', async ({page})=>{
-  await page.goto('/app/renaissance#store/rest-01');
+  await page.goto('/app/renaissance?estudo-guia=1#store/rest-01');
   const body=page.getByRole('region',{name:'Cardápio'}).getByRole('button',{name:/Smash Duplo da Casa/});
   const modal=page.getByRole('dialog',{name:'Smash Duplo da Casa'});
   await body.click();
@@ -146,7 +146,7 @@ test('duas versões do mesmo prato exigem escolher qual vai mudar', async ({page
 });
 
 test('foto, texto e quantidade ocupam três colunas sem roubar o toque do card', async ({page})=>{
-  await page.goto('/app/renaissance#store/rest-01');
+  await page.goto('/app/renaissance?estudo-guia=1#store/rest-01');
   const row=page.locator('.kr-menu-row').filter({hasText:'Limonada com Hortelã'});
   const body=row.getByRole('button',{name:/Limonada com Hortelã/});
   const plus=row.getByRole('button',{name:'Aumentar quantidade'});
@@ -171,7 +171,7 @@ test('foto, texto e quantidade ocupam três colunas sem roubar o toque do card',
 });
 
 test('pendências indicam e focam a próxima escolha obrigatória sem pintar opcionais de alerta', async ({page})=>{
-  await page.goto('/app/renaissance#store/rest-02');
+  await page.goto('/app/renaissance?estudo-guia=1#store/rest-02');
   await page.getByRole('button',{name:/Marmita M Frango/}).click();
   const sheet=page.getByRole('dialog',{name:/Marmita M Frango/});
   await expect(sheet.locator('.kr-choice-status[data-state=pending]')).toHaveCount(2);
@@ -191,7 +191,7 @@ test('pendências indicam e focam a próxima escolha obrigatória sem pintar opc
   await expect(sheet.locator('.kr-choice-status[data-state=done]')).toHaveCount(2);
   await expect(sheet.getByRole('button',{name:/Adicionar ·/})).toBeEnabled();
   await page.keyboard.press('Escape');
-  await page.goto('/app/renaissance#store/rest-01');
+  await page.goto('/app/renaissance?estudo-guia=1#store/rest-01');
   await page.getByRole('button',{name:/Smash Duplo da Casa/}).click();
   const burger=page.getByRole('dialog',{name:'Smash Duplo da Casa'});
   await expect(burger.locator('.kr-choice-status[data-state=optional]')).toHaveText('Opcional');
@@ -201,7 +201,7 @@ test('pendências indicam e focam a próxima escolha obrigatória sem pintar opc
 
 test('marcador na capa pula só o ícone e continua acessível no movimento reduzido', async ({page})=>{
   await page.emulateMedia({reducedMotion:'no-preference'});
-  await page.goto('/app/renaissance#store/rest-01');
+  await page.goto('/app/renaissance?estudo-guia=1#store/rest-01');
   const cover=page.locator('.kr-store-hero');
   const save=cover.getByRole('button',{name:/Salvar Brasa do Vale Burger em Quero Provar/});
   await expect(save).toBeVisible();
@@ -219,7 +219,7 @@ test('marcador na capa pula só o ícone e continua acessível no movimento redu
 
 
 test('topo alinha condições e localização e mantém o mapa como ação explícita', async ({page})=>{
-  await page.goto('/app/renaissance#store/rest-01');
+  await page.goto('/app/renaissance?estudo-guia=1#store/rest-01');
   const facts=page.getByRole('group',{name:'Informações do restaurante'});
   const location=facts.getByRole('button',{name:/Localização.*Centro.*Limoeiro do Norte/});
   await expect(location).toBeVisible();
@@ -232,10 +232,10 @@ test('topo alinha condições e localização e mantém o mapa como ação expl�
   await expect(page).toHaveURL(/#map\/all\/rest-01$/);
   await page.goBack();
   await expect(facts).toBeVisible();
-  await page.goto('/app/renaissance#store/rest-04');
+  await page.goto('/app/renaissance?estudo-guia=1#store/rest-04');
   await expect(page.getByText('Fechado agora',{exact:true})).toBeVisible();
   await expect(facts.getByText('Pedido mínimo',{exact:true})).toHaveCount(0);
-  await page.goto('/app/renaissance#store/guia-luar');
+  await page.goto('/app/renaissance?estudo-guia=1#store/guia-luar');
   await expect(page.getByText('Só no Guia',{exact:true})).toBeVisible();
   await expect(facts.getByRole('link')).toHaveCount(0);
   await expect(facts.getByRole('button')).toHaveCount(0);
@@ -243,7 +243,7 @@ test('topo alinha condições e localização e mantém o mapa como ação expl�
 
 test('estrelas crescem até a fração real junto do nome e respeitam movimento reduzido', async({page})=>{
   await page.emulateMedia({reducedMotion:'no-preference'});
-  await page.goto('/app/renaissance#store/rest-01');
+  await page.goto('/app/renaissance?estudo-guia=1#store/rest-01');
   const heading=page.getByRole('heading',{name:'Brasa do Vale Burger',exact:true});
   const rating=heading.getByRole('img',{name:'4,9 de 5, 42 avaliações'});
   await expect(rating).toBeVisible();
@@ -258,6 +258,6 @@ test('estrelas crescem até a fração real junto do nome e respeitam movimento 
   await page.emulateMedia({reducedMotion:'reduce'});
   await expect(last).toHaveCSS('animation-name','none');
   await expect(last).toHaveCSS('clip-path','inset(0px 10% 0px 0px)');
-  await page.goto('/app/renaissance#store/guia-luar');
+  await page.goto('/app/renaissance?estudo-guia=1#store/guia-luar');
   await expect(page.locator('.kr-title-rating')).toHaveCount(0);
 });

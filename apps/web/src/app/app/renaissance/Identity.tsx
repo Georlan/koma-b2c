@@ -69,7 +69,7 @@ function Showcase({ identity, preview = false }: { identity: Identity; preview?:
 }
 
 function Profile() {
-  const { identity, name, isPublic, saved, discovery, go, route } = useKomi();
+  const { identity, name, isPublic, saved, discovery, go, route, guideStudy } = useKomi();
   const [options, setOptions] = useState(false);
   const favorites = identity.favoriteStores.length + identity.favoriteDishes.length;
   const preview = route.id === 'public';
@@ -109,7 +109,7 @@ function Profile() {
         <div>
           <LinkRow icon={<PencilLine/>} onClick={() => go('profile', 'edit')}>Editar perfil</LinkRow>
           <LinkRow icon={<ReceiptText/>} to="orders">Pedidos</LinkRow>
-          <LinkRow icon={<Layers/>} to="collections">Coleções</LinkRow>
+          {guideStudy && <LinkRow icon={<Layers/>} to="collections">Coleções</LinkRow>}
           <LinkRow icon={<UsersRound/>} onClick={() => go('profile', 'following')}>Seguindo · {discovery.following.length}</LinkRow>
           <LinkRow icon={<ArrowUpRight/>} onClick={() => go('profile', 'public')}>Prévia pública</LinkRow>
           <LinkRow icon={<LockKeyhole/>} to="privacy">Privacidade</LinkRow>
@@ -127,7 +127,7 @@ function Following() {
     <div>{discovery.following.map(id => <LinkRow key={id} onClick={() => go('creator', id)} detail={DISCOVERY_CREATORS[id].bio}>
       {DISCOVERY_CREATORS[id].name}
     </LinkRow>)}</div>
-    <button className="kr-btn secondary" onClick={() => go('explore')}>Descobrir criadores</button>
+    <button className="kr-btn secondary" onClick={() => go('home')}>Ver restaurantes</button>
     <small className="kr-muted">Lista privada neste dispositivo.</small>
   </div>;
 }
@@ -152,12 +152,12 @@ function Favorites() {
         </div>)}
       </section>;
     })}
-    <button className="kr-btn" onClick={() => go('guide')}>Escolher no Guia</button>
+    <button className="kr-btn" onClick={() => go('home')}>Escolher restaurante</button>
   </div>;
 }
 
 function Saved() {
-  const { saved, catalog, go } = useKomi();
+  const { saved, catalog, go, guideStudy } = useKomi();
   const stores = catalog.filter(store => saved.includes(store.id));
   return <div className="kr-stack">
     <h1 className="kr-title">Quero Provar</h1>
@@ -173,8 +173,8 @@ function Saved() {
     </div> : <div className="ki-empty"><Bookmark size={32}/><h2>{saved.length ? 'Catálogo indisponível' : 'Próxima saída'}</h2>
       <p>{saved.length ? 'Seus salvos continuam guardados.' : 'Use o marcador para guardar lugares aqui.'}</p>
     </div>}
-    <button className="kr-btn" onClick={() => go('guide')}>Abrir Guia</button>
-    {stores.length > 0 && <LinkRow icon={<BookOpen/>} to="collections">Organizar em coleções</LinkRow>}
+    <button className="kr-btn" onClick={() => go('home')}>Ver restaurantes</button>
+    {guideStudy && stores.length > 0 && <LinkRow icon={<BookOpen/>} to="collections">Organizar em coleções</LinkRow>}
   </div>;
 }
 

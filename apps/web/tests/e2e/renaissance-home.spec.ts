@@ -3,7 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { HOME_CAMPAIGN_HOLD_MS } from '@koma-b2c/domain/prototype-home-carousel';
 
 test.skip(process.env.KOMI_RENAISSANCE_QA !== '1', 'Prévia isolada de QA');
-const home = '/app/renaissance#home';
+const home = '/app/renaissance?estudo-guia=1#home';
 const btn = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' });
 
 test('busca e categorias filtram só a lista e mantêm a campanha separada', async ({ page }) => {
@@ -122,7 +122,7 @@ test('rotação exige exposição, pausa, foco e movimento reduzido são respeit
   await btn(page, /Escolher localização/).focus();
   await running(true);
   await expect(poster.getByRole('button', { name: /pausar|retomar|reproduzir/i })).toHaveCount(0);
-  await page.goto('/app/renaissance#settings');
+  await page.goto('/app/renaissance?estudo-guia=1#settings');
   const settings = page.getByRole('switch', { name: /Banners estáticos/ });
   await expect(settings).toHaveAttribute('aria-checked', 'false');
   await settings.click();
@@ -132,7 +132,7 @@ test('rotação exige exposição, pausa, foco e movimento reduzido são respeit
   await running(false);
   await advance();
   await expect(cover).toHaveAttribute('data-theme', fixed!);
-  await page.goto('/app/renaissance#settings');
+  await page.goto('/app/renaissance?estudo-guia=1#settings');
   await expect(settings).toHaveAttribute('aria-checked', 'true');
   await settings.click();
   await page.goto(home);

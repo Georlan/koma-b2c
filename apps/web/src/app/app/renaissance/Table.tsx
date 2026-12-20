@@ -52,7 +52,7 @@ export function Table(){
   if(menu.length<2) return <div className="kr-page kr-stack">
     <h1 className="kr-title">Mesa a dois</h1>
     <p>Faltam opções em {city}. A rodada precisa de dois pratos disponíveis.</p>
-    <button className="kr-btn" onClick={()=>go('guide')}>Ver Guia</button>
+    <button className="kr-btn" onClick={()=>go('home')}>Ver restaurantes</button>
   </div>;
 
   return <div className="kr-table kr-page" data-step={round.step}>

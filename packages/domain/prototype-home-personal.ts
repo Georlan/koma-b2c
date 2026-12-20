@@ -11,6 +11,7 @@ export type GuideIntent = { query?: string; mode?: CatalogResultMode; collection
 export type HomePersonal = {
   addresses: DeliveryAddress[];
   activeAddressId: string | null;
+  activeAddressChosen?: true;
   recentIds: string[];
   offerNotices: boolean;
   readOffers: string[];
@@ -48,12 +49,14 @@ export function readHomePersonal(value: unknown): HomePersonal {
     }
   }
   const listed = [...addresses.values()];
+  const activeAddressId = typeof input.activeAddressId === 'string' && addresses.has(input.activeAddressId) ? input.activeAddressId : null;
   const lastDelivery = readDeliveryAddress(input.lastDeliveryAddress);
   const recentIds = Array.isArray(input.recentIds)
     ? [...new Set<string>(input.recentIds.filter((id): id is string => SYNTHETIC_RESTAURANTS.some(store => store.id === id)))].slice(0, 6) : [];
   return {
     addresses: listed,
-    activeAddressId: typeof input.activeAddressId === 'string' && addresses.has(input.activeAddressId) ? input.activeAddressId : null,
+    activeAddressId,
+    ...(activeAddressId && input.activeAddressChosen === true ? { activeAddressChosen: true as const } : {}),
     recentIds,
     offerNotices: input.offerNotices === true,
     ...(input.browseByLocation === true ? { browseByLocation: true as const } : {}),
@@ -69,6 +72,27 @@ export function recordRecent(existing: string[], id: string) {
 
 export function activeDeliveryAddress(personal: HomePersonal) {
   return personal.addresses.find(address => address.id === personal.activeAddressId);
+}
+
+// A deliberate change outranks the last delivery; older profiles keep their last-order default.
+export function chooseDeliveryAddress(personal: HomePersonal, id: string): HomePersonal {
+  if (!personal.addresses.some(address => address.id === id)) return personal;
+  return {...personal, activeAddressId:id, activeAddressChosen:true};
+}
+
+export function preferredDeliveryAddress(personal: HomePersonal, city: string): DeliveryAddress | undefined {
+  const active=activeDeliveryAddress(personal);
+  const selected=active?.city===city ? active : undefined;
+  if (personal.activeAddressChosen && selected) return selected;
+  const last=personal.lastDeliveryAddress;
+  const canonical=last && personal.addresses.find(address=>address.id===last.id);
+  const previous=canonical??last;
+  return previous?.city===city ? previous : selected;
+}
+
+export function recordDeliveryAddress(personal: HomePersonal, address: DeliveryAddress): HomePersonal {
+  return {...personal, lastDeliveryAddress:address, activeAddressChosen:undefined, activeAddressId:
+    personal.addresses.some(item=>item.id===address.id) ? address.id : null};
 }
 
 export function deliveryAddressLine(address: DeliveryAddress) {
@@ -89,6 +113,7 @@ export function removeDeliveryAddress(personal: HomePersonal, id: string) {
     ...personal, addresses: personal.addresses.filter(address => address.id !== id),
     ...(personal.lastDeliveryAddress?.id === id ? { lastDeliveryAddress: undefined } : {}),
     activeAddressId: personal.activeAddressId === id ? null : personal.activeAddressId,
+    ...(personal.activeAddressId === id ? { activeAddressChosen: undefined } : {}),
   };
 }
 

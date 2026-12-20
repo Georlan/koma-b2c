@@ -135,7 +135,7 @@ test('dica do Clube abre gaveta e volta sempre à Home', async ({page})=>{
   const bellBounds=await bell.boundingBox();
   await page.clock.fastForward(1200);
   const cue=page.getByRole('button',{name:'Benefícios do Clube'});
-  await expect(cue.locator('.kr-club-cue-label:visible')).toHaveText((page.viewportSize()?.width??0)<440?'Clube':'Benefícios do Clube');
+  await expect(cue.locator('.kr-club-cue-label:visible')).toHaveText((page.viewportSize()?.width??0)<=375?'Clube':'Benefícios do Clube');
   const headerHeight=(await page.getByRole('banner').boundingBox())!.height;
   expect(await mascot.boundingBox()).toEqual(bounds);
   expect(await bell.boundingBox()).toEqual(bellBounds);
@@ -192,28 +192,16 @@ test('Marmitinha mexe em mais de um ciclo sem mover os botões e respeita movime
   expect(samples?.second).toBeLessThan(-3.5);
   const invite=page.locator('.kr-club-cue');
   await expect(page.locator('.kr-club-spark')).toHaveCount(0);
-  const shine=invite.locator('.kr-club-cue-shine');
-  const sheen=await shine.evaluate(el=>{
-    const motion=el.getAnimations({subtree:true}).find(anim=>anim instanceof CSSAnimation && anim.animationName==='kr-club-sheen');
-    if(!motion)return null;
-    motion.pause();
-    motion.currentTime=240;
-    const left=new DOMMatrixReadOnly(getComputedStyle(el,'::before').transform).m41;
-    motion.currentTime=1248;
-    const right=new DOMMatrixReadOnly(getComputedStyle(el,'::before').transform).m41;
-    return {left,right,width:(el as HTMLElement).offsetWidth};
-  });
-  expect(sheen?.left).toBeLessThan(-(sheen?.width??0)*.5);
-  expect(sheen?.right).toBeGreaterThan((sheen?.width??0)*.5);
+  await expect(invite.locator('.kr-club-cue-shine, .kr-club-tooth')).toHaveCount(0);
+  await expect(invite.locator('.kr-club-pointer')).toBeVisible();
   expect([await mascot.boundingBox(),await bell.boundingBox()]).toEqual(rootBefore);
   await page.emulateMedia({reducedMotion:'reduce'});
   await expect.poll(()=>silhouette.evaluate(node=>node.getAnimations().length)).toBe(0);
-  await expect.poll(()=>shine.evaluate(node=>getComputedStyle(node,'::before').animationName)).toBe('none');
   await expect(page.getByRole('button',{name:'Benefícios do Clube'})).toBeVisible();
 });
 
 
-test('balão cabe na linha com a Marmitinha, respeita zoom e some em cidade sem cobertura',async({page})=>{
+test('balão sai da Marmitinha ao lado do endereço, respeita zoom e some sem cobertura',async({page})=>{
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.goto('/app/renaissance#home');
   const invite=page.getByRole('button',{name:'Benefícios do Clube'});
@@ -223,12 +211,13 @@ test('balão cabe na linha com a Marmitinha, respeita zoom e some em cidade sem 
       const rect=(s:string)=>document.querySelector(s)!.getBoundingClientRect();
       const a=node.getBoundingClientRect(), b=rect('.kr-home-search'), face=rect('.kr-club-mascot');
       const bell=rect('.kr-header-action:not(.kr-club-mascot)'), location=rect('.kr-location-trigger');
+      const avatar=rect('.kr-home-identity'), tail=rect('.kr-club-pointer');
       const label=node.querySelector<HTMLElement>('.kr-club-cue-label:not([hidden])')!;
       const shown=[...node.querySelectorAll<HTMLElement>('.kr-club-cue-label')].find(part=>part.getClientRects().length>0)??label;
       const range=document.createRange(); range.selectNodeContents(shown);
       return {
-        separated:location.right<=bell.left+1 && bell.right<a.left && a.right<=face.left+1 && face.left-a.right<=14,
-        aligned:Math.abs(a.y+a.height/2-face.y-face.height/2)<3,
+        separated:location.right<=a.left && face.right<bell.left && a.y>=face.bottom-.5,
+        aligned:Math.abs(tail.x+tail.width/2-face.x-face.width/2)<1 && Math.abs(avatar.y-face.y)<1 && Math.abs(bell.y-face.y)<1,
         touch:a.width>=44 && a.height>=44,
         oneLine:range.getClientRects().length===1 && shown.scrollWidth<=shown.clientWidth,
         aboveSearch:a.bottom<=b.top,
@@ -269,7 +258,7 @@ test('indicador do dock tem respiro e o aviso segue a ordem do teclado',async({p
   const current=dock.getByRole('button',{name:'Início',exact:true});
   expect(await current.evaluate(n=>getComputedStyle(n,'::after').top)).toBe('2px');
   const bell=page.getByRole('button',{name:'Avisos e pedidos'});
-  await bell.focus();
+  await page.locator('.kr-home-location').focus();
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button',{name:'Benefícios do Clube'})).toBeFocused();
   await page.keyboard.press('Enter');
@@ -278,13 +267,17 @@ test('indicador do dock tem respiro e o aviso segue a ordem do teclado',async({p
   await expect(page.locator('.kr-dock [data-tab=home]')).toHaveAttribute('aria-current','page');
   await page.keyboard.press('Escape');
   await expect(page.getByRole('button',{name:'Benefícios do Clube'})).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button',{name:/Marmitinha, abrir Clube/})).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(bell).toBeFocused();
   await tabs.nth(2).click();
   await expect(page).toHaveURL(/#club$/);
   await expect(tabs.nth(2)).toHaveAttribute('aria-current','page');
 });
 
 
-test('toque encena a batida do sino e amassa a pílula antes da gaveta',async({page,hasTouch})=>{
+test('toque da pílula faz a Marmitinha reagir sem mover o sino antes da gaveta',async({page,hasTouch})=>{
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.goto('/app/renaissance#home');
   const cue=page.getByRole('button',{name:'Benefícios do Clube'});
@@ -293,11 +286,12 @@ test('toque encena a batida do sino e amassa a pílula antes da gaveta',async({p
     requestAnimationFrame(()=>{
       const bell=header.querySelector('.kr-inbox-bell svg')!;
       const pill=header.querySelector('.kr-club-cue-surface')!;
-      document.documentElement.dataset.clubMotion=[getComputedStyle(bell).animationName,getComputedStyle(pill).animationName].join('/');
+      const mascot=header.querySelector('.kr-club-mascot .kr-marmitinha')!;
+      document.documentElement.dataset.clubMotion=[getComputedStyle(bell).animationName,getComputedStyle(pill).animationName,getComputedStyle(mascot).animationName].join('/');
     });
   },{once:true}));
   if(hasTouch) await cue.tap(); else await cue.click();
-  await expect(page.locator('html')).toHaveAttribute('data-club-motion','kr-club-bell-strike/kr-club-cue-crush');
+  await expect(page.locator('html')).toHaveAttribute('data-club-motion','none/kr-club-pill-bump/kr-club-marmitinha-recoil');
   await expect(page.getByRole('dialog',{name:'Clube KÔMI'})).toBeVisible();
   await expect(page).toHaveURL(/#home$/);
 });
@@ -323,4 +317,26 @@ test('Marmitinha lança o passe, abas da gaveta funcionam e o Clube completo é 
   await expect(page).toHaveURL(/#club$/);
   await expect(drawer).toHaveCount(0);
   await expect(page.getByText('Sua economia')).toBeVisible();
+});
+
+
+test('saudação aparece uma vez e a foto escolhida permanece no navegador', async ({page})=>{
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.goto('/app/renaissance#home');
+  const greeting=page.locator('.kr-home-hello');
+  await expect(greeting).toHaveAttribute('data-first-greeting','true');
+  const avatar=page.getByRole('button',{name:'Editar perfil',exact:true});
+  await avatar.click();
+  const profile=page.getByRole('dialog',{name:'Seu perfil'});
+  await profile.getByRole('textbox',{name:'Como podemos chamar você?'}).fill('Georlan Teste');
+  await profile.locator('input[type=file]').setInputFiles({name:'avatar-qa.png',mimeType:'image/png',
+    buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAFElEQVR4nGNc2xTCAANMDEgANwcATPMBi8h36CQAAAAASUVORK5CYII=','base64')});
+  await expect(profile.getByRole('button',{name:'Trocar foto'})).toBeVisible();
+  await profile.getByRole('button',{name:'Salvar perfil'}).click();
+  await expect(greeting).toHaveText('Oi, Georlan');
+  await page.reload();
+  await expect(greeting).toHaveText('Oi, Georlan');
+  const stored=page.getByRole('button',{name:'Editar perfil de Georlan'});
+  await expect(stored.locator('img')).toHaveAttribute('src',/^data:image\/jpeg;base64,/);
+  await expect(greeting).not.toHaveAttribute('data-first-greeting','true');
 });

@@ -90,3 +90,65 @@ test('GPS negado mantém a cidade e o cadastro manual disponível', async ({ pag
   await expect(sheet.getByRole('status')).toContainText('A localização não foi permitida');
   await expect(sheet.getByRole('button', { name: 'Adicionar endereço' })).toBeVisible();
 });
+
+test('o endereço escolhido na Home prevalece após recarregar e chega à revisão do pedido', async ({page}) => {
+  const city='Limoeiro do Norte';
+  const first={id:'a',label:'Casa antiga',street:'Rua Fictícia A',number:'12',city,complement:''};
+  const second={id:'b',label:'Trabalho novo',street:'Rua Fictícia B',number:'45',city,complement:''};
+  await page.addInitScript(({first,second,city})=>{
+    const key='komi-renaissance:v1:guest';
+    if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({city,homePersonal:{
+      addresses:[first,second],activeAddressId:'a',lastDeliveryAddress:first
+    }}));
+  },{first,second,city});
+  let submissions=0;
+  await page.route('**/api/prototype/orders/simulate',route=>{ submissions++; return route.abort(); });
+  await page.goto(home);
+  const header=page.getByRole('banner');
+  await expect(header.getByRole('button',{name:'Endereço de entrega: Rua Fictícia A, 12'})).toBeVisible();
+  await header.getByRole('button',{name:'Endereço de entrega: Rua Fictícia A, 12'}).click();
+  const sheet=page.getByRole('dialog',{name:'Sua localização'});
+  await sheet.getByRole('button',{name:/^Trabalho novo/}).click();
+  const destination=header.getByRole('button',{name:'Endereço de entrega: Rua Fictícia B, 45'});
+  await expect(destination).toBeFocused();
+  await page.reload();
+  await expect(destination).toBeVisible();
+  await page.getByRole('button',{name:/Brasa do Vale Burger.*Hamburgueria/}).click();
+  await page.getByRole('button',{name:/Limonada com Hortelã/}).click();
+  await page.getByRole('button',{name:/Adicionar ·/}).click();
+  await page.getByRole('button',{name:/Ver sacola ·/}).click();
+  await page.getByRole('button',{name:'Entrega',exact:true}).click();
+  await page.getByRole('button',{name:'Continuar',exact:true}).click();
+  await expect(page.getByLabel('Endereço fictício de entrega')).toHaveValue('saved:b');
+  expect(submissions).toBe(0);
+});
+
+test('uma escolha não vaza para outra cidade nem sobrevive à remoção', async ({page})=>{
+  const city='Limoeiro do Norte';
+  await page.addInitScript(city=>{
+    const k='komi-renaissance:v1:guest';
+    if(localStorage.getItem(k)) return;
+    const a={id:'a',label:'Casa',street:'Rua Fictícia A',number:'12',city,complement:''};
+    const b={id:'b',label:'Trabalho',street:'Rua Fictícia B',number:'45',city,complement:''};
+    localStorage.setItem(k,JSON.stringify({city,homePersonal:{addresses:[a,b],activeAddressId:'a',lastDeliveryAddress:a}}));
+  },city);
+  await page.goto(home);
+  const trigger=page.locator('.kr-home-location');
+  const sheet=page.getByRole('dialog',{name:'Sua localização'});
+  await trigger.click();
+  await sheet.getByRole('button',{name:/^Trabalho /}).click();
+  await expect(trigger).toContainText('Rua Fictícia B');
+  await trigger.click();
+  await sheet.getByRole('button',{name:'Tabuleiro do Norte',exact:true}).click();
+  await expect(trigger).toHaveAccessibleName('Escolher localização: Tabuleiro do Norte');
+  await trigger.click();
+  await sheet.getByRole('button',{name:city,exact:true}).click();
+  await expect(trigger).toContainText('Rua Fictícia B');
+  await trigger.click();
+  await sheet.getByRole('button',{name:'Remover Trabalho',exact:true}).click();
+  await sheet.getByRole('button',{name:'Confirmar remoção',exact:true}).click();
+  await sheet.getByRole('button',{name:'Fechar',exact:true}).click();
+  await expect(trigger).toContainText('Rua Fictícia A');
+  await page.reload();
+  await expect(trigger).toContainText('Rua Fictícia A');
+});

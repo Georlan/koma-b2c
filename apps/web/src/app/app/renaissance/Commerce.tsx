@@ -1,4 +1,4 @@
-import { activeDeliveryAddress, deliveryAddressLine, DELIVERY_CITIES, type DeliveryAddress } from '@koma-b2c/domain/prototype-home-personal';
+import { deliveryAddressLine, DELIVERY_CITIES, preferredDeliveryAddress, recordDeliveryAddress, type DeliveryAddress } from '@koma-b2c/domain/prototype-home-personal';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { deliveryLocationMismatch } from '@koma-b2c/domain/prototype-browse-location';
 import { BookOpen, ChevronRight, ShoppingBag, Store, ReceiptText, RefreshCw, XCircle, ArrowRight, Check, Bike } from 'lucide-react';
@@ -64,18 +64,21 @@ function Purchase({checkout,notice}:{checkout:boolean;notice?:ReactNode}){
   if(!bag)return <><EmptyCart/>{notice}</>;
   const store=bag.restaurant;
   const savedAddresses=data.homePersonal.addresses.filter(item=>item.city===store.city);
-  const selected=activeDeliveryAddress(data.homePersonal);
+  const preferred=preferredDeliveryAddress(data.homePersonal,store.city);
   const storeCity=DELIVERY_CITIES.find(candidate=>candidate===store.city);
   const examples:DeliveryAddress[]=storeCity?[
     {id:'qa-home',label:'Casa',street:'Rua Exemplo',number:'12',city:storeCity,complement:''},
     {id:'qa-work',label:'Trabalho',street:'Av. Modelo',number:'45',city:storeCity,complement:''},
   ]:[];
   const exampleValue=(item:DeliveryAddress)=>item.label+' · '+deliveryAddressLine(item);
-  const last=data.homePersonal.lastDeliveryAddress;
-  const savedLast=savedAddresses.find(item=>item.id===last?.id);
-  const exampleLast=examples.find(item=>item.id===last?.id && item.city===last.city);
-  const defaultAddress=selected?.city===store.city?'saved:'+selected.id
-    :savedLast?'saved:'+savedLast.id:exampleLast?exampleValue(exampleLast):'';
+  const savedChoice=savedAddresses.find(item=>item.id===preferred?.id);
+  const priorChoice=preferred && !savedChoice ? preferred : undefined;
+  if (priorChoice) {
+    const existing=examples.findIndex(item=>item.id===priorChoice.id);
+    if (existing>=0) examples[existing]=priorChoice;
+    else examples.push(priorChoice);
+  }
+  const defaultAddress=savedChoice ? 'saved:'+savedChoice.id : priorChoice ? exampleValue(priorChoice) : '';
   const address=addressChoice??defaultAddress;
   const destination=address.startsWith('saved:') ? savedAddresses.find(item=>'saved:'+item.id===address)
     :examples.find(item=>exampleValue(item)===address);
@@ -95,8 +98,10 @@ function Purchase({checkout,notice}:{checkout:boolean;notice?:ReactNode}){
     if(!result)return;
     const ticket:Ticket={order:result,proof:cart.receiptKey.current,state:'pending',date:new Date().toISOString(),payment:method,address:modality==='delivery'?deliveryAddress:''};
     const saved=update({tickets:[ticket,...data.tickets.filter(t=>t.order.order_id!==result.order_id)],
-      ...(storeCity ? {homePersonal:{...data.homePersonal, lastOrderCity:storeCity,
-        ...(modality==='delivery' && destination ? {lastDeliveryAddress:destination} : {})}}:{})});
+      ...(storeCity ? {homePersonal:{
+        ...(modality==='delivery' && destination ? recordDeliveryAddress(data.homePersonal,destination) : data.homePersonal),
+        lastOrderCity:storeCity,
+      }}:{})});
     if(saved)go('orders',result.order_id);
     else notify('Pedido simulado sem cobrança. Não foi possível registrar o histórico neste aparelho.');
   }

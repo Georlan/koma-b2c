@@ -1,19 +1,18 @@
 import { useRef, useState } from 'react';
 import { ChevronDown, ChevronRight, Crosshair, MapPin } from 'lucide-react';
 import {
-  activeDeliveryAddress, DELIVERY_CITIES, deliveryAddressLine, EMPTY_DELIVERY_DRAFT,
+  chooseDeliveryAddress, DELIVERY_CITIES, deliveryAddressLine, EMPTY_DELIVERY_DRAFT, preferredDeliveryAddress,
   readDeliveryAddress, removeDeliveryAddress, saveDeliveryAddress, type DeliveryDraft,
 } from '@koma-b2c/domain/prototype-home-personal';
 import { useBrowseLocation } from '../useBrowseLocation';
 import { useKomi, useSession } from './context';
 import { LinkRow, Sheet } from './common';
 
-export function LocationSelector() {
+export function LocationSelector({home=false}: {home?:boolean}) {
   const { city } = useKomi();
   const { data, update } = useSession();
   const personal = data.homePersonal;
-  const activeAddress = activeDeliveryAddress(personal);
-  const saved = personal.lastDeliveryAddress ?? (activeAddress?.city === city ? activeAddress : undefined);
+  const saved = preferredDeliveryAddress(personal,city);
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<DeliveryDraft | null>(null);
   const [editing, setEditing] = useState<string>();
@@ -22,19 +21,19 @@ export function LocationSelector() {
   const trigger = useRef<HTMLButtonElement>(null);
   const gps = useBrowseLocation({ active: open, enabled: false, city,
     onUse: current => update({ city: current.city }) });
-  const title = saved ? saved.street + ', ' + saved.number : personal.lastOrderCity ?? city;
+  const title = saved ? saved.street + ', ' + saved.number : city;
 
   function close() {
     gps.cancel(); setOpen(false); setDraft(null); setEditing(undefined); setRemoval(undefined); setError('');
     requestAnimationFrame(() => trigger.current?.focus());
   }
   return <>
-    <button ref={trigger} className="kr-city kr-location-trigger" type="button"
+    <button ref={trigger} className={'kr-city kr-location-trigger'+(home ? ' kr-home-location' : '')} type="button"
       aria-label={saved ? 'Endereço de entrega: ' + title : 'Escolher localização: ' + title}
       aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
-      <i className="kr-location-pin"><MapPin size={19}/></i>
+      {!home && <i className="kr-location-pin" aria-hidden="true"><MapPin size={19}/></i>}
       <span><strong>{title}</strong></span>
-      <ChevronDown size={15}/>
+      <ChevronDown size={home ? 11 : 15} aria-hidden="true"/>
     </button>
     {open && <Sheet title="Sua localização" close={close}>
       {!draft ? <>
@@ -44,8 +43,8 @@ export function LocationSelector() {
         <h3>Endereços salvos</h3>
         {personal.addresses.map(address=><div key={address.id} className="kr-location-saved">
           <LinkRow icon={<MapPin size={19}/>} detail={deliveryAddressLine(address)}
-            onClick={()=>{if(update({ city: address.city, homePersonal: { ...personal, activeAddressId: address.id } }))close();}}>
-            {address.label}{address.id===personal.activeAddressId && ' · Selecionado'}
+            onClick={()=>{if(update({ city: address.city, homePersonal: chooseDeliveryAddress(personal,address.id) }))close();}}>
+            {address.label}{address.id===saved?.id && ' · Selecionado'}
           </LinkRow>
           {removal===address.id ? <div className="kr-row">
             <button className="kr-textlink" onClick={()=>{if(update({homePersonal:removeDeliveryAddress(personal,address.id)}))setRemoval(undefined);}}>Confirmar remoção</button>
@@ -65,7 +64,7 @@ export function LocationSelector() {
         event.preventDefault();
         const address=readDeliveryAddress({...draft,id:editing??crypto.randomUUID()});
         if(!address){setError('Preencha o apelido, a rua e o número.');return;}
-        if(update({city:address.city,homePersonal:saveDeliveryAddress(personal,address)}))close();
+        if(update({city:address.city,homePersonal:chooseDeliveryAddress(saveDeliveryAddress(personal,address),address.id)}))close();
       }}>
         <h3>{editing ? 'Editar endereço' : 'Novo endereço'}</h3>
         <p className="kr-muted">Salvo neste aparelho. Use um endereço fictício na prévia.</p>

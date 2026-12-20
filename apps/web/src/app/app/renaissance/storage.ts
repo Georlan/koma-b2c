@@ -14,6 +14,8 @@ export type Ticket = { order: PrototypeOrderResult; proof:string; state: Simulat
 export type Member = LocalProfile;
 export type Data = {
   homePersonal: HomePersonal;
+  homeName?: string;
+  homeAvatar?: string;
   identity: Identity;
   saved: string[];
   discovery: Discovery;
@@ -60,6 +62,9 @@ export function readData(id: string): Data {
   const raw = JSON.parse(localStorage.getItem(dataKey(id)) || '{}') ?? {};
   return {
     homePersonal: readHomePersonal(raw.homePersonal),
+    homeName: localDisplayName(raw.homeName),
+    homeAvatar: typeof raw.homeAvatar === 'string' && raw.homeAvatar.length <= 100_000
+      && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(raw.homeAvatar) ? raw.homeAvatar : undefined,
     city: CITIES.find(c => c === raw.city) ?? EMPTY_DATA.city,
     identity: readIdentity(raw.identity), discovery: readDiscovery(raw.discovery),
     preferences: readHomePreferences(raw.preferences, categories),

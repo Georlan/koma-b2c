@@ -26,6 +26,7 @@ import { ClubInvite } from './ClubInvite';
 import { Explore } from './Explore';
 import { IdentityView } from './Identity';
 import { LocationSelector } from './LocationSelector';
+import { HomeProfile } from './HomeProfile';
 
 const tabs = [
   ['home','Início'],
@@ -100,22 +101,26 @@ function ClubMascot({open,invite,expanded,launching,onLanding}: {open:(event:Mou
     const show=window.setTimeout(()=>setReady(true),650);
     return ()=>window.clearTimeout(show);
   },[]);
-  return <div className="kr-club-anchor">
-    {invite && <button type="button" className="kr-club-cue" data-ready={ready || undefined}
+  return <>
+    {invite && <button type="button" className="kr-club-cue kr-club-strip"
       aria-label={CLUB_HOME_INVITE_LABEL} aria-haspopup="dialog" aria-expanded={expanded} onClick={open}>
       <span className="kr-club-cue-surface" aria-hidden="true">
-        <span className="kr-club-cue-shine"/>
-        <span className="kr-club-cue-label kr-club-cue-short">Clube</span>
-        <span className="kr-club-cue-label kr-club-cue-full">{CLUB_HOME_INVITE_LABEL}</span>
+        <svg className="kr-club-pointer" viewBox="0 0 32 25" preserveAspectRatio="none">
+          <path d="M0 25C9 24 12 16 15 3 15.5.8 17.4.8 18 3c2 13 6 21 14 22Z"/>
+        </svg>
+        <span className="kr-club-cue-label kr-club-bubble-short">Clube</span>
+        <span className="kr-club-cue-label kr-club-bubble-long">{CLUB_HOME_INVITE_LABEL}</span>
       </span>
     </button>}
-    <button type="button" className="kr-icon kr-header-action kr-club-mascot"
-      data-cue={invite && ready || undefined} data-ready={ready || undefined}
-      aria-label="Marmitinha, abrir Clube KÔMI" aria-haspopup="dialog" aria-expanded={expanded} onClick={open}>
-      <MarmitinhaArt/>
-    </button>
-    {launching && <span className="kr-club-flying-pass" aria-hidden="true" onAnimationEnd={onLanding}><TicketCheck size={22}/></span>}
-  </div>;
+    <div className="kr-club-anchor">
+      <button type="button" className="kr-icon kr-header-action kr-club-mascot"
+        data-cue={invite && ready || undefined} data-ready={ready || undefined}
+        aria-label="Marmitinha, abrir Clube KÔMI" aria-haspopup="dialog" aria-expanded={expanded} onClick={open}>
+        <MarmitinhaArt/>
+      </button>
+      {launching && <span className="kr-club-flying-pass" aria-hidden="true" onAnimationEnd={onLanding}><TicketCheck size={22}/></span>}
+    </div>
+  </>;
 }
 
 function Header({clubInvite}:{clubInvite:boolean}){
@@ -137,19 +142,19 @@ function Header({clubInvite}:{clubInvite:boolean}){
   const showBack = personal.includes(route.screen) && (!['profile','journal'].includes(route.screen)||route.id)
     || route.screen==='creator'||route.screen==='mesa';
   const showBag = cart.totalCount>0 && !['home','explore'].includes(route.screen);
-  return <header className="kr-header local-header" data-club-impact={club==='pill' || club==='mascot' ? club : undefined} role="banner">
+  return <header className={'kr-header local-header'+(route.screen==='home' ? ' kr-home-profile-header' : '')} data-club-impact={club==='pill' || club==='mascot' ? club : undefined} role="banner">
     {showBack && <button className="kr-icon" aria-label="Voltar" onClick={back}><ArrowLeft/></button>}
-    <LocationSelector/>
+    {route.screen==='home' ? <><HomeProfile/><LocationSelector home/></> : <LocationSelector/>}
     {showBag && <button className="kr-icon" aria-label={'Sacola, '+cart.totalCount+' itens'} onClick={()=>go('cart')}>
       <ShoppingBag size={22}/><b key={cart.pulse} className="kr-count">{cart.totalCount}</b>
     </button>}
-    <Inbox key={route.screen}/>
     {route.screen==='home' && <>
       <ClubMascot open={openClub} invite={clubInvite} expanded={club==='open'} launching={club==='pill' || club==='mascot'} onLanding={()=>setClub('open')}/>
       {club==='open' && <Sheet title={CLUB_HOME_NAME} variant="side" close={()=>setClub('idle')}>
         <ClubInvite/>
       </Sheet>}
     </>}
+    <Inbox key={route.screen}/>
   </header>;
 }
 

@@ -159,3 +159,17 @@ test.each([{ width: 320, fontScale: 1, height: 64 }, { width: 390, fontScale: 1,
     }
   }
 );
+
+test('linha operacional mostra mínimo, prazo e taxa só quando catálogo fornece valores explícitos',async()=>{
+  const base=restaurant('rest-01');
+  const store={...base,marketplace:{...base.marketplace,deliveryEstimateMinutes:{min:20,max:35},deliveryFeeCents:0,commercialInfo:{minimumOrderCents:2500}}};
+  const app=await render(<HomeVenueRow store={store} editorial={false} saved={false} onOpen={jest.fn()} onSave={()=>true}/>);
+  expect(screen.getByText('20–35 min · Entrega grátis')).toBeOnTheScreen();
+  expect(screen.getByText(/Mín\. R[$]\s*25,00/)).toBeOnTheScreen();
+  const row=screen.getByRole('button',{name:/Ver cardápio de Brasa.*20–35 min.*Mín\. R[$]\s*25,00/});
+  expect(row).toBeOnTheScreen();
+  await app.rerender(<HomeVenueRow store={{...store,isOpen:false}} editorial={false} saved={false} onOpen={jest.fn()} onSave={()=>true}/>);
+  expect(screen.queryByText(/Mín\./)).toBeNull();expect(screen.queryByText(/20–35 min/)).toBeNull();
+  await app.rerender(<HomeVenueRow store={{...store,marketplace:{...store.marketplace,commercialInfo:{minimumOrderCents:0}}}} editorial={false} saved={false} onOpen={jest.fn()} onSave={()=>true}/>);
+  expect(screen.getByText('Sem mínimo')).toBeOnTheScreen();
+});

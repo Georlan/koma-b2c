@@ -1,4 +1,4 @@
-import { privateReviews } from '@koma-b2c/domain/consumer-profile';
+import { latestRestaurantVisit, privateReviews } from '@koma-b2c/domain/consumer-profile';
 import { useState, useEffect, useRef, type CSSProperties, type MouseEvent } from 'react';
 import { ArrowLeft, ArrowUpRight, Ellipsis, Heart, Share2, Star, Search, MapPin, BookOpen, Play, Clock, ShoppingBag, ChevronRight, Store, Utensils, Plus, Minus, Trash2, Check, ChevronDown } from 'lucide-react';
 import {
@@ -45,14 +45,13 @@ function Tools({store,item}:{store:PrototypeRestaurant;item?:PrototypeMenuItem})
     </Sheet>}
   </div>;
 }
-function VisitMemory({store}:{store:PrototypeRestaurant}){
+function VisitMemory({store,latest}:{store:PrototypeRestaurant;latest:ReturnType<typeof latestRestaurantVisit>}){
   const {identity,go}=useKomi();
-  const latest=identity.entries.reduce<(typeof identity.entries)[number] | undefined>((current,entry)=>
-    entry.restaurantId===store.id && (!current || entry.date>current.date) ? entry : current, undefined);
   return <section className="kr-visit-memory" aria-label="Meu Diário nesta casa">
     {latest ? <>
       <div className="kr-visit-memory-copy">
-        <span className="kr-label">Última visita · Privada</span>
+        <span className="kr-label">Sua história aqui</span>
+        <small>Última visita · Privada</small>
         <strong>{latest.dishName || 'Visita registrada'}</strong>
         <small>{formatVisitDate(latest.date)}{identity.details[latest.id]?.repeat ? ' · Repetiria' : ''}</small>
       </div>
@@ -100,7 +99,7 @@ function About({store}:{store:PrototypeRestaurant}){
     {info.hours.length>0 && <details className="kr-details"><summary>Horários da semana</summary>
       {info.hours.map(h=><div className="kr-row kr-spread" key={h.day}><span>{h.day}</span><strong>{h.summary}</strong></div>)}
     </details>}
-    {info.minimumCents!==null && <p>Pedido mínimo de {formatMoney(info.minimumCents)}</p>}
+    {info.minimumCents!==null && <p>{info.minimumCents===0?'Sem pedido mínimo':'Pedido mínimo de '+formatMoney(info.minimumCents)}</p>}
     {info.conditions.map(text=><p key={text}>{text}</p>)}
     {!!info.modalities.length && <div className="kr-row"><Utensils size={20}/>{info.modalities.join(' · ')}</div>}
     <p className="kr-muted">Estabelecimento fictício. Fotos e vídeos ilustrativos. Sem benefícios ativos do Clube.</p>
@@ -221,8 +220,9 @@ function StoreRating({value,count}:{value:number;count:number}){
 }
 
 export function Restaurant({store}:{store:PrototypeRestaurant}){
-  const {go,city,guideStudy}=useKomi();
+  const {go,city,guideStudy,identity}=useKomi();
   const {cart}=useSession();
+  const latest=latestRestaurantVisit(identity,store.id);
   const [remembered,setTab]=useState<RestaurantSection|undefined>(()=>
     history.state?.krStoreSection?.id===store.id ? history.state.krStoreSection.section : undefined);
   const sheet=restaurantSheet(store, !guideStudy && remembered==='Conteúdo' ? undefined : remembered);
@@ -279,14 +279,14 @@ export function Restaurant({store}:{store:PrototypeRestaurant}){
             {!!deliveryModes.length && <div><dt>Atendimento</dt><dd>{deliveryModes.join(' · ')}</dd></div>}
           </dl>}
         </div>
-        {!sheet.canOrder && <VisitMemory store={store}/>}
+        {(latest || !sheet.canOrder) && <VisitMemory store={store} latest={latest}/>}
       </header>
       <nav aria-label="Restaurante" className="kr-store-tabs">{sheet.sections.filter(section=>guideStudy || section!=='Conteúdo').map(section=>
         <button key={section} aria-current={section===tab?'page':undefined} onClick={()=>select(section)}>{section}</button>)}</nav>
       <div tabIndex={-1} className="kr-ficha-content" role="region" aria-label={tab}>
         {tab==='Cardápio'?<Menu key={store.id} store={store} notice={sheet.notice} canOrder={sheet.canOrder}/>:tab==='Conteúdo'?<Content store={store}/>:tab==='Avaliações'?<Reviews store={store}/>:<About store={store}/>}
       </div>
-      {sheet.canOrder && <VisitMemory store={store}/>}
+      {sheet.canOrder && !latest && <VisitMemory store={store} latest={latest}/>}
       {sheet.canOrder && !!cart.totalCount && store.id===cart.bag?.restaurant.id &&
         <button className="kr-btn kr-floor" onClick={()=>go('cart')}><ShoppingBag size={18}/> <span aria-live="polite">Ver sacola · {formatMoney(cart.totalCents)}</span></button>}
     </div>

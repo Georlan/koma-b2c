@@ -50,3 +50,17 @@ test('operational pause overrides open hours and reopening; catalog-only ignores
     availability: 'pedidos', delivery: false, pickup: false, dineIn: true, hasRating: false,
   });
 });
+
+test('pedido mínimo só aparece na linha operacional quando informado, válido e a casa aceita entrega/retirada', () => {
+  expect(getHomeRestaurantRow(store).minimumCents).toBeNull();
+  const withMinimum = { ...store, marketplace: { commercialInfo: { minimumOrderCents: 2500 } } };
+  expect(getHomeRestaurantRow(withMinimum).minimumCents).toBe(2500);
+  expect(getHomeRestaurantRow({...withMinimum,marketplace:{commercialInfo:{minimumOrderCents:0}}}).minimumCents).toBe(0);
+  for(const minimumOrderCents of [-1,1.5,NaN,Infinity]) {
+    expect(getHomeRestaurantRow({...store,marketplace:{commercialInfo:{minimumOrderCents}}}).minimumCents).toBeNull();
+  }
+  expect(getHomeRestaurantRow({...withMinimum,isOpen:false}).minimumCents).toBeNull();
+  expect(getHomeRestaurantRow({...withMinimum,isPartner:false}).minimumCents).toBeNull();
+  expect(getHomeRestaurantRow({...withMinimum,marketplace:{...withMinimum.marketplace,onlineOrdersPaused:true}}).minimumCents).toBeNull();
+  expect(getHomeRestaurantRow({...withMinimum,modalities:['Salão']}).minimumCents).toBeNull();
+});

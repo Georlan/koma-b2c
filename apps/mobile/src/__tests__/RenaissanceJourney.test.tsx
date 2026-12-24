@@ -1223,3 +1223,41 @@ test('Diário mostra foto local existente e não inventa imagem para registro se
   await fireEvent(image, 'error', { nativeEvent: { error: 'Indisponível' } });
   expect(screen.queryByTestId('journal-record-photo')).toBeNull();
 }, 15_000);
+
+test('Home de parceiros recolhe o cartaz no vazio e oferece alternativas explicitamente fora da busca', async () => {
+  await render(<Lab guideStudy={false}/>);
+  expect(screen.queryByRole('button',{name:'Sushi'})).toBeNull();
+  await fill('Buscar restaurante ou cozinha','nenhum-resultado-qa');
+  expect(screen.getByTestId('home-no-results')).toBeOnTheScreen();
+  const alternatives=within(screen.getByTestId('home-recovery-places'));
+  expect(alternatives.getByText('Fora da sua busca · Limoeiro do Norte')).toBeOnTheScreen();
+  expect(alternatives.getByRole('button',{name:/Ver cardápio de Brasa do Vale Burger/})).toBeOnTheScreen();
+  expect(alternatives.getByRole('button',{name:/Ver cardápio de Marmitaria Raiz/})).toBeOnTheScreen();
+  expect(alternatives.queryByText('Café Aloa')).toBeNull();
+  expect(screen.queryByTestId('restaurant-posters')).toBeNull();
+  await tap('Remover busca nenhum-resultado-qa');
+  expect(screen.queryByTestId('home-no-results')).toBeNull();
+  expect(screen.getByTestId('restaurant-posters')).toBeOnTheScreen();
+});
+
+test('recolhimento nativo da campanha usa a altura medida e movimento funcional', async () => {
+  mockReduced=false;
+  jest.mocked(withTiming).mockClear();
+  await render(<Lab guideStudy={false}/>);
+  await fireEvent(screen.getByTestId('restaurant-posters'),'layout',{nativeEvent:{layout:{x:0,y:128,width:354,height:154}}});
+  await fill('Buscar restaurante ou cozinha','nenhum-resultado-qa');
+  expect(jest.mocked(withTiming)).toHaveBeenCalledWith(0,expect.objectContaining({duration:180}));
+  await tap('Remover busca nenhum-resultado-qa');
+  expect(jest.mocked(withTiming)).toHaveBeenCalledWith(154,expect.objectContaining({duration:180}));
+});
+
+test('praça sem parceiros da Home normal oferece Diário e cidade sem sugerir pedidos',async()=>{
+  await render(<Lab guideStudy={false}/>);
+  await tap('Cidade, Limoeiro do Norte');
+  await tap('Tabuleiro do Norte');
+  expect(screen.getByText('Ainda não há restaurantes em Tabuleiro do Norte.')).toBeOnTheScreen();
+  expect(screen.queryByTestId('restaurant-posters')).toBeNull();
+  expect(screen.queryByTestId('home-recovery-places')).toBeNull();
+  await tap('Abrir meu Diário');
+  expect(screen.getByRole('tab',{name:'Diário'})).toBeSelected();
+});

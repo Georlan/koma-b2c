@@ -5,30 +5,24 @@
   border-radius:11px;
   transition:background-color .16s ease-out;
 }
-/* Raised orange seal from the original Renaissance dock; keep its exact silhouette. */
+/* One seal silhouette, outlined outside Clube and filled only when active. */
 .kr .kr-dock button[data-tab="club"]>.kr-dock-glyph {
   width:53px;
   height:48px;
   margin-top:-24px;
-  color:var(--koma-r-black);
+  color:var(--koma-r-ink);
 }
-.kr .kr-dock button[data-tab="club"]>.kr-dock-glyph::before {
-  inset:auto;
-  width:54px;
-  height:51px;
-  rotate:-9deg;
-  background:var(--koma-r-orange);
-  border-radius:0;
-  clip-path:polygon(49% 0,59% 6%,70% 3%,77% 12%,89% 14%,91% 26%,99% 34%,96% 46%,100% 56%,93% 65%,93% 77%,82% 81%,77% 92%,65% 92%,55% 100%,45% 96%,33% 99%,24% 90%,12% 88%,10% 77%,1% 70%,4% 57%,0 46%,6% 38%,6% 25%,17% 20%,22% 9%,34% 10%);
-}
-.kr .kr-dock button[data-tab="club"][aria-current]>.kr-dock-glyph::before {rotate:12deg}
+.kr .kr-dock button[data-tab="club"]>.kr-dock-glyph::before {display:none}
+.kr .kr-dock-seal {position:absolute;z-index:-1;rotate:-9deg;fill:none;stroke:var(--koma-r-ink);stroke-width:2.5;stroke-linejoin:round;transition:rotate 200ms ease-out}
+.kr .kr-dock button[data-tab="club"][aria-current]>.kr-dock-glyph {color:var(--koma-r-black)}
+.kr .kr-dock button[data-tab="club"][aria-current] .kr-dock-seal {rotate:12deg;fill:var(--koma-r-orange);stroke:var(--koma-r-orange)}
 .kr .kr-dock button[data-tab="club"] {font-weight:730}
 .kr .kr-dock button[data-tab="club"][aria-current]::after {visibility:hidden}
 .kr .kr-dock button[aria-current] .kr-dock-art {animation:none}
 .kr-dock-art g,.kr-dock-art [data-dock-part] {transform-box:view-box;transform-origin:14px 14px}
 @media (hover:hover) {
   .kr .kr-dock button:hover:not([data-tab="club"])>.kr-dock-glyph {background:var(--koma-r-tint)}
-  .kr .kr-dock button[data-tab="club"]:hover>.kr-dock-glyph::before {background:var(--koma-r-corn)}
+  .kr .kr-dock button[data-tab="club"]:hover:not([aria-current]) .kr-dock-seal {stroke-width:4}
 }
 @media (prefers-reduced-motion:no-preference) {
   .kr .kr-dock-art[data-dock-play] [data-dock-part="roof"] {animation:kr-dock-roof .27s var(--koma-r-ease)}
@@ -54,4 +48,4 @@
 .kr .kr-dock button[data-tab=club] > .kr-dock-label { max-width:65px; opacity:1; }
 .kr .kr-dock button[aria-current][data-tab=club] { flex-grow:1.45; }
 .kr .kr-dock button[aria-current]:not([data-tab=club]) > .kr-dock-glyph { background:transparent; }
-@media (prefers-reduced-motion:reduce) { .kr .kr-dock button,.kr .kr-dock button > .kr-dock-label {transition:none} }
+@media (prefers-reduced-motion:reduce) { .kr .kr-dock button,.kr .kr-dock button > .kr-dock-label,.kr .kr-dock-seal {transition:none} }

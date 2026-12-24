@@ -4,7 +4,12 @@ export type DockArtName = 'home' | 'explore' | 'club' | 'journal' | 'profile';
 
 // One 28-unit grid: editorial plate, compass, ticket, notebook and personal stamp.
 export function DockArt({name, animated}: {name: DockArtName; animated: boolean}) {
-  return <svg className="kr-dock-art" data-dock-icon={name} data-dock-play={animated || undefined}
+  return <>
+    {name==='club' && <svg className="kr-dock-seal" data-dock-seal aria-hidden="true" focusable="false"
+      viewBox="-2 -2 104 104" width="54" height="51" preserveAspectRatio="none">
+      <polygon points="49,0 59,6 70,3 77,12 89,14 91,26 99,34 96,46 100,56 93,65 93,77 82,81 77,92 65,92 55,100 45,96 33,99 24,90 12,88 10,77 1,70 4,57 0,46 6,38 6,25 17,20 22,9 34,10"/>
+    </svg>}
+    <svg className="kr-dock-art" data-dock-icon={name} data-dock-play={animated || undefined}
     width="26" height="26" viewBox="0 0 28 28" aria-hidden="true" focusable="false"
     fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round">
     {name==='home' && <>
@@ -31,5 +36,5 @@ export function DockArt({name, animated}: {name: DockArtName; animated: boolean}
       <circle cx="14" cy="11" r="2.8"/>
       <path d="M8.7 20v-.6a5.3 5.3 0 0 1 10.6 0v.6"/>
     </>}
-  </svg>;
+  </svg></>;
 }

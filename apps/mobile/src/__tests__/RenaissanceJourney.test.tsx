@@ -345,6 +345,24 @@ test('isola visitante, criação, saída e retorno ao perfil local, sem apagar o
   expect(screen.getByText('Brasa do Vale Burger')).toBeOnTheScreen();
 });
 
+test('sacola desfaz remoção local da última linha sem criar pedido', async () => {
+  jest.mocked(simulatePrototypeOrder).mockClear();
+  await render(<Lab />);
+  await tap(/Ver cardápio de Brasa do Vale Burger/);
+  await tap(/Smash Duplo da Casa.*Ver detalhes/);
+  await fireEvent.press(screen.getByRole('radio', { name: /Duplo 180g/ }));
+  await tap(/Adicionar à sacola/);
+  await tap(/Ver sacola/);
+  expect(screen.getByText('Pedido para')).toBeOnTheScreen();
+  await tap('Remover Smash Duplo da Casa');
+  expect(screen.getByText('Sacola vazia.')).toBeOnTheScreen();
+  await tap('Desfazer');
+  expect(screen.getByText('Pedido para')).toBeOnTheScreen();
+  expect(screen.queryByRole('button',{name:'Desfazer'})).toBeNull();
+  expect(screen.getByRole('button',{name:'Remover Smash Duplo da Casa'})).toBeOnTheScreen();
+  expect(simulatePrototypeOrder).not.toHaveBeenCalled();
+});
+
 test('checkout separa pagamento e preparo, respeita conflito, simula cancelamento e repete na sacola', async () => {
   const order: PrototypeOrderResult = {
     order_id: 'fixture-1', restaurant_id: 'rest-01', fulfillment_modality: 'retirada', simulated: true, total_cents: 3000,

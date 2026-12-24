@@ -8,6 +8,7 @@ import { formatMoney } from '@/components/ds/formatMoney';
 import { deliveryModes } from '../useConsumerCart';
 import { QA_ORDER_API } from './qa-api';
 import { Heading, LinkRow, Sheet, StoreArt } from './common';
+import { MarmitinhaArt } from './MarmitinhaArt';
 import { Dish, Restaurant, Stepper } from './Restaurant';
 import { useKomi, useSession } from './context';
 import { titles, type Ticket } from './storage';
@@ -22,12 +23,21 @@ export function Missing(){
     <LinkRow icon={<BookOpen/>} to="home">Voltar aos restaurantes</LinkRow>
   </section>;
 }
+function UndoRemoval(){
+  const {cart}=useSession();
+  if (!cart.removedName) return null;
+  return <div className="kr-cart-undo" role="status">
+    <span>Item removido: {cart.removedName}.</span>
+    <button type="button" className="kr-textlink" disabled={cart.busy} onClick={()=>cart.undoRemoval()}>Desfazer</button>
+  </div>;
+}
 function EmptyCart({orders=false}:{orders?:boolean}){
   const {go}=useKomi();
   const {cart}=useSession();
   return <section className="kr-page kr-stack">
     <Heading>{orders?'Pedidos':'Sacola'}</Heading>
-    <div className="kr-empty"><img src="/brand/abertura/look1-01@4x.png" alt="Komandinha"/>
+    {!orders&&<UndoRemoval/>}
+    <div className="kr-empty"><span className="kr-cart-mascot"><MarmitinhaArt/></span>
       <h2>{orders?'Nenhum pedido ainda':'Sua sacola está vazia'}</h2>
       <p>{orders?'Aqui ficam suas simulações.':'Escolha um prato para começar.'}</p>
     </div>
@@ -125,7 +135,7 @@ function Purchase({checkout,notice}:{checkout:boolean;notice?:ReactNode}){
   return <section className="kr-purchase">
     <div data-scroll-page className="kr-purchase-body kr-page kr-stack">
     <Heading eyebrow={store.city}>{checkout?'Revisar pedido':'Sua sacola'}</Heading>
-    <button className="kr-linkrow kr-row" onClick={()=>go('store',store.id)}><StoreArt store={store}/><span>{store.name}<small className="kr-muted">Ver cardápio</small></span><ChevronRight size={18}/></button>
+    <button className="kr-linkrow kr-row" onClick={()=>go('store',store.id)}><StoreArt store={store}/><span><small className="kr-label">Pedido para</small>{store.name}<small className="kr-muted">Ver cardápio</small></span><ChevronRight size={18}/></button>
     <div>{bag.lines.map(line=>{
       const item=store.menu.find(i=>i.id===line.itemId);
       return <div key={line.id} className="kr-cart-line">
@@ -133,10 +143,11 @@ function Purchase({checkout,notice}:{checkout:boolean;notice?:ReactNode}){
         <div>
           <div className="kr-row kr-spread"><strong>{checkout?line.quantity+'× ':''}{line.name}</strong><b>{formatMoney(line.quantity*line.unitPriceCents)}</b></div>
           {line.summary&&<p className="kr-muted">{line.summary}</p>}
-          {!checkout&&<Stepper label={line.name} limit={line.quantityLimit} quantity={line.quantity} remove disabled={cart.busy} onChange={d=>cart.updateQuantity(line.id,d)}/>}
+          {!checkout&&<Stepper label={line.name} limit={line.quantityLimit} quantity={line.quantity} remove disabled={cart.busy} onChange={d=>cart.updateQuantity(line.id,d,true)}/>}
         </div>
       </div>
     })}</div>
+    {!checkout&&<UndoRemoval/>}
     <div className="kr-fulfillment-panel">
     {checkout?<div className="kr-row kr-spread">
       <strong>{modes[modality]}</strong>
@@ -155,7 +166,10 @@ function Purchase({checkout,notice}:{checkout:boolean;notice?:ReactNode}){
         {paymentOptions.map(option=><option key={option}>{option}</option>)}
       </select>
     </label>}
-    {modality==='delivery'&&<div className="kr-row kr-spread kr-shipping-cost"><span>Frete de teste</span><span>{formatMoney(0)}</span></div>}
+    {modality==='delivery'&&<div className="kr-shipping-cost">
+      <div className="kr-row kr-spread"><span>Frete</span><strong>Não cotado</strong></div>
+      <small className="kr-muted">A entrega depende do endereço e da cotação da casa. Não há cobrança nesta simulação.</small>
+    </div>}
     </div>
     {notice}
     </div>
@@ -163,7 +177,7 @@ function Purchase({checkout,notice}:{checkout:boolean;notice?:ReactNode}){
       {cart.error && <p role="alert" className="kr-error">{priceChanged?
         'Preço alterado de '+formatMoney(lastTotal!)+' para '+formatMoney(cart.totalCents)+'. Confira antes de confirmar.':cart.error}</p>}
       <div className="kr-row kr-spread">
-        <span><strong>Total</strong> · {cart.totalCount} {cart.totalCount===1?'item':'itens'}</span>
+        <span><strong>Total dos itens</strong> · {cart.totalCount} {cart.totalCount===1?'item':'itens'}</span>
         <b>{formatMoney(cart.totalCents)}</b>
       </div>
       <small className="kr-muted">Simulação sem cobrança nem envio à loja.</small>

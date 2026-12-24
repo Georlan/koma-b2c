@@ -78,6 +78,7 @@ test('dock usa marca superior só na aba ativa e bilhete decorativo do Clube sem
   expect(within(home).getByTestId('renaissance-dock-current-mark', decoration)).toBeTruthy();
   const club = screen.getByRole('tab', { name: 'Clube', selected: false });
   expect(within(club).getByTestId('renaissance-dock-ticket', decoration)).toBeTruthy();
+  expect(within(club).getByTestId('renaissance-dock-ticket-shape', decoration).props.fill).toBeNull();
   const touch = StyleSheet.flatten(club.props.style);
   expect(touch.minWidth).toBe(44);
   expect(touch.minHeight).toBeGreaterThanOrEqual(64);
@@ -86,7 +87,9 @@ test('dock usa marca superior só na aba ativa e bilhete decorativo do Clube sem
   expect(onHome).not.toHaveBeenCalled();
   await app.rerender(tabs(true));
   expect(screen.queryByTestId('renaissance-dock-current-mark', decoration)).toBeNull();
-  expect(screen.getByRole('tab', { name: 'Clube', selected: true })).toBeOnTheScreen();
+  const activeClub=screen.getByRole('tab', { name: 'Clube', selected: true });
+  expect(activeClub).toBeOnTheScreen();
+  expect(within(activeClub).getByTestId('renaissance-dock-ticket-shape', decoration).props.fill).not.toBeNull();
 });
 
 test('dock anima só ao trocar aba em 200ms, recolhe o ticket e mantém teclas estáveis', async () => {

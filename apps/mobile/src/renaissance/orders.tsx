@@ -61,7 +61,10 @@ function Cart() {
   return <>
     <View style={{ gap: 4 }}>
       <Copy kind="title">Sua sacola</Copy>
-      <Copy kind="label">{bag.restaurant.name} · {bag.restaurant.city}</Copy>
+      <View style={{ borderColor:p.border,borderWidth:1,borderRadius:8,padding:12,gap:3 }}>
+        <Copy kind="kicker">Pedido para</Copy>
+        <Copy kind="label">{bag.restaurant.name} · {bag.restaurant.city}</Copy>
+      </View>
       {city !== 'Todas as cidades' && city !== bag.restaurant.city &&
         <Copy kind="meta">A troca de cidade manteve sua sacola em {bag.restaurant.city}.</Copy>}
     </View>
@@ -85,7 +88,7 @@ function Cart() {
             </Pressable>)}
           </View>
           <Pressable accessibilityRole="button" accessibilityLabel={'Remover ' + line.item.name}
-            disabled={busy || checking} onPress={() => removeLine(line.id)} style={design.touch}>
+            disabled={busy || checking} onPress={() => removeLine(line.id, true)} style={design.touch}>
             <Copy kind="meta">Remover</Copy>
           </Pressable>
         </View>
@@ -102,7 +105,8 @@ function Cart() {
       {address && needsAddress && <Copy live>Este endereço fica em outra cidade.</Copy>}
       <LineLink icon="pin" label={address ? 'Trocar endereço' : 'Selecionar endereço'} disabled={busy || checking} onPress={() => toggle(true)} />
     </>}
-    <Copy kind="meta">Taxa de serviço · {formatLocalMoney(0)}{modality === 'delivery' ? ' · Frete não cotado' : ''}</Copy>
+    <Copy kind="meta">Taxa de serviço de teste · {formatLocalMoney(0)}</Copy>
+    {modality === 'delivery' && <Copy kind="meta">Frete não cotado. A entrega depende do endereço e da cotação da casa; não há cobrança nesta simulação.</Copy>}
     <Copy kind="head" live>Total dos itens · {formatLocalMoney(total)}</Copy>
     <Copy kind="head">Forma de pagamento simulada</Copy>
     <View style={design.wrap}>{paymentOptions.map(option=><Action key={option} label={option} selected={(paymentOptions.includes(method)?method:paymentOptions[0])===option} disabled={busy || checking} onPress={()=>setMethod(option)}/>)}</View>
@@ -189,8 +193,13 @@ function History() {
 
 export function Orders() {
   const { explore,navigate,guideStudy } = useStudio();
-  const { bag, simulations: { receipts, archive } } = usePrototype();
+  const { p } = useStudio();
+  const { bag, removedName, undoRemoval, busy, simulations: { receipts, archive } } = usePrototype();
   return <Page orders>
+    {removedName && <View style={[design.line, {paddingHorizontal:12,borderWidth:1,borderColor:p.border,borderRadius:8}]}>
+      <Copy live style={{flex:1}}>Item removido: {removedName}.</Copy>
+      <Action label="Desfazer" disabled={busy} onPress={()=>{undoRemoval();}}/>
+    </View>}
     {bag && <Cart />}
     {!bag && !receipts.length && !archive.length && <View style={{ alignItems: 'center', gap: 16, paddingVertical: 28 }}>
       <Copy kind="title">Pedidos</Copy>

@@ -1261,3 +1261,24 @@ test('praça sem parceiros da Home normal oferece Diário e cidade sem sugerir p
   await tap('Abrir meu Diário');
   expect(screen.getByRole('tab',{name:'Diário'})).toBeSelected();
 });
+
+test('ficha mostra Sua história aqui apenas após visita da casa e antes das avaliações',async()=>{
+  await render(<Lab guideStudy={false}/>);
+  await tap(/Ver cardápio de Brasa do Vale Burger/);
+  expect(screen.queryByTestId('store-visit-memory')).toBeNull();
+  await tap('Registrar visita');
+  await fill('Prato (opcional)','Memória QA da casa');
+  await fill('Impressões','Nota particular não pertence ao cabeçalho');
+  await tap('Salvar experiência');
+  await tab('Início');
+  await tap(/Ver cardápio de Brasa do Vale Burger/);
+  const memory=within(screen.getByTestId('store-visit-memory'));
+  expect(memory.getByText('Sua história aqui')).toBeOnTheScreen();
+  expect(memory.getByText('Memória QA da casa')).toBeOnTheScreen();
+  expect(memory.queryByText('Nota particular não pertence ao cabeçalho')).toBeNull();
+  await tap('Avaliações');
+  expect(screen.getAllByTestId('store-visit-memory')).toHaveLength(1);
+  await tap('Voltar');
+  await tap(/Ver cardápio de Marmitaria Raiz/);
+  expect(screen.queryByTestId('store-visit-memory')).toBeNull();
+});

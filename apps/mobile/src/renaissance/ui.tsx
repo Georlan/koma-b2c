@@ -123,9 +123,10 @@ export function HomeVenueRow({ store, editorial, saved, onOpen, onSave }: {
     : row.delivery ? [row.estimate, row.feeCents === 0 ? 'Entrega grátis'
       : row.feeCents === null ? 'Entrega' : 'Entrega ' + formatLocalMoney(row.feeCents)].filter(Boolean).join(' · ')
       : row.pickup ? row.dineIn ? 'Retirada' : 'Só retirada' : row.dineIn ? 'Salão' : null;
+  const minimum=row.minimumCents===null?null:row.minimumCents===0?'Sem mínimo':'Mín. '+formatLocalMoney(row.minimumCents);
   const rating = row.hasRating && store.verifiedRating !== null ? store.verifiedRating.toFixed(1).replace('.', ',') : null;
   const detail = [name, store.category, store.neighborhood, rating ? `Nota ${rating} de 5` : null,
-    delivery, row.availability === 'guia' ? row.stateDetail : null].filter(Boolean).join('. ');
+    delivery, minimum, row.availability === 'guia' ? row.stateDetail : null].filter(Boolean).join('. ');
   const widthArt = editorial ? Math.min(115, Math.max(84, width * .26)) : Math.min(68, Math.max(52, width * .16));
   function ring(which: 'open' | 'save') {
     return focus === which && { outlineWidth: 2, outlineColor: inks.accent, outlineOffset: -2 };
@@ -155,6 +156,7 @@ export function HomeVenueRow({ store, editorial, saved, onOpen, onSave }: {
             <Copy kind="label" color={statusInk} style={venueStyles.small}>{name}</Copy>
           </View>
           {delivery && <Copy kind="meta" color={inks.muted} style={venueStyles.small}>{delivery}</Copy>}
+          {minimum && <Copy kind="meta" color={inks.muted} style={venueStyles.small}>{minimum}</Copy>}
         </View>
       </View>
     </Pressable>

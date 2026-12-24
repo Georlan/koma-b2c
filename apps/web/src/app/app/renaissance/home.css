@@ -307,3 +307,4 @@ html[data-koma-theme=dark] .kr-cuisine-art{background:transparent;color:var(--ko
 .kr-caderno-colophon span{font-size:10px;text-transform:uppercase;letter-spacing:.12em}
 .kr-caderno-colophon strong{font:650 17px/1.25 var(--koma-r-serif);color:var(--koma-r-ink)}
 @media(prefers-reduced-motion:reduce){.kr-posters-fold{transition:none}}
+.kr-venue-minimum{font-variant-numeric:tabular-nums}

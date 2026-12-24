@@ -28,6 +28,7 @@ function Venue({ store, editorial }: { store: PrototypeRestaurant; editorial: bo
     : row.feeCents !== null ? 'Entrega ' + formatMoney(row.feeCents) : 'Entrega'].filter(Boolean).join(' · ')
     : row.availability === 'pedidos' && row.pickup && !row.dineIn ? 'Só retirada'
     : row.availability === 'pedidos' && row.pickup ? 'Retirada' : null;
+  const minimum = row.minimumCents === null ? null : row.minimumCents === 0 ? 'Sem mínimo' : 'Mín. '+formatMoney(row.minimumCents);
   return <div className="kr-venue">
     <button onClick={() => go('store', store.id)}>
       {editorial ? <Street id={store.id}/> : <StoreArt store={store}/>}
@@ -40,7 +41,7 @@ function Venue({ store, editorial }: { store: PrototypeRestaurant; editorial: bo
           </span>}
         </span>
         <span>{store.category} · {store.neighborhood}</span>
-        <span><Status store={store}/>{deliveryInfo && <span>{deliveryInfo}</span>}</span>
+        <span><Status store={store}/>{deliveryInfo && <span>{deliveryInfo}</span>}{minimum && <span className="kr-venue-minimum">{minimum}</span>}</span>
       </span>
     </button>
     <Save store={store} stamp/>

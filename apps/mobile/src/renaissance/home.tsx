@@ -4,6 +4,7 @@ import { useFocusEffect } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { KOMA_CLUBE_PLANS } from '@koma-b2c/domain';
+import { nextExperience } from '@koma-b2c/domain/next-experience';
 import { restaurantHome } from '@koma-b2c/domain/restaurant-home';
 import { renaissanceHomeCampaigns } from '@koma-b2c/domain/renaissance-home-campaigns';
 import { RENAISSANCE_HOME_INKS } from '@koma-b2c/design-tokens/renaissance';
@@ -55,7 +56,7 @@ export function Home() {
 }
 
 function CityHome() {
-  const { p, theme, push, explore, guideStudy, visibleCatalog, navigate } = useStudio();
+  const { p, theme, push, explore, guideStudy, visibleCatalog, navigate, identity } = useStudio();
   const palette = RENAISSANCE_HOME_INKS[theme];
   const { city, savedIds, simulations } = usePrototype();
   const [query, setQuery] = useState('');
@@ -88,6 +89,8 @@ function CityHome() {
     clipHeight.value=reduced?target:withTiming(target,{duration:180,easing:Easing.bezier(.2,.8,.2,1)});
   },[guideStudy,home.emptyFiltered,posterHeight,reduced,clipHeight]);
   const posterFold=useAnimatedStyle(()=>({height:posterHeight?clipHeight.value:undefined}));
+
+  const next = !home.filtered ? nextExperience(visibleCatalog,city,savedIds,identity,true) : null;
 
   // Layout coordinates are relative to the same scrolling content.
   const viewport = useRef({ top: 0, height: 0, identityEnd: Infinity, tools: null as LayoutRectangle | null,
@@ -194,6 +197,12 @@ function CityHome() {
     {!home.filtered && (savedIds.length
       ? <LineLink icon="bookmark" label={'Quero Provar (' + savedIds.length + ')'} onPress={() => push({ type: 'saved' })} />
       : guideStudy && <LineLink icon="explore" label="Roteiros e coleções" onPress={() => explore('Coleções')} />)}
+    {next && <View style={{borderTopWidth:1,borderBottomWidth:1,borderColor:palette.line,paddingVertical:10}}>
+      <Copy kind="kicker">Próxima experiência</Copy>
+      <LineLink label={next.store.name} hint={next.source==='Quero Provar'?'Você guardou em Quero Provar':'Você marcou Repetiria no Diário'}
+        icon={next.source==='Quero Provar'?'bookmark':'journal'}
+        accessibilityLabel={'Próxima experiência: '+next.store.name} onPress={()=>push({type:'store',store:next.store})}/>
+    </View>}
     {!guideStudy && <View style={{borderTopWidth:1,borderColor:palette.line,paddingTop:14,alignItems:'center',gap:3}}>
       <Copy kind="kicker">Caderno de sabores</Copy><Copy kind="label">{city}</Copy>
     </View>}
@@ -244,7 +253,7 @@ function CuisineButton({ item, selected, onPress }: {
 }
 
 export function Club() {
-  const { push, explore, p, guideStudy, visibleCatalog, navigate } = useStudio();
+  const { push, explore, p, guideStudy, visibleCatalog, navigate, identity } = useStudio();
   const { city } = usePrototype();
   const club = buildPrototypeClubHome(city, visibleCatalog);
   const uncovered = club.state === 'uncovered';

@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { DISCOVERY_CREATORS } from '@koma-b2c/domain/discovery-feed';
 import { BADGES, BADGE_SERIES, type Identity } from '@koma-b2c/domain/identity-engine';
+import { getStoreStatus } from '@koma-b2c/domain/prototype-explore';
 import { getJournalDish, MAX_FAVORITES } from '@koma-b2c/domain/prototype-journal';
 import { LinkRow, Save, Sheet, Status, StoreArt } from './common';
 import { useKomi, useSession } from './context';
@@ -170,15 +171,17 @@ function Favorites() {
 }
 
 function Saved() {
-  const { saved, catalog, go, guideStudy } = useKomi();
+  const { saved, catalog, go, guideStudy, city } = useKomi();
   const stores = catalog.filter(store => saved.includes(store.id));
+  const open = catalog.filter(store => store.isPartner && (city === "Todas as cidades" || store.city === city) && getStoreStatus(store) === "pedidos").slice(0, 3);
   return <div className="kr-stack">
     <h1 className="kr-title">Quero Provar</h1>
+    <p className="kr-muted">Casas que você quer experimentar. Seus quatro favoritos ficam separados no Perfil: são o que você já ama.</p>
     {stores.length ? <div>
       {stores.map(store => <div className="kr-row ki-saved" key={store.id}>
         <button className="kr-row ki-grow" onClick={() => go('store', store.id)}>
           <StoreArt store={store}/>
-          <span className="ki-grow"><strong>{store.name}</strong><small>{store.city}</small><Status store={store}/></span>
+          <span className="ki-grow"><strong>{store.name}</strong><small>{store.city} · Você guardou esta casa</small><Status store={store}/></span>
           <ChevronRight size={18}/>
         </button>
         <Save store={store}/>
@@ -186,6 +189,13 @@ function Saved() {
     </div> : <div className="ki-empty"><Bookmark size={32}/><h2>{saved.length ? 'Catálogo indisponível' : 'Próxima saída'}</h2>
       <p>{saved.length ? 'Seus salvos continuam guardados.' : 'Use o marcador para guardar lugares aqui.'}</p>
     </div>}
+    {!saved.length && !!open.length && <section className="ki-section" aria-label="Casas aceitando pedidos">
+      <h2>Experimente hoje</h2><p className="kr-muted">{city === 'Todas as cidades' ? 'Casas aceitando pedidos no catálogo.' : 'Casas aceitando pedidos em ' + city + '.'}</p>
+      {open.map(store => <div key={store.id} className="kr-row ki-saved">
+        <button className="kr-row ki-grow" onClick={() => go('store', store.id)}><StoreArt store={store}/><span className="ki-grow"><strong>{store.name}</strong><small>{store.city}</small><Status store={store}/></span><ChevronRight size={18}/></button>
+        <Save store={store}/>
+      </div>)}
+    </section>}
     <button className="kr-btn" onClick={() => go('home')}>Ver restaurantes</button>
     {guideStudy && stores.length > 0 && <LinkRow icon={<BookOpen/>} to="collections">Organizar em coleções</LinkRow>}
   </div>;

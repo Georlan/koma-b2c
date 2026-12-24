@@ -209,12 +209,16 @@ export function Details({ label, children, icon, hint }: {
 export function Feedback() {
   const { notice, dismiss, push, p } = useStudio();
   if (!notice) return null;
-  const { badge, text } = notice;
+  const { badge, text, saved } = notice;
   return <View style={[design.line, { backgroundColor: p.accentSoft, minHeight: 44, paddingHorizontal: 12 }]}>
     <KomaIcon name={badge ? 'verified' : 'checked'} color={p.accentText} size={21} />
     <Copy live kind="label" color={p.accentText} style={{ flex: 1 }}>{text}</Copy>
     {badge && <Pressable accessibilityRole="button" accessibilityLabel="Ver insígnia" style={design.touch}
       onPress={() => { dismiss(); push({ type: 'badge', id: badge }); }}>
+      <Copy kind="label" color={p.accentText}>Ver</Copy>
+    </Pressable>}
+    {saved && <Pressable accessibilityRole="button" accessibilityLabel="Ver Quero Provar" style={design.touch}
+      onPress={() => { dismiss(); push({ type: 'saved' }); }}>
       <Copy kind="label" color={p.accentText}>Ver</Copy>
     </Pressable>}
     <Pressable accessibilityRole="button" accessibilityLabel="Dispensar aviso" style={design.touch} onPress={dismiss}>

@@ -33,7 +33,7 @@ function Tools({store,item}:{store:PrototypeRestaurant;item?:PrototypeMenuItem})
     <button className="kr-icon" aria-label={'Opções do '+label} aria-haspopup="dialog" onClick={()=>setOpen(true)}><Ellipsis size={22}/></button>
     {open && <Sheet title={item?.name??store.name} close={()=>setOpen(false)}>
       <div>
-        {!item&&<LinkRow icon={<Heart fill={pressed?'currentColor':'none'}/>} onClick={()=>{setOpen(false);favorite(store.id)}}>{fav}</LinkRow>}
+        {!item&&<LinkRow icon={<Heart fill={pressed?'currentColor':'none'}/>} detail="Favoritos são as casas que você já ama." onClick={()=>{setOpen(false);favorite(store.id)}}>{fav}</LinkRow>}
         <LinkRow icon={<BookOpen/>} onClick={()=>go('register',store.id,item?.id)}>Registrar no Diário</LinkRow>
         {item&&<LinkRow icon={<Utensils/>} onClick={()=>go('store',store.id)}>Ver cardápio</LinkRow>}
         <LinkRow icon={<Share2/>} onClick={()=>{

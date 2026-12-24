@@ -8,7 +8,7 @@ import { useBrowseLocation } from '../useBrowseLocation';
 import { useKomi, useSession } from './context';
 import { LinkRow, Sheet } from './common';
 
-export function LocationSelector({home=false}: {home?:boolean}) {
+export function LocationSelector({home=false, account=false}: {home?:boolean;account?:boolean}) {
   const { city } = useKomi();
   const { data, update } = useSession();
   const personal = data.homePersonal;
@@ -28,13 +28,15 @@ export function LocationSelector({home=false}: {home?:boolean}) {
     requestAnimationFrame(() => trigger.current?.focus());
   }
   return <>
-    <button ref={trigger} className={'kr-city kr-location-trigger'+(home ? ' kr-home-location' : '')} type="button"
+    {account ? <button ref={trigger} type="button" className="kr-linkrow kr-row" aria-haspopup="dialog" aria-expanded={open} onClick={()=>setOpen(true)}>
+      <MapPin size={21}/><span>Meus endereços<small className="kr-muted">{saved ? saved.label : 'Adicionar ou editar endereço'}</small></span><ChevronRight size={18}/>
+    </button> : <button ref={trigger} className={'kr-city kr-location-trigger'+(home ? ' kr-home-location' : '')} type="button"
       aria-label={saved ? 'Endereço de entrega: ' + title : 'Escolher localização: ' + title}
       aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
       {!home && <i className="kr-location-pin" aria-hidden="true"><MapPin size={19}/></i>}
       <span><strong>{title}</strong></span>
       <ChevronDown size={home ? 11 : 15} aria-hidden="true"/>
-    </button>
+    </button>}
     {open && <Sheet title="Sua localização" close={close}>
       {!draft ? <>
         <LinkRow icon={<Crosshair size={20}/>} detail="Localize sua cidade para explorar restaurantes."

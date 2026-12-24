@@ -16,6 +16,7 @@ import { Table } from './table';
 import { Creator } from './explore';
 import { Activity } from './orders';
 import { Detail, Restaurant } from './store';
+import { ProfilePayments } from './profile-payments';
 import { Account, Login, BadgeDetail, Badges, Passport, Privacy, PublicPreview, Register, Saved, Settings, Taste } from './identity';
 
 const destinations = [
@@ -81,6 +82,7 @@ function PanelBody({ screen }: { screen: Panel }) {
     case 'public': return <PublicPreview />;
     case 'settings': return <Settings />;
     case 'privacy': return <Privacy />;
+    case 'payments': return <ProfilePayments />;
     case 'taste': return <Taste />;
     case 'saved': return <Saved />;
     case 'passport': return <Passport />;

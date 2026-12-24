@@ -18,6 +18,7 @@ import { visitName as getJournalVisitName } from '@koma-b2c/domain/renaissance-c
 import { KomaIcon } from '../components/KomaIcon';
 import { NativeKomiSearchField } from '../components/NativeKomiSearchField';
 import { Impressao } from './impressao';
+import { NativeAddressPanel } from '../components/NativeHomePanels';
 import { NativeQaBuildInfo } from '../components/NativeQaBuildInfo';
 import { VISITOR, createRenaissanceProfile, profileScope, restoreConsumerPreferences } from '../consumerPreferences';
 import { readPreferences } from './preferences';
@@ -85,11 +86,19 @@ function Atlas({ profile }: { profile?: boolean }) {
 }
 
 export function Profile() {
-  const { identity, push, navigate, explore } = useStudio();
-  const { savedIds, signedIn, changeProfile, busy, simulations } = usePrototype();
+  const { identity, push, navigate, explore, prefs, theme } = useStudio();
+  const { savedIds, signedIn, changeProfile, busy, simulations, homePersonal, city, setHomePersonal } = usePrototype();
+  const [addressOpen,setAddressOpen]=useState(false);
   const favorites = identity.favoriteStores.length + identity.favoriteDishes.length;
   return <Page register orders>
     <Avatar />
+    <View>
+      <Copy kind="kicker">Minha conta</Copy>
+      <LineLink label="Meus pedidos" accessibilityLabel="Pedidos" icon="orders" onPress={() => navigate('/pedidos')} />
+      <LineLink label="Formas de pagamento" icon="payment" hint={prefs.demoPaymentCards.length ? String(prefs.demoPaymentCards.length) : undefined} onPress={() => push({type:'payments'})}/>
+      <LineLink label="Meus endereços" icon="pin" onPress={()=>setAddressOpen(true)}/>
+    </View>
+    <Copy kind="kicker">Meu caderno</Copy>
     <Showcase />
     <Atlas profile />
     <View>
@@ -110,7 +119,6 @@ export function Profile() {
         {!favorites && <Copy kind="meta">Use a estrela no lugar ou prato que você mais gosta.</Copy>}
       </Details>
       <LineLink label="Coleções" icon="explore" onPress={() => explore('Coleções')} />
-      <LineLink label="Pedidos" icon="orders" onPress={() => navigate('/pedidos')} />
     </View>
     <View>
       <Copy kind="kicker">Neste aparelho</Copy>
@@ -123,6 +131,7 @@ export function Profile() {
           { text: 'Ficar', style: 'cancel' }, { text: 'Sair', onPress: () => changeProfile(VISITOR) },
         ])} />}
     </View>
+    {addressOpen && <NativeAddressPanel p={KOMI_TOKENS[theme]} personal={homePersonal} city={city} onUpdate={setHomePersonal} onClose={()=>setAddressOpen(false)}/>}
   </Page>;
 }
 

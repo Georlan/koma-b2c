@@ -20,7 +20,7 @@ export type Panel =
   | { type: 'dish'; store: PrototypeRestaurant; itemId: string }
   | { type: 'badge'; id: BadgeId }
   | { type: 'creator'; reel: DiscoveryReel }
-  | { type: 'activity' | 'mesa' | 'login' | 'settings' | 'city' | 'welcome' | 'profile' | 'taste' | 'badges' | 'saved' | 'passport' | 'privacy' | 'public' };
+  | { type: 'activity' | 'mesa' | 'login' | 'settings' | 'city' | 'welcome' | 'profile' | 'taste' | 'badges' | 'saved' | 'passport' | 'privacy' | 'public' | 'payments' };
 type Destination = '/' | '/pedidos' | '/perfil' | '/explorar' | '/registrar' | '/clube';
 type Notice = { text: string; badge?: BadgeId };
 type Model = {

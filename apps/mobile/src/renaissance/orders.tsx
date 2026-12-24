@@ -1,3 +1,4 @@
+import { DEMO_PAYMENT_CARDS } from '@koma-b2c/domain/prototype-payment-methods';
 import { useEffect, useRef, useState } from 'react';
 import * as Location from 'expo-location';
 import { deliveryLocationMismatch } from '@koma-b2c/domain/prototype-browse-location';
@@ -17,9 +18,11 @@ import { KomaIcon } from '../components/KomaIcon';
 import { ongoing, phaseLabels } from './simulations';
 
 function Cart() {
-  const { p, theme } = useStudio();
+  const { p, theme, prefs } = useStudio();
   const { bag, city, homePersonal, setHomePersonal, modality, setModality, quantity, removeLine, checkout, busy, error } = usePrototype();
   const [addressOpen, toggle] = useState(false);
+  const [method,setMethod]=useState('Pix de teste');
+  const paymentOptions=['Pix de teste','Cartão de teste',...DEMO_PAYMENT_CARDS.filter(card=>prefs.demoPaymentCards.includes(card.id)).map(card=>card.label)];
   const [checking,setChecking]=useState(false);
   const [askAddress,setAskAddress]=useState<ReturnType<typeof deliveryLocationMismatch>>(null);
   const sequence=useRef(0);
@@ -101,7 +104,9 @@ function Cart() {
     </>}
     <Copy kind="meta">Taxa de serviço · {formatLocalMoney(0)}{modality === 'delivery' ? ' · Frete não cotado' : ''}</Copy>
     <Copy kind="head" live>Total dos itens · {formatLocalMoney(total)}</Copy>
-    <Copy kind="meta">Simulação local, sem pagamento.</Copy>
+    <Copy kind="head">Forma de pagamento simulada</Copy>
+    <View style={design.wrap}>{paymentOptions.map(option=><Action key={option} label={option} selected={(paymentOptions.includes(method)?method:paymentOptions[0])===option} disabled={busy || checking} onPress={()=>setMethod(option)}/>)}</View>
+    <Copy kind="meta">Seleção visual de teste. Simulação local, sem pagamento.</Copy>
     {!!error && <Copy live color={p.orderClosed}>{error}</Copy>}
     <Action label={checking ? 'Conferindo localização…' : busy ? 'Validando sacola…' : 'Finalizar pedido (simulado)'}
       primary disabled={busy || checking || needsAddress} onPress={() => void finalize()} />

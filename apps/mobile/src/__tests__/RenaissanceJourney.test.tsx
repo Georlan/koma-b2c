@@ -911,3 +911,16 @@ test('a dock abre o Guia, salva uma casa separadamente e não inicia vídeo', as
   await tab('Explorar');
   expect(screen.getByText('Guia local')).toBeOnTheScreen();
 });
+
+test('perfil nativo expõe formas de pagamento e só salva cartões de demonstração', async()=>{
+  await render(<Lab initial={4}/>);
+  await tap('Formas de pagamento');
+  expect(screen.getByText('Nenhum cartão de teste salvo')).toBeOnTheScreen();
+  await tap('Adicionar cartão de teste');
+  await tap('Visa de teste •••• 4242');
+  expect(screen.getByText('Visa de teste •••• 4242')).toBeOnTheScreen();
+  expect([...mockFiles.values()].some(value=>value.includes('visa-demo'))).toBe(true);
+  await tap('Remover Visa de teste');
+  await tap('Remover cartão de teste');
+  expect(screen.getByText('Nenhum cartão de teste salvo')).toBeOnTheScreen();
+});

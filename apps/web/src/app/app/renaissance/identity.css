@@ -258,3 +258,28 @@
 .ki-journal-search .kr-find{min-width:0;flex:1}
 .ki-journal-search input{width:100%;min-height:44px}
 .ki-journal-search input::-webkit-search-cancel-button{appearance:none}
+
+/* Account utilities lead; the editorial caderno stays a distinct section. */
+.ki-profile-avatar.kr-home-identity { flex: none; width: 68px; height: 68px; border-radius: 50%; }
+.ki-profile-avatar .kr-home-avatar { width: 64px; height: 64px; }
+.ki-profile-avatar .kr-home-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.ki-account-actions h2,.ki-caderno-heading h2,.ki-payment-group h2 { font: 700 15px/1.25 var(--koma-font-body); letter-spacing:-.02em; }
+.ki-account-actions h2 { margin-bottom: 4px; }
+.ki-account-actions .kr-linkrow { min-height: 49px; padding-block: 9px; gap: 12px; }
+.ki-account-actions .kr-linkrow > svg:first-child { color: var(--koma-r-accent); }
+.ki-account-actions .kr-linkrow > svg:last-child { color: var(--koma-r-muted); }
+.ki-caderno-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
+.ki-caderno-heading span { font-size: 12px; color: var(--koma-r-muted); }
+.ki-payment-heading { display: grid; gap: 8px; }
+.ki-payment-heading .kr-label { margin: 0; }
+.ki-payment-heading p,.ki-payment-empty p { margin: 0; }
+.ki-payment-group { display: grid; gap: 12px; }
+.ki-payment-list { display: grid; list-style: none; padding: 0; margin: 0; }
+.ki-payment-card,.ki-payment-info { display: flex; align-items: center; gap: 12px; min-height: 65px; border-bottom: 1px solid var(--koma-r-line); padding-block: 9px; }
+.ki-payment-card > div,.ki-payment-info > div { flex: 1; min-width: 0; }
+.ki-payment-card small,.ki-payment-info small { display: block; margin-top: 2px; }
+.ki-payment-symbol { display: grid; place-items: center; flex: none; width: 42px; height: 42px; border: 1px solid var(--koma-r-line); border-radius: 8px; color: var(--koma-r-accent); font-weight: 750; }
+.ki-payment-empty { display: flex; align-items: center; gap: 13px; padding: 16px 0; border-block: 1px solid var(--koma-r-line); }
+.ki-payment-empty > svg,.ki-payment-info > svg { flex: none; color: var(--koma-r-accent); }
+.ki-payment-add { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; }
+.ki-payment-add:disabled { opacity:.55; cursor:not-allowed; }

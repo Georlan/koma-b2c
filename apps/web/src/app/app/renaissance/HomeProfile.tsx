@@ -30,9 +30,10 @@ function Avatar({photo}: {photo?:string}) {
   </span>;
 }
 
-function useFirstHomeGreeting() {
+function useFirstHomeGreeting(enabled: boolean) {
   const [greet,setGreet]=useState(false);
   useEffect(()=>{
+    if (!enabled) return;
     const key=DEVICE+':greeting-seen';
     const media=window.matchMedia('(prefers-reduced-motion: reduce)');
     const welcome=()=>{
@@ -49,11 +50,11 @@ function useFirstHomeGreeting() {
       window.clearTimeout(start);
       document.removeEventListener('visibilitychange',welcome);
     };
-  },[]);
+  },[enabled]);
   return greet;
 }
 
-export function HomeProfile() {
+export function HomeProfile({profile=false}: {profile?:boolean} = {}) {
   const {data,member,update}=useSession();
   const [open,setOpen]=useState(false);
   const [name,setName]=useState('');
@@ -63,7 +64,7 @@ export function HomeProfile() {
   const trigger=useRef<HTMLButtonElement>(null);
   const input=useRef<HTMLInputElement>(null);
   const revision=useRef(0);
-  const greet=useFirstHomeGreeting();
+  const greet=useFirstHomeGreeting(!profile);
   const fullName=data.homeName || member.name;
   const firstName=fullName.split(/\s+/u)[0];
 
@@ -74,12 +75,12 @@ export function HomeProfile() {
   }
 
   return <>
-    <button className="kr-home-identity" ref={trigger} type="button" aria-label={firstName ? 'Editar perfil de '+firstName : 'Editar perfil'} aria-haspopup="dialog" aria-expanded={open} onClick={()=>{
+    <button className={profile?'kr-home-identity ki-profile-avatar':'kr-home-identity'} ref={trigger} type="button" aria-label={profile ? 'Editar nome e foto do perfil' : firstName ? 'Editar perfil de '+firstName : 'Editar perfil'} aria-haspopup="dialog" aria-expanded={open} onClick={()=>{
       setName(fullName);setPhoto(data.homeAvatar);setError('');setOpen(true);
     }}>
       <Avatar photo={data.homeAvatar}/>
     </button>
-    <span className="kr-home-hello" data-first-greeting={greet || undefined}>{firstName ? 'Oi, '+firstName : 'Oi, tudo bem?'}</span>
+    {!profile && <span className="kr-home-hello" data-first-greeting={greet || undefined}>{firstName ? 'Oi, '+firstName : 'Oi, tudo bem?'}</span>}
     {open && <Sheet title="Seu perfil" close={close}>
       <form className="kr-stack kr-profile-editor" onSubmit={event=>{
         event.preventDefault();

@@ -16,6 +16,13 @@ test('vazio oferece parceiros que aceitam pedidos; marcador da ficha leva ao mes
   await page.getByRole('button',{name:'Ver',exact:true}).click();
   await expect(main.getByText('Você guardou esta casa',{exact:false})).toBeVisible();
   await expect(main.getByRole('button',{name:'Remover Brasa do Vale Burger em Quero Provar'})).toHaveAttribute('aria-pressed','true');
+  await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Início'}).click();
+  const next=main.getByRole('region',{name:'Próxima experiência'});
+  await expect(next).toContainText('Você guardou em Quero Provar');
+  await main.getByRole('searchbox',{name:'Buscar restaurante ou cozinha'}).fill('não encontra');
+  await expect(next).toHaveCount(0);
+  await main.getByRole('button',{name:'Limpar busca',exact:true}).click();
+  await main.getByRole('button',{name:/Quero Provar · 1/}).click();
   await main.getByRole('button',{name:'Remover Brasa do Vale Burger em Quero Provar'}).click();
   await expect(section).toBeVisible();
 });

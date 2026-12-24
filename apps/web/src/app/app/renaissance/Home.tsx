@@ -3,6 +3,7 @@ import { ArrowUpRight, ArrowRight, Search, Map, Bookmark, Star, BookOpen, Chevro
 import type { PrototypeRestaurant } from '@koma-b2c/domain';
 import { getHomeRestaurantRow } from '@koma-b2c/domain/prototype-home-restaurant-row';
 import { localEditorialMinute } from '@koma-b2c/domain/prototype-home-editorial';
+import { nextExperience } from '@koma-b2c/domain/next-experience';
 import { restaurantHome } from '@koma-b2c/domain/restaurant-home';
 import { renaissanceHomeCampaigns } from '@koma-b2c/domain/renaissance-home-campaigns';
 import { formatMoney } from '@/components/ds/formatMoney';
@@ -79,6 +80,7 @@ function CityHome() {
   });
   const categoryLabel=categories.find(item=>item.id===category)?.label ?? category;
   const clearFilters=()=>{setQuery('');setCategory('');input.current?.focus()};
+  const next = !filtered ? nextExperience(catalog,city,saved,data.identity,data.personal) : null;
   if (!hasCatalog) return <section className="kr-stack kr-nocity">
     <div className="kr-row">
       <span className="kr-city-mascot" aria-hidden="true"><Map size={22}/><MarmitinhaArt/></span>
@@ -150,6 +152,14 @@ function CityHome() {
     {!filtered && (saved.length > 0 ?
       <button className="kr-resume" onClick={() => go('saved')}><Bookmark size={22}/><span>Quero Provar · {saved.length}</span><ArrowRight size={19}/></button> :
       guideStudy && <button className="kr-resume" onClick={() => go('collections')}><BookOpen size={23}/><span>Roteiros e coleções</span><ArrowRight size={19}/></button>)}
+    {next && <section aria-label="Próxima experiência" style={{borderBlock:'1px solid var(--koma-r-line)',paddingBlock:10}}>
+      <span className="kr-label">Próxima experiência</span>
+      <button className="kr-row kr-spread kr-resume" style={{width:'100%'}} onClick={()=>go('store',next.store.id)}>
+        {next.source==='Quero Provar'?<Bookmark size={21}/>:<BookOpen size={21}/>}
+        <span style={{flex:1,textAlign:'left'}}><strong>{next.store.name}</strong><small className="kr-muted" style={{display:'block'}}>{next.source==='Quero Provar'?'Você guardou em Quero Provar':'Você marcou Repetiria no Diário'}</small></span>
+        <ArrowRight size={18}/>
+      </button>
+    </section>}
     {!guideStudy && <footer className="kr-caderno-colophon"><span>Caderno de sabores</span><strong>{city}</strong></footer>}
   </>;
 }

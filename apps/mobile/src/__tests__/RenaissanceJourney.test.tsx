@@ -480,6 +480,8 @@ test('Home oferece mapa no lugar dos filtros e confirma somente a gravação de 
   mockStorageFailure = false;
   await tap('Salvar Brasa do Vale Burger em Quero Provar');
   expect(screen.getByText('Salvo em Quero Provar')).toBeOnTheScreen();
+  expect(screen.getByRole('button',{name:'Próxima experiência: Brasa do Vale Burger'})).toBeOnTheScreen();
+  expect(screen.getByText('Você guardou em Quero Provar')).toBeOnTheScreen();
   await tap('Dispensar aviso');
   expect(screen.queryByText('Salvo em Quero Provar')).toBeNull();
 });

@@ -29,6 +29,7 @@ import { Action, Copy, design, Details, Field, LineLink, Page, Rail, StoreRow } 
 import { Stamp } from './badge-art';
 import { JournalCalendar } from './journal-calendar';
 import { AlbumChapters, FavoritePages, FlavorPage } from './identity-caderno';
+import { nextPersonalBadge, passportPages } from '@koma-b2c/domain/identity-passport';
 import { journalMonthPage, journalMonths } from './journal-month';
 
 function Avatar() {
@@ -537,7 +538,7 @@ export function Taste() {
 }
 
 export function Passport() {
-  const { identity, explore, guideStudy, visibleCatalog } = useStudio();
+  const { identity, explore, guideStudy, visibleCatalog, p, push } = useStudio();
   const taste = getTaste(identity);
   return <>
     <View style={[design.block, { backgroundColor: inks.ink }]}>
@@ -545,8 +546,17 @@ export function Passport() {
       <Copy kind="title" color={inks.paper}>Passaporte</Copy>
       <Copy color={inks.paper}>{taste.places} lugares · {taste.cities.length} cidades</Copy>
     </View>
-    {taste.cities.map(city => <Copy key={city} kind="head">{city}</Copy>)}
-    {!taste.cities.length && <Copy>Inclua a cidade ao registrar sua visita para guardar essa parada.</Copy>}
+    <Copy kind="meta">As páginas guardam cidades do seu Diário. O piloto não representa cobertura comercial.</Copy>
+    {passportPages(identity).map(page=><View key={page.city} style={{gap:8,padding:14,borderWidth:1,borderColor:p.border,backgroundColor:p.raised}}>
+      <Copy kind="kicker">{page.pilot?'Cidade do piloto':'Memória pessoal'}</Copy><Copy kind="head">{page.city}</Copy>
+      <View style={[design.line,{justifyContent:'center',padding:12,borderWidth:2,borderStyle:page.stamped?'solid':'dashed',borderColor:page.stamped?p.accentText:p.border}]}>
+        <KomaIcon name={page.stamped?'verified':'pin'} color={page.stamped?p.accentText:p.textMuted}/>
+        <Copy kind="label" color={page.stamped?p.accentText:p.textMuted}>{page.stamped?'Carimbo registrado':'Aguardando seu registro'}</Copy>
+      </View>
+      <Copy kind="meta">{page.stamped?'Cidade presente no seu Diário.':'Registre uma experiência nesta cidade.'}</Copy>
+    </View>)}
+    <Action label="Registrar experiência" primary onPress={()=>push({type:'register'})}/>
+    <Copy kind="meta">{BADGES.find(b=>b.id==='sail')?.criteria}</Copy>
     {getVisitedStores(identity.entries).map(id => {
       const store = visibleCatalog.find(item => item.id === id);
       return store && <StoreRow store={store} key={id} />;
@@ -556,12 +566,17 @@ export function Passport() {
 }
 
 export function Badges() {
-  const { identity, push, p } = useStudio();
+  const { identity, push, p, navigate } = useStudio();
   const progress = badgeProgress(identity);
   const quarter = quarterChallenge(identity);
+  const next=nextPersonalBadge(identity);
   return <>
     <Copy kind="kicker">Coleção permanente · {identity.awards.length}/{BADGES.length}</Copy>
     <Copy kind="title">{BADGE_SERIES}</Copy>
+    {!!next&&<View accessibilityLabel="Sua próxima insígnia" style={{borderWidth:1,borderColor:p.border,backgroundColor:p.raised,padding:12,gap:8}}>
+      <Copy kind="kicker">Sua próxima insígnia</Copy><View style={design.line}><Stamp id={next.id} size={84} locked/><View style={{flex:1,gap:5}}><Copy kind="head">{next.name}</Copy><Copy>{next.criteria}</Copy><Copy kind="meta">{progress[next.id]} de {next.target} · critério pessoal, sem prazo</Copy></View></View>
+      <Action label={next.id==='fruit'?'Escolher favoritos':'Registrar próxima experiência'} primary onPress={()=>next.id==='fruit'?navigate('/perfil'):push({type:'register'})}/>
+    </View>}
     <View style={[design.wrap, { justifyContent: 'space-between', rowGap: 20 }]}>
       {BADGES.map(badge => {
         const won = identity.awards.some(a => a.id === badge.id);
@@ -570,6 +585,7 @@ export function Badges() {
           <Stamp id={badge.id} size={118} locked={!won} />
           <Copy kind="label">{badge.name}</Copy>
           <Copy kind="meta" color={won ? p.accentText : p.textMuted}>{won ? 'Conquistada' : progress[badge.id] + '/' + badge.target}</Copy>
+          {!won&&<Copy kind="meta" style={{textAlign:'center'}}>{badge.criteria}</Copy>}
         </Pressable>;
       })}
     </View>

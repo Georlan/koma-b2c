@@ -10,6 +10,8 @@ import { LinkRow } from './common';
 import { flavorAxes } from '@koma-b2c/domain/identity-caderno';
 import { yearInReview } from '@koma-b2c/domain/year-in-review';
 import { IdentityMemoryChapters } from './IdentityMemoryChapters';
+import { nextPersonalBadge, passportPages } from '@koma-b2c/domain/identity-passport';
+import { MarmitinhaArt } from './MarmitinhaArt';
 import { Mar } from './IdentityPrint';
 import { useKomi } from './context';
 
@@ -153,6 +155,7 @@ export function BadgeGallery() {
   const selected = BADGES.find(b => b.id === route.id);
   if (selected) return <BadgeDetail id={selected.id}/>;
   const scores = badgeProgress(identity);
+  const next = nextPersonalBadge(identity);
   return <div className="kr-stack">
     <div className="ki-series">
       <span className="kr-label">Insígnias permanentes</span>
@@ -162,6 +165,11 @@ export function BadgeGallery() {
         <span>{identity.showcase.length}/{SHOWCASE_LIMIT} na vitrine</span>
       </div>
     </div>
+    {!!next && <section className="ki-next-badge" aria-label="Sua próxima insígnia">
+      <div className="kr-row"><MarmitinhaArt/><span className="kr-label">Sua próxima insígnia</span></div>
+      <div className="kr-row"><BadgeArt id={next.id}/><div><h2>{next.name}</h2><p>{next.criteria}</p><small>{scores[next.id]} de {next.target} · critério pessoal, sem prazo</small></div></div>
+      <button className="kr-btn" onClick={()=>next.id==='fruit'?go('profile','favorites'):next.id==='spice'?go('register','flavors'):go('register')}>{next.id==='fruit'?'Escolher favoritos':'Registrar próxima experiência'}</button>
+    </section>}
     <div className="ki-badge-grid">{BADGES.map(badge => {
       const unlocked = identity.awards.some(award => award.id === badge.id);
       const pinned = identity.showcase.includes(badge.id);
@@ -170,6 +178,7 @@ export function BadgeGallery() {
         <strong>{badge.name}</strong>
         {unlocked ? <span className="ki-award">{pinned ? <Pin size={13}/> : <Check size={14}/>}{pinned ? 'Na vitrine' : 'Conquistada'}</span> :
           <span><LockKeyhole size={13}/><span className="ki-reader">Bloqueada, progresso </span>{scores[badge.id]} de {badge.target}</span>}
+        {!unlocked&&<small className="ki-badge-criterion">{badge.criteria}</small>}
       </button>;
     })}</div>
     <button className="ki-harvest" onClick={()=>go('badges','caju')}>
@@ -292,10 +301,15 @@ export function Passport() {
         <span><strong>{regional.length}</strong>Regionais</span>
       </div>
     </div>
-    {taste.cities.length ? <div className="ki-stamps">{taste.cities.map(city =>
-      <span key={city}>{city}</span>)}</div> : <p>Cada cidade no Diário rende um carimbo.</p>}
+    <p className="kr-muted">As páginas guardam cidades do seu Diário. O piloto não representa cobertura comercial.</p>
+    <div className="ki-passport-pages">{passportPages(identity).map(page=><article key={page.city} className="ki-passport-leaf" data-stamped={page.stamped}>
+      <span className="kr-label">{page.pilot?'Cidade do piloto':'Memória pessoal'}</span>
+      <h2>{page.city}</h2>
+      <div className="ki-page-stamp">{page.stamped?<><Check size={20}/>Carimbo registrado</>:<><Map size={20}/>Aguardando seu registro</>}</div>
+      <p>{page.stamped?'Cidade presente no seu Diário.':'Registre uma experiência nesta cidade.'}</p>
+    </article>)}</div>
     {inMap && <button className="kr-btn" onClick={() => go('map', 'visited')}><Map size={20}/>Ver mapa pessoal</button>}
     {!inMap && <button className="kr-btn" onClick={() => go('register')}>Registrar experiência</button>}
-    <LinkRow icon={<BadgeArt id="sail"/>} onClick={() => go('badges', 'sail')} >Desafio Bons ventos</LinkRow>
+    <LinkRow icon={<BadgeArt id="sail"/>} onClick={() => go('badges', 'sail')} detail={BADGES.find(b=>b.id==='sail')?.criteria}>Desafio Bons ventos</LinkRow>
   </div>;
 }

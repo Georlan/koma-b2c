@@ -123,7 +123,7 @@ function Profile() {
         <div>
           <LinkRow icon={<PencilLine/>} onClick={() => go('profile', 'edit')}>Editar perfil</LinkRow>
           {guideStudy && <LinkRow icon={<Layers/>} to="collections">Coleções</LinkRow>}
-          <LinkRow icon={<UsersRound/>} onClick={() => go('profile', 'following')}>Seguindo · {discovery.following.length}</LinkRow>
+          {guideStudy && <LinkRow icon={<UsersRound/>} onClick={() => go('profile', 'following')}>Seguindo · {discovery.following.length}</LinkRow>}
           <LinkRow icon={<ArrowUpRight/>} onClick={() => go('profile', 'public')}>Prévia pública</LinkRow>
           <LinkRow icon={<LockKeyhole/>} to="privacy">Privacidade</LinkRow>
         </div>

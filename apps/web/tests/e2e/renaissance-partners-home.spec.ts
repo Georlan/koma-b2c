@@ -39,3 +39,23 @@ test('o brilho chama para o Clube sem mover o alvo e respeita movimento reduzido
   await expect(page.getByRole('dialog',{name:'Clube KÔMI'})).toBeVisible();
   await expect(page).toHaveURL(/#home$/);
 });
+
+test('rotas retiradas não deixam atalhos mortos em Perfil, Privacidade, Cidade e restaurante',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto(base+'#profile');
+  const main=page.getByRole('main');
+  await expect(main.getByRole('button',{name:/Formas de pagamento/})).toBeVisible();
+  await main.getByRole('button',{name:'Mais opções do perfil'}).click();
+  const options=page.getByRole('dialog',{name:'Meu perfil'});
+  await expect(options.getByRole('button',{name:/Coleções|Seguindo/})).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await page.goto(base+'#privacy');
+  await expect(main.getByRole('button',{name:/Criadores/})).toHaveCount(0);
+  await page.goto(base+'#city');
+  await expect(main.getByRole('button',{name:'Indicar ou cadastrar restaurante'})).toHaveCount(0);
+  await page.goto(base+'#store/rest-01');
+  await expect(page.getByRole('navigation',{name:'Restaurante'}).getByRole('button',{name:'Conteúdo'})).toHaveCount(0);
+  await expect(main.getByRole('button',{name:/Smash Duplo da Casa/})).toBeVisible();
+  await page.goto(base+'#profile/following');
+  await expect(page).toHaveURL(/#profile$/);
+});

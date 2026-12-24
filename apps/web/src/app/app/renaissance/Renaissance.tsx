@@ -40,6 +40,7 @@ const exploration = ['search','explore','map','guide','collections','creator'];
 const partnerCatalog = RENAISSANCE_CATALOG.filter(store=>store.isPartner);
 function consumerRoute(route:Destination, guideStudy:boolean):Destination {
   if (guideStudy) return route;
+  if (route.screen==='profile' && route.id==='following') return {screen:'profile'};
   if (exploration.includes(route.screen) || route.screen === 'claim' ||
       (['store','dish'].includes(route.screen) && RENAISSANCE_CATALOG.some(s=>s.id===route.id && !s.isPartner))) {
     return {screen:'home'};

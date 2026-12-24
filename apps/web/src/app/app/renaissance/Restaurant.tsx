@@ -225,7 +225,7 @@ export function Restaurant({store}:{store:PrototypeRestaurant}){
   const {cart}=useSession();
   const [remembered,setTab]=useState<RestaurantSection|undefined>(()=>
     history.state?.krStoreSection?.id===store.id ? history.state.krStoreSection.section : undefined);
-  const sheet=restaurantSheet(store, remembered);
+  const sheet=restaurantSheet(store, !guideStudy && remembered==='Conteúdo' ? undefined : remembered);
   const tab=sheet.selected;
   const summary=getHomeRestaurantRow(store);
   const commercial=restaurantCommercialInfo(store);
@@ -281,7 +281,7 @@ export function Restaurant({store}:{store:PrototypeRestaurant}){
         </div>
         {!sheet.canOrder && <VisitMemory store={store}/>}
       </header>
-      <nav aria-label="Restaurante" className="kr-store-tabs">{sheet.sections.map(section=>
+      <nav aria-label="Restaurante" className="kr-store-tabs">{sheet.sections.filter(section=>guideStudy || section!=='Conteúdo').map(section=>
         <button key={section} aria-current={section===tab?'page':undefined} onClick={()=>select(section)}>{section}</button>)}</nav>
       <div tabIndex={-1} className="kr-ficha-content" role="region" aria-label={tab}>
         {tab==='Cardápio'?<Menu key={store.id} store={store} notice={sheet.notice} canOrder={sheet.canOrder}/>:tab==='Conteúdo'?<Content store={store}/>:tab==='Avaliações'?<Reviews store={store}/>:<About store={store}/>}

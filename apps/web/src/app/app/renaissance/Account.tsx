@@ -78,7 +78,7 @@ function Switch({label,detail,checked,toggle}:{label:string;detail:string;checke
   return <button role="switch" aria-checked={checked} className="kr-linkrow kr-row" onClick={toggle}><span>{label}<small className="kr-muted">{detail}</small></span><i className="kr-switch"/></button>;
 }
 function Privacy(){
-  const {discovery,setDiscovery,notify}=useKomi();
+  const {discovery,setDiscovery,notify,guideStudy}=useKomi();
   const {data,update,account,member}=useSession();
   const [confirm,setConfirm]=useState(false);
   function exportLocal(){
@@ -91,7 +91,7 @@ function Privacy(){
     <div>
       <Switch label="Prévia de perfil público" detail="Mostra a vitrine neste aparelho. Nada é publicado." checked={data.isPublic} toggle={()=>update({isPublic:!data.isPublic})}/>
       <Switch label="Personalizar com meu Diário" detail="Marcar na página inicial o restaurante da última visita registrada." checked={data.personal} toggle={()=>update({personal:!data.personal})}/>
-      <LinkRow icon={<Users size={20}/>} to="creator" detail={discovery.following.length+' seguindo'}>Criadores</LinkRow>
+      {guideStudy && <LinkRow icon={<Users size={20}/>} to="creator" detail={discovery.following.length+' seguindo'}>Criadores</LinkRow>}
     </div>
     <h2>Conteúdo e segurança</h2>
     {discovery.blocked.length?discovery.blocked.map(id=><LinkRow key={id} onClick={()=>{if(setDiscovery({...discovery,blocked:discovery.blocked.filter(x=>x!==id)}))notify('Criador desbloqueado.')}}>Desbloquear {DISCOVERY_CREATORS[id]?.name}</LinkRow>):<p className="kr-muted">Sem bloqueios.</p>}
@@ -191,12 +191,12 @@ function Claim(){
   </section>
 }
 export function Account(){
-  const {route,go}=useKomi();
+  const {route,go,guideStudy}=useKomi();
   const {update}=useSession();
   switch(route.screen){
     case 'welcome':return <Welcome/>;
     case 'city':return <section className="kr-page kr-stack"><Heading>Minha cidade</Heading><CityOptions onChange={city=>{if(update({city}))go('home')}}/>
-      <LinkRow to="claim" icon={<Store/>}>Indicar ou cadastrar restaurante</LinkRow></section>;
+      {guideStudy && <LinkRow to="claim" icon={<Store/>}>Indicar ou cadastrar restaurante</LinkRow>}</section>;
     case 'club':return <Club/>;
     case 'claim':return <Claim/>;
     case 'privacy':return <Privacy/>;

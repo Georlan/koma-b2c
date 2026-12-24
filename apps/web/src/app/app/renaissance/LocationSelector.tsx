@@ -8,12 +8,12 @@ import { useBrowseLocation } from '../useBrowseLocation';
 import { useKomi, useSession } from './context';
 import { LinkRow, Sheet } from './common';
 
-export function LocationSelector({home=false, account=false}: {home?:boolean;account?:boolean}) {
+export function LocationSelector({home=false, account=false, direct=false, onDirectClose}: {home?:boolean;account?:boolean;direct?:boolean;onDirectClose?:()=>void}) {
   const { city } = useKomi();
   const { data, update } = useSession();
   const personal = data.homePersonal;
   const saved = preferredDeliveryAddress(personal,city);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(direct);
   const [draft, setDraft] = useState<DeliveryDraft | null>(null);
   const [editing, setEditing] = useState<string>();
   const [removal, setRemoval] = useState<string>();
@@ -25,10 +25,11 @@ export function LocationSelector({home=false, account=false}: {home?:boolean;acc
 
   function close() {
     gps.cancel(); setOpen(false); setDraft(null); setEditing(undefined); setRemoval(undefined); setError('');
-    requestAnimationFrame(() => trigger.current?.focus());
+    if(direct)onDirectClose?.();
+    else requestAnimationFrame(() => trigger.current?.focus());
   }
   return <>
-    {account ? <button ref={trigger} type="button" className="kr-linkrow kr-row" aria-haspopup="dialog" aria-expanded={open} onClick={()=>setOpen(true)}>
+    {direct ? null : account ? <button ref={trigger} type="button" className="kr-linkrow kr-row" aria-haspopup="dialog" aria-expanded={open} onClick={()=>setOpen(true)}>
       <MapPin size={21}/><span>Meus endereços<small className="kr-muted">{saved ? saved.label : 'Adicionar ou editar endereço'}</small></span><ChevronRight size={18}/>
     </button> : <button ref={trigger} className={'kr-city kr-location-trigger'+(home ? ' kr-home-location' : '')} type="button"
       aria-label={saved ? 'Endereço de entrega: ' + title : 'Escolher localização: ' + title}

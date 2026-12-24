@@ -17,6 +17,7 @@ import { NativeKomiSymbol, useConfirmedSymbolFeedback } from '../components/Nati
 import { formatLocalMoney } from '../components/NativeLocalMenu';
 import { HomeAccentIcon, HomeDockMark, HomeDockTicket, HomeFacade } from './home-art';
 import { useStudio } from './context';
+import { HomeAccountMenu } from './home-account-menu';
 
 export const design = StyleSheet.create({
   scroll: { width: '100%', maxWidth: 690, alignSelf: 'center', paddingTop: 8, paddingHorizontal: 16, paddingBottom: 36, gap: 16 },
@@ -225,15 +226,24 @@ export function Feedback() {
 export function TopBar({ home, orders, visible = true }: { home?: boolean; orders?: boolean; visible?: boolean }) {
   const { p, navigate, push, identity, unread, prefs, stores, commit, panel } = useStudio();
   const { bag, city, simulations } = usePrototype();
+  const { width, fontScale } = useWindowDimensions();
   const activity = home || !!simulations.receipts.length || !!identity.awards.length;
   const invitePending = Boolean(home && shouldShowClubHomeInvite(city, stores, prefs.clubCueRevision));
   const motion = useClubHomeMotion(invitePending && !panel && visible);
+  const compactInvite = Math.min(width, 690) < 420 + Math.max(0, fontScale - 1) * 144;
+  const actionsWidth = 98 + (invitePending ? (compactInvite ? 64 : 154) * fontScale : 0);
+  const identityWidth = 52 + 104 * fontScale;
+  const stackedHome = !!home && Math.min(width, 690) - 26 < actionsWidth + identityWidth + 5;
   function openClub() {
     if (invitePending) commit({ clubCueRevision: CLUB_HOME_INVITE_REVISION });
     navigate('/clube');
   }
-  return <View testID={home ? 'home-topbar' : undefined} style={design.topbar}>
-    <NativeLocationHeader home={home}/>
+  return <View testID={home ? 'home-topbar' : undefined} style={[design.topbar, home && { flexWrap: 'wrap', paddingVertical: 3 }]}>
+    {home ? <View style={[design.line, { flex: 1, minWidth: 0 }, stackedHome && { flexBasis: '100%', flexGrow: 1 }]}>
+      <HomeAccountMenu/>
+      <NativeLocationHeader home/>
+    </View> : <NativeLocationHeader/>}
+    <View style={[design.line, { gap: 5, flexShrink: 0 }, stackedHome && { width: '100%', justifyContent: 'flex-end' }]}>
     {activity ? <Pressable accessibilityRole="button" accessibilityLabel="Avisos"
       accessibilityValue={{ text: unread ? unread + (unread === 1 ? ' novo' : ' novos') : 'Em dia' }}
       onPress={() => push({ type: 'activity' })} style={[design.headerAction,{backgroundColor:p.accentSoft}]}>
@@ -247,6 +257,7 @@ export function TopBar({ home, orders, visible = true }: { home?: boolean; order
     </Pressable>}
     {invitePending && <ClubHomeInvite motion={motion} onPress={openClub}/>}
     {home && <ClubMascot motion={motion} onPress={openClub}/>}
+    </View>
   </View>;
 }
 

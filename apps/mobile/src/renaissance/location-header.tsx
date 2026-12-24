@@ -29,11 +29,11 @@ export function NativeLocationHeader({ home }: { home?: boolean }) {
       accessibilityRole="button" accessibilityLabel={(shown ? 'Endereço de entrega: ' : 'Cidade, ') + title}
       accessibilityHint="Alterar localização ou endereço"
       onPress={() => home ? setDialog('location') : push({ type: 'city' })}>
-      <View style={{ borderRadius: 10, width: 34, height: 34, backgroundColor: p.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+      {home ? <KomaIcon name="pin" size={16} color={p.accentText}/> : <View style={{ borderRadius: 10, width: 34, height: 34, backgroundColor: p.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
         <KomaIcon name="pin" size={18} color={p.accentText}/>
-      </View>
+      </View>}
       <View style={{ flexShrink: 1 }}>
-        <Copy kind="label" numberOfLines={home ? 2 : undefined} style={{ fontSize: 16 }}>{title}</Copy>
+        <Copy kind="label" numberOfLines={home ? 2 : undefined} style={{ fontSize: home ? 14 : 16 }}>{title}</Copy>
       </View>
       <KomaIcon name="chevron" size={12} color={p.textMuted}/>
     </Pressable>

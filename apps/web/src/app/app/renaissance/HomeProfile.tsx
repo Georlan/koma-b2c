@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { Camera, UserRound } from 'lucide-react';
+import { Camera, UserRound, PencilLine, ReceiptText, CreditCard, MapPin, Settings } from 'lucide-react';
 import { localDisplayName } from '@koma-b2c/domain/consumer-profile';
 import { Sheet } from './common';
-import { useSession } from './context';
+import { useKomi, useSession } from './context';
+import { FluidProfileMenu } from './FluidProfileMenu';
+import { LocationSelector } from './LocationSelector';
 import { DEVICE } from './storage';
 
 async function squarePhoto(file: File) {
@@ -56,6 +58,9 @@ function useFirstHomeGreeting(enabled: boolean) {
 
 export function HomeProfile({profile=false}: {profile?:boolean} = {}) {
   const {data,member,update}=useSession();
+  const {go}=useKomi();
+  const [menu,setMenu]=useState(false);
+  const [address,setAddress]=useState(false);
   const [open,setOpen]=useState(false);
   const [name,setName]=useState('');
   const [photo,setPhoto]=useState<string>();
@@ -74,13 +79,24 @@ export function HomeProfile({profile=false}: {profile?:boolean} = {}) {
     requestAnimationFrame(()=>trigger.current?.focus({preventScroll:true}));
   }
 
+  function edit() {
+    setName(fullName);setPhoto(data.homeAvatar);setError('');setOpen(true);
+  }
+  const menuItems=[
+    {id:'profile',label:'Meu perfil',icon:<UserRound/>,action:()=>go('profile')},
+    {id:'edit',label:'Editar nome e foto',icon:<PencilLine/>,action:edit},
+    {id:'orders',label:'Meus pedidos',icon:<ReceiptText/>,action:()=>go('orders')},
+    {id:'payments',label:'Formas de pagamento',icon:<CreditCard/>,action:()=>go('profile','payments')},
+    {id:'addresses',label:'Meus endereços',icon:<MapPin/>,action:()=>setAddress(true)},
+    {id:'settings',label:'Configurações',icon:<Settings/>,action:()=>go('settings')},
+  ];
   return <>
-    <button className={profile?'kr-home-identity ki-profile-avatar':'kr-home-identity'} ref={trigger} type="button" aria-label={profile ? 'Editar nome e foto do perfil' : firstName ? 'Editar perfil de '+firstName : 'Editar perfil'} aria-haspopup="dialog" aria-expanded={open} onClick={()=>{
-      setName(fullName);setPhoto(data.homeAvatar);setError('');setOpen(true);
-    }}>
+    <button className={profile?'kr-home-identity ki-profile-avatar':'kr-home-identity'} ref={trigger} type="button" aria-label={profile ? 'Editar nome e foto do perfil' : firstName ? 'Abrir menu do perfil de '+firstName : 'Abrir menu do perfil'} aria-haspopup="dialog" aria-expanded={profile?open:menu} onClick={()=>profile?edit():setMenu(true)}>
       <Avatar photo={data.homeAvatar}/>
     </button>
     {!profile && <span className="kr-home-hello" data-first-greeting={greet || undefined}>{firstName ? 'Oi, '+firstName : 'Oi, tudo bem?'}</span>}
+    {menu&&!profile&&<FluidProfileMenu anchor={trigger} items={menuItems} onClose={()=>setMenu(false)}/>}
+    {address&&!profile&&<LocationSelector direct onDirectClose={()=>{setAddress(false);requestAnimationFrame(()=>trigger.current?.focus({preventScroll:true}));}}/>}
     {open && <Sheet title="Seu perfil" close={close}>
       <form className="kr-stack kr-profile-editor" onSubmit={event=>{
         event.preventDefault();

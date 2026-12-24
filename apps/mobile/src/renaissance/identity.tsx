@@ -26,17 +26,7 @@ import { usePrototype } from '../PrototypeContext';
 import { catalog, sharePublic, useStudio } from './context';
 import { Action, Copy, design, Details, Field, LineLink, Page, Rail, StoreRow } from './ui';
 
-const badges: Record<BadgeId, number> = {
-  page: require('../../assets/renaissance/page.png'), words: require('../../assets/renaissance/words.png'),
-  spice: require('../../assets/renaissance/spice.png'), corn: require('../../assets/renaissance/corn.png'),
-  fruit: require('../../assets/renaissance/fruit.png'), sail: require('../../assets/renaissance/sail.png'),
-};
-
-function Stamp({ id, size = 72, locked }: { id: string; size?: number; locked?: boolean }) {
-  const badge = BADGES.find(item => item.id === id);
-  return badge ? <Image source={badges[badge.id]} accessibilityLabel={badge.name} resizeMode="contain"
-    style={{ width: size, height: size, opacity: locked ? .36 : 1 }} /> : null;
-}
+import { Stamp } from './badge-art';
 
 function Avatar() {
   const { identity, prefs, p } = useStudio();

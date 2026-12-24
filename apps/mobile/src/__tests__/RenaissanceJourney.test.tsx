@@ -890,7 +890,7 @@ test.each([
   expect(StyleSheet.flatten(invite.props.style)).toMatchObject({ minWidth: 44, minHeight: 44 });
   expect(within(invite).getByText(copy)).toBeOnTheScreen();
   expect(within(row).getAllByRole('button').map(button => button.props.accessibilityLabel)).toEqual([
-    'Cidade, Limoeiro do Norte', 'Avisos', 'Benefícios do Clube', 'Marmitinha, abrir Clube KÔMI',
+    'Menu da conta', 'Cidade, Limoeiro do Norte', 'Avisos', 'Benefícios do Clube', 'Marmitinha, abrir Clube KÔMI',
   ]);
   expect(screen.getByLabelText('Buscar restaurante ou cozinha')).toBeOnTheScreen();
   await fireEvent.press(invite);
@@ -1019,3 +1019,78 @@ test.each([{ width: 320, fontScale: 1 }, { width: 360, fontScale: 1.5 }, { width
     }
   }
 );
+
+test('avatar da Home abre atalhos da conta sobre a tela sem editar automaticamente', async () => {
+  await render(<Lab/>);
+  const avatar = () => screen.getByRole('button', { name: 'Menu da conta' });
+  expect(avatar().props.accessibilityState.expanded).toBe(false);
+  await fireEvent.press(avatar());
+  const menu = () => screen.getByTestId('home-account-menu');
+  const select = async (label: string) => {
+    await waitFor(() => expect(within(menu()).getByRole('button', { name: label })).not.toBeDisabled());
+    await fireEvent.press(within(menu()).getByRole('button', { name: label }));
+  };
+  await waitFor(() => expect(menu()).toBeOnTheScreen());
+  expect(screen.queryByText('Seu perfil local')).toBeNull();
+  for (const label of ['Meu perfil', 'Editar dados', 'Meus pedidos', 'Formas de pagamento', 'Meus endereços', 'Configurações']) {
+    expect(within(menu()).getByRole('button', { name: label })).toBeOnTheScreen();
+  }
+  await fireEvent.press(screen.getByTestId('home-account-backdrop'));
+  expect(screen.queryByTestId('home-account-menu')).toBeNull();
+  expect(avatar().props.accessibilityState.expanded).toBe(false);
+  await waitFor(() => expect(avatar()).not.toBeDisabled());
+  await fireEvent.press(avatar());
+  await waitFor(() => expect(menu()).toBeOnTheScreen());
+  await fireEvent(screen.getByTestId('home-account-modal'), 'requestClose');
+  expect(screen.queryByTestId('home-account-menu')).toBeNull();
+  expect(screen.getByLabelText('Buscar restaurante ou cozinha')).toBeOnTheScreen();
+  await waitFor(() => expect(avatar()).not.toBeDisabled());
+
+  await fireEvent.press(avatar());
+  await waitFor(() => expect(menu()).toBeOnTheScreen());
+  await select('Formas de pagamento');
+  await waitFor(() => expect(screen.getByText('Cartões salvos')).toBeOnTheScreen());
+  await tap('Voltar');
+  await fireEvent.press(avatar());
+  await waitFor(() => expect(menu()).toBeOnTheScreen());
+  await select('Meus endereços');
+  await waitFor(() => expect(screen.getByText('Endereço de entrega')).toBeOnTheScreen());
+  await tap('Fechar');
+  await fireEvent.press(avatar());
+  await waitFor(() => expect(menu()).toBeOnTheScreen());
+  await select('Configurações');
+  await waitFor(() => expect(screen.getByText('Configurações')).toBeOnTheScreen());
+  await tap('Voltar');
+  await fireEvent.press(avatar());
+  await waitFor(() => expect(menu()).toBeOnTheScreen());
+  await select('Editar dados');
+  await waitFor(() => expect(screen.getByText('Seu perfil local')).toBeOnTheScreen());
+  await tap('Voltar');
+  await fireEvent.press(avatar());
+  await waitFor(() => expect(menu()).toBeOnTheScreen());
+  await select('Meus pedidos');
+  await waitFor(() => expect(screen.getByText('Sacola vazia.')).toBeOnTheScreen());
+  await tab('Início');
+  await fireEvent.press(avatar());
+  await waitFor(() => expect(menu()).toBeOnTheScreen());
+  await select('Meu perfil');
+  await waitFor(() => expect(screen.getByRole('tab', { name: 'Perfil', selected: true })).toBeOnTheScreen());
+  expect(screen.getByRole('button', { name:'Formas de pagamento' })).toBeOnTheScreen();
+}, 20_000);
+
+
+test('menu da conta respeita a cascata de abertura, bloqueia toque antecipado e retorna à Home ao fechar', async () => {
+  mockReduced = false;
+  jest.mocked(withTiming).mockClear();
+  await render(<Lab/>);
+  await tap('Menu da conta');
+  const menu = () => screen.getByTestId('home-account-menu');
+  await waitFor(() => expect(menu()).toBeOnTheScreen());
+  expect(jest.mocked(withTiming)).toHaveBeenCalledWith(1, { duration: 260 });
+  await waitFor(() => expect(within(menu()).getByRole('button', { name:'Meu perfil' })).not.toBeDisabled());
+  await tap('Fechar menu da conta');
+  await waitFor(() => expect(screen.queryByTestId('home-account-menu')).toBeNull());
+  expect(jest.mocked(withTiming)).toHaveBeenCalledWith(0, { duration: 145 });
+  expect(screen.getByLabelText('Buscar restaurante ou cozinha')).toBeOnTheScreen();
+  expect(screen.queryByText('Seu perfil local')).toBeNull();
+}, 15_000);

@@ -325,8 +325,9 @@ test('saudação aparece uma vez e a foto escolhida permanece no navegador', asy
   await page.goto('/app/renaissance#home');
   const greeting=page.locator('.kr-home-hello');
   await expect(greeting).toHaveAttribute('data-first-greeting','true');
-  const avatar=page.getByRole('button',{name:'Editar perfil',exact:true});
+  const avatar=page.getByRole('button',{name:'Abrir menu do perfil',exact:true});
   await avatar.click();
+  await page.getByRole('dialog',{name:'Menu do perfil'}).getByRole('button',{name:'Editar nome e foto'}).click();
   const profile=page.getByRole('dialog',{name:'Seu perfil'});
   await profile.getByRole('textbox',{name:'Como podemos chamar você?'}).fill('Georlan Teste');
   await profile.locator('input[type=file]').setInputFiles({name:'avatar-qa.png',mimeType:'image/png',
@@ -336,7 +337,7 @@ test('saudação aparece uma vez e a foto escolhida permanece no navegador', asy
   await expect(greeting).toHaveText('Oi, Georlan');
   await page.reload();
   await expect(greeting).toHaveText('Oi, Georlan');
-  const stored=page.getByRole('button',{name:'Editar perfil de Georlan'});
+  const stored=page.getByRole('button',{name:'Abrir menu do perfil de Georlan'});
   await expect(stored.locator('img')).toHaveAttribute('src',/^data:image\/jpeg;base64,/);
   await expect(greeting).not.toHaveAttribute('data-first-greeting','true');
 });

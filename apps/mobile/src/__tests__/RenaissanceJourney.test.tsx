@@ -1094,3 +1094,46 @@ test('menu da conta respeita a cascata de abertura, bloqueia toque antecipado e 
   expect(screen.getByLabelText('Buscar restaurante ou cozinha')).toBeOnTheScreen();
   expect(screen.queryByText('Seu perfil local')).toBeNull();
 }, 15_000);
+
+test('ficha do prato nasce sobre o cardápio e retorna ao mesmo filtro sem duplicar formulário', async () => {
+  await render(<Lab/>);
+  await tap(/Ver cardápio de Brasa do Vale Burger/);
+  await fill('Buscar no cardápio', 'Smash');
+  await tap(/Smash Duplo da Casa.*Ver detalhes/);
+  const dialog = screen.getByTestId('dish-morph-dialog');
+  expect(dialog).toBeOnTheScreen();
+  expect(within(dialog).getAllByRole('button', { name: /Adicionar à sacola/ })).toHaveLength(1);
+  expect(within(dialog).getByRole('button', { name: /Adicionar à sacola/ })).toBeDisabled();
+  await fireEvent.press(within(dialog).getByRole('radio', { name: /Duplo 180g/ }));
+  expect(within(dialog).getByRole('button', { name: /Adicionar à sacola/ })).not.toBeDisabled();
+  await tap('Fechar detalhes do prato');
+  expect(screen.queryByTestId('dish-morph-dialog')).toBeNull();
+  expect(screen.getByDisplayValue('Smash')).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: /Smash Duplo da Casa.*Ver detalhes/ })).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: /Ver sacola/ })).toBeNull();
+
+  await tap(/Smash Duplo da Casa.*Ver detalhes/);
+  expect(screen.getByRole('button', { name: /Adicionar à sacola/ })).toBeDisabled();
+  await fireEvent.press(screen.getByTestId('dish-morph-backdrop'));
+  expect(screen.queryByTestId('dish-morph-dialog')).toBeNull();
+  await tap(/Smash Duplo da Casa.*Ver detalhes/);
+  await tap('Voltar');
+  expect(screen.queryByTestId('dish-morph-dialog')).toBeNull();
+  expect(screen.getByDisplayValue('Smash')).toBeOnTheScreen();
+}, 20_000);
+
+test('morph sem geometria nativa válida usa fade e volta pelo Back sem alterar a sacola', async () => {
+  mockReduced = false;
+  jest.mocked(withTiming).mockClear();
+  await render(<Lab/>);
+  await tap(/Ver cardápio de Brasa do Vale Burger/);
+  await fill('Buscar no cardápio', 'Smash');
+  await tap(/Smash Duplo da Casa.*Ver detalhes/);
+  await waitFor(() => expect(screen.getByRole('button', { name: /Adicionar à sacola/ })).toBeOnTheScreen());
+  expect(jest.mocked(withTiming)).toHaveBeenCalledWith(1, { duration: 275 }, expect.any(Function));
+  await fireEvent(screen.getByTestId('renaissance-panels'), 'requestClose');
+  await waitFor(() => expect(screen.queryByTestId('dish-morph-dialog')).toBeNull());
+  expect(jest.mocked(withTiming)).toHaveBeenCalledWith(0, { duration: 205 }, expect.any(Function));
+  expect(screen.getByDisplayValue('Smash')).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: /Ver sacola/ })).toBeNull();
+}, 20_000);

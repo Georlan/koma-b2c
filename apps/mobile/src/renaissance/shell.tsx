@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Tabs } from 'expo-router';
@@ -16,6 +16,7 @@ import { Table } from './table';
 import { Creator } from './explore';
 import { Activity } from './orders';
 import { Detail, Restaurant } from './store';
+import { DishMorphDialog } from './dish-morph-dialog';
 import { ProfilePayments } from './profile-payments';
 import { Account, Login, BadgeDetail, Badges, Passport, Privacy, PublicPreview, Register, Saved, Settings, Taste } from './identity';
 
@@ -95,11 +96,21 @@ export function Panels() {
   const [offset, measure] = useState(92);
   const { p, back, close, stack, push } = useStudio();
   const reduced = useReducedMotion();
+  const morphBack = useRef<(() => void) | undefined>(undefined);
+  const registerMorphBack = useCallback((handler: () => void) => {
+    morphBack.current = handler;
+    return () => { if (morphBack.current === handler) morphBack.current = undefined; };
+  }, []);
+  const top = stack.at(-1);
+  function goBack() {
+    if (top?.type === 'dish' && top.origin && morphBack.current) morphBack.current();
+    else back();
+  }
   if (!stack.length) return null;
-  return <Modal visible onRequestClose={back} animationType={reduced ? 'none' : 'fade'}>
+  return <Modal testID="renaissance-panels" visible onRequestClose={goBack} animationType={reduced ? 'none' : 'fade'}>
     <SafeAreaView style={{ flex: 1, backgroundColor: p.page }} accessibilityViewIsModal>
       <View style={design.topbar}>
-        <Pressable style={design.touch} accessibilityLabel="Voltar" accessibilityRole="button" onPress={back}>
+        <Pressable style={design.touch} accessibilityLabel="Voltar" accessibilityRole="button" onPress={goBack}>
           <KomaIcon name="back" color={p.textPrimary} />
         </Pressable>
         <Copy kind="kicker" style={{ flex: 1, textAlign: 'center' }}>KÔMI · Demonstração</Copy>
@@ -110,6 +121,9 @@ export function Panels() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         {stack.map((screen, index) => {
           const covered = index !== stack.length - 1;
+          if (screen.type === 'dish' && screen.origin) return <DishMorphDialog
+            key={index + '-dish-' + screen.store.id + '-' + screen.itemId}
+            screen={{ ...screen, origin: screen.origin }} active={!covered} onDismiss={back} registerBack={registerMorphBack}/>;
           return <Animated.View key={index + '-' + screen.type} entering={reduced ? undefined : FadeIn.duration(150)}
             accessibilityElementsHidden={covered} importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}
             pointerEvents={covered ? 'none' : 'auto'} style={[StyleSheet.absoluteFill, { backgroundColor: p.page }]}>

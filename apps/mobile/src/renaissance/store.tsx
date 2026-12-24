@@ -1,6 +1,6 @@
 import { privateReviews } from '@koma-b2c/domain/consumer-profile';
-import { useState } from 'react';
-import { Alert, Image, Linking, Pressable, View } from 'react-native';
+import { useEffect, useRef, useState, type RefObject } from 'react';
+import { Alert, Image, Keyboard, Linking, Pressable, View } from 'react-native';
 import { type PrototypeRestaurant } from '@koma-b2c/domain';
 import { discoveryFeed } from '@koma-b2c/domain/discovery-feed';
 import { getHomeRestaurantRow } from '@koma-b2c/domain/prototype-home-restaurant-row';
@@ -16,7 +16,7 @@ import { sharePublic, useStudio } from './context';
 import { clips } from './media';
 
 type Props = { store: PrototypeRestaurant };
-export function Detail({ store, itemId }: Props & { itemId: string }) {
+export function Detail({ store, itemId, heroRef, heroHidden }: Props & { itemId: string; heroRef?: RefObject<View | null>; heroHidden?: boolean }) {
   const { theme, push, identity, favorite, close } = useStudio();
   const { addToCart, city, setCity } = usePrototype();
   const item = store.menu.find(dish => dish.id === itemId);
@@ -36,7 +36,7 @@ export function Detail({ store, itemId }: Props & { itemId: string }) {
       <Copy>Este prato está fora da cidade selecionada.</Copy>
       {local && <Action icon="pin" label={'Ver em ' + local} primary onPress={() => setCity(local)} />}
       <LineLink icon="journal" label="Registrar no diário" onPress={() => push({ type: 'register', store, itemId })} />
-    </> : <DishForm theme={theme} restaurant={store} item={item}
+    </> : <DishForm theme={theme} restaurant={store} item={item} heroRef={heroRef} heroHidden={heroHidden}
       onRegister={() => push({ type: 'register', store, itemId })}
       onAdd={(configuration, quantity) => {
         // The existing cart may open the cross-store confirmation after the panel closes.
@@ -47,8 +47,12 @@ export function Detail({ store, itemId }: Props & { itemId: string }) {
 }
 
 export function Restaurant({ store }: Props) {
-  const { theme, identity, favorite, prefs, push, explore, p, savePlace } = useStudio();
+  const { theme, identity, favorite, prefs, push, explore, p, savePlace, panel } = useStudio();
   const { savedIds, city } = usePrototype();
+  const openingDish = useRef(false);
+  useEffect(() => {
+    if (panel?.type === 'store' && panel.store.id === store.id) openingDish.current = false;
+  }, [panel, store.id]);
   const [section, setTab] = useState<RestaurantSection>();
   const sheet = restaurantSheet(store, section);
   const tab = sheet.selected;
@@ -99,7 +103,12 @@ export function Restaurant({ store }: Props) {
           <Action key={value} label={value} selected={category === value} onPress={() => setCategory(value)} />)}</Rail>}
         {menu.map(item => <NativeDishRow item={item} key={item.id} theme={theme} menuContext
           availabilityNotice={outside ? store.city : state.availability === 'pedidos' ? undefined : state.stateLabel}
-          onPress={() => push({ type: 'dish', store, itemId: item.id })} />)}
+          onPress={(source, thumbnail) => {
+            if (openingDish.current) return;
+            openingDish.current = true;
+            Keyboard.dismiss();
+            push({ type: 'dish', store, itemId: item.id, origin: { source, thumbnail } });
+          }} />)}
         {!menu.length && <Action label="Limpar busca e filtros" onPress={() => { setQuery(''); setCategory('Todas'); }} />}
     </>}
     {tab === 'Conteúdo' && <>

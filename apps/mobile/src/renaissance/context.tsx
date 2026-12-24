@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Alert, Share, useColorScheme } from 'react-native';
+import { Alert, Share, useColorScheme, type View } from 'react-native';
 import { useFonts } from 'expo-font';
 import { useRouter } from 'expo-router';
 import type { PrototypeRestaurant } from '@koma-b2c/domain';
@@ -14,10 +14,12 @@ import { readPreferences, type Preferences } from './preferences';
 
 export const catalog = RENAISSANCE_CATALOG;
 export type Section = 'Para você' | 'Seguindo' | 'Guia' | 'Mapa' | 'Coleções';
+// Ephemeral native view handles only. The stack is never persisted or sent to an API.
+export type DishMorphOrigin = { source: View | null; thumbnail: View | null };
 export type Panel =
   | { type: 'register'; store?: PrototypeRestaurant; itemId?: string; visitId?: string }
   | { type: 'store'; store: PrototypeRestaurant }
-  | { type: 'dish'; store: PrototypeRestaurant; itemId: string }
+  | { type: 'dish'; store: PrototypeRestaurant; itemId: string; origin?: DishMorphOrigin }
   | { type: 'badge'; id: BadgeId }
   | { type: 'creator'; reel: DiscoveryReel }
   | { type: 'activity' | 'mesa' | 'login' | 'settings' | 'city' | 'welcome' | 'profile' | 'taste' | 'badges' | 'saved' | 'passport' | 'privacy' | 'public' | 'payments' };

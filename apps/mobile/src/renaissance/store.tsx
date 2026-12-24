@@ -10,6 +10,7 @@ import { formatVisitDate } from '@koma-b2c/domain/prototype-journal';
 import { LOCAL_CITIES, usePrototype } from '../PrototypeContext';
 import { DishForm, NativeDishRow } from '../components/NativeLocalMenu';
 import { NativeKomiSearchField } from '../components/NativeKomiSearchField';
+import { NativeKomiSymbol, useConfirmedSymbolFeedback } from '../components/NativeKomiSymbol';
 import { NativeRestaurantAvatar } from '../components/NativeRestaurantAvatar';
 import { Action, Copy, design, LineLink, Mark, Rail } from './ui';
 import { sharePublic, useStudio } from './context';
@@ -60,6 +61,7 @@ export function Restaurant({ store }: Props) {
   const [category, setCategory] = useState('Todas');
   const [claim, setClaim] = useState(false);
   const saved = savedIds.includes(store.id);
+  const { trigger, signal } = useConfirmedSymbolFeedback(() => savePlace(store.id) && !saved);
   const starred = identity.favoriteStores.includes(store.id);
   const state = getHomeRestaurantRow(store);
   const outside = city !== 'Todas as cidades' && city !== store.city && state.availability === 'pedidos';
@@ -81,7 +83,11 @@ export function Restaurant({ store }: Props) {
       <Copy kind="label" style={{ flex: 1 }} color={!outside && state.availability === 'pedidos' ? p.orderOpen : p.textSecondary}>
         {outside ? 'Pedidos em ' + store.city : !store.isPartner ? 'Somente no Guia' : sheet.label}
       </Copy>
-      <Mark label={saved ? 'Salvo em Quero Provar' : 'Quero Provar'} icon="bookmark" selected={saved} onPress={() => savePlace(store.id)} />
+      <Pressable accessibilityRole="button" accessibilityLabel={(saved ? 'Remover ' : 'Salvar ') + store.name + ' em Quero Provar'}
+        accessibilityHint="Casas que você quer experimentar." accessibilityState={{ selected: saved }}
+        onPress={trigger} style={[design.touch, { borderRadius: 22, backgroundColor: p.raised }]}>
+        <NativeKomiSymbol name={saved ? 'guardar' : 'desmarcar'} signal={signal} color={saved ? p.accentText : p.textPrimary} detail={p.raised} size={21}/>
+      </Pressable>
       <Mark label={starred ? 'Favorito' : 'Favoritar'} icon="star" selected={starred} onPress={() => favorite(store.id)} />
     </View>
     {!sheet.hasMenu && sheet.directions && <Action icon="pin" label="Como chegar" primary onPress={() => {

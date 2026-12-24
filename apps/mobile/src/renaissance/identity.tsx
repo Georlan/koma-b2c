@@ -5,7 +5,7 @@ import {
   BADGES, BADGE_SERIES, EMPTY_IDENTITY, FLAVORS, SHOWCASE_LIMIT, badgeProgress, deleteVisit, getTaste,
   saveVisit, type BadgeId, CASHEW, quarterChallenge,
 } from '@koma-b2c/domain/identity-engine';
-import { matchesCatalogFields, normalizeExplore } from '@koma-b2c/domain/prototype-explore';
+import { getStoreStatus, matchesCatalogFields, normalizeExplore } from '@koma-b2c/domain/prototype-explore';
 import { yearInReview } from '@koma-b2c/domain/year-in-review';
 import { DISCOVERY_CREATORS } from '@koma-b2c/domain/discovery-feed';
 import {
@@ -254,15 +254,22 @@ export function PublicPreview() {
 
 export function Saved() {
   const { explore, navigate, guideStudy, visibleCatalog } = useStudio();
-  const { savedIds } = usePrototype();
+  const { savedIds, city } = usePrototype();
+  const open = visibleCatalog.filter(store=>store.isPartner && (city === 'Todas as cidades' || store.city === city) && getStoreStatus(store)==='pedidos').slice(0,3);
   return <>
     <Copy kind="title">Quero Provar</Copy>
+    <Copy kind="meta">Casas que você quer experimentar. Seus quatro favoritos ficam separados no Perfil: são o que você já ama.</Copy>
     {!savedIds.length && <Copy>{guideStudy?'Guarde um lugar no Guia ou nos vídeos para voltar depois.':'Guarde um restaurante para voltar depois.'}</Copy>}
     {!!savedIds.length && !visibleCatalog.some(store=>savedIds.includes(store.id)) && <Copy>Seus salvos continuam guardados.</Copy>}
     {savedIds.map(id => {
       const store = visibleCatalog.find(item => item.id === id);
-      return store && <StoreRow key={id} store={store} />;
+      return store && <View key={id}><StoreRow store={store} /><Copy kind="meta">Você guardou esta casa</Copy></View>;
     })}
+    {!savedIds.length && !!open.length && <>
+      <Copy kind="head">Experimente hoje</Copy>
+      <Copy kind="meta">{city === 'Todas as cidades' ? 'Casas aceitando pedidos no catálogo.' : 'Casas aceitando pedidos em ' + city + '.'}</Copy>
+      {open.map(store=><StoreRow key={store.id} store={store} />)}
+    </>}
     <Action label={guideStudy?'Abrir Guia':'Ver restaurantes'} primary onPress={() => guideStudy?explore('Guia'):navigate('/')} />
   </>;
 }

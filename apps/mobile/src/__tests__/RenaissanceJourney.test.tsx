@@ -1261,3 +1261,15 @@ test('praça sem parceiros da Home normal oferece Diário e cidade sem sugerir p
   await tap('Abrir meu Diário');
   expect(screen.getByRole('tab',{name:'Diário'})).toBeSelected();
 });
+
+test('Quero Provar vazio recupera parceiros abertos e ficha guarda no mesmo destino', async () => {
+  await render(<Lab initial={4} />);
+  await tap('Quero Provar (0)');
+  expect(screen.getByText('Experimente hoje')).toBeOnTheScreen();
+  await tap(/Ver cardápio de Brasa do Vale Burger/);
+  await tap('Salvar Brasa do Vale Burger em Quero Provar');
+  expect(screen.getByText('Salvo em Quero Provar')).toBeOnTheScreen();
+  await tap('Ver Quero Provar');
+  expect(screen.getByText('Você guardou esta casa')).toBeOnTheScreen();
+  expect(screen.getByRole('button',{name:'Remover Brasa do Vale Burger em Quero Provar'})).toBeOnTheScreen();
+});

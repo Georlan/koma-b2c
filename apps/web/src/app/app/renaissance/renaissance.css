@@ -60,9 +60,9 @@ body:has(.kr dialog[open]){overflow:hidden}
 .kr-save[aria-pressed=true]{color:var(--koma-r-accent)}
 .kr-save[aria-pressed=true]:not([data-stamp]) svg{animation:kr-mark .36s var(--koma-r-ease)}
 @media(prefers-reduced-motion:no-preference){
-  .kr-save[data-stamp=play] svg{animation:kr-save-stamp .3s var(--koma-r-ease)}
+  .kr-save[data-stamp=play] svg{animation:kr-save-stamp .2s var(--koma-r-ease)}
 }
-@keyframes kr-save-stamp{0%{scale:.88}47%{scale:1.18;rotate:-5deg}100%{scale:1;rotate:0deg}}
+@keyframes kr-save-stamp{0%{scale:1.15;opacity:.55}100%{scale:1;opacity:1}}
 .kr-storeart{width:56px;height:56px;border-radius:48%;background:var(--koma-r-palm);color:var(--koma-r-cream);display:grid;place-items:center;flex:none;overflow:hidden}
 .kr-storeart[data-venue=rest-03]{background:var(--koma-r-tomato)}
 .kr-storeart[data-venue=rest-04]{background:var(--koma-r-berry)}

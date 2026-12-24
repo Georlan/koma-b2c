@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Tabs } from 'expo-router';
 import { RENAISSANCE_HOME_INKS } from '@koma-b2c/design-tokens/renaissance';
@@ -41,6 +41,9 @@ export function Dock({ state, navigation }: Pick<BottomTabBarProps, 'state' | 'n
   const count = bag?.lines.reduce((sum, line) => sum + line.quantity, 0) ?? 0;
   const total = bag?.lines.reduce((sum, line) => sum + line.quantity * line.unitPriceCents, 0) ?? 0;
   const current = state.routes[state.index]?.name;
+  const { width } = useWindowDimensions();
+  const availableTabs = destinations.filter(([name]) => guideStudy || name !== 'explorar');
+  const slotWidth = Math.min(width, 680) / availableTabs.length;
   return <SafeAreaView edges={{ bottom: 'maximum', left: 'additive', right: 'additive' }}
     style={{ paddingBottom: 6, backgroundColor: inks.paper, borderColor: inks.line, borderTopWidth: 1 }}>
     {!panel && <Feedback />}
@@ -52,10 +55,10 @@ export function Dock({ state, navigation }: Pick<BottomTabBarProps, 'state' | 'n
       <KomaIcon name="chevron" color={p.actionText} size={18} />
     </Pressable>}
     <View style={{ flexDirection: 'row', width: '100%', maxWidth: 680, alignSelf: 'center' }}>
-      {destinations.filter(([name])=>guideStudy||name!=='explorar').map(([name, label, icon]) => {
+      {availableTabs.map(([name, label, icon]) => {
         const route = state.routes.find(tab => tab.name === name);
         return <DockItem key={name} name={icon} label={label} selected={current === name} center={name === 'clube'}
-          reducedMotion={reducedMotion}
+          reducedMotion={reducedMotion} slotWidth={slotWidth}
           onPress={() => {
             if (!route) return;
             const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });

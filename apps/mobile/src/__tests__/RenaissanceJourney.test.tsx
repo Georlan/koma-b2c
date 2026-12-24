@@ -1167,3 +1167,59 @@ test('rota Expo antiga de Explorar retorna à Home padrão sem montar o Guia', a
   expect(screen.queryByText('Guia local')).toBeNull();
   expect(screen.getByLabelText('Buscar restaurante ou cozinha')).toBeOnTheScreen();
 });
+
+test('Diário editorial folheia somente meses registrados e busca em todo o caderno', async () => {
+  await render(<Lab initial={3} guideStudy={false}/>);
+  expect(screen.queryByTestId('journal-month-calendar')).toBeNull();
+  await tap('Registrar experiência');
+  await fill('Nome do lugar', 'Café de novembro');
+  await fill('Prato (opcional)', 'Tapioca antiga');
+  await fill('Data da visita', '12/11/2026');
+  await tap('Salvar experiência');
+  await tap('Registrar experiência');
+  await fill('Nome do lugar', 'Cantina de dezembro');
+  await fill('Prato (opcional)', 'Caldo recente');
+  await fill('Data da visita', '03/12/2026');
+  await tap('Salvar experiência');
+  expect(screen.getByTestId('journal-month-calendar').props.accessibilityLabel).toContain('dia 3, 1 registro');
+  expect(screen.getByText('Dezembro de 2026')).toBeOnTheScreen();
+  expect(screen.getByText('Caldo recente')).toBeOnTheScreen();
+  expect(screen.queryByText('Tapioca antiga')).toBeNull();
+  await tap('Mês anterior');
+  expect(screen.getByText('Novembro de 2026')).toBeOnTheScreen();
+  expect(screen.getByTestId('journal-month-calendar').props.accessibilityLabel).toContain('dia 12, 1 registro');
+  expect(screen.getByText('Tapioca antiga')).toBeOnTheScreen();
+  expect(screen.queryByText('Caldo recente')).toBeNull();
+  expect(screen.getByRole('button', { name: 'Mês anterior' })).toBeDisabled();
+  await fill('Buscar no Diário', 'caldo');
+  expect(screen.getByText('Caldo recente')).toBeOnTheScreen();
+  expect(screen.queryByText('Tapioca antiga')).toBeNull();
+  await fill('Buscar no Diário', '');
+  expect(screen.getByText('Tapioca antiga')).toBeOnTheScreen();
+}, 20_000);
+
+
+test('Diário mostra foto local existente e não inventa imagem para registro sem foto', async () => {
+  const app = await render(<Lab initial={3}/>);
+  await tap('Registrar experiência');
+  await fill('Nome do lugar', 'Cantina com registro fotográfico');
+  await fill('Impressões', 'Somente um dado fictício.');
+  await tap('Salvar experiência');
+  expect(screen.queryByTestId('journal-record-photo')).toBeNull();
+  await app.unmount();
+  const photo = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAoHBwgHBgoICAgLCgoLDhgQDg0NDh0VFhEYIx8lJCIfIiEmKzcvJik0KSEiMEExNDk7Pj4+JS5ESUM8SDc9Pjv/2wBDAQoLCw4NDhwQEBw7KCIoOzs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozv/wAARCAACAAIDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDlaKKK4TuP/9k=';
+  const snapshots = [...mockFiles.entries()].flatMap(([key, raw]) => {
+    try { const data = JSON.parse(raw); return data.journal?.entries?.length ? [{ key, data }] : []; }
+    catch { return []; }
+  }).sort((a, b) => b.data.revision - a.data.revision);
+  const latest = snapshots[0];
+  const id = latest.data.journal.entries[0].id;
+  latest.data.journal.details[id].photo = photo;
+  mockFiles.set(latest.key, JSON.stringify(latest.data));
+  await render(<Lab initial={3}/>);
+  const image = screen.getByTestId('journal-record-photo');
+  expect(image.props.source.uri).toBe(photo);
+  expect(screen.getByText('Somente um dado fictício.')).toBeOnTheScreen();
+  await fireEvent(image, 'error', { nativeEvent: { error: 'Indisponível' } });
+  expect(screen.queryByTestId('journal-record-photo')).toBeNull();
+}, 15_000);

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Image, Pressable, useWindowDimensions, View } from 'react-native';
+import { Alert, Image, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import {
   BADGES, BADGE_SERIES, EMPTY_IDENTITY, FLAVORS, SHOWCASE_LIMIT, badgeProgress, deleteVisit, getTaste,
@@ -27,6 +27,8 @@ import { catalog, sharePublic, useStudio } from './context';
 import { Action, Copy, design, Details, Field, LineLink, Page, Rail, StoreRow } from './ui';
 
 import { Stamp } from './badge-art';
+import { JournalCalendar } from './journal-calendar';
+import { journalMonthPage, journalMonths } from './journal-month';
 
 function Avatar() {
   const { identity, prefs, p } = useStudio();
@@ -270,23 +272,40 @@ function RecordRow({ entry }: { entry: JournalEntry }) {
   const detail = identity.details[entry.id];
   const store = visibleCatalog.find(item => item.id === entry.restaurantId);
   const [open, toggle] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [failedPhoto, setFailedPhoto] = useState<string>();
   const title = entry.dishName || getJournalVisitName(entry);
-  return <View style={{ borderColor: p.border, borderTopWidth: 1, paddingTop: 6, gap: 6 }}>
-    <View style={design.line}>
-      <Copy kind="kicker" style={{ flex: 1 }}>{formatVisitDate(entry.date)} · {store?.city || detail?.city || 'Local manual'}</Copy>
-      <Pressable style={design.touch} accessibilityRole="button" accessibilityLabel={'Opções de ' + title}
-        accessibilityState={{ expanded: open }} onPress={() => toggle(!open)}>
+  const city = store?.city || detail?.city || 'Local manual';
+  const photo = detail?.photo && detail.photo !== failedPhoto ? detail.photo : undefined;
+  return <View testID={'journal-entry-' + entry.id} style={[diaryStyles.record, { borderColor: p.border }]}>
+    <View style={diaryStyles.recordTop}>
+      <View accessible accessibilityLabel={formatVisitDate(entry.date)} style={[diaryStyles.date, { borderRightColor: p.border }]}>
+        <Copy kind="head" color={p.accentText} style={diaryStyles.dateDay}>{entry.date.slice(-2)}</Copy>
+        <Copy kind="meta" style={diaryStyles.dateRest}>{formatVisitDate(entry.date).slice(3)}</Copy>
+      </View>
+      <View style={diaryStyles.recordHeading}>
+        <Copy kind="head" style={diaryStyles.recordTitle}>{title}</Copy>
+        {!!entry.dishName && <Copy kind="label">{getJournalVisitName(entry)}</Copy>}
+        <View style={diaryStyles.place}>
+          <KomaIcon name="pin" size={14} color={p.textMuted}/>
+          <Copy kind="meta">{city}</Copy>
+        </View>
+      </View>
+      <Pressable style={({ pressed }) => [design.touch, diaryStyles.options, { opacity: pressed ? .7 : 1,
+        backgroundColor: focused ? p.accentSoft : p.page, outlineWidth: focused ? 2 : 0, outlineColor: p.accentText }]}
+        accessibilityRole="button" accessibilityLabel={'Opções de ' + title}
+        accessibilityState={{ expanded: open }} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} onPress={() => toggle(!open)}>
         <View style={{ flexDirection: 'row', gap: 3 }}>
-          {[0, 1, 2].map(dot => <View key={dot} style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: p.textPrimary }} />)}
+          {[0, 1, 2].map(dot => <View key={dot} style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: p.textSecondary }}/>)}
         </View>
       </Pressable>
     </View>
-    <Copy kind="head">{title}</Copy>
-    {!!entry.dishName && <Copy kind="label">{getJournalVisitName(entry)}</Copy>}
-    {!!entry.note && <View style={{ paddingLeft: 11, borderLeftWidth: 2, borderColor: p.actionBg }}>
+    {photo && <Image testID="journal-record-photo" accessibilityLabel={'Foto do registro de ' + title} source={{ uri: photo }}
+      onError={() => setFailedPhoto(photo)} resizeMode="cover" style={[diaryStyles.photo, { backgroundColor: p.raised }]}/>}
+    {!!entry.note && <View style={[diaryStyles.note, { borderLeftColor: p.accentText }]}>
       <Copy>{entry.note}</Copy>
     </View>}
-    {!!detail?.flavors?.length && <Copy kind="meta">{detail.flavors.join(' · ')}</Copy>}
+    {!!detail?.flavors?.length && <Copy kind="meta" style={diaryStyles.flavors}>{detail.flavors.join(' · ')}</Copy>}
     <Copy kind="meta">{entry.rating ? entry.rating + '/5 · ' : ''}Consumo não verificado{detail?.repeat ? ' · Quero repetir' : ''}</Copy>
     {open && <View style={design.wrap}>
       <Action label="Editar" onPress={() => push({ type: 'register', visitId: entry.id })} />
@@ -331,17 +350,32 @@ function Almanac() {
 }
 
 export function Diary() {
-  const { push, identity, theme, visibleCatalog } = useStudio();
+  const { push, identity, theme, visibleCatalog, p } = useStudio();
+  const reduced = useReducedMotion();
   const [search, find] = useState('');
-  const latest = identity.entries[0]?.id;
-  useEffect(() => { find(''); }, [latest]);
+  const [requestedMonth, selectMonth] = useState<string>();
+  const latest = identity.entries[0];
+  const previousLatest = useRef(latest?.id);
+  useEffect(() => {
+    if (previousLatest.current !== latest?.id) {
+      find('');
+      selectMonth(latest?.date.slice(0, 7));
+      previousLatest.current = latest?.id;
+    }
+  }, [latest?.id, latest?.date]);
   const query = normalizeExplore(search);
-  const entries = identity.entries.filter(entry => {
+  const months = journalMonths(identity.entries);
+  const month = requestedMonth && months.includes(requestedMonth) ? requestedMonth : months[0];
+  const monthIndex = month ? months.indexOf(month) : -1;
+  const page = month ? journalMonthPage(month, identity.entries) : undefined;
+  // A text search intentionally covers every recorded month. Clearing it
+  // returns to the same page instead of silently applying two filters.
+  const entries = query ? identity.entries.filter(entry => {
     const info = identity.details[entry.id];
     return matchesCatalogFields(query, [
       getJournalVisitName(entry), entry.dishName, info?.city ?? '', entry.note, ...(info?.flavors ?? []),
     ]);
-  });
+  }).slice().sort((a, b) => b.date.localeCompare(a.date)) : page?.entries ?? [];
   const { journalSelection, setJournalSelection } = usePrototype();
   useEffect(() => {
     if (journalSelection) {
@@ -350,28 +384,66 @@ export function Diary() {
       setJournalSelection(null);
     }
   }, [journalSelection]);
-  return <Page register>
-    <View style={design.line}>
-      <View style={{ flex: 1, gap: 5 }}>
+  const hasEntries = !!identity.entries.length;
+  return <Page register={hasEntries}>
+    <View style={diaryStyles.cover}>
+      <View style={diaryStyles.coverText}>
         <Copy kind="title">Diário</Copy>
         <Copy kind="meta">Privado · {identity.entries.length} {identity.entries.length === 1 ? 'registro' : 'registros'}</Copy>
       </View>
-      <Impressao motif="cafe" size={110} />
+      <Impressao motif="cafe" size={93}/>
     </View>
-    <Atlas />
-    {!!identity.entries.length && <Almanac />}
-    {!identity.entries.length ? <View style={{ alignItems: 'center', gap: 8, paddingVertical: 15 }}>
-      <Stamp id="page" size={108} />
-      <Copy kind="head">Sua primeira página</Copy>
-      <Copy kind="meta">Vale até o café feito em casa.</Copy>
+    {!hasEntries ? <View style={[diaryStyles.empty, { backgroundColor: p.panel, borderColor: p.border }]}>
+      <View style={[diaryStyles.emptyIcon, { backgroundColor: p.accentSoft }]}>
+        <KomaIcon name="empty-journal" color={p.accentText} size={34}/>
+      </View>
+      <Copy kind="head" style={diaryStyles.emptyTitle}>Sua primeira página</Copy>
+      <Copy kind="meta" style={diaryStyles.emptyCopy}>Guarde o que provou, onde foi e o que achou. Só aparece aqui quando você registra.</Copy>
+      <Action label="Registrar experiência" primary icon="plus" style={diaryStyles.emptyAction} onPress={() => push({ type: 'register' })}/>
     </View> : <>
-      {(identity.entries.length > 3 || !!search) && <NativeKomiSearchField theme={theme} variant="guide" label="Buscar no Diário"
-        placeholder="Prato, lugar ou sabor" value={search} onChange={find} />}
-      {entries.map(entry => <RecordRow key={entry.id} entry={entry} />)}
-      {!entries.length && <Copy live>Nenhuma visita encontrada.</Copy>}
+      <NativeKomiSearchField theme={theme} variant="guide" label="Buscar no Diário"
+        placeholder="Prato, lugar ou sabor" value={search} onChange={find}/>
+      {!query && month && page && <Animated.View key={month} entering={reduced ? undefined : FadeIn.duration(180)} style={diaryStyles.page}>
+        <JournalCalendar month={month} cells={page.cells} records={page.entries.length} days={page.daysWithRecords}
+          older={monthIndex + 1 < months.length} newer={monthIndex > 0}
+          onOlder={() => selectMonth(months[monthIndex + 1])} onNewer={() => selectMonth(months[monthIndex - 1])}/>
+        <Copy kind="head" style={diaryStyles.listHeading}>Registros do mês</Copy>
+        {entries.map(entry => <RecordRow key={entry.id} entry={entry}/>)}
+      </Animated.View>}
+      {query && <View style={diaryStyles.page}>
+        <Copy kind="meta" live>Busca em todos os meses · {entries.length} {entries.length === 1 ? 'resultado' : 'resultados'}</Copy>
+        {entries.map(entry => <RecordRow key={entry.id} entry={entry}/>)}
+        {!entries.length && <Copy live>Nenhuma visita encontrada.</Copy>}
+      </View>}
+      <Almanac/>
     </>}
+    <Atlas/>
   </Page>;
 }
+
+const diaryStyles = StyleSheet.create({
+  cover: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 4 },
+  coverText: { flex: 1, minWidth: 0, gap: 4 },
+  empty: { borderWidth: 1, borderRadius: 12, padding: 20, alignItems: 'center', gap: 10 },
+  emptyIcon: { width: 66, height: 66, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  emptyTitle: { textAlign: 'center', fontSize: 24, lineHeight: 29 },
+  emptyCopy: { textAlign: 'center', maxWidth: 280 },
+  emptyAction: { alignSelf: 'stretch', minHeight: 48 },
+  page: { gap: 11 },
+  listHeading: { fontSize: 20, lineHeight: 25, letterSpacing: -.4 },
+  record: { borderTopWidth: StyleSheet.hairlineWidth, paddingVertical: 13, paddingHorizontal: 2, gap: 10 },
+  recordTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  date: { minWidth: 47, borderRightWidth: StyleSheet.hairlineWidth, paddingRight: 8, alignItems: 'center', gap: 2 },
+  dateDay: { fontSize: 30, lineHeight: 34, letterSpacing: -.9 },
+  dateRest: { fontSize: 10, lineHeight: 13, textAlign: 'center' },
+  recordHeading: { flex: 1, minWidth: 0, gap: 3 },
+  recordTitle: { fontSize: 21, lineHeight: 25, letterSpacing: -.4 },
+  place: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  options: { borderRadius: 9, marginTop: -4, marginRight: -4 },
+  note: { borderLeftWidth: 2, paddingLeft: 11 },
+  flavors: { fontSize: 12, lineHeight: 16 },
+  photo: { width: '100%', aspectRatio: 1.8, borderRadius: 7 },
+});
 
 export function Register({ store, visitId, itemId }: { store?: PrototypeRestaurant; visitId?: string; itemId?: string }) {
   const { identity, commit, navigate, draft, guideStudy, visibleCatalog } = useStudio();

@@ -68,10 +68,10 @@ function Dock() {
       setGesture(previous=>({key,count:(previous?.count??0)+1}));
       const next = key === 'explore' ? 'guide' : key;
       if(screen !== next || next === 'home' || next === 'journal') go(next);
-    }} aria-current={selected===key?'page':undefined}>
+    }} aria-label={label} aria-current={selected===key?'page':undefined}>
       <span className="kr-dock-glyph" aria-hidden="true">
         <DockArt key={gesture?.key===key ? gesture.count : 0} name={key} animated={gesture?.key===key}/>
-      </span>{label}
+      </span><span className="kr-dock-label">{label}</span>
     </button>)}
   </nav>;
 }

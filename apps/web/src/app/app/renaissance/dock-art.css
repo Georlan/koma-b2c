@@ -42,3 +42,16 @@
 @keyframes kr-dock-ticket{0%,100%{transform:none}38%{transform:translateY(-2px) rotate(-12deg) scale(1.05,.82)}70%{transform:rotate(5deg)}}
 @keyframes kr-dock-page{0%,100%{transform:none}48%{transform:scaleX(.45);opacity:.48}}
 @keyframes kr-dock-stamp{0%,100%{scale:1}37%{scale:.82}68%{scale:1.05}}
+
+/* Four stable targets, with the chosen tab gaining room and a solid ink label. */
+.kr .kr-dock { gap: 4px; padding-inline: 10px; }
+.kr .kr-dock button { min-width: 44px; min-height: 52px; display: flex; justify-content:center; align-items:center; gap:0; flex:1 1 0; transition:flex-grow 200ms ease-out; border-radius: 14px; }
+.kr .kr-dock button[aria-current]:not([data-tab=club]) { flex-grow:1.85; background:var(--koma-r-ink); color:var(--koma-r-bg); }
+.kr .kr-dock button[aria-current]::after { display:none; }
+.kr .kr-dock button > .kr-dock-label { width:auto; height:auto; display:block; font-size:12px; white-space:nowrap; max-width:0; overflow:hidden; opacity:0; transition:max-width 200ms ease-out, opacity 160ms ease-out; }
+.kr .kr-dock button[aria-current] > .kr-dock-label { max-width:65px; opacity:1; }
+.kr .kr-dock button[data-tab=club] { flex-direction:column; min-height:62px; }
+.kr .kr-dock button[data-tab=club] > .kr-dock-label { max-width:65px; opacity:1; }
+.kr .kr-dock button[aria-current][data-tab=club] { flex-grow:1.45; }
+.kr .kr-dock button[aria-current]:not([data-tab=club]) > .kr-dock-glyph { background:transparent; }
+@media (prefers-reduced-motion:reduce) { .kr .kr-dock button,.kr .kr-dock button > .kr-dock-label {transition:none} }

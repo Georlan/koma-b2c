@@ -18,7 +18,7 @@ test('dock tem cinco ícones próprios, um estado ativo e o Clube continua desta
     expect(height).toBeGreaterThanOrEqual(44);
   }
   const club=dock.getByRole('button',{name:'Clube',exact:true});
-  const badge=club.locator('span');
+  const badge=club.locator('.kr-dock-glyph');
   const sealColor=await badge.evaluate(node=>getComputedStyle(node,'::before').backgroundColor);
   const center=await badge.evaluate(el=>{
     const token=document.createElement('i');

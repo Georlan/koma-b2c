@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, CreditCard, LockKeyhole, Wifi } from 'lucide-react';
+import { Check, CreditCard, LockKeyhole } from 'lucide-react';
 import { DEMO_CARD_CODE, DEMO_CARD_NUMBERS, DEMO_PAYMENT_CARDS, demoCardMatch, demoCardPrefix, formatDemoCardInput, maskedDemoCard, type DemoPaymentCardId } from '@koma-b2c/domain/prototype-payment-methods';
 import './payment-card-editor.css';
 
@@ -33,33 +33,51 @@ export function PaymentCardEditor({available,onSave}: {available:readonly CardFi
     setNumber(DEMO_CARD_NUMBERS[card.id]);setHolder('KÔMI TESTE');setMonth('12');setYear(String(currentYear+1));setCode(DEMO_CARD_CODE);setError('');setFocus(null);
   }
   return <div className="ki-card-editor">
-    <div className="ki-card-editor-intro"><span className="ki-card-demo"><LockKeyhole size={14}/>Ambiente de teste</span><p className="kr-muted">Experimente o fluxo com dados fictícios. Não digite dados reais.</p></div>
+    <div className="ki-card-editor-intro"><span className="ki-card-demo"><LockKeyhole size={14} aria-hidden="true"/> Somente dados fictícios. Nenhuma cobrança.</span></div>
     <div className="ki-card-layout">
       <div className="ki-card-stage">
         <div className="ki-card-perspective" data-testid="card-preview" data-focus={focus??'none'} data-side={front?'front':'back'} aria-hidden="true">
           <div className="ki-card-rotor">
             <div className="ki-card-face ki-card-front">
-              <svg className="ki-card-art" aria-hidden="true" viewBox="0 0 340 215" preserveAspectRatio="none"><circle cx="292" cy="148" r="108" fill="none" stroke="currentColor" strokeWidth="1.2"/><circle cx="292" cy="148" r="89" fill="none" stroke="currentColor" strokeWidth="1.2"/><circle cx="292" cy="148" r="70" fill="none" stroke="currentColor" strokeWidth="1.2"/><path d="M0 178 340 48M0 195 340 65" fill="none" stroke="currentColor" strokeWidth="1.1"/></svg>
-              <div className="ki-card-top"><span className="ki-card-wordmark">KÔMI<small>CARTEIRA</small></span><span className="ki-card-brand">{brand??'Cartão'}</span></div>
-              <div className="ki-card-hardware"><span className="ki-card-chip"><i/><i/><i/></span><Wifi size={20}/></div>
+              <div className="ki-card-top"><span className="ki-card-wordmark">KÔMI</span><span className="ki-card-specimen">TESTE · SEM VALOR</span></div>
+              <div className="ki-card-hardware">
+                <svg className="ki-card-chip" viewBox="0 0 48 37" aria-hidden="true">
+                  <rect x=".6" y=".6" width="46.8" height="35.8" rx="6" fill="currentColor" stroke="var(--koma-r-black)" strokeOpacity=".6"/>
+                  <rect x="3" y="3" width="42" height="31" rx="4" fill="none" stroke="var(--koma-r-cream)" strokeOpacity=".64"/>
+                  <g stroke="var(--koma-r-black)" strokeWidth=".8" strokeOpacity=".68" fill="none" strokeLinejoin="round">
+                    <path d="M.8 12H13L18 17V25L12 36M.8 25H12M47.2 12H35L30 17V25L36 36M47.2 25H36M24 .8V10M24 28V36.2"/>
+                    <rect x="17.5" y="10" width="13" height="18" rx="2.5"/>
+                  </g>
+                </svg>
+                <svg className="ki-card-contactless" viewBox="0 0 26 26" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true"><path d="M5 11q3 2 0 4M9 8q6 5 0 10M13 5q9 8 0 16M17 2q12 11 0 22"/></svg>
+              </div>
               <span className="ki-card-number ki-card-highlight" data-active={focus==='number'}>{maskedDemoCard(number)}</span>
-              <div className="ki-card-bottom"><span className="ki-card-highlight" data-active={focus==='holder'}><small>Titular</small><strong>{holder.trim()||'NOME NO CARTÃO'}</strong></span><span className="ki-card-highlight" data-active={focus==='expiry'}><small>Validade</small><strong>{month||'MM'}/{year?year.slice(-2):'AA'}</strong></span></div>
+              <div className="ki-card-bottom">
+                <span className="ki-card-highlight ki-card-owner" data-active={focus==='holder'}><small>Titular</small><strong>{holder.trim()||'NOME NO CARTÃO'}</strong></span>
+                <span className="ki-card-highlight ki-card-validity" data-active={focus==='expiry'}><small>Validade</small><strong>{month||'MM'}/{year?year.slice(-2):'AA'}</strong></span>
+                <span className="ki-card-brand" data-brand={brand??'none'}>{brand??'Cartão'}</span>
+              </div>
             </div>
-            <div className="ki-card-face ki-card-back"><div className="ki-card-magnetic"/><div className="ki-card-back-details"><span className="ki-card-wordmark">KÔMI</span><span className="ki-card-code-label">CÓDIGO</span><div className="ki-card-code">{code.length?'•'.repeat(code.length):'•••'}</div><small>Somente simulação, nenhum valor cobrado.</small></div></div>
+            <div className="ki-card-face ki-card-back">
+              <div className="ki-card-back-top"><span className="ki-card-wordmark">KÔMI</span><span className="ki-card-specimen">TESTE · SEM VALOR</span></div>
+              <div className="ki-card-magnetic"/>
+              <div className="ki-card-back-details"><div className="ki-card-signature"><span>ASSINATURA</span><div/></div><div className="ki-card-security"><span>CÓDIGO</span><div className="ki-card-code">{code.length?'•'.repeat(code.length):'•••'}</div></div></div>
+              <div className="ki-card-back-footer"><span>Não é um cartão de pagamento.</span><span>{brand??'KÔMI'}</span></div>
+            </div>
           </div>
         </div>
-        <div className="ki-card-stage-note"><CreditCard size={15}/><span>{front?'Frente do cartão':'Verso · código de segurança'}</span></div>
+        <div className="ki-card-stage-note"><span className="ki-card-face-index" aria-hidden="true"><i data-active={front}/><i data-active={!front}/></span><span>{front?'Frente do cartão':'Verso · código de segurança'}</span></div>
       </div>
       <form className="ki-card-fields" autoComplete="off" onSubmit={event=>{event.preventDefault();if(valid&&id)onSave(id);}}>
-        <div className="ki-card-presets"><span>Exemplos seguros</span><div>{available.map(card=><button type="button" key={card.id} aria-label={'Preencher exemplo '+card.brand} className="ki-card-preset" onClick={()=>fill(card)}><CreditCard size={14}/>{card.brand}</button>)}</div></div>
-        <label className="kr-field">Número de teste<input {...bind('number')} aria-invalid={!!error} inputMode="numeric" autoComplete="off" maxLength={19} placeholder="0000 0000 0000 0000" value={formatDemoCardInput(number)} onChange={event=>changeNumber(event.target.value)}/></label>
-        {error&&<p className="ki-card-error" role="alert">{error}</p>}
+        <div className="ki-card-presets"><span>Selecione um exemplo</span><div>{available.map(card=><button type="button" key={card.id} aria-pressed={id===card.id} aria-label={'Preencher exemplo '+card.brand+' •••• '+DEMO_CARD_NUMBERS[card.id].slice(-4)} className="ki-card-preset" onClick={()=>fill(card)}><CreditCard size={15}/><span>{card.brand}<small>•••• {DEMO_CARD_NUMBERS[card.id].slice(-4)}</small></span>{id===card.id&&<Check size={16}/>}</button>)}</div></div>
+        <label className="kr-field">Número de teste<input {...bind('number')} aria-invalid={!!error} aria-describedby={error?'ki-card-number-error':undefined} inputMode="numeric" autoComplete="off" maxLength={19} placeholder="0000 0000 0000 0000" value={formatDemoCardInput(number)} onChange={event=>changeNumber(event.target.value)}/></label>
+        {error&&<p id="ki-card-number-error" className="ki-card-error" role="alert">{error}</p>}
         <label className="kr-field">Titular fictício<input {...bind('holder')} autoComplete="off" maxLength={32} placeholder="Nome fictício" value={holder} onChange={event=>setHolder(event.target.value)}/></label>
         <div className="ki-card-expiry-row">
           <label className="kr-field">Mês de validade<select {...bind('expiry')} value={month} onChange={event=>setMonth(event.target.value)}><option value="">MM</option>{Array.from({length:12},(_,i)=>String(i+1).padStart(2,'0')).map(value=><option key={value}>{value}</option>)}</select></label>
           <label className="kr-field">Ano de validade<select {...bind('expiry')} value={year} onChange={event=>setYear(event.target.value)}><option value="">AAAA</option>{years.map(value=><option key={value}>{value}</option>)}</select></label>
         </div>
-        <label className="kr-field ki-card-code-field">Código de teste<input {...bind('cvv')} type="password" inputMode="numeric" autoComplete="off" maxLength={3} placeholder="•••" value={code} onChange={event=>{const digits=event.target.value.replace(/\D/g,'');if(DEMO_CARD_CODE.startsWith(digits))setCode(digits);}}/><small>Use 123, código fictício.</small></label>
+        <label className="kr-field ki-card-code-field">Código de teste<input {...bind('cvv')} type="password" aria-describedby="ki-card-code-guide" inputMode="numeric" autoComplete="off" maxLength={3} placeholder="•••" value={code} onChange={event=>{const digits=event.target.value.replace(/\D/g,'');if(DEMO_CARD_CODE.startsWith(digits))setCode(digits);}}/><small id="ki-card-code-guide">Use 123, código fictício.</small></label>
         <button type="submit" className="kr-btn ki-card-save" disabled={!valid}>{valid?<Check size={18}/>:<LockKeyhole size={18}/>}Salvar cartão de teste</button>
       </form>
     </div>

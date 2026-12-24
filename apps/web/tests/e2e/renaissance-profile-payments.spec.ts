@@ -69,8 +69,26 @@ for (const colorScheme of ['light','dark'] as const) {
     await main.getByRole('button',{name:'Adicionar cartão de teste'}).click();
     const dialog=page.getByRole('dialog',{name:'Adicionar cartão de teste'});
     await expect(dialog.getByLabel('Número de teste')).toBeVisible();
+    expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+    const preview=dialog.getByTestId('card-preview');
+    const face=preview.locator('.ki-card-front'), back=preview.locator('.ki-card-back');
+    await expect(face).toBeVisible();
+    await expect(back).toBeHidden();
+    const before=await preview.boundingBox();
+    expect(before?.width! / before?.height!).toBeCloseTo(1.586,2);
     const formAxe=await new AxeBuilder({page}).include('dialog[open]').withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
     expect(formAxe.violations.map(v=>[v.id,v.nodes.map(n=>n.target)])).toEqual([]);
+    await dialog.getByLabel('Código de teste').focus();
+    await expect(back).toBeVisible();
+    await expect(face).toBeHidden();
+    const after=await preview.boundingBox();
+    expect(after?.height).toBeCloseTo(before?.height!,1);
+    const backAxe=await new AxeBuilder({page}).include('dialog[open]').withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
+    expect(backAxe.violations.map(v=>[v.id,v.nodes.map(n=>n.target)])).toEqual([]);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(main.getByRole('button',{name:'Adicionar cartão de teste'})).toBeFocused();
+    await expect(main.getByText('Nenhum cartão de teste salvo')).toBeVisible();
   });
 }
 

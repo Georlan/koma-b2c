@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CreditCard, LockKeyhole, Plus, Trash2, Wallet } from 'lucide-react';
+import { LockKeyhole, Plus, Trash2, Wallet } from 'lucide-react';
 import { DEMO_PAYMENT_CARDS, readDemoPaymentCards, type DemoPaymentCardId } from '@koma-b2c/domain/prototype-payment-methods';
 import { useKomi, useSession } from './context';
 import { Sheet } from './common';
@@ -29,10 +29,10 @@ export function ProfilePayments() {
     <section className="ki-payment-group" aria-label="Cartões salvos">
       <h2>Cartões salvos</h2>
       {cards.length ? <ul className="ki-payment-list">{cards.map(card=><li key={card.id} className="ki-payment-card">
-        <span className="ki-payment-symbol ki-payment-mini" aria-hidden="true"><CreditCard size={22}/></span>
+        <span className="ki-payment-symbol ki-payment-mini" aria-hidden="true">{card.brand}</span>
         <div><strong>{card.label}</strong><small>Somente simulação</small></div>
         <button type="button" className="kr-icon" aria-label={'Remover '+card.brand+' de teste'} onClick={()=>setRemoving(card.id)}><Trash2 size={18}/></button>
-      </li>)}</ul> : <div className="ki-payment-empty"><Wallet size={28} aria-hidden="true"/><div><strong>Nenhum cartão de teste salvo</strong><p className="kr-muted">Adicione uma opção fictícia para experimentar o checkout.</p></div></div>}
+      </li>)}</ul> : <div className="ki-payment-empty"><span className="ki-payment-symbol ki-payment-mini ki-payment-placeholder" aria-hidden="true"><Wallet size={22}/></span><div><strong>Nenhum cartão de teste salvo</strong><p className="kr-muted">Adicione uma opção fictícia para experimentar o checkout.</p></div></div>}
       <button type="button" className="kr-btn ki-payment-add" disabled={!available.length} onClick={()=>setAdding(true)}><Plus size={20}/>Adicionar cartão de teste</button>
     </section>
     <section className="ki-payment-group" aria-label="Outras formas de pagamento">

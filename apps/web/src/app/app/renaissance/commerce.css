@@ -268,3 +268,10 @@
 @media(max-width:520px){
   .kr-store-title:has(.kr-title-rating){font-size:clamp(25px,6.95vw,37px)}
 }
+
+.kr-cart-undo{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--koma-r-line);border-radius:8px;padding:0 12px;background:var(--koma-r-paper);font-size:13px}
+.kr-cart-undo button{flex-shrink:0;padding-inline:8px}
+.kr-shipping-cost small{display:block;margin-top:4px;font-size:12px;line-height:1.45}
+
+.kr-cart-mascot{display:grid;place-items:center;width:100px;height:100px;margin-inline:auto}
+.kr-cart-mascot .kr-marmitinha{scale:2}

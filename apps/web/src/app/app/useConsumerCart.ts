@@ -63,6 +63,10 @@ function makeLine(item: PrototypeMenuItem, data: ConfiguredDish, quantityLimit: 
 export function useConsumerCart(notify: (message: string) => void, draftKey?: string, orderApi = apiBase) {
   const [bag, setBag] = useState<Bag | null>(null);
   const bagRef = useRef<Bag | null>(null);
+  // A single reversible local deletion; never restore over a newer bag or submitted order.
+  const [removedName, setRemovedName] = useState<string | null>(null);
+  const removal = useRef<{ before: Bag; after: Bag | null; mode: PrototypeFulfillmentModality } | null>(null);
+  function clearRemoval() { removal.current = null; setRemovedName(null); }
   const [replacement, setReplacement] = useState<Bag | null>(null);
   const [pulse, setPulse] = useState(0);
   const [modality, setModality] = useState<PrototypeFulfillmentModality>('delivery');
@@ -79,6 +83,7 @@ export function useConsumerCart(notify: (message: string) => void, draftKey?: st
   alertStorage.current = notify;
 
   useEffect(() => {
+    clearRemoval();
     if (!draftKey) return;
     try {
       const saved = JSON.parse(localStorage.getItem(draftKey) || 'null');
@@ -103,6 +108,7 @@ export function useConsumerCart(notify: (message: string) => void, draftKey?: st
   }
 
   function changeBag(next: Bag | null) {
+    clearRemoval();
     bagRef.current = next;
     setBag(next);
     setError('');
@@ -188,7 +194,7 @@ export function useConsumerCart(notify: (message: string) => void, draftKey?: st
     notify(`Sacola de ${replacement.restaurant.name} atualizada`);
   }
 
-  function updateQuantity(id: string, delta: number) {
+  function updateQuantity(id: string, delta: number, reversible = false) {
     const current = bagRef.current;
     const line = current?.lines.find((entry) => entry.id === id);
     if (!current || !line || inFlight.current || !guardTap(`${id}:${delta}`)) return;
@@ -203,8 +209,23 @@ export function useConsumerCart(notify: (message: string) => void, draftKey?: st
     const lines = current.lines.map((entry) =>
       entry.id === id ? { ...entry, quantity: entry.quantity + delta } : entry,
     ).filter((entry) => entry.quantity > 0);
-    changeBag(lines.length ? { ...current, lines } : null);
+    const next = lines.length ? { ...current, lines } : null;
+    changeBag(next);
+    if (reversible && !lines.some(entry => entry.id === id)) {
+      notify('');
+      removal.current = { before: current, after: next, mode: modality };
+      setRemovedName(line.name);
+    }
     if (delta > 0) setPulse((previous) => previous + 1);
+  }
+
+  function undoRemoval() {
+    const saved = removal.current;
+    if (!saved || inFlight.current || replacement || bagRef.current !== saved.after || modality !== saved.mode) return false;
+    changeBag(saved.before);
+    lastTap.current = null;
+    setPulse(previous => previous + 1);
+    return true;
   }
 
   async function checkout() {
@@ -214,6 +235,7 @@ export function useConsumerCart(notify: (message: string) => void, draftKey?: st
       setError('Pedidos indisponíveis neste restaurante. Sua sacola continua salva.');
       return;
     }
+    clearRemoval();
     inFlight.current = true;
     setBusy(true);
     setError('');
@@ -262,11 +284,11 @@ export function useConsumerCart(notify: (message: string) => void, draftKey?: st
   return {
     receiptKey, bag, totalCount, totalCents, pulse, replacement, order, showConfirmation, busy, error, modality,
     placeItem, acceptReplacement, cancelReplacement: () => setReplacement(null),
-    updateQuantity, editLine, checkout,
+    updateQuantity, editLine, checkout, removedName, undoRemoval,
     setModality(mode: PrototypeFulfillmentModality) {
       if (inFlight.current) return;
       setModality(mode);
-      if (mode !== modality) retry.current = null;
+      if (mode !== modality) { retry.current = null; clearRemoval(); }
       persist(bagRef.current,mode);
     },
     repeatOrder(previous: PrototypeOrderResult) {

@@ -333,8 +333,8 @@ export function DockItem({ name, label, selected, onPress, center, reducedMotion
     ],
   }));
   const labelMotion = useAnimatedStyle(() => ({
-    opacity: progress.value,
-    transform: horizontal ? [{ translateX: -4 * (1 - progress.value) }] : [{ translateY: 4 * (1 - progress.value) }],
+    opacity: center ? 1 : progress.value,
+    transform: center ? [] : horizontal ? [{ translateX: -4 * (1 - progress.value) }] : [{ translateY: 4 * (1 - progress.value) }],
   }));
   const ticketMotion = useAnimatedStyle(() => ({ transform: [{ rotate: `${ticketTurn.value}deg` }] }));
 
@@ -371,7 +371,7 @@ export function DockItem({ name, label, selected, onPress, center, reducedMotion
       <View pointerEvents="none" style={[dockStyles.icon, { top: center ? 9 : height / 2 - 12 }]}>
         {center ? <View style={dockStyles.ticket}>
           <Animated.View style={[StyleSheet.absoluteFillObject, ticketMotion]}>
-            <HomeDockTicket color={selected ? RENAISSANCE.brand : inks.tint}/>
+            <HomeDockTicket color={selected ? RENAISSANCE.brand : inks.ink} filled={selected}/>
           </Animated.View>
           <View style={dockStyles.ticketStamp}><KomaIcon name={name} size={29} color={iconInk}/></View>
         </View> : <Animated.View style={iconMotion}>
@@ -384,7 +384,7 @@ export function DockItem({ name, label, selected, onPress, center, reducedMotion
         importantForAccessibility={selected ? 'auto' : 'no-hide-descendants'}
         style={[horizontal ? dockStyles.inlineLabel : dockStyles.bottomLabel,
           horizontal && { top: height / 2 - 11 }, labelMotion]}>
-        <Copy kind="label" numberOfLines={largeLabels ? 2 : 1} style={dockStyles.label} color={inks.accent}>{label}</Copy>
+        <Copy kind="label" numberOfLines={largeLabels ? 2 : 1} style={dockStyles.label} color={center && !selected ? inks.ink : inks.accent}>{label}</Copy>
       </Animated.View>
     </View>
   </Pressable>;

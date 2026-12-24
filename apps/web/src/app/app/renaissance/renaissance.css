@@ -85,6 +85,9 @@ body:has(.kr dialog[open]){overflow:hidden}
 .kr-street>svg:last-child{position:absolute;bottom:0;width:100%;height:20%}
 .kr[data-screen=explore] .kr-header{position:absolute;z-index:20;color:var(--koma-r-cream);background:linear-gradient(to bottom,var(--koma-r-black),transparent)}
 .kr[data-screen=explore] .kr-city small{color:inherit}
+/* O aviso de destino não é modal: seu texto não pode bloquear as ações da ficha. */
+.kr-notice { pointer-events: none; }
+.kr-notice > button { pointer-events: auto; }
 .kr-notice>button:not(.kr-icon){font-weight:780;text-decoration:underline;text-underline-offset:4px}
 .kr .kr-notice .kr-icon:hover,.kr[data-screen=explore] .kr-header .kr-icon:hover{background:transparent}
 .kr-count{font-weight:800}

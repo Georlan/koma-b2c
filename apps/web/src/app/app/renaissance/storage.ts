@@ -1,3 +1,4 @@
+import { readDemoPaymentCards, type DemoPaymentCardId } from '@koma-b2c/domain/prototype-payment-methods';
 import { localDisplayName, type LocalProfile } from '@koma-b2c/domain/consumer-profile';
 import { RENAISSANCE_CATALOG } from '@koma-b2c/domain/renaissance-catalog';
 import { SYNTHETIC_RESTAURANTS } from '@koma-b2c/domain';
@@ -16,6 +17,7 @@ export type Data = {
   homePersonal: HomePersonal;
   homeName?: string;
   homeAvatar?: string;
+  demoPaymentCards: DemoPaymentCardId[];
   identity: Identity;
   saved: string[];
   discovery: Discovery;
@@ -34,6 +36,7 @@ export type Data = {
 };
 export const EMPTY_DATA: Data = {
   homePersonal: EMPTY_HOME_PERSONAL,
+  demoPaymentCards: [],
   identity: EMPTY_IDENTITY, saved: [], discovery: EMPTY_DISCOVERY, city: 'Limoeiro do Norte',
   followingOnly: false, preferences: [], personal: false, sound: false, dataSaver: false, staticBanners: false, isPublic: false,
   tickets: [], drafts: [], seen: [],
@@ -62,6 +65,7 @@ export function readData(id: string): Data {
   const raw = JSON.parse(localStorage.getItem(dataKey(id)) || '{}') ?? {};
   return {
     homePersonal: readHomePersonal(raw.homePersonal),
+    demoPaymentCards: readDemoPaymentCards(raw.demoPaymentCards),
     homeName: localDisplayName(raw.homeName),
     homeAvatar: typeof raw.homeAvatar === 'string' && raw.homeAvatar.length <= 100_000
       && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(raw.homeAvatar) ? raw.homeAvatar : undefined,

@@ -212,3 +212,14 @@ def test_simulation_can_only_be_cancelled_while_pending():
     assert client.post(url, headers=headers, json={"action": "cancel", "expected": "pending"}).json()["state"] == "cancelled"
     assert client.post(url, headers=headers, json={"action": "advance", "expected": "cancelled"}).status_code == 409
     assert client.post(url, headers=headers, json={"action": "cancel", "expected": "pending"}).status_code == 409
+
+
+def test_profile_preview_cors_allows_only_the_explicit_development_origin():
+    headers = {"Origin": "http://127.0.0.1:3101", "Access-Control-Request-Method": "POST",
+               "Access-Control-Request-Headers": "content-type,idempotency-key"}
+    allowed = client.options(ORDER_URL, headers=headers)
+    assert allowed.status_code == 200
+    assert allowed.headers["access-control-allow-origin"] == headers["Origin"]
+    denied = client.options(ORDER_URL, headers={**headers, "Origin": "https://unrelated.invalid"})
+    assert denied.status_code == 400
+    assert "access-control-allow-origin" not in denied.headers

@@ -21,7 +21,7 @@ app.add_middleware(
         "http://127.0.0.1:3000",
         "http://localhost:3100",
         "http://127.0.0.1:3100",
-        *(["http://127.0.0.1:3263", "http://localhost:3263"] if prototype_enabled() else []),
+        *(["http://127.0.0.1:3263", "http://localhost:3263", "http://127.0.0.1:3101", "http://localhost:3101"] if prototype_enabled() else []),
         "http://localhost:3102",
         "http://127.0.0.1:3102",
         "https://komafood.com.br",

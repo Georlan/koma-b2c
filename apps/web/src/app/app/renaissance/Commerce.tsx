@@ -1,3 +1,4 @@
+import { DEMO_PAYMENT_CARDS } from '@koma-b2c/domain/prototype-payment-methods';
 import { deliveryAddressLine, DELIVERY_CITIES, preferredDeliveryAddress, recordDeliveryAddress, type DeliveryAddress } from '@koma-b2c/domain/prototype-home-personal';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { deliveryLocationMismatch } from '@koma-b2c/domain/prototype-browse-location';
@@ -18,7 +19,7 @@ export function Missing(){
   return <section className="kr-page kr-stack">
     <Heading>Item indisponível</Heading>
     <p>Este endereço não corresponde a um item do catálogo atual.</p>
-    <LinkRow icon={<BookOpen/>} to="guide">Voltar ao Guia</LinkRow>
+    <LinkRow icon={<BookOpen/>} to="home">Voltar aos restaurantes</LinkRow>
   </section>;
 }
 function EmptyCart({orders=false}:{orders?:boolean}){
@@ -31,7 +32,7 @@ function EmptyCart({orders=false}:{orders?:boolean}){
       <p>{orders?'Aqui ficam suas simulações.':'Escolha um prato para começar.'}</p>
     </div>
     {orders&&cart.totalCount>0?<button className="kr-btn" onClick={()=>go('cart')}>Ver sacola · {formatMoney(cart.totalCents)}</button>:
-      <button className="kr-btn" onClick={()=>go('guide')}>Explorar restaurantes <ArrowRight size={18}/></button>}
+      <button className="kr-btn" onClick={()=>go('home')}>Explorar restaurantes <ArrowRight size={18}/></button>}
   </section>;
 }
 async function checkCheckoutLocation(address: DeliveryAddress) {
@@ -60,6 +61,9 @@ function Purchase({checkout,notice}:{checkout:boolean;notice?:ReactNode}){
   const checkLock=useRef(false);
   useEffect(()=>()=>{ checkSequence.current++; },[]);
   const [method,setMethod]=useState('Pix de teste');
+  const savedPayOptions=DEMO_PAYMENT_CARDS.filter(card=>data.demoPaymentCards.includes(card.id));
+  const paymentOptions=['Pix de teste','Cartão de teste',...savedPayOptions.map(card=>card.label)];
+  const selectedMethod=paymentOptions.includes(method)?method:'Pix de teste';
   const {bag,modality}=cart;
   if(!bag)return <><EmptyCart/>{notice}</>;
   const store=bag.restaurant;
@@ -96,7 +100,7 @@ function Purchase({checkout,notice}:{checkout:boolean;notice?:ReactNode}){
     setLastTotal(cart.totalCents);
     const result=await cart.checkout();
     if(!result)return;
-    const ticket:Ticket={order:result,proof:cart.receiptKey.current,state:'pending',date:new Date().toISOString(),payment:method,address:modality==='delivery'?deliveryAddress:''};
+    const ticket:Ticket={order:result,proof:cart.receiptKey.current,state:'pending',date:new Date().toISOString(),payment:selectedMethod,address:modality==='delivery'?deliveryAddress:''};
     const saved=update({tickets:[ticket,...data.tickets.filter(t=>t.order.order_id!==result.order_id)],
       ...(storeCity ? {homePersonal:{
         ...(modality==='delivery' && destination ? recordDeliveryAddress(data.homePersonal,destination) : data.homePersonal),
@@ -147,8 +151,8 @@ function Purchase({checkout,notice}:{checkout:boolean;notice?:ReactNode}){
       </select>
     </label>}
     {checkout && <label className="kr-field">Forma de pagamento simulada
-      <select value={method} onChange={e=>setMethod(e.target.value)} disabled={cart.busy || locationCheck}>
-        <option>Pix de teste</option><option>Cartão de teste</option>
+      <select value={selectedMethod} onChange={e=>setMethod(e.target.value)} disabled={cart.busy || locationCheck}>
+        {paymentOptions.map(option=><option key={option}>{option}</option>)}
       </select>
     </label>}
     {modality==='delivery'&&<div className="kr-row kr-spread kr-shipping-cost"><span>Frete de teste</span><span>{formatMoney(0)}</span></div>}

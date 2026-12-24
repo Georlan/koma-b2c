@@ -106,14 +106,14 @@ function Peek({ slide, side }: { slide: HomeBannerSlide; side: 'left' | 'right' 
 export function RestaurantPosters({ campaigns, artwork = RENAISSANCE_HOME_BANNER_ART }: {
   campaigns: readonly RestaurantCampaign[]; artwork?: readonly HomeBannerArt[];
 }) {
-  const { go, catalog, city } = useKomi();
+  const { go, catalog, city, guideStudy } = useKomi();
   const { data: { staticBanners } } = useSession();
   const [selected, select] = useExploreField('poster', '');
   const [hover, setHover] = useState(false);
   const [failed, fail] = useState<string[]>([]);
   const drag = useRef<{ x: number; y: number } | null>(null);
   const swiped = useRef(false);
-  const filtered = homeBannerSlides(campaigns, artwork, catalog, city).filter(c => !('artwork' in c) || !failed.includes(c.key));
+  const filtered = homeBannerSlides(campaigns, guideStudy ? artwork : artwork.filter(art=>art.link!=='#guide'), catalog, city).filter(c => !('artwork' in c) || !failed.includes(c.key));
   const slides = filtered.length ? filtered : homeBannerSlides(campaigns, [], catalog, city);
   const count = slides.length;
   const { ref, exposed, canRotate, reduced } = useExposure(count > 0);

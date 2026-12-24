@@ -1,0 +1,41 @@
+/* An anchored capsule in the dialog top layer, not an expanding header.
+   Clip / translate / opacity avoid laying out the Home during motion. */
+.ki-fluid-profile {
+ position:fixed;inset:auto;margin:0;padding:0;border:0;background:transparent;color:var(--koma-r-ink);
+ width:min(244px,calc(100vw - 16px));max-width:none;max-height:calc(100dvh - 20px);
+ overflow:visible;box-shadow:none;outline:none;
+}
+.ki-fluid-profile::backdrop{background:color-mix(in srgb,var(--koma-r-black) 36%,transparent)}
+.ki-fluid-capsule{
+ width:100%;display:grid;gap:3px;padding:0 6px 6px 0;overflow:hidden;border-radius:25px;
+ background:var(--koma-r-paper);border:1px solid var(--koma-r-line);
+ box-shadow:var(--koma-r-float);
+ clip-path:inset(0 round 25px);
+ transition:clip-path 200ms var(--koma-r-ease),opacity 150ms ease-out;
+}
+.ki-fluid-capsule[data-phase=opening],.ki-fluid-capsule[data-phase=closing]{
+ clip-path:inset(0 calc(100% - 44px) calc(100% - 44px) 0 round 50%);
+}
+.ki-fluid-head{display:grid;grid-template-columns:44px 1fr;align-items:center;gap:10px;min-height:44px;padding-right:6px}
+.ki-fluid-head>span{font:650 18px/1.1 var(--koma-r-serif);letter-spacing:-.03em;white-space:nowrap;transition:opacity 140ms ease-out,transform 200ms var(--koma-r-ease)}
+.ki-fluid-close{width:44px;height:44px;border-radius:50%;background:var(--koma-r-tint);color:var(--koma-r-accent);display:grid;place-items:center;flex:none}
+.ki-fluid-close svg{transition:transform 200ms var(--koma-r-ease)}
+.ki-fluid-capsule[data-phase=opening] .ki-fluid-close svg,.ki-fluid-capsule[data-phase=closing] .ki-fluid-close svg{transform:rotate(-80deg) scale(.78)}
+.ki-fluid-items{display:grid;gap:1px;max-height:min(75dvh,360px);overflow-y:auto;scrollbar-width:thin;padding:0 0 1px 3px}
+.ki-fluid-item{
+ display:grid;grid-template-columns:38px minmax(0,1fr) 16px;gap:7px;align-items:center;text-align:left;min-height:44px;min-width:0;width:100%;
+ border:0;border-radius:18px;background:transparent;color:var(--koma-r-ink);
+ font:550 13px/1.25 var(--koma-font-body);padding:3px 7px 3px 0;
+ transition:opacity 160ms ease-out,transform 210ms var(--koma-r-ease),background-color 120ms ease-out;
+ transition-delay:calc(var(--ki-fluid-i)*18ms),calc(var(--ki-fluid-i)*18ms),0ms;
+}
+.ki-fluid-icon{width:38px;height:38px;display:grid;place-items:center;border-radius:50%;background:var(--koma-r-tint);color:var(--koma-r-accent)}
+.ki-fluid-icon svg{width:19px;height:19px;stroke-width:1.8}
+.ki-fluid-chevron{color:var(--koma-r-muted)}
+.ki-fluid-capsule[data-phase=opening] .ki-fluid-item,.ki-fluid-capsule[data-phase=closing] .ki-fluid-item{
+ opacity:0;transform:translateY(calc((var(--ki-fluid-i) + 1)*-12px)) scale(.96);pointer-events:none;transition-delay:0ms;
+}
+.ki-fluid-capsule[data-phase=opening] .ki-fluid-head>span,.ki-fluid-capsule[data-phase=closing] .ki-fluid-head>span{opacity:0;transform:translateX(-8px)}
+.ki-fluid-close:focus-visible,.ki-fluid-item:focus-visible{outline:2px solid var(--koma-r-accent);outline-offset:-2px}
+@media(hover:hover){.ki-fluid-item:hover{background:var(--koma-r-tint)}.ki-fluid-close:hover{color:var(--koma-r-ink)}}
+@media(prefers-reduced-motion:reduce){.ki-fluid-capsule,.ki-fluid-close svg,.ki-fluid-item,.ki-fluid-head>span{transition:none!important}}

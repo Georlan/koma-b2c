@@ -95,9 +95,9 @@ body:has(.kr dialog[open]){overflow:hidden}
 .kr-floating-cart b{color:var(--koma-r-corn)}
 .kr:has(.kr-bagged,.kr-floor) .kr-notice{bottom:calc(var(--koma-r-dock) + 89px)}
 .kr:not(:has(>.kr-header)):not([data-screen=welcome],[data-screen=home]){padding-top:env(safe-area-inset-top)}
-.kr-dock button[data-tab=club] > span{isolation:isolate;color:var(--koma-r-corn)}
-.kr-dock button[data-tab=club] > span::before{position:absolute;content:"";z-index:-1;inset:0;background:var(--koma-r-palm);border-radius:11px;transition:rotate .32s var(--koma-r-ease)}
-.kr-dock button[data-tab=club][aria-current] > span::before{rotate:9deg}
+.kr-dock button[data-tab=club] > .kr-dock-glyph{isolation:isolate;color:var(--koma-r-corn)}
+.kr-dock button[data-tab=club] > .kr-dock-glyph::before{position:absolute;content:"";z-index:-1;inset:0;background:var(--koma-r-palm);border-radius:11px;transition:rotate .32s var(--koma-r-ease)}
+.kr-dock button[data-tab=club][aria-current] > .kr-dock-glyph::before{rotate:9deg}
 .kr-dock button[aria-current]::after{top:2px;bottom:auto;width:26px;height:4px;clip-path:polygon(0 35%,24% 14%,88% 0,100% 62%,77% 64%,90% 84%,15% 100%)}
 .kr-read{position:absolute;clip-path:inset(50%);height:1px;width:1px;white-space:nowrap;overflow:hidden}
 

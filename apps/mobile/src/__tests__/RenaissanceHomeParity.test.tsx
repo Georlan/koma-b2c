@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
-import { StyleSheet, View } from 'react-native';
+import { Dimensions, StyleSheet, View } from 'react-native';
 import { withTiming } from 'react-native-reanimated';
 import { RENAISSANCE_CATALOG } from '@koma-b2c/domain/renaissance-catalog';
 import { RENAISSANCE_HOME_INKS, RENAISSANCE_FACADE_INKS } from '@koma-b2c/design-tokens/renaissance';
@@ -78,7 +78,9 @@ test('dock usa marca superior só na aba ativa e bilhete decorativo do Clube sem
   expect(within(home).getByTestId('renaissance-dock-current-mark', decoration)).toBeTruthy();
   const club = screen.getByRole('tab', { name: 'Clube', selected: false });
   expect(within(club).getByTestId('renaissance-dock-ticket', decoration)).toBeTruthy();
-  expect(StyleSheet.flatten(club.props.style)).toMatchObject({ minWidth: 44, minHeight: 64 });
+  const touch = StyleSheet.flatten(club.props.style);
+  expect(touch.minWidth).toBe(44);
+  expect(touch.minHeight).toBeGreaterThanOrEqual(64);
   await fireEvent.press(club);
   expect(onClub).toHaveBeenCalledTimes(1);
   expect(onHome).not.toHaveBeenCalled();
@@ -87,7 +89,7 @@ test('dock usa marca superior só na aba ativa e bilhete decorativo do Clube sem
   expect(screen.getByRole('tab', { name: 'Clube', selected: true })).toBeOnTheScreen();
 });
 
-test('dock anima só ao trocar aba, recolhe o ticket e mantém rótulos e teclas estáveis', async () => {
+test('dock anima só ao trocar aba em 200ms, recolhe o ticket e mantém teclas estáveis', async () => {
   const move = jest.mocked(withTiming);
   const tab = (club: boolean, reducedMotion = false) => <View>
     <DockItem name="home" label="Início" selected={!club} center={false} reducedMotion={reducedMotion} onPress={jest.fn()}/>
@@ -95,18 +97,18 @@ test('dock anima só ao trocar aba, recolhe o ticket e mantém rótulos e teclas
   </View>;
   move.mockClear();
   const app = await render(tab(false));
-  expect(move).toHaveBeenCalledWith(1, expect.objectContaining({ duration: 220 }));
+  expect(move).not.toHaveBeenCalled();
   move.mockClear();
   await app.rerender(tab(false));
   expect(move).not.toHaveBeenCalled();
   await app.rerender(tab(true));
-  expect(move).toHaveBeenCalledWith(12, expect.objectContaining({ duration: 320 }));
-  expect(move).toHaveBeenCalledWith(.6, expect.objectContaining({ duration: 168 }));
-  expect(move).toHaveBeenCalledWith(1, expect.objectContaining({ duration: 112 }));
+  expect(move).toHaveBeenCalledWith(12, expect.objectContaining({ duration: 200 }));
+  expect(move).toHaveBeenCalledWith(0, expect.objectContaining({ duration: 200 }));
+  expect(move).toHaveBeenCalledWith(1, expect.objectContaining({ duration: 200 }));
   move.mockClear();
   await app.rerender(tab(false));
-  expect(move).toHaveBeenCalledWith(-9, expect.objectContaining({ duration: 320 }));
-  expect(move).toHaveBeenCalledWith(1, expect.objectContaining({ duration: 220 }));
+  expect(move).toHaveBeenCalledWith(-9, expect.objectContaining({ duration: 200 }));
+  expect(move).toHaveBeenCalledWith(1, expect.objectContaining({ duration: 200 }));
   expect(StyleSheet.flatten(screen.getByText('Início').props.style).transform).toBeUndefined();
   expect(StyleSheet.flatten(screen.getByRole('tab', { name: 'Início' }).props.style).transform).toBeUndefined();
   move.mockClear();
@@ -114,3 +116,46 @@ test('dock anima só ao trocar aba, recolhe o ticket e mantém rótulos e teclas
   expect(move).not.toHaveBeenCalled();
   expect(screen.getByRole('tab', { name: 'Clube', selected: true })).toBeOnTheScreen();
 });
+
+test('dock expande somente a cápsula ativa sem mover a região tocável ou o bilhete do Clube', async () => {
+  await render(<View>
+    <DockItem name="home" label="Início" selected center={false} onPress={jest.fn()}/>
+    <DockItem name="club-pass" label="Clube" selected={false} center onPress={jest.fn()}/>
+  </View>);
+  const home = screen.getByRole('tab', { name:'Início', selected:true });
+  const club = screen.getByRole('tab', { name:'Clube', selected:false });
+  expect(within(home).getByTestId('renaissance-dock-pill', decoration)).toBeTruthy();
+  expect(within(home).getByTestId('renaissance-dock-label').props.accessibilityElementsHidden).toBe(false);
+  expect(within(club).getByTestId('renaissance-dock-label', decoration).props.accessibilityElementsHidden).toBe(true);
+  expect(StyleSheet.flatten(home.props.style).transform).toBeUndefined();
+  expect(within(club).getByTestId('renaissance-dock-ticket', decoration)).toBeTruthy();
+});
+
+
+test.each([{ width: 320, fontScale: 1, height: 64 }, { width: 390, fontScale: 1, height: 64 },
+  { width: 390, fontScale: 1.5, height: 78 }])(
+  'dock mantém alvo estável em $width dp com fonte $fontScale', async ({ width, fontScale, height }) => {
+    const original = Dimensions.get.bind(Dimensions);
+    const spy = jest.spyOn(Dimensions, 'get').mockImplementation(dimension => {
+      const current = original(dimension);
+      return dimension === 'window' ? { ...current, width, fontScale } : current;
+    });
+    try {
+      await render(<View>
+        <DockItem name="home" label="Início" selected center={false} slotWidth={width / 4} onPress={jest.fn()}/>
+        <DockItem name="club-pass" label="Clube" selected={false} center slotWidth={width / 4} onPress={jest.fn()}/>
+      </View>);
+      const tabs = screen.getAllByRole('tab');
+      for (const tab of tabs) {
+        const style = StyleSheet.flatten(tab.props.style);
+        expect(style.minHeight).toBe(height);
+        expect(style.minWidth).toBe(44);
+        expect(style.transform).toBeUndefined();
+      }
+      expect(within(tabs[0]).getByTestId('renaissance-dock-label').props.accessibilityElementsHidden).toBe(false);
+      expect(within(tabs[1]).getByTestId('renaissance-dock-label', decoration).props.accessibilityElementsHidden).toBe(true);
+    } finally {
+      spy.mockRestore();
+    }
+  }
+);

@@ -52,7 +52,7 @@ function useRotationMotion() {
 export function RestaurantPosters({ campaigns, visible, paused = false, onLayout, artwork = RENAISSANCE_HOME_BANNER_ART }: {
   campaigns: readonly RestaurantCampaign[]; artwork?: readonly HomeBannerArt[]; visible: boolean; paused?: boolean; onLayout: (layout: LayoutRectangle) => void;
 }) {
-  const { p, panel, push, prefs, stores, explore, navigate } = useStudio();
+  const { p, panel, push, prefs, stores, explore, navigate, guideStudy } = useStudio();
   const { city } = usePrototype();
   const { fontScale } = useWindowDimensions();
   const { motion, foreground } = useRotationMotion();
@@ -63,7 +63,7 @@ export function RestaurantPosters({ campaigns, visible, paused = false, onLayout
   const gestureActive = useRef(false);
   const slideKeys = useRef<string[]>([]);
   const [dragging, setDragging] = useState(false);
-  const configured = artwork.filter(item => Object.hasOwn(fullArtSources, item.image) && !failed.includes(item.image));
+  const configured = artwork.filter(item => (guideStudy || item.link!=='#guide') && Object.hasOwn(fullArtSources, item.image) && !failed.includes(item.image));
   const slides = homeBannerSlides(campaigns, configured, stores, city);
   const index = Math.max(0, slides.findIndex(item => item.key === selected));
   const slide = slides[index];

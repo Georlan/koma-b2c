@@ -8,7 +8,7 @@ type Dismiss = () => void;
 const duration = 300;
 const easing = 'cubic-bezier(.16,.72,.3,1)';
 
-type Stage = { node:HTMLElement; from:Keyframe; to:Keyframe; fade?:boolean };
+type Stage = { node:HTMLElement; from:Keyframe; to:Keyframe; fade?:boolean; middle?:Keyframe };
 
 function transform(source:DOMRect,target:DOMRect,uniform=false) {
   const scaleX=source.width/Math.max(target.width,1);
@@ -59,10 +59,17 @@ export function DishMorphDialog({title,anchor,photo,children,onClose,dismissRef}
 
     function stages():Stage[]{
       const final={transform:'none'};
+      const thumb=sourcePhoto.getBoundingClientRect(), photoRect=destinationPhoto.getBoundingClientRect();
+      const fromTitle=sourceTitle.getBoundingClientRect(), titleRect=destinationTitle.getBoundingClientRect();
+      // Once the miniature grows across the title's old horizontal column,
+      // steer headline below its moving lower edge instead of through the food.
+      const midTitleTop=Math.max(titleRect.top,(thumb.bottom+photoRect.bottom)/2+6);
+      const midTitleScale=(1+fromTitle.height/Math.max(titleRect.height,1))/2;
+      const midTitle={transform:`translate(${(fromTitle.left-titleRect.left)/2}px,${midTitleTop-titleRect.top}px) scale(${midTitleScale})`,offset:.5};
       return [
         {node:surface,from:{transform:transform(sourceRow.getBoundingClientRect(),surface.getBoundingClientRect()),borderRadius:'10px'},to:{...final,borderRadius:'20px'}},
         {node:destinationPhoto,from:{transform:transform(sourcePhoto.getBoundingClientRect(),destinationPhoto.getBoundingClientRect()),borderRadius:'10px'},to:{...final,borderRadius:'19px 19px 0 0'}},
-        {node:destinationTitle,from:{transform:transform(sourceTitle.getBoundingClientRect(),destinationTitle.getBoundingClientRect(),true)},to:final},
+        {node:destinationTitle,from:{transform:transform(fromTitle,titleRect,true)},to:final,middle:midTitle},
         ...fades.map(element=>({node:element,from:{opacity:0},to:{opacity:1},fade:true})),
       ];
     }
@@ -102,7 +109,8 @@ export function DishMorphDialog({title,anchor,photo,children,onClose,dismissRef}
       running.forEach(animation=>animation.cancel());running=[];
       for(const stage of stages()){
         const start=current?.get(stage.node)??stage.to;
-        running.push(stage.node.animate([start,stage.from],{
+        const keys=stage.fade?[start,{...stage.from,offset:.28},stage.from]:stage.middle&&!current?[start,stage.middle,stage.from]:[start,stage.from];
+        running.push(stage.node.animate(keys,{
           duration:240,easing:stage.fade?'ease-out':'cubic-bezier(.4,0,.2,1)',fill:'both',
         }));
       }
@@ -119,7 +127,7 @@ export function DishMorphDialog({title,anchor,photo,children,onClose,dismissRef}
     if(media.matches||typeof surface.animate!=='function')completeOpen();
     else{
       for(const stage of stages()){
-        running.push(stage.node.animate(stage.fade?[stage.from,{...stage.from,offset:.22},stage.to]:[stage.from,stage.to],{
+        running.push(stage.node.animate(stage.fade?[stage.from,{...stage.from,offset:.65},stage.to]:stage.middle?[stage.from,stage.middle,stage.to]:[stage.from,stage.to],{
           duration,easing:stage.fade?'ease-out':easing,
         }));
       }

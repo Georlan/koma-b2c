@@ -93,7 +93,7 @@ test('reserva o lápis entre o caderno e a navegação e preserva sabores na edi
   await main.getByLabel('Prato ou bebida').fill('Bolo de milho');
   await button('Salvar registro').click();
   await expect(main.getByRole('article')).toContainText('Bolo de milho');
-  await expect(page.getByRole('status')).toContainText('Registro atualizado');
+  await expect(page.getByRole('status').filter({hasText:'Registro atualizado'})).toBeVisible();
   await checkPencil();
   await button('Mais opções do Diário').click();
   await button('Passaporte').click();

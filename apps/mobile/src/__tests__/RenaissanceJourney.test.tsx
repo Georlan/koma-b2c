@@ -1245,3 +1245,14 @@ test('ordem dos favoritos no caderno Expo persiste sem mudar as escolhas', async
   await tap('Editar ordem de restaurantes favoritos');
   expect(screen.getByRole('button',{name:'Mover Marmitaria Raiz para cima'})).toBeDisabled();
 });
+
+test('passaporte nativo tem folha real do piloto e insígnia seguinte verificável sem gastar', async () => {
+  await render(<Lab initial={4} guideStudy={false}/>);
+  await tap('Passaporte');
+  expect(screen.getByText('Cidade do piloto')).toBeOnTheScreen();
+  expect(screen.getByText('Aguardando seu registro')).toBeOnTheScreen();
+  await tap('Voltar');
+  await tap('Insígnias');
+  expect(screen.getByText('Sua próxima insígnia')).toBeOnTheScreen();
+  expect(screen.getByRole('button',{name:'Registrar próxima experiência'})).toBeOnTheScreen();
+});

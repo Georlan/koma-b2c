@@ -50,3 +50,14 @@
 @media(max-width:340px){.ki-favorite-tools .ki-drag{display:none}.ki-radar-list{grid-template-columns:1fr}}
 
 .ki-favorite-grid[data-empty=true]{grid-template-columns:repeat(4,minmax(0,1fr))}.ki-favorite-grid[data-empty=true] li{min-height:0}.ki-favorite-grid[data-empty=true] .ki-favorite-blank{padding:7px;min-height:70px;gap:4px}
+.ki-next-badge,.ki-passport-leaf{border:1px solid var(--koma-r-line);background:var(--koma-r-paper);padding:14px;display:grid;gap:10px}
+.ki-next-badge .kr-label{margin:0}
+.ki-next-badge .ki-art{width:78px;flex:none}
+.ki-next-badge h2{font-size:23px}
+.ki-next-badge p{margin:3px 0}
+.ki-badge-criterion{max-width:22ch;text-align:center;font-size:12px!important;line-height:1.3}
+.ki-passport-pages{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px}
+.ki-passport-leaf{align-content:start;position:relative}
+.ki-page-stamp{min-height:62px;display:flex;align-items:center;justify-content:center;gap:7px;text-align:center;padding:8px;border:2px dashed var(--koma-r-line);color:var(--koma-r-muted);font-weight:620;transform:rotate(-2deg)}
+.ki-passport-leaf[data-stamped=true] .ki-page-stamp{color:var(--koma-r-accent);border:3px double currentColor}
+.ki-passport-leaf p{font-size:13px;color:var(--koma-r-muted)}

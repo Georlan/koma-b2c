@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Image, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Alert, Image, Pressable, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import {
   BADGES, BADGE_SERIES, EMPTY_IDENTITY, FLAVORS, SHOWCASE_LIMIT, badgeProgress, deleteVisit, getTaste,
@@ -446,7 +446,7 @@ const diaryStyles = StyleSheet.create({
 });
 
 export function Register({ store, visitId, itemId }: { store?: PrototypeRestaurant; visitId?: string; itemId?: string }) {
-  const { identity, commit, navigate, draft, guideStudy, visibleCatalog } = useStudio();
+  const { identity, commit, navigate, draft, guideStudy, visibleCatalog, p, fonts } = useStudio();
   const { city } = usePrototype();
   const original = identity.entries.find(entry => entry.id === visitId);
   const info = visitId ? identity.details[visitId] : undefined;
@@ -463,6 +463,7 @@ export function Register({ store, visitId, itemId }: { store?: PrototypeRestaura
   const [regional, setRegional] = useState(!!info?.regional);
   const [repeat, setRepeat] = useState(!!info?.repeat);
   const [error, setError] = useState('');
+  const [failedPhoto, setFailedPhoto] = useState<string>();
   const restaurant = visibleCatalog.find(item => item.id === restaurantId) ?? (original?.restaurantId===restaurantId?catalog.find(item=>item.id===restaurantId):undefined);
   const [choosing, viewChoices] = useState(false);
   const snapshot = JSON.stringify([restaurantId, name, town, dish, dishName, date, rating, note, flavors, regional, repeat]);
@@ -490,8 +491,19 @@ export function Register({ store, visitId, itemId }: { store?: PrototypeRestaura
     if (commit({ onboarded: true }, value, original ? 'Visita atualizada' : 'Visita registrada')) navigate('/registrar');
   }
   return <>
-    <Copy kind="title">{original ? 'Editar visita' : 'Registrar visita'}</Copy>
+    <View style={{ borderBottomWidth: 3, borderColor: p.border, paddingBottom: 12, gap: 12 }}>
+      <Copy kind="kicker">Diário privado</Copy>
+      <Copy kind="title" style={{ fontStyle: 'italic' }}>{original ? 'Editar visita' : 'Registrar visita'}</Copy>
+      <View style={{ borderWidth: 1, borderColor: p.textMuted, padding: 8, alignSelf: 'flex-start', gap: 3 }}>
+        <Copy kind="kicker">Data da visita</Copy>
+        <TextInput accessibilityLabel="Data da visita" autoComplete="off" placeholder="DD/MM/AAAA" placeholderTextColor={p.textMuted}
+          maxLength={10} value={date} onChangeText={setDate} style={{ minHeight: 44, color: p.textPrimary, fontSize: 16, fontFamily: fonts ? 'Inter' : undefined, fontVariant: ['tabular-nums'] }} />
+      </View>
+    </View>
     <Copy kind="meta">Diário privado no aparelho. Use dados fictícios.</Copy>
+    <View style={{ backgroundColor: p.accentSoft, borderLeftWidth: 2, borderColor: p.accentText, padding: 12 }}>
+      <Copy>{restaurant?.isPartner ? 'Uma visita ao parceiro. Sua nota e suas impressões ficam só no seu Diário.' : restaurant ? 'Memória de um lugar do Guia. Sua nota e suas impressões ficam só no seu Diário.' : 'Memória pessoal. Registre o que viveu em casa ou em outro lugar, sem incluir esse local no Guia.'}</Copy>
+    </View>
     <LineLink label={restaurant ? restaurant.name : guideStudy?'Escolher no Guia':'Escolher restaurante'} icon="restaurant"
       hint={restaurant?.city} expanded={choosing} onPress={() => viewChoices(!choosing)} />
     {choosing && <View>
@@ -507,11 +519,24 @@ export function Register({ store, visitId, itemId }: { store?: PrototypeRestaura
       {restaurant.menu.map(item => <Action label={item.name} key={item.id} selected={dish === item.id} onPress={() => setDish(item.id)} />)}
     </Rail>}
     {!dish && <Field label="Prato (opcional)" value={dishName} maxLength={100} onChangeText={setDishName} />}
-    <Field label="Data da visita" placeholder="DD/MM/AAAA" maxLength={10} value={date} onChangeText={setDate} />
     <Copy kind="label">Sua nota · opcional</Copy>
-    <View style={design.wrap}>{[1, 2, 3, 4, 5].map(n =>
+    <View style={[design.wrap, { borderTopWidth: 1, borderBottomWidth: 1, borderColor: p.border, paddingVertical: 8 }]}>{[1, 2, 3, 4, 5].map(n =>
       <RatingStar key={n} n={n} rating={rating} onPress={() => rate(n === rating ? null : n)} />)}</View>
-    <Field label="Impressões" value={note} multiline maxLength={400} onChangeText={setNote} />
+    <View style={{ gap: 4 }}>
+      <Copy kind="label">Impressões</Copy>
+      <View style={{ minHeight: 112, position: 'relative' }}>
+        <View pointerEvents="none" importantForAccessibility="no-hide-descendants" style={StyleSheet.absoluteFill}>
+          {[1,2,3,4].map(line => <View key={line} style={{ height: 28, borderBottomWidth: 1, borderColor: p.border }}/>)}
+        </View>
+        <TextInput accessibilityLabel="Impressões" value={note} multiline maxLength={400} onChangeText={setNote}
+          placeholder="Que detalhe você quer lembrar?" placeholderTextColor={p.textMuted}
+          style={{ minHeight: 112, fontSize: 16, lineHeight: 28, color: p.textPrimary, fontFamily: fonts ? 'Inter' : undefined, paddingVertical: 0, textAlignVertical: 'top' }}/>
+      </View>
+    </View>
+    {!!info?.photo && info.photo !== failedPhoto && <View style={{ borderWidth: 1, borderColor: p.border, padding: 8, alignSelf: 'flex-start', width: '80%', maxWidth: 240, gap: 8 }}>
+      <Image accessibilityLabel="Foto do registro" source={{ uri: info.photo }} onError={() => setFailedPhoto(info.photo)} style={{ width: '100%', aspectRatio: 4 / 3 }} />
+      <Copy kind="meta">{restaurant?.name || name} · {date}</Copy>
+    </View>}
     <Details label="Sabores e lembranças" hint={flavors.join(' · ')}>
     <View style={design.wrap}>{FLAVORS.map(value => <Action key={value} label={value} selected={flavors.includes(value)}
       onPress={() => tag(flavors.includes(value) ? flavors.filter(item => item !== value) : [...flavors, value])} />)}</View>
@@ -528,10 +553,14 @@ export function Register({ store, visitId, itemId }: { store?: PrototypeRestaura
 function RatingStar({ n, rating, onPress }: { n: number; rating: number | null; onPress: () => void }) {
   const { p } = useStudio();
   const lit = !!rating && n <= rating;
+  const selected = rating === n;
+  const reduced = useReducedMotion();
   return <Pressable accessibilityRole="button" accessibilityLabel={String(n)} accessibilityHint="Toque de novo para retirar a nota."
     accessibilityState={{ selected: n === rating }} onPress={onPress}
-    style={[design.touch, { backgroundColor: lit ? p.actionBg : p.raised, borderRadius: 22 }]}>
-    <KomaIcon name="star" size={22} color={lit ? p.actionText : p.textSecondary} />
+    style={[design.touch, { backgroundColor: lit ? p.accentSoft : p.raised, borderRadius: 3, borderWidth: selected ? 2 : 1, borderColor: selected ? p.accentText : p.border }]}>
+    <Animated.View key={selected ? 'stamp' : 'idle'} entering={selected && !reduced ? FadeIn.duration(190) : undefined}>
+      <KomaIcon name="star" size={22} color={lit ? p.accentText : p.textSecondary} />
+    </Animated.View>
   </Pressable>;
 }
 

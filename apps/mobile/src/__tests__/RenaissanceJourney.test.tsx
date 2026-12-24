@@ -181,6 +181,7 @@ test('a Marmitinha abre o Clube informativo sem convite em cidade descoberta', a
 test('visita manual mantém rascunho em falha, preserva conquistas e não se torna avaliação verificada', async () => {
   const app = await render(<Lab initial={3} />);
   await tap('Registrar experiência');
+  expect(screen.getByText(/Memória pessoal/)).toBeOnTheScreen();
   await fill('Nome do lugar', 'Café de teste');
   await fill('Prato (opcional)', 'Tapioca');
   await fill('Data da visita', '31/02/2026');

@@ -76,7 +76,7 @@ function Atlas({ profile }: { profile?: boolean }) {
 }
 
 export function Profile() {
-  const { identity, push, navigate, explore, prefs, theme } = useStudio();
+  const { identity, push, navigate, explore, prefs, theme, guideStudy, visibleCatalog } = useStudio();
   const { savedIds, signedIn, changeProfile, busy, simulations, homePersonal, city, setHomePersonal } = usePrototype();
   const [addressOpen,setAddressOpen]=useState(false);
   const favorites = identity.favoriteStores.length + identity.favoriteDishes.length;
@@ -97,18 +97,18 @@ export function Profile() {
       <Details label="Favoritos" hint={String(favorites)} icon="star">
         <Copy kind="kicker">Restaurantes · {identity.favoriteStores.length}/4</Copy>
         {identity.favoriteStores.map(id => {
-          const store = catalog.find(item => item.id === id);
+          const store = visibleCatalog.find(item => item.id === id);
           return store && <StoreRow key={store.id} store={store} />;
         })}
         <Copy kind="kicker">Pratos · {identity.favoriteDishes.length}/4</Copy>
         {identity.favoriteDishes.map(key => {
           const dish = getJournalDish(key);
-          return dish && catalog.some(item => item.id === dish.restaurant.id) &&
+          return dish && visibleCatalog.some(item => item.id === dish.restaurant.id) &&
             <LineLink key={key} label={dish.item.name} icon="star" onPress={() => push({ type: 'dish', store: dish.restaurant, itemId: dish.item.id })} />;
         })}
         {!favorites && <Copy kind="meta">Use a estrela no lugar ou prato que você mais gosta.</Copy>}
       </Details>
-      <LineLink label="Coleções" icon="explore" onPress={() => explore('Coleções')} />
+      {guideStudy && <LineLink label="Coleções" icon="explore" onPress={() => explore('Coleções')} />}
     </View>
     <View>
       <Copy kind="kicker">Neste aparelho</Copy>
@@ -251,23 +251,24 @@ export function PublicPreview() {
 }
 
 export function Saved() {
-  const { explore } = useStudio();
+  const { explore, navigate, guideStudy, visibleCatalog } = useStudio();
   const { savedIds } = usePrototype();
   return <>
     <Copy kind="title">Quero Provar</Copy>
-    {!savedIds.length && <Copy>Guarde um lugar no Guia ou nos vídeos para voltar depois.</Copy>}
+    {!savedIds.length && <Copy>{guideStudy?'Guarde um lugar no Guia ou nos vídeos para voltar depois.':'Guarde um restaurante para voltar depois.'}</Copy>}
+    {!!savedIds.length && !visibleCatalog.some(store=>savedIds.includes(store.id)) && <Copy>Seus salvos continuam guardados.</Copy>}
     {savedIds.map(id => {
-      const store = catalog.find(item => item.id === id);
+      const store = visibleCatalog.find(item => item.id === id);
       return store && <StoreRow key={id} store={store} />;
     })}
-    <Action label="Abrir Guia" primary onPress={() => explore('Guia')} />
+    <Action label={guideStudy?'Abrir Guia':'Ver restaurantes'} primary onPress={() => guideStudy?explore('Guia'):navigate('/')} />
   </>;
 }
 
 function RecordRow({ entry }: { entry: JournalEntry }) {
-  const { p, identity, push, commit } = useStudio();
+  const { p, identity, push, commit, visibleCatalog } = useStudio();
   const detail = identity.details[entry.id];
-  const store = catalog.find(item => item.id === entry.restaurantId);
+  const store = visibleCatalog.find(item => item.id === entry.restaurantId);
   const [open, toggle] = useState(false);
   const title = entry.dishName || getJournalVisitName(entry);
   return <View style={{ borderColor: p.border, borderTopWidth: 1, paddingTop: 6, gap: 6 }}>
@@ -330,7 +331,7 @@ function Almanac() {
 }
 
 export function Diary() {
-  const { push, identity, theme } = useStudio();
+  const { push, identity, theme, visibleCatalog } = useStudio();
   const [search, find] = useState('');
   const latest = identity.entries[0]?.id;
   useEffect(() => { find(''); }, [latest]);
@@ -344,7 +345,7 @@ export function Diary() {
   const { journalSelection, setJournalSelection } = usePrototype();
   useEffect(() => {
     if (journalSelection) {
-      const store = catalog.find(item => item.id === journalSelection.restaurantId);
+      const store = visibleCatalog.find(item => item.id === journalSelection.restaurantId);
       push({ type: 'register', store, itemId: journalSelection.itemId });
       setJournalSelection(null);
     }
@@ -373,7 +374,7 @@ export function Diary() {
 }
 
 export function Register({ store, visitId, itemId }: { store?: PrototypeRestaurant; visitId?: string; itemId?: string }) {
-  const { identity, commit, navigate, draft } = useStudio();
+  const { identity, commit, navigate, draft, guideStudy, visibleCatalog } = useStudio();
   const { city } = usePrototype();
   const original = identity.entries.find(entry => entry.id === visitId);
   const info = visitId ? identity.details[visitId] : undefined;
@@ -390,7 +391,7 @@ export function Register({ store, visitId, itemId }: { store?: PrototypeRestaura
   const [regional, setRegional] = useState(!!info?.regional);
   const [repeat, setRepeat] = useState(!!info?.repeat);
   const [error, setError] = useState('');
-  const restaurant = catalog.find(item => item.id === restaurantId);
+  const restaurant = visibleCatalog.find(item => item.id === restaurantId) ?? (original?.restaurantId===restaurantId?catalog.find(item=>item.id===restaurantId):undefined);
   const [choosing, viewChoices] = useState(false);
   const snapshot = JSON.stringify([restaurantId, name, town, dish, dishName, date, rating, note, flavors, regional, repeat]);
   const initial = useRef(snapshot);
@@ -419,11 +420,11 @@ export function Register({ store, visitId, itemId }: { store?: PrototypeRestaura
   return <>
     <Copy kind="title">{original ? 'Editar visita' : 'Registrar visita'}</Copy>
     <Copy kind="meta">Diário privado no aparelho. Use dados fictícios.</Copy>
-    <LineLink label={restaurant ? restaurant.name : 'Escolher no Guia'} icon="restaurant"
+    <LineLink label={restaurant ? restaurant.name : guideStudy?'Escolher no Guia':'Escolher restaurante'} icon="restaurant"
       hint={restaurant?.city} expanded={choosing} onPress={() => viewChoices(!choosing)} />
     {choosing && <View>
-      <LineLink label="Fora do Guia" onPress={() => pickStore('')} />
-      {catalog.map(item => <LineLink key={item.id} label={item.name} hint={item.city} onPress={() => pickStore(item.id)} />)}
+      <LineLink label={guideStudy?'Fora do Guia':'Outro lugar'} onPress={() => pickStore('')} />
+      {visibleCatalog.map(item => <LineLink key={item.id} label={item.name} hint={item.city} onPress={() => pickStore(item.id)} />)}
     </View>}
     {!restaurant && <>
       <Field label="Nome do lugar" value={name} maxLength={100} onChangeText={setName} />
@@ -463,7 +464,7 @@ function RatingStar({ n, rating, onPress }: { n: number; rating: number | null; 
 }
 
 export function Taste() {
-  const { identity, p, push } = useStudio();
+  const { identity, p, push, guideStudy } = useStudio();
   const taste = getTaste(identity);
   return <>
     <Copy kind="title">DNA gastronômico</Copy>
@@ -480,14 +481,14 @@ export function Taste() {
         </View>
       </View>)}
     </>}
-    {!!taste.categories.length && <Copy kind="head">Cozinhas do Guia</Copy>}
+    {!!taste.categories.length && <Copy kind="head">{guideStudy?'Cozinhas do Guia':'Cozinhas das visitas'}</Copy>}
     {taste.categories.map(entry => <Copy key={entry.name}>{entry.name} · {entry.count}</Copy>)}
     <Action label="Registrar experiência" icon="journal" onPress={() => push({ type: 'register' })} />
   </>;
 }
 
 export function Passport() {
-  const { identity, explore } = useStudio();
+  const { identity, explore, guideStudy, visibleCatalog } = useStudio();
   const taste = getTaste(identity);
   return <>
     <View style={[design.block, { backgroundColor: inks.ink }]}>
@@ -498,10 +499,10 @@ export function Passport() {
     {taste.cities.map(city => <Copy key={city} kind="head">{city}</Copy>)}
     {!taste.cities.length && <Copy>Inclua a cidade ao registrar sua visita para guardar essa parada.</Copy>}
     {getVisitedStores(identity.entries).map(id => {
-      const store = catalog.find(item => item.id === id);
+      const store = visibleCatalog.find(item => item.id === id);
       return store && <StoreRow store={store} key={id} />;
     })}
-    <Action label="Ver mapa do Guia" onPress={() => explore('Mapa')} />
+    {guideStudy && <Action label="Ver mapa do Guia" onPress={() => explore('Mapa')} />}
   </>;
 }
 

@@ -18,24 +18,24 @@ import { Impressao } from './impressao';
 import { RestaurantPosters } from './restaurant-posters';
 import { MarmitinhaArt } from './location-header';
 import { KomaIcon } from '../components/KomaIcon';
-import { catalog, useStudio } from './context';
+import { useStudio } from './context';
 import { Action, Copy, design, Details, LineLink, Page, StoreRow, TopBar } from './ui';
 
 const mascot = require('../../../web/public/brand/entry-v2/face.png');
 
 export function CityPicker() {
   const { city, setCity } = usePrototype();
-  const { back } = useStudio();
+  const { back,guideStudy } = useStudio();
   return <>
-    <Copy kind="title">Onde explorar?</Copy>
-    <Copy kind="meta">Altera o Guia e a vitrine. O endereço da sacola continua o mesmo.</Copy>
+    <Copy kind="title">{guideStudy?'Onde explorar?':'Em qual cidade?'}</Copy>
+    <Copy kind="meta">{guideStudy?'Altera o Guia e a vitrine.':'Altera os restaurantes da vitrine.'} O endereço da sacola continua o mesmo.</Copy>
     {LOCAL_CITIES.map(value => <Action icon="pin" key={value} selected={city === value} label={value}
       onPress={() => { setCity(value); back(); }} />)}
   </>;
 }
 
 export function Welcome() {
-  const { commit, navigate, explore, push, prefs } = useStudio();
+  const { commit, navigate, explore, push, prefs, guideStudy } = useStudio();
   return <>
     <View style={[design.block, { backgroundColor: inks.ink }]}>
       <Image source={mascot} resizeMode="contain" style={{ width: 162, height: 82 }} />
@@ -43,9 +43,9 @@ export function Welcome() {
       <Copy color={inks.paper}>Guarde onde quer ir. Anote o que vale repetir.</Copy>
     </View>
     <Copy>Sem conta. Use dados fictícios. O Diário fica neste aparelho.</Copy>
-    <Action label="Explorar vídeos" icon="explore" primary onPress={() => { if (commit({ onboarded: true })) explore('Para você'); }} />
+    {guideStudy && <Action label="Explorar vídeos" icon="explore" primary onPress={() => { if (commit({ onboarded: true })) explore('Para você'); }} />}
     <Action label={prefs.name ? 'Editar perfil local' : 'Criar perfil local'} onPress={() => push({ type: 'profile' })} />
-    <Action label="Continuar no início" onPress={() => { if (commit({ onboarded: true })) navigate('/'); }} />
+    <Action label="Continuar no início" primary={!guideStudy} onPress={() => { if (commit({ onboarded: true })) navigate('/'); }} />
   </>;
 }
 
@@ -55,7 +55,7 @@ export function Home() {
 }
 
 function CityHome() {
-  const { p, theme, push, explore } = useStudio();
+  const { p, theme, push, explore, guideStudy, visibleCatalog } = useStudio();
   const palette = RENAISSANCE_HOME_INKS[theme];
   const { city, savedIds, simulations } = usePrototype();
   const [query, setQuery] = useState('');
@@ -76,8 +76,8 @@ function CityHome() {
   }, []));
 
   const completed = simulations.history?.filter(item => item.phase === 'complete').map(item => item.restaurantId);
-  const campaigns = renaissanceHomeCampaigns(catalog, city);
-  const home = restaurantHome(catalog, { city, minute, query, category, saved: savedIds, completed });
+  const campaigns = renaissanceHomeCampaigns(visibleCatalog, city);
+  const home = restaurantHome(visibleCatalog, { city, minute, query, category, saved: savedIds, completed });
 
   // Layout coordinates are relative to the same scrolling content.
   const viewport = useRef({ top: 0, height: 0, identityEnd: Infinity, tools: null as LayoutRectangle | null,
@@ -100,7 +100,7 @@ function CityHome() {
       <Copy kind="head" style={{ textAlign: 'center' }}>Ainda não há restaurantes em {city}.</Copy>
       <View style={[design.wrap, { justifyContent: 'center' }]}>
         <Action label="Trocar de cidade" primary icon="pin" onPress={() => push({ type: 'city' })} />
-        <Action label="Explorar o Guia" icon="explore" onPress={() => explore('Guia')} />
+        {guideStudy && <Action label="Explorar o Guia" icon="explore" onPress={() => explore('Guia')} />}
       </View>
     </View>
   </ScrollView>;
@@ -120,7 +120,7 @@ function CityHome() {
       <NativeKomiSearchField theme={theme} value={query} onChange={setQuery}
         label="Buscar restaurante ou cozinha" placeholder="Restaurante ou cozinha" onFocusChange={setFocused}
         homeSurface={{ background: palette.search, muted: palette.muted, ink: p.textPrimary, line: palette.line }}
-        mapAction={() => explore('Mapa')} />
+        mapAction={guideStudy ? () => explore('Mapa') : undefined} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
         contentContainerStyle={[design.strip, { gap: 12 }]} style={{ flexGrow: 0 }}>
         {[{ id: '', label: 'Todas', art: 'all' as const }, ...home.categories].map(item =>
@@ -130,12 +130,12 @@ function CityHome() {
     <RestaurantPosters campaigns={campaigns}
       visible={visible} paused={focused || scrolling}
       onLayout={layout => { viewport.current.poster = layout; measure(); }} />
-    {!home.canOrder && <Copy kind="meta">Guia informativo · Sem pedidos disponíveis agora.</Copy>}
+    {!home.canOrder && <Copy kind="meta">{guideStudy?'Guia informativo · Sem pedidos disponíveis agora.':'Sem pedidos disponíveis agora.'}</Copy>}
     {home.sections.map(({ title, stores: list, editorial }, index) => {
       return <View key={title}>
         <View style={design.line}>
           <Copy kind="head" style={{ flex: 1, fontSize: 27, lineHeight: 32, letterSpacing: -1.15 }}>{title}</Copy>
-          {!index && <Pressable accessibilityRole="button" accessibilityLabel="Guia local" onPress={() => explore('Guia')}
+          {guideStudy && !index && <Pressable accessibilityRole="button" accessibilityLabel="Guia local" onPress={() => explore('Guia')}
             style={[design.line, design.touch]}>
             <Copy kind="label" color={p.accentText}>Ver Guia</Copy>
             <KomaIcon name="arrow" size={17} color={p.accentText} />
@@ -147,11 +147,11 @@ function CityHome() {
     {!home.sections.length && <>
       <Copy live>{category && !query ? 'Sem restaurantes desta categoria aqui.' : 'Nenhum restaurante encontrado em ' + city + '.'}</Copy>
       <Action label="Limpar busca e filtros" onPress={() => { setQuery(''); setCategory(''); }} />
-      <Action label="Ver Guia" icon="explore" onPress={() => explore('Guia')} />
+      {guideStudy && <Action label="Ver Guia" icon="explore" onPress={() => explore('Guia')} />}
     </>}
     {!home.filtered && (savedIds.length
       ? <LineLink icon="bookmark" label={'Quero Provar (' + savedIds.length + ')'} onPress={() => push({ type: 'saved' })} />
-      : <LineLink icon="explore" label="Roteiros e coleções" onPress={() => explore('Coleções')} />)}
+      : guideStudy && <LineLink icon="explore" label="Roteiros e coleções" onPress={() => explore('Coleções')} />)}
   </ScrollView>;
 }
 
@@ -189,9 +189,9 @@ function CuisineButton({ item, selected, onPress }: {
 }
 
 export function Club() {
-  const { push, explore, p } = useStudio();
+  const { push, explore, p, guideStudy, visibleCatalog, navigate } = useStudio();
   const { city } = usePrototype();
-  const club = buildPrototypeClubHome(city, catalog);
+  const club = buildPrototypeClubHome(city, visibleCatalog);
   const uncovered = club.state === 'uncovered';
   return <Page>
     <View style={{ borderColor: p.textPrimary, borderWidth: 2, padding: 5 }}>
@@ -211,6 +211,6 @@ export function Club() {
       <Copy kind="meta">Só resgates confirmados contam como economia. Nenhum registrado.</Copy>
     </Details>
     {uncovered ? <Action label="Consultar outra cidade" primary icon="pin" onPress={() => push({ type: 'city' })} />
-      : <Action label="Explorar o Guia" primary icon="explore" onPress={() => explore('Guia')} />}
+      : <Action label={guideStudy?'Explorar o Guia':'Ver restaurantes'} primary icon={guideStudy?'explore':'restaurant'} onPress={() => guideStudy?explore('Guia'):navigate('/')} />}
   </Page>;
 }

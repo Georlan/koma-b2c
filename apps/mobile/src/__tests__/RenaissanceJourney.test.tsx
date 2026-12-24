@@ -92,13 +92,13 @@ jest.mock('expo-haptics', () => ({
 const routes = ['index', 'explorar', 'clube', 'registrar', 'perfil', 'pedidos'].map(name => ({ key: name, name }));
 const pages = [Home, Explore, Club, Diary, Profile, Orders];
 
-function Lab({ initial = 0 }: { initial?: number }) {
+function Lab({ initial = 0, guideStudy=true }: { initial?: number; guideStudy?: boolean }) {
   const [index, setIndex] = useState(initial);
   const Screen = pages[index];
   mockNavigate = route => setIndex(routes.findIndex(tab => tab.name === (route.replace('/', '') || 'index')));
   const state = { index, routes } as BottomTabBarProps['state'];
   const navigation = { navigate: mockNavigate, emit: () => ({}) } as unknown as BottomTabBarProps['navigation'];
-  return <PrototypeProvider><Session>
+  return <PrototypeProvider><Session guideStudy={guideStudy}>
     <Screen />
     <Dock state={state} navigation={navigation} />
     <Panels />
@@ -1137,3 +1137,33 @@ test('morph sem geometria nativa válida usa fade e volta pelo Back sem alterar 
   expect(screen.getByDisplayValue('Smash')).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: /Ver sacola/ })).toBeNull();
 }, 20_000);
+
+test('Renaissance padrão mostra apenas parceiros; o morph e a carteira não dependem do Guia', async () => {
+  await render(<Lab guideStudy={false} />);
+  expect(screen.getAllByRole('tab').map(button => button.props.accessibilityLabel)).toEqual(['Início','Clube','Diário','Perfil']);
+  expect(screen.queryByRole('button',{name:'Abrir mapa'})).toBeNull();
+  expect(screen.queryByRole('button',{name:'Guia local'})).toBeNull();
+  expect(screen.queryByText('Roteiros e coleções')).toBeNull();
+  await fill('Buscar restaurante ou cozinha','Café Aloa');
+  expect(screen.getByText(/Nenhum restaurante encontrado/)).toBeOnTheScreen();
+  await fill('Buscar restaurante ou cozinha','');
+  await tap(/Ver cardápio de Brasa do Vale Burger/);
+  expect(screen.queryByRole('button',{name:'Conteúdo'})).toBeNull();
+  await fill('Buscar no cardápio','Smash');
+  await tap(/Smash Duplo da Casa.*Ver detalhes/);
+  expect(screen.getByTestId('dish-morph-dialog')).toBeOnTheScreen();
+  await tap('Fechar detalhes do prato');
+  expect(screen.getByDisplayValue('Smash')).toBeOnTheScreen();
+  await tap('Voltar');
+  await tab('Perfil');
+  expect(screen.queryByRole('button',{name:'Coleções'})).toBeNull();
+  await tap('Formas de pagamento');
+  expect(within(screen.getByTestId('renaissance-panels')).getByText('Formas de pagamento')).toBeOnTheScreen();
+}, 20_000);
+
+test('rota Expo antiga de Explorar retorna à Home padrão sem montar o Guia', async () => {
+  await render(<Lab initial={1} guideStudy={false}/>);
+  await waitFor(()=>expect(screen.getByRole('tab',{name:'Início'}).props.accessibilityState.selected).toBe(true));
+  expect(screen.queryByText('Guia local')).toBeNull();
+  expect(screen.getByLabelText('Buscar restaurante ou cozinha')).toBeOnTheScreen();
+});

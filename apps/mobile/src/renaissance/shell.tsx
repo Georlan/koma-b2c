@@ -29,7 +29,7 @@ const destinations = [
 ] as const;
 
 export function Dock({ state, navigation }: Pick<BottomTabBarProps, 'state' | 'navigation'>) {
-  const { p, theme, navigate, panel, explore } = useStudio();
+  const { p, theme, navigate, panel, explore, guideStudy } = useStudio();
   const inks = RENAISSANCE_HOME_INKS[theme];
   const [reducedMotion, setReducedMotion] = useState(useReducedMotion());
   useEffect(() => {
@@ -52,7 +52,7 @@ export function Dock({ state, navigation }: Pick<BottomTabBarProps, 'state' | 'n
       <KomaIcon name="chevron" color={p.actionText} size={18} />
     </Pressable>}
     <View style={{ flexDirection: 'row', width: '100%', maxWidth: 680, alignSelf: 'center' }}>
-      {destinations.map(([name, label, icon]) => {
+      {destinations.filter(([name])=>guideStudy||name!=='explorar').map(([name, label, icon]) => {
         const route = state.routes.find(tab => tab.name === name);
         return <DockItem key={name} name={icon} label={label} selected={current === name} center={name === 'clube'}
           reducedMotion={reducedMotion}
@@ -141,12 +141,12 @@ export function Panels() {
 }
 
 function Navigator() {
-  const { p, sessionId } = useStudio();
+  const { p, sessionId, guideStudy } = useStudio();
   return <>
     <Tabs key={sessionId} backBehavior="history" tabBar={props => <Dock {...props} />}
       screenOptions={{ headerShown: false, animation: 'none', sceneStyle: { backgroundColor: p.page } }}>
       <Tabs.Screen name="index" options={{ title: 'Início' }} />
-      <Tabs.Screen name="explorar" options={{ title: 'Explorar' }} />
+      <Tabs.Screen name="explorar" options={guideStudy ? { title: 'Explorar' } : { title: 'Explorar', href:null }} />
       <Tabs.Screen name="clube" options={{ title: 'Clube' }} />
       <Tabs.Screen name="registrar" options={{ title: 'Diário' }} />
       <Tabs.Screen name="perfil" options={{ title: 'Perfil' }} />

@@ -47,14 +47,14 @@ export function Detail({ store, itemId, heroRef, heroHidden }: Props & { itemId:
 }
 
 export function Restaurant({ store }: Props) {
-  const { theme, identity, favorite, prefs, push, explore, p, savePlace, panel } = useStudio();
+  const { theme, identity, favorite, prefs, push, explore, p, savePlace, panel, guideStudy } = useStudio();
   const { savedIds, city } = usePrototype();
   const openingDish = useRef(false);
   useEffect(() => {
     if (panel?.type === 'store' && panel.store.id === store.id) openingDish.current = false;
   }, [panel, store.id]);
   const [section, setTab] = useState<RestaurantSection>();
-  const sheet = restaurantSheet(store, section);
+  const sheet = restaurantSheet(store, !guideStudy&&section==='Conteúdo'?undefined:section);
   const tab = sheet.selected;
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('Todas');
@@ -64,7 +64,7 @@ export function Restaurant({ store }: Props) {
   const state = getHomeRestaurantRow(store);
   const outside = city !== 'Todas as cidades' && city !== store.city && state.availability === 'pedidos';
   const info = restaurantCommercialInfo(store);
-  const reels = discoveryFeed([store], store.city, prefs.discovery.blocked);
+  const reels = guideStudy?discoveryFeed([store], store.city, prefs.discovery.blocked):[];
   const reviews = privateReviews(identity, store.id);
   const menu = filterRestaurantMenu(store.menu, category, query);
   const categories = menuCategories(store.menu);
@@ -87,7 +87,7 @@ export function Restaurant({ store }: Props) {
     {!sheet.hasMenu && sheet.directions && <Action icon="pin" label="Como chegar" primary onPress={() => {
       if (sheet.directions) void Linking.openURL(sheet.directions).catch(() => Alert.alert('Como chegar', 'Não foi possível abrir o mapa.'));
     }} />}
-    <Rail>{sheet.sections.map(item => {
+    <Rail>{sheet.sections.filter(item=>guideStudy||item!=='Conteúdo').map(item => {
       const primary = item === 'Cardápio' && sheet.canOrder && !outside;
       return <Pressable key={item} accessibilityLabel={item} accessibilityRole="button"
         accessibilityState={{ selected: tab === item }} onPress={() => setTab(item)}

@@ -188,7 +188,7 @@ function History() {
 }
 
 export function Orders() {
-  const { explore } = useStudio();
+  const { explore,navigate,guideStudy } = useStudio();
   const { bag, simulations: { receipts, archive } } = usePrototype();
   return <Page orders>
     {bag && <Cart />}
@@ -196,7 +196,7 @@ export function Orders() {
       <Copy kind="title">Pedidos</Copy>
       <Impressao size={172} />
       <Copy>Sacola vazia.</Copy>
-      <Action label="Explorar restaurantes" primary onPress={() => explore('Guia')} />
+      <Action label="Explorar restaurantes" primary onPress={() => guideStudy?explore('Guia'):navigate('/')} />
     </View>}
     {!!receipts.length && <History key={receipts[0].order.order_id} />}
     {!!archive.length && <View style={design.group}>

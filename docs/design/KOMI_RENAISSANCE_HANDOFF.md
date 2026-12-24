@@ -105,6 +105,6 @@ Na prévia Renaissance Web e Expo, o toque em Explorar abre o Guia, sem montar p
 
 ### Guia da Cidade fora da navegação padrão
 
-A Home web Renaissance mostra parceiros do catálogo sintético e não oferece Guia, mapa avulso ou atalhos de coleções. A dock tem Início, Clube, Diário e Perfil. Links antigos do Guia ou para fichas avulsas retornam à Home sem zerar sacola e preferências. Estudos históricos seguem acessíveis, só em desenvolvimento ou CI explicitamente habilitado, por `?estudo-guia=1`; não são uma oferta de publicação de lugares. Esta mudança não migra o APK nem a rota legada `/app`.
+A Home Renaissance Web e Expo mostra parceiros do catálogo sintético e não oferece Guia, mapa avulso ou atalhos de coleções. A dock tem Início, Clube, Diário e Perfil. Links antigos do Guia ou para fichas avulsas retornam à Home sem zerar sacola e preferências. Estudos históricos seguem acessíveis na Web, só em desenvolvimento ou CI explicitamente habilitado, por `?estudo-guia=1`. No Expo, a build isolada Renaissance permite o estudo somente com `EXPO_PUBLIC_KOMI_RENAISSANCE_GUIDE_STUDY=1` e a liberação QA existente; a rota antiga volta à Home por padrão. O motor do Morphing Dialog e a carteira de teste permanecem iguais. Não há publicação de lugares, distribuição de APK ou mudança da rota legada `/app`.
 
 O convite mantém a animação de toque aprovada. Em repouso, só o brilho atravessa a pílula depois do salto da Marmitinha, sem mover o alvo, e fica estático com movimento reduzido.

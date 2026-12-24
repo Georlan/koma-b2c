@@ -28,6 +28,7 @@ import { Action, Copy, design, Details, Field, LineLink, Page, Rail, StoreRow } 
 
 import { Stamp } from './badge-art';
 import { JournalCalendar } from './journal-calendar';
+import { AlbumChapters, FavoritePages, FlavorPage } from './identity-caderno';
 import { journalMonthPage, journalMonths } from './journal-month';
 
 function Avatar() {
@@ -85,31 +86,26 @@ export function Profile() {
   return <Page register orders>
     <Avatar />
     <View>
-      <Copy kind="kicker">Minha conta</Copy>
+      <Copy kind="kicker">Sua conta</Copy>
       <LineLink label="Meus pedidos" accessibilityLabel="Pedidos" icon="orders" onPress={() => navigate('/pedidos')} />
       <LineLink label="Formas de pagamento" icon="payment" hint={prefs.demoPaymentCards.length ? String(prefs.demoPaymentCards.length) : undefined} onPress={() => push({type:'payments'})}/>
       <LineLink label="Meus endereços" icon="pin" onPress={()=>setAddressOpen(true)}/>
     </View>
-    <Copy kind="kicker">Meu caderno</Copy>
-    <Showcase />
-    <Atlas profile />
+    <Copy kind="kicker">Seu caderno</Copy>
     <View>
-      <LineLink label="Quero Provar" hint={String(savedIds.length)} accessibilityLabel={'Quero Provar (' + savedIds.length + ')'}
+      <LineLink label="Diário" icon="journal" hint={identity.entries.length ? identity.entries.length+' memórias' : 'Escreva a primeira página'} onPress={()=>navigate('/registrar')}/>
+      <LineLink label="DNA gastronômico" accessibilityLabel="Meu DNA" hint={getTaste(identity).ready?'Sua paleta':'Em formação'} onPress={()=>push({type:'taste'})}/>
+      <LineLink label="Passaporte" hint={getTaste(identity).cities.length?getTaste(identity).cities.length+' cidades':'Páginas por preencher'} onPress={()=>push({type:'passport'})}/>
+      <LineLink label="Insígnias" hint={identity.awards.length?identity.awards.length+' conquistadas':'Comece seu caderno'} onPress={()=>push({type:'badges'})}/>
+      <Showcase/>
+    </View>
+    <View>
+      <LineLink label="Quero Provar" hint={savedIds.length ? String(savedIds.length) : "Guarde onde quer experimentar"} accessibilityLabel={'Quero Provar (' + savedIds.length + ')'}
         icon="bookmark" onPress={() => push({ type: 'saved' })} />
-      <Details label="Favoritos" hint={String(favorites)} icon="star">
-        <Copy kind="kicker">Restaurantes · {identity.favoriteStores.length}/4</Copy>
-        {identity.favoriteStores.map(id => {
-          const store = visibleCatalog.find(item => item.id === id);
-          return store && <StoreRow key={store.id} store={store} />;
-        })}
-        <Copy kind="kicker">Pratos · {identity.favoriteDishes.length}/4</Copy>
-        {identity.favoriteDishes.map(key => {
-          const dish = getJournalDish(key);
-          return dish && visibleCatalog.some(item => item.id === dish.restaurant.id) &&
-            <LineLink key={key} label={dish.item.name} icon="star" onPress={() => push({ type: 'dish', store: dish.restaurant, itemId: dish.item.id })} />;
-        })}
-        {!favorites && <Copy kind="meta">Use a estrela no lugar ou prato que você mais gosta.</Copy>}
+      <Details label="Favoritos" hint={favorites?String(favorites):'Escolha seus quatro'} icon="star">
+        <FavoritePages/>
       </Details>
+      <Copy kind="meta">Favoritos são o que você já ama. Quero Provar é o que ainda quer experimentar.</Copy>
       {guideStudy && <LineLink label="Coleções" icon="explore" onPress={() => explore('Coleções')} />}
     </View>
     <View>
@@ -321,31 +317,24 @@ function RecordRow({ entry }: { entry: JournalEntry }) {
 function Almanac() {
   const { identity } = useStudio();
   const [requested, choose] = useState<string>();
-  const { year, years, card, months } = yearInReview(identity, requested);
+  const { year, years, card, entries } = yearInReview(identity, requested);
   return <Details label="Meu ano à mesa" hint={year}>
     {years.length > 1 && <View style={design.wrap}>
       {years.map(y => <Action small label={y} key={y} selected={y === year} onPress={() => choose(y)} />)}
     </View>}
+    {!!entries.length && <View style={[design.block, { backgroundColor: inks.ink }]}>
+      <Copy kind="kicker" color={inks.mint}>Almanaque · {year}</Copy>
+      <Copy kind="title" color={inks.paper}>{entries.length} {entries.length===1?'memória':'memórias'}</Copy>
+    </View>}
+    <AlbumChapters entries={entries}/>
     {card ? <>
-      <View style={[design.block, { backgroundColor: inks.ink }]}>
-        <Copy kind="kicker" color={inks.mint}>Almanaque · {card.year}</Copy>
-        <Copy kind="title" color={inks.paper}>{card.visits} registros</Copy>
-        <View accessible accessibilityLabel={months.map((count, i) => 'Mês ' + (i + 1) + ', ' + count).join('. ')}
-          style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4 }}>
-          {months.map((count, i) => <View key={i} style={{ flex: 1, gap: 4, alignItems: 'center' }}>
-            <View style={{ backgroundColor: inks.mint, height: count ? 52 * count / Math.max(...months) : 2, width: '85%' }} />
-            <Copy kind="meta" color={inks.paper}>{'JFMAMJJASOND'[i]}</Copy>
-          </View>)}
-        </View>
-        <Copy color={inks.paper}>{card.places} {card.places === 1 ? 'lugar' : 'lugares'} · {card.cities} {card.cities === 1 ? 'cidade' : 'cidades'}</Copy>
-        {!!card.flavors.length && <Copy color={inks.mint}>{card.flavors.join(' · ')}</Copy>}
-      </View>
+      <Copy kind="meta">O resumo compartilhado não leva nomes, notas ou fotos privadas.</Copy>
       <Action label="Compartilhar resumo" onPress={() => sharePublic([
         'Almanaque ' + card.year, card.visits + ' registros',
         card.places + (card.places === 1 ? ' lugar' : ' lugares'),
         card.cities + (card.cities === 1 ? ' cidade' : ' cidades'), ...card.flavors,
       ].join(' · '))} />
-    </> : <Copy kind="meta">Faça dois registros no mesmo ano para abrir o Almanaque.</Copy>}
+    </> : <Copy kind="meta">Faça dois registros no mesmo ano para compartilhar o resumo.</Copy>}
   </Details>;
 }
 
@@ -536,23 +525,11 @@ function RatingStar({ n, rating, onPress }: { n: number; rating: number | null; 
 }
 
 export function Taste() {
-  const { identity, p, push, guideStudy } = useStudio();
+  const { identity, push, guideStudy } = useStudio();
   const taste = getTaste(identity);
   return <>
     <Copy kind="title">DNA gastronômico</Copy>
-    {!taste.ready ? <>
-      <Copy kind="head">Em formação · {taste.tagged}/3</Copy>
-      <Copy>Marque sabores em três experiências para visualizar seu perfil. Você pode completar registros anteriores.</Copy>
-    </> : <>
-      <Copy kind="head">Sabores mais lembrados</Copy>
-      <Copy kind="meta">Frequência nas {taste.tagged} experiências em que você marcou sabores.</Copy>
-      {taste.flavors.map(({ name, count }) => <View key={name} style={{ gap: 6 }}>
-        <Copy kind="label">{name} · {count}</Copy>
-        <View style={{ backgroundColor: p.raised, borderRadius: 5 }}>
-          <View style={{ height: 10, width: `${100 * count / taste.tagged}%`, borderRadius: 5, backgroundColor: p.actionBg }} />
-        </View>
-      </View>)}
-    </>}
+    <FlavorPage/>
     {!!taste.categories.length && <Copy kind="head">{guideStudy?'Cozinhas do Guia':'Cozinhas das visitas'}</Copy>}
     {taste.categories.map(entry => <Copy key={entry.name}>{entry.name} · {entry.count}</Copy>)}
     <Action label="Registrar experiência" icon="journal" onPress={() => push({ type: 'register' })} />

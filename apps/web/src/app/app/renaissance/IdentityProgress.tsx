@@ -7,6 +7,9 @@ import {
 } from '@koma-b2c/domain/identity-engine';
 import { formatVisitDate } from '@koma-b2c/domain/prototype-journal';
 import { LinkRow } from './common';
+import { flavorAxes } from '@koma-b2c/domain/identity-caderno';
+import { yearInReview } from '@koma-b2c/domain/year-in-review';
+import { IdentityMemoryChapters } from './IdentityMemoryChapters';
 import { Mar } from './IdentityPrint';
 import { useKomi } from './context';
 
@@ -178,25 +181,22 @@ export function BadgeGallery() {
   </div>;
 }
 
-function Flower({ taste }: { taste: ReturnType<typeof getTaste> }) {
-  // Seven fixed axes. Only explicit selections fill a petal. One record can carry multiple flavors.
-  return <svg className="ki-flower" viewBox="-86 -86 172 172" aria-hidden="true">
-    {FLAVORS.map((flavor, index) => {
-      const count = taste.flavors.find(item => item.name === flavor)?.count ?? 0;
-      return <g key={flavor} transform={'rotate(' + (index * 360 / FLAVORS.length) + ')'}>
-        <path d="M0 -11Q-35 -42 0 -80Q35 -42 0 -11Z" fill="none" strokeWidth="1.8" stroke="currentColor"/>
-        <path d="M0 -11Q-26 -42 0 -72Q26 -42 0 -11Z" fill={count ? 'var(--koma-r-' + ['corn','pistachio','orange'][index % 3] + ')' : 'none'}
-          stroke="currentColor" strokeWidth="1.2" transform={count ? 'scale(' + (.65 + .35 * Math.sqrt(count / taste.tagged)) + ')' : undefined}/>
-        <path d="M0 -13V-59M0 -32L9 -44M0 -32L-9 -44M0 -43L6 -53M0 -43L-6 -53M0 -23L7 -32M0 -23L-7 -32"
-          fill="none" stroke={count ? 'var(--koma-r-black)' : 'currentColor'} strokeWidth="1.3"/>
-        <g transform="rotate(25.71)" fill="currentColor">
-          <path d="M0 -27L-2.3 -57L0 -66L2.3 -57Z"/><circle cy="-72" r="2.7"/>
-        </g>
-      </g>;
+function FlavorRadar({ axes, tagged }: { axes: ReturnType<typeof flavorAxes>['axes']; tagged: number }) {
+  const point=(index:number,radius:number)=> {
+    const angle=index * Math.PI * 2 / axes.length - Math.PI / 2;
+    return [Math.cos(angle)*radius,Math.sin(angle)*radius] as const;
+  };
+  const ring=(ratio:number)=>axes.map((_,index)=>point(index,ratio*78).join(',')).join(' ');
+  const data=axes.map((axis,index)=>point(index,78*axis.count/tagged).join(',')).join(' ');
+  return <svg className="ki-radar" viewBox="-135 -116 270 232" role="img" aria-label="Frequência dos sabores nos registros marcados">
+    {[.25,.5,.75,1].map(ratio=><polygon key={ratio} points={ring(ratio)} fill="none" stroke="var(--koma-r-line)" />)}
+    {axes.map((axis,index)=>{
+      const [x,y]=point(index,78),[lx,ly]=point(index,96);
+      return <g key={axis.name}><line x1={0} y1={0} x2={x} y2={y} stroke="var(--koma-r-line)"/>
+        <text x={lx} y={ly+4} textAnchor="middle" fill="currentColor" fontSize={11}>{axis.name}</text></g>;
     })}
-    <circle r="14" fill="var(--koma-r-palm)" stroke="currentColor" strokeWidth="1.6"/>
-    <circle r="10" fill="var(--koma-r-corn)"/>
-    <circle r="5" fill="var(--koma-r-palm)"/>
+    <polygon points={data} fill="var(--koma-r-accent)" fillOpacity=".18" stroke="var(--koma-r-accent)" strokeWidth={2.5}/>
+    {axes.map((axis,index)=>{const [x,y]=point(index,78*axis.count/tagged);return <circle key={axis.name} cx={x} cy={y} r={3} fill="var(--koma-r-accent)"/>;})}
   </svg>;
 }
 
@@ -231,69 +231,43 @@ function Duo() {
 
 function Retrospective() {
   const { identity, go } = useKomi();
-  const years = [...new Set(identity.entries.map(entry => entry.date.slice(0, 4)))].sort().reverse();
-  const [year, setYear] = useState(years[0]);
-  const entries = identity.entries.filter(entry => entry.date.startsWith(year)).reverse().sort((a,b) => a.date.localeCompare(b.date));
-  const taste = getTaste({ ...identity, entries });
+  const [requested, setYear] = useState<string>();
+  const { year, years, entries, taste, repeats } = yearInReview(identity, requested);
   return <div className="kr-stack">
-    <h1 className="kr-title">Retrospectiva</h1>
+    <div><span className="kr-label">Seu caderno · memórias</span><h1 className="kr-title">Retrospectiva</h1></div>
     {years.length > 1 && <div className="ki-chips">{years.map(y => <button key={y} aria-pressed={year === y} onClick={() => setYear(y)}>{y}</button>)}</div>}
-    {entries.length < 2 ? <div className="ki-empty ki-first">
-      <BadgeArt id="words"/>
-      <h2>Um ano de memórias</h2>
-      <p>Registre duas experiências no mesmo ano.</p>
-    </div> : <>
-      <article className="ki-year">
-        <div>
-          <span className="kr-label">Meu ano à mesa</span>
-          <h2>{year}</h2>
-          <p>{entries.length} registros no Diário</p>
-        </div>
-        <BadgeArt id={taste.cities.length > 1 ? 'sail' : 'words'}/>
-      </article>
-      <section className="ki-section">
-        <span className="kr-label">A primeira página · {formatVisitDate(entries[0].date)}</span>
-        <h2>{getJournalVisitName(entries[0])}</h2>
-        {entries[0].dishName && <p>{entries[0].dishName}</p>}
-      </section>
-      <section className="ki-section">
-        <h2>O que ficou</h2>
-        {taste.cities.length > 0 && <p>Cidades do Diário — {taste.cities.join(', ')}.</p>}
-        {taste.ready && <p>Sabores marcados — {taste.flavors.map(f => f.name).join(', ')}.</p>}
-        <p>Você marcou “Repetiria” em {entries.filter(e => identity.details[e.id]?.repeat).length} de {entries.length} registros.</p>
-      </section>
-    </>}
-    <button className="kr-btn" onClick={() => go('journal')}>Ver Diário</button>
+    {entries.length>0 && <article className="ki-album-cover">
+      <span className="kr-label">Meu ano à mesa</span><h2>{year}</h2>
+      <p>{entries.length} {entries.length===1?'memória':'memórias'}{taste.cities.length>0?' · '+taste.cities.join(', '):''}</p>
+      {repeats>0 && <small>{repeats} {repeats===1?'experiência que repetiria':'experiências que repetiria'}</small>}
+    </article>}
+    <IdentityMemoryChapters identity={identity} entries={entries}/>
+    <button className="kr-btn" onClick={() => go(entries.length?'journal':'register')}>{entries.length?'Ver Diário':'Registrar primeira experiência'}</button>
   </div>;
 }
 
 export function TasteProfile() {
-  const { identity, go, route } = useKomi();
+  const { identity, go, route, guideStudy } = useKomi();
   if (route.id === 'duo') return <Duo/>;
   if (route.id === 'year') return <Retrospective/>;
-  const taste = getTaste(identity);
+  const taste = getTaste(identity), { axes, tagged, ready } = flavorAxes(identity);
   return <div className="kr-stack">
-    <h1 className="kr-title">DNA gastronômico</h1>
-    <div className="ki-taste">
-      <Flower taste={taste}/>
-      <div>
-        <span className="kr-label">Do seu Diário</span>
-        <h2>{taste.ready ? 'Sua paleta' : 'Em formação'}</h2>
-        <p>{taste.tagged}{!taste.ready && ' de 3'} registros com sabores</p>
-      </div>
-    </div>
-    {taste.flavors.length > 0 && <section className="ki-section">
-      <h2>Sabores marcados</h2>
-      {taste.flavors.map(({ name, count }) => <div className="ki-bar" key={name}>
-        <span>{name}</span><meter min={0} max={taste.tagged} value={count} aria-label={name}/><strong>{count}</strong>
-      </div>)}
-    </section>}
-    {!taste.ready && <>
-      <p>Marque sabores no Diário para preencher as pétalas.</p>
-      <button className="kr-btn" onClick={() => go('register', 'flavors')}><PencilLine size={18}/>Registrar sabores</button>
-    </>}
+    <div><span className="kr-label">Seu caderno · descobertas</span><h1 className="kr-title">DNA gastronômico</h1></div>
+    {!ready ? <article className="ki-dna-paper">
+      <span className="kr-label">Do seu Diário</span>
+      <h2>Sua primeira página de sabores</h2>
+      <p>{tagged ? tagged+(tagged===1?' registro com sabores':' registros com sabores')+' · mínimo de 3 para desenhar sua paleta.' : 'Ainda não há sabores marcados. O desenho nasce das suas escolhas.'}</p>
+      <div className="ki-dna-lines">{axes.map(axis=><span key={axis.name}>{axis.name}<i/></span>)}</div>
+    </article> : <article className="ki-dna-paper">
+      <span className="kr-label">O que você marcou</span><h2>Sua paleta</h2>
+      <p>{tagged} registros com sabores · contagem, não avaliação.</p>
+      <FlavorRadar axes={axes} tagged={tagged}/>
+      <div className="ki-radar-list">{axes.map(({name,count})=><div key={name}><span>{name}</span><strong>{count} de {tagged}</strong></div>)}</div>
+      <small>Um registro pode ter vários sabores. O desenho não prevê seu gosto nem mede afinidade com restaurantes.</small>
+    </article>}
+    {!ready && <button className="kr-btn" onClick={() => go('register', 'flavors')}><PencilLine size={18}/>Registrar sabores</button>}
     {taste.categories.length > 0 && <section className="ki-section">
-      <h2>Cozinhas do Guia</h2>
+      <h2>{guideStudy?'Cozinhas do Guia':'Cozinhas das visitas'}</h2>
       {taste.categories.map(category => <div key={category.name} className="kr-row kr-spread">{category.name}<strong>{category.count}</strong></div>)}
     </section>}
     <div>

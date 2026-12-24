@@ -204,7 +204,7 @@ test('visita manual mantém rascunho em falha, preserva conquistas e não se tor
   await render(<Lab initial={3} />);
   expect(screen.getByText('Casquinha crocante.')).toBeOnTheScreen();
   await tap('Meu DNA');
-  expect(screen.getByText('Em formação · 1/3')).toBeOnTheScreen();
+  expect(screen.getByText('1 registro com sabores · mínimo de 3 para desenhar sua paleta.')).toBeOnTheScreen();
   await tap('Voltar');
   await tap('Insígnias');
   await tap('Da terra, conquistada');
@@ -245,7 +245,7 @@ test('controle de vídeo, intenção compartilhada e moderação local não alte
   expect(screen.getByText('Cores do almoço')).toBeOnTheScreen();
   await tab('Perfil');
   await tap('Favoritos');
-  expect(screen.getByText('Restaurantes · 0/4')).toBeOnTheScreen();
+  expect(screen.getByText('Restaurantes favoritos')).toBeOnTheScreen();
   await tap('Quero Provar (1)');
   expect(screen.getByText('Brasa do Vale Burger')).toBeOnTheScreen();
   await tap('Voltar');
@@ -1223,3 +1223,25 @@ test('Diário mostra foto local existente e não inventa imagem para registro se
   await fireEvent(image, 'error', { nativeEvent: { error: 'Indisponível' } });
   expect(screen.queryByTestId('journal-record-photo')).toBeNull();
 }, 15_000);
+
+test('ordem dos favoritos no caderno Expo persiste sem mudar as escolhas', async () => {
+  const app=await render(<Lab initial={0} guideStudy={false}/>);
+  await tap(/Ver cardápio de Brasa do Vale Burger/);
+  await tap('Favoritar');
+  await tap('Voltar');
+  await tap(/Ver cardápio de Marmitaria Raiz/);
+  await tap('Favoritar');
+  await tap('Voltar');
+  await tab('Perfil');
+  await tap('Favoritos');
+  await tap('Editar ordem de restaurantes favoritos');
+  await tap('Mover Marmitaria Raiz para cima');
+  await tap('Salvar ordem');
+  expect(screen.getByText('Ordem dos favoritos salva')).toBeOnTheScreen();
+  expect([...mockFiles.values()].some(raw=>raw.includes('"favoriteStores":["rest-02","rest-01"]'))).toBe(true);
+  await app.unmount();
+  await render(<Lab initial={4} guideStudy={false}/>);
+  await tap('Favoritos');
+  await tap('Editar ordem de restaurantes favoritos');
+  expect(screen.getByRole('button',{name:'Mover Marmitaria Raiz para cima'})).toBeDisabled();
+});

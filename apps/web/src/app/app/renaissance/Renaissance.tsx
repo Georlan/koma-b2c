@@ -16,6 +16,7 @@ import { KomiContext, SessionContext, type Destination, type Screen, useKomi, us
 import { titles, DEVICE, EMPTY_DATA, dataKey, profiles, readData, type Member, type Data } from './storage';
 import { playCue } from './IdentitySound';
 import { LinkRow, Sheet } from './common';
+import { DISH_MORPH_HISTORY } from './DishMorphDialog';
 import '@koma-b2c/design-tokens/renaissance.css';
 import './renaissance.css';
 import { Home, HomeSkeleton } from './Home';
@@ -243,6 +244,11 @@ function App({seed,setSeed}:{seed:Seed;setSeed:(s:Seed)=>void}){
     const next={screen,id,item,query};
     if (screen===route.screen && id===route.id && item===route.item && query===route.query) {restore(0,0);return;}
     const depth = history.state?.krDepth ?? 0;
+    if(history.state?.[DISH_MORPH_HISTORY]) {
+      // A full destination replaces the temporary same-URL dish entry.
+      history.replaceState({krDepth:depth,krRoute:next},'',address(next));
+      show(next);return;
+    }
     const first = route.screen==='welcome';
     if(first) {
       try {localStorage.setItem(DEVICE+':welcome','1');} catch {notify('Preferência disponível apenas nesta sessão.');}

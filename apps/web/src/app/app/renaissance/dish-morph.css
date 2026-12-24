@@ -1,0 +1,45 @@
+/* Store menu → dish: only isolated elements animate. The page underneath stays put. */
+.kr-dish-morph{
+  width:min(calc(100vw - 24px),500px);max-width:100%;max-height:calc(100dvh - 24px);
+  margin:auto;position:fixed;inset:0;padding:0;border:0;overflow:visible;
+  background:transparent;color:var(--koma-r-ink);font:inherit;
+}
+.kr-dish-morph::backdrop{background:var(--koma-r-dim);animation:kr-dish-dim 300ms ease-out both}
+.kr-dish-morph[data-phase=closing]::backdrop{animation:kr-dish-undim 240ms ease-out both}
+@keyframes kr-dish-dim{from{opacity:0}to{opacity:1}}
+@keyframes kr-dish-undim{from{opacity:1}to{opacity:0}}
+.kr-dish-morph-surface{
+  position:absolute;inset:0;pointer-events:none;transform-origin:top left;
+  border-radius:20px;background:var(--koma-r-paper);border:1px solid var(--koma-r-line);
+}
+.kr-dish-morph-panel{
+  position:relative;display:grid;grid-template-rows:auto minmax(0,1fr);
+  max-height:calc(100dvh - 24px);min-width:0;
+}
+.kr-dish-morph-header{position:relative;display:grid;gap:0;min-width:0}
+.kr-dish-morph-photo{
+  height:clamp(114px,34vw,200px);transform-origin:top left;
+  overflow:hidden;display:flex;align-items:center;justify-content:center;background:var(--koma-r-tint);color:var(--koma-r-accent);
+  border-radius:19px 19px 0 0;
+}
+.kr-dish-morph-photo img{width:100%;height:100%;min-width:0;min-height:0;object-fit:cover;object-position:center 55%}
+.kr-dish-morph-photo .kr-lunch{height:94%;width:auto}
+.kr-dish-morph-photo>svg:not(.kr-lunch){width:46px;height:46px}
+.kr-dish-morph .kr-dish-morph-title{
+  margin:14px 16px 6px;transform-origin:top left;
+  font:710 clamp(23px,6.5vw,30px)/1.08 var(--koma-r-serif);letter-spacing:-.035em;
+  text-align:left;
+}
+.kr-dish-morph .kr-dish-morph-close{
+  position:absolute;right:9px;top:9px;color:var(--koma-r-ink);background:var(--koma-r-paper);
+  border:1px solid var(--koma-r-line);z-index:2;
+}
+.kr-dish-morph-body{display:grid;min-height:0;max-height:100%;min-width:0;padding:0 14px 12px}
+.kr-dish-morph-body .kr-dish-in-sheet{height:auto;min-height:0;max-height:60dvh;grid-template-rows:minmax(0,1fr) auto;gap:6px}
+.kr-dish-morph-body .kr-dish-in-sheet .kr-page{padding:4px 2px 10px;gap:10px}
+.kr-dish-morph-body .kr-dish-in-sheet .kr-floor{position:relative;inset:auto;justify-self:stretch;margin:3px 0 0;border-radius:12px;box-shadow:none}
+.kr-dish-morph-body .kr-add .kr-btn{border-radius:9px}
+.kr-dish-morph-body .kr-menu-variants{max-height:54dvh;padding:2px}
+.kr-dish-morph[data-phase=closing] .kr-dish-morph-panel{pointer-events:none}
+@media(max-height:660px){.kr-dish-morph-photo{height:105px}.kr-dish-morph .kr-dish-morph-title{margin-top:10px}}
+@media(prefers-reduced-motion:reduce){.kr-dish-morph::backdrop,.kr-dish-morph[data-phase=closing]::backdrop{animation:none}}

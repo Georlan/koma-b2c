@@ -3,7 +3,8 @@ import { View } from 'react-native';
 import { DEMO_PAYMENT_CARDS, readDemoPaymentCards, type DemoPaymentCardId } from '@koma-b2c/domain/prototype-payment-methods';
 import { KomaIcon } from '../components/KomaIcon';
 import { useStudio } from './context';
-import { Action, Copy, design, LineLink } from './ui';
+import { Action, Copy, design } from './ui';
+import { PaymentCardEditor } from './payment-card-editor';
 
 export function ProfilePayments() {
   const {prefs,commit,p}=useStudio();
@@ -11,14 +12,9 @@ export function ProfilePayments() {
   const [removing,setRemoving]=useState<DemoPaymentCardId>();
   const cards=DEMO_PAYMENT_CARDS.filter(card=>prefs.demoPaymentCards.includes(card.id));
   const available=DEMO_PAYMENT_CARDS.filter(card=>!prefs.demoPaymentCards.includes(card.id));
-  if(adding) return <View style={design.group}>
-    <Copy kind="title">Adicionar cartão de teste</Copy>
-    <Copy>Escolha uma opção fictícia. Não haverá cobrança nem dados financeiros reais.</Copy>
-    {available.map(card=><LineLink key={card.id} icon="payment" label={card.label} onPress={()=>{
-      if(commit({demoPaymentCards:readDemoPaymentCards([...prefs.demoPaymentCards,card.id])},undefined,'Cartão de teste adicionado.'))setAdding(false);
-    }}/>) }
-    <Action label="Cancelar" onPress={()=>setAdding(false)}/>
-  </View>;
+  if(adding) return <PaymentCardEditor available={available} onCancel={()=>setAdding(false)} onSave={id=>{
+    if(commit({demoPaymentCards:readDemoPaymentCards([...prefs.demoPaymentCards,id])},undefined,'Cartão de teste adicionado.'))setAdding(false);
+  }}/>;
   return <View style={design.group}>
     <Copy kind="kicker">Minha conta</Copy>
     <Copy kind="title">Formas de pagamento</Copy>

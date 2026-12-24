@@ -16,8 +16,8 @@ test('perfil mostra pagamentos, pedidos e endereços sem esconder ações no men
   await expect(main.getByText('Nenhum cartão de teste salvo')).toBeVisible();
   await main.getByRole('button',{name:'Adicionar cartão de teste'}).click();
   const dialog=page.getByRole('dialog',{name:'Adicionar cartão de teste'});
-  await expect(dialog.getByRole('textbox')).toHaveCount(0); // Nunca solicitar número ou CVV.
-  await dialog.getByRole('button',{name:/Visa de teste/}).click();
+  await dialog.getByRole('button',{name:'Preencher exemplo Visa'}).click();
+  await dialog.getByRole('button',{name:'Salvar cartão de teste'}).click();
   await expect(main.getByText('Visa de teste •••• 4242')).toBeVisible();
   await page.evaluate(()=>{const key='komi-renaissance:v1:guest';const data=JSON.parse(localStorage.getItem(key)||'{}');localStorage.setItem(key,JSON.stringify({...data,demoPaymentCards:['visa-demo','visa-demo','unknown-fixture']}));});
   await page.reload();
@@ -35,7 +35,8 @@ test('cartão fictício aparece no checkout e fica isolado por perfil',async({pa
   const main=page.getByRole('main');
   const label='Visa de teste •••• 4242';
   await main.getByRole('button',{name:'Adicionar cartão de teste'}).click();
-  await page.getByRole('dialog').getByRole('button',{name:/Visa de teste/}).click();
+  await page.getByRole('dialog').getByRole('button',{name:'Preencher exemplo Visa'}).click();
+  await page.getByRole('dialog').getByRole('button',{name:'Salvar cartão de teste'}).click();
   // Stored value is a whitelisted fixture ID, not financial data.
   expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('komi-renaissance:v1:guest')||'{}').demoPaymentCards)).toEqual(['visa-demo']);
   await page.goto('/app/renaissance#dish/rest-01/item-04');
@@ -65,5 +66,48 @@ for (const colorScheme of ['light','dark'] as const) {
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
     const axe=await new AxeBuilder({page}).include('.kr').withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
     expect(axe.violations.map(v=>[v.id,v.nodes.map(n=>n.target)])).toEqual([]);
+    await main.getByRole('button',{name:'Adicionar cartão de teste'}).click();
+    const dialog=page.getByRole('dialog',{name:'Adicionar cartão de teste'});
+    await expect(dialog.getByLabel('Número de teste')).toBeVisible();
+    const formAxe=await new AxeBuilder({page}).include('dialog[open]').withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
+    expect(formAxe.violations.map(v=>[v.id,v.nodes.map(n=>n.target)])).toEqual([]);
   });
 }
+
+test('formulário acompanha foco, gira no código e aceita somente cartões fictícios conhecidos',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/app/renaissance#profile/payments');
+  await page.getByRole('button',{name:'Adicionar cartão de teste'}).click();
+  const dialog=page.getByRole('dialog',{name:'Adicionar cartão de teste'});
+  const card=dialog.getByTestId('card-preview');
+  const number=dialog.getByLabel('Número de teste');
+  const save=dialog.getByRole('button',{name:'Salvar cartão de teste'});
+  await expect(save).toBeDisabled();
+  await number.fill('4111111111111111');
+  await expect(number).toHaveValue('');
+  await expect(dialog.getByRole('alert')).toContainText('exemplo');
+  await number.fill('4242424242424242');
+  await expect(number).toHaveValue('4242 4242 4242 4242');
+  await expect(card).toHaveAttribute('data-focus','number');
+  await expect(card).toContainText('4242 •••• •••• 4242');
+  await dialog.getByLabel('Titular fictício').fill('Pessoa QA');
+  await expect(card).toHaveAttribute('data-focus','holder');
+  await expect(card).toContainText('Pessoa QA');
+  await dialog.getByLabel('Mês de validade').selectOption('12');
+  await dialog.getByLabel('Ano de validade').selectOption({index:2});
+  const cvv=dialog.getByLabel('Código de teste');
+  await cvv.fill('123');
+  await expect(card).toHaveAttribute('data-side','back');
+  await expect(card).not.toContainText('123');
+  await expect(cvv).toHaveAttribute('type','password');
+  await expect(card).toHaveCSS('perspective','1000px');
+  await number.focus();
+  await expect(card).toHaveAttribute('data-side','front');
+  await expect(save).toBeEnabled();
+  await save.click();
+  await expect(page.getByText('Visa de teste •••• 4242')).toBeVisible();
+  const storage=await page.evaluate(()=>localStorage.getItem('komi-renaissance:v1:guest')||'');
+  expect(storage).toContain('visa-demo');
+  expect(storage).not.toContain('4242424242424242');
+  expect(storage).not.toContain('Pessoa QA');
+});

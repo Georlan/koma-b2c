@@ -3,6 +3,7 @@ import { CreditCard, LockKeyhole, Plus, Trash2, Wallet } from 'lucide-react';
 import { DEMO_PAYMENT_CARDS, readDemoPaymentCards, type DemoPaymentCardId } from '@koma-b2c/domain/prototype-payment-methods';
 import { useKomi, useSession } from './context';
 import { Sheet } from './common';
+import { PaymentCardEditor } from './PaymentCardEditor';
 
 /** A deliberately isolated QA wallet: no PAN, expiry, CVV, token or processor calls. */
 export function ProfilePayments() {
@@ -28,7 +29,7 @@ export function ProfilePayments() {
     <section className="ki-payment-group" aria-label="Cartões salvos">
       <h2>Cartões salvos</h2>
       {cards.length ? <ul className="ki-payment-list">{cards.map(card=><li key={card.id} className="ki-payment-card">
-        <span className="ki-payment-symbol" aria-hidden="true"><CreditCard size={25}/></span>
+        <span className="ki-payment-symbol ki-payment-mini" aria-hidden="true"><CreditCard size={22}/></span>
         <div><strong>{card.label}</strong><small>Somente simulação</small></div>
         <button type="button" className="kr-icon" aria-label={'Remover '+card.brand+' de teste'} onClick={()=>setRemoving(card.id)}><Trash2 size={18}/></button>
       </li>)}</ul> : <div className="ki-payment-empty"><Wallet size={28} aria-hidden="true"/><div><strong>Nenhum cartão de teste salvo</strong><p className="kr-muted">Adicione uma opção fictícia para experimentar o checkout.</p></div></div>}
@@ -40,8 +41,7 @@ export function ProfilePayments() {
       <div className="ki-payment-info"><LockKeyhole size={21} aria-hidden="true"/><div><strong>Cartão real ainda indisponível</strong><small>O cadastro seguro depende da integração com o provedor de pagamentos. Não informe seus dados de cartão nesta prévia.</small></div></div>
     </section>
     {adding && <Sheet title="Adicionar cartão de teste" close={()=>setAdding(false)}>
-      <p>Escolha um cartão fictício. Não haverá cobrança nem dados financeiros reais.</p>
-      {available.map(card=><button type="button" key={card.id} className="kr-row kr-linkrow" onClick={()=>add(card.id)}><CreditCard size={22}/><span>{card.label}<small className="kr-muted">Opção de demonstração</small></span><Plus size={19}/></button>)}
+      <PaymentCardEditor available={available} onSave={add}/>
     </Sheet>}
     {removeCard && <Sheet title="Remover cartão?" close={()=>setRemoving(undefined)}>
       <p>Remover {removeCard.label} deste perfil de teste?</p>

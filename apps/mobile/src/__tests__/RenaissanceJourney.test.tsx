@@ -924,7 +924,19 @@ test('perfil nativo expõe formas de pagamento e só salva cartões de demonstra
   expect(number.props.value).toBe('');
   await tap('Preencher exemplo Visa');
   const code=screen.getByLabelText('Código de teste');
+  const save=()=>screen.getByRole('button',{name:'Salvar cartão de teste'});
   expect(code.props.secureTextEntry).toBe(true);
+  expect(save()).not.toBeDisabled();
+  await fireEvent.changeText(number,'4111111111111111');
+  expect(screen.getByText('Use apenas um número do exemplo de teste.')).toBeOnTheScreen();
+  expect(save()).toBeDisabled();
+  await tap('Preencher exemplo Visa');
+  expect(save()).not.toBeDisabled();
+  await fireEvent.changeText(code,'999');
+  expect(screen.getByText('Código de teste inválido. Use 123.')).toBeOnTheScreen();
+  expect(save()).toBeDisabled();
+  await fireEvent.changeText(code,'123');
+  expect(save()).not.toBeDisabled();
   await fireEvent(code,'focus');
   expect(screen.getByText('Verso · código de segurança')).toBeOnTheScreen();
   await fireEvent(number,'focus');
@@ -937,3 +949,73 @@ test('perfil nativo expõe formas de pagamento e só salva cartões de demonstra
   await tap('Remover cartão de teste');
   expect(screen.getByText('Nenhum cartão de teste salvo')).toBeOnTheScreen();
 });
+
+
+test('carteira preserva escopo ao cancelar, valida validade, evita duplicação e confirma remoção', async () => {
+  await render(<Lab initial={4}/>);
+  await tap('Formas de pagamento');
+  await tap('Adicionar cartão de teste');
+  await tap('Preencher exemplo Mastercard');
+  await tap('Cancelar');
+  expect(screen.getByText('Nenhum cartão de teste salvo')).toBeOnTheScreen();
+  expect([...mockFiles.values()].some(value => value.includes('mastercard-demo'))).toBe(false);
+
+  await tap('Adicionar cartão de teste');
+  await tap('Preencher exemplo Mastercard');
+  const month = screen.getByLabelText('Mês de validade');
+  const year = screen.getByLabelText('Ano de validade');
+  const save = () => screen.getByRole('button', { name: 'Salvar cartão de teste' });
+  await fireEvent.changeText(month, '13');
+  expect(screen.getByText('Informe um mês de 01 a 12.')).toBeOnTheScreen();
+  expect(save()).toBeDisabled();
+  await fireEvent.changeText(month, '12');
+  await fireEvent.changeText(year, String(new Date().getFullYear()-1));
+  expect(screen.getByText('Informe um ano dentro dos próximos dez anos.')).toBeOnTheScreen();
+  expect(save()).toBeDisabled();
+  await fireEvent.changeText(year, String(new Date().getFullYear()+1));
+  expect(save()).not.toBeDisabled();
+  await tap('Salvar cartão de teste');
+
+  await tap('Adicionar cartão de teste');
+  expect(screen.queryByRole('button', { name:'Preencher exemplo Mastercard' })).toBeNull();
+  await tap('Preencher exemplo Visa');
+  await tap('Salvar cartão de teste');
+  expect(screen.getByRole('button', { name:'Adicionar cartão de teste' })).toBeDisabled();
+  expect(screen.getByText('Todos os exemplos estão salvos.')).toBeOnTheScreen();
+  await tap('Remover Mastercard de teste');
+  await tap('Cancelar');
+  expect(screen.getByText('Mastercard de teste •••• 4444')).toBeOnTheScreen();
+  await tap('Remover Mastercard de teste');
+  await tap('Remover cartão de teste');
+  expect(screen.queryByText('Mastercard de teste •••• 4444')).toBeNull();
+  expect(screen.getByRole('button', { name:'Adicionar cartão de teste' })).not.toBeDisabled();
+});
+
+test.each([{ width: 320, fontScale: 1 }, { width: 360, fontScale: 1.5 }, { width: 390, fontScale: 1.5 }])(
+  'editor de pagamentos preserva campos e escolha em $width dp (fonte $fontScale)',
+  async ({ width, fontScale }) => {
+    const original = Dimensions.get.bind(Dimensions);
+    const spy = jest.spyOn(Dimensions, 'get').mockImplementation(dimension => {
+      const current = original(dimension);
+      return dimension === 'window' ? { ...current, width, fontScale } : current;
+    });
+    try {
+      await render(<Lab initial={4}/>);
+      await tap('Formas de pagamento');
+      await tap('Adicionar cartão de teste');
+      const presets = screen.getByTestId('payment-presets');
+      expect(StyleSheet.flatten(presets.props.style).flexDirection).toBe(fontScale > 1.25 ? 'column' : 'row');
+      await tap('Preencher exemplo Visa');
+      expect(screen.getByLabelText('Número de teste')).toBeOnTheScreen();
+      expect(screen.getByLabelText('Titular fictício')).toBeOnTheScreen();
+      expect(screen.getByLabelText('Mês de validade')).toBeOnTheScreen();
+      expect(screen.getByLabelText('Ano de validade')).toBeOnTheScreen();
+      expect(screen.getByLabelText('Código de teste')).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name:'Salvar cartão de teste' })).not.toBeDisabled();
+      await tap('Cancelar');
+      expect(screen.getByText('Nenhum cartão de teste salvo')).toBeOnTheScreen();
+    } finally {
+      spy.mockRestore();
+    }
+  }
+);

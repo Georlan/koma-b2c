@@ -144,7 +144,7 @@ function Header({clubInvite}:{clubInvite:boolean}){
   const showBag = cart.totalCount>0 && !['home','explore'].includes(route.screen);
   return <header className={'kr-header local-header'+(route.screen==='home' ? ' kr-home-profile-header' : '')} data-club-impact={club==='pill' || club==='mascot' ? club : undefined} role="banner">
     {showBack && <button className="kr-icon" aria-label="Voltar" onClick={back}><ArrowLeft/></button>}
-    {route.screen==='home' ? <><HomeProfile/><LocationSelector home/></> : <LocationSelector/>}
+    {route.screen==='home' ? <><HomeProfile/><LocationSelector home/></> : route.screen==='profile'&&route.id==='payments' ? <span className="ki-payment-context">Minha conta</span> : <LocationSelector/>}
     {showBag && <button className="kr-icon" aria-label={'Sacola, '+cart.totalCount+' itens'} onClick={()=>go('cart')}>
       <ShoppingBag size={22}/><b key={cart.pulse} className="kr-count">{cart.totalCount}</b>
     </button>}

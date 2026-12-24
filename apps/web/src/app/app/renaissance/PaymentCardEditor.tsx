@@ -15,22 +15,29 @@ export function PaymentCardEditor({available,onSave}: {available:readonly CardFi
   const [year,setYear]=useState('');
   const [code,setCode]=useState('');
   const [focus,setFocus]=useState<Focus>(null);
-  const [error,setError]=useState('');
+  const [numberError,setNumberError]=useState('');
+  const [codeError,setCodeError]=useState('');
   const now=new Date(), currentYear=now.getFullYear();
   const years=Array.from({length:11},(_,i)=>String(currentYear+i));
   const id=demoCardMatch(number,ids);
   const brand=number ? available.find(card=>DEMO_CARD_NUMBERS[card.id].startsWith(number))?.brand : undefined;
   const expiryValid=Number(month)>=1&&Number(month)<=12&&years.includes(year)&&(Number(year)>currentYear||(Number(year)===currentYear&&Number(month)>=now.getMonth()+1));
-  const valid=!!id&&holder.trim().length>=3&&expiryValid&&code===DEMO_CARD_CODE;
+  const expiryError=!!month&&!!year&&!expiryValid;
+  const valid=!!id&&!numberError&&!codeError&&holder.trim().length>=3&&expiryValid&&code===DEMO_CARD_CODE;
   const front=focus!=='cvv';
   const bind=(field:Focus)=>({onFocus:()=>setFocus(field),onBlur:()=>setFocus(previous=>previous===field?null:previous)});
   function changeNumber(raw:string) {
     const digits=raw.replace(/\D/g,'');
-    if(digits.length<=16&&demoCardPrefix(digits,ids)){setNumber(digits);setError('');}
-    else setError('Use apenas um número do exemplo de teste.');
+    if(/^[0-9 ]*$/.test(raw)&&digits.length<=16&&demoCardPrefix(digits,ids)){setNumber(digits);setNumberError('');}
+    else {if(id)setNumber('');setNumberError('Use apenas um número do exemplo de teste.');}
+  }
+  function changeCode(raw:string) {
+    const digits=raw.replace(/\D/g,'');
+    if(/^\d*$/.test(raw)&&DEMO_CARD_CODE.startsWith(digits)){setCode(digits);setCodeError('');}
+    else {if(code===DEMO_CARD_CODE)setCode('');setCodeError('Use 123, código fictício.');}
   }
   function fill(card:CardFixture) {
-    setNumber(DEMO_CARD_NUMBERS[card.id]);setHolder('KÔMI TESTE');setMonth('12');setYear(String(currentYear+1));setCode(DEMO_CARD_CODE);setError('');setFocus(null);
+    setNumber(DEMO_CARD_NUMBERS[card.id]);setHolder('KÔMI TESTE');setMonth('12');setYear(String(currentYear+1));setCode(DEMO_CARD_CODE);setNumberError('');setCodeError('');setFocus(null);
   }
   return <div className="ki-card-editor">
     <div className="ki-card-editor-intro"><span className="ki-card-demo"><LockKeyhole size={14} aria-hidden="true"/> Somente dados fictícios. Nenhuma cobrança.</span></div>
@@ -69,15 +76,17 @@ export function PaymentCardEditor({available,onSave}: {available:readonly CardFi
         <div className="ki-card-stage-note"><span className="ki-card-face-index" aria-hidden="true"><i data-active={front}/><i data-active={!front}/></span><span>{front?'Frente do cartão':'Verso · código de segurança'}</span></div>
       </div>
       <form className="ki-card-fields" autoComplete="off" onSubmit={event=>{event.preventDefault();if(valid&&id)onSave(id);}}>
-        <div className="ki-card-presets"><span>Selecione um exemplo</span><div>{available.map(card=><button type="button" key={card.id} aria-pressed={id===card.id} aria-label={'Preencher exemplo '+card.brand+' •••• '+DEMO_CARD_NUMBERS[card.id].slice(-4)} className="ki-card-preset" onClick={()=>fill(card)}><CreditCard size={15}/><span>{card.brand}<small>•••• {DEMO_CARD_NUMBERS[card.id].slice(-4)}</small></span>{id===card.id&&<Check size={16}/>}</button>)}</div></div>
-        <label className="kr-field">Número de teste<input {...bind('number')} aria-invalid={!!error} aria-describedby={error?'ki-card-number-error':undefined} inputMode="numeric" autoComplete="off" maxLength={19} placeholder="0000 0000 0000 0000" value={formatDemoCardInput(number)} onChange={event=>changeNumber(event.target.value)}/></label>
-        {error&&<p id="ki-card-number-error" className="ki-card-error" role="alert">{error}</p>}
+        <div className="ki-card-presets"><span>Selecione um exemplo</span><div>{available.map(card=><button type="button" key={card.id} aria-pressed={!numberError&&id===card.id} aria-label={'Preencher exemplo '+card.brand+' •••• '+DEMO_CARD_NUMBERS[card.id].slice(-4)} className="ki-card-preset" onClick={()=>fill(card)}><CreditCard size={15}/><span>{card.brand}<small>•••• {DEMO_CARD_NUMBERS[card.id].slice(-4)}</small></span>{!numberError&&id===card.id&&<Check size={16}/>}</button>)}</div></div>
+        <label className="kr-field">Número de teste<input {...bind('number')} aria-invalid={!!numberError} aria-describedby={numberError?'ki-card-number-error':undefined} inputMode="numeric" autoComplete="off" maxLength={19} placeholder="0000 0000 0000 0000" value={formatDemoCardInput(number)} onChange={event=>changeNumber(event.target.value)}/></label>
+        {numberError&&<p id="ki-card-number-error" className="ki-card-error" role="alert">{numberError}</p>}
         <label className="kr-field">Titular fictício<input {...bind('holder')} autoComplete="off" maxLength={32} placeholder="Nome fictício" value={holder} onChange={event=>setHolder(event.target.value)}/></label>
         <div className="ki-card-expiry-row">
-          <label className="kr-field">Mês de validade<select {...bind('expiry')} value={month} onChange={event=>setMonth(event.target.value)}><option value="">MM</option>{Array.from({length:12},(_,i)=>String(i+1).padStart(2,'0')).map(value=><option key={value}>{value}</option>)}</select></label>
-          <label className="kr-field">Ano de validade<select {...bind('expiry')} value={year} onChange={event=>setYear(event.target.value)}><option value="">AAAA</option>{years.map(value=><option key={value}>{value}</option>)}</select></label>
+          <label className="kr-field">Mês<select {...bind('expiry')} aria-label="Mês de validade" aria-invalid={expiryError} aria-describedby={expiryError?'ki-card-expiry-error':undefined} value={month} onChange={event=>setMonth(event.target.value)}><option value="">MM</option>{Array.from({length:12},(_,i)=>String(i+1).padStart(2,'0')).map(value=><option key={value}>{value}</option>)}</select></label>
+          <label className="kr-field">Ano<select {...bind('expiry')} aria-label="Ano de validade" aria-invalid={expiryError} aria-describedby={expiryError?'ki-card-expiry-error':undefined} value={year} onChange={event=>setYear(event.target.value)}><option value="">AAAA</option>{years.map(value=><option key={value}>{value}</option>)}</select></label>
+          <label className="kr-field ki-card-code-field">Código<input {...bind('cvv')} type="password" aria-label="Código de teste" aria-invalid={!!codeError} aria-describedby="ki-card-code-guide" inputMode="numeric" autoComplete="off" maxLength={3} placeholder="•••" value={code} onChange={event=>changeCode(event.target.value)}/></label>
         </div>
-        <label className="kr-field ki-card-code-field">Código de teste<input {...bind('cvv')} type="password" aria-describedby="ki-card-code-guide" inputMode="numeric" autoComplete="off" maxLength={3} placeholder="•••" value={code} onChange={event=>{const digits=event.target.value.replace(/\D/g,'');if(DEMO_CARD_CODE.startsWith(digits))setCode(digits);}}/><small id="ki-card-code-guide">Use 123, código fictício.</small></label>
+        {expiryError&&<p id="ki-card-expiry-error" className="ki-card-error" role="alert">Validade vencida. Escolha um mês válido.</p>}
+        <p id="ki-card-code-guide" className={codeError?'ki-card-error':'ki-card-help'} role={codeError?'alert':undefined}>{codeError||'Código fictício: 123.'}</p>
         <button type="submit" className="kr-btn ki-card-save" disabled={!valid}>{valid?<Check size={18}/>:<LockKeyhole size={18}/>}Salvar cartão de teste</button>
       </form>
     </div>

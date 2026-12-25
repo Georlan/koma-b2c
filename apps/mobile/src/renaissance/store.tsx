@@ -1,4 +1,4 @@
-import { privateReviews } from '@koma-b2c/domain/consumer-profile';
+import { latestRestaurantVisit, privateReviews } from '@koma-b2c/domain/consumer-profile';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { Alert, Image, Keyboard, Linking, Pressable, View } from 'react-native';
 import { type PrototypeRestaurant } from '@koma-b2c/domain';
@@ -8,8 +8,9 @@ import { filterRestaurantMenu, menuCategories, restaurantCommercialInfo } from '
 import { restaurantSheet, type RestaurantSection } from '@koma-b2c/domain/restaurant-sheet';
 import { formatVisitDate } from '@koma-b2c/domain/prototype-journal';
 import { LOCAL_CITIES, usePrototype } from '../PrototypeContext';
-import { DishForm, NativeDishRow } from '../components/NativeLocalMenu';
+import { DishForm, NativeDishRow, formatLocalMoney } from '../components/NativeLocalMenu';
 import { NativeKomiSearchField } from '../components/NativeKomiSearchField';
+import { NativeKomiSymbol, useConfirmedSymbolFeedback } from '../components/NativeKomiSymbol';
 import { NativeRestaurantAvatar } from '../components/NativeRestaurantAvatar';
 import { Action, Copy, design, LineLink, Mark, Rail } from './ui';
 import { sharePublic, useStudio } from './context';
@@ -47,7 +48,7 @@ export function Detail({ store, itemId, heroRef, heroHidden }: Props & { itemId:
 }
 
 export function Restaurant({ store }: Props) {
-  const { theme, identity, favorite, prefs, push, explore, p, savePlace, panel, guideStudy } = useStudio();
+  const { theme, identity, favorite, prefs, push, explore, p, savePlace, panel, guideStudy, navigate } = useStudio();
   const { savedIds, city } = usePrototype();
   const openingDish = useRef(false);
   useEffect(() => {
@@ -60,12 +61,14 @@ export function Restaurant({ store }: Props) {
   const [category, setCategory] = useState('Todas');
   const [claim, setClaim] = useState(false);
   const saved = savedIds.includes(store.id);
+  const { trigger, signal } = useConfirmedSymbolFeedback(() => savePlace(store.id) && !saved);
   const starred = identity.favoriteStores.includes(store.id);
   const state = getHomeRestaurantRow(store);
   const outside = city !== 'Todas as cidades' && city !== store.city && state.availability === 'pedidos';
   const info = restaurantCommercialInfo(store);
   const reels = guideStudy?discoveryFeed([store], store.city, prefs.discovery.blocked):[];
   const reviews = privateReviews(identity, store.id);
+  const latest = latestRestaurantVisit(identity,store.id);
   const menu = filterRestaurantMenu(store.menu, category, query);
   const categories = menuCategories(store.menu);
   return <>
@@ -81,9 +84,23 @@ export function Restaurant({ store }: Props) {
       <Copy kind="label" style={{ flex: 1 }} color={!outside && state.availability === 'pedidos' ? p.orderOpen : p.textSecondary}>
         {outside ? 'Pedidos em ' + store.city : !store.isPartner ? 'Somente no Guia' : sheet.label}
       </Copy>
-      <Mark label={saved ? 'Salvo em Quero Provar' : 'Quero Provar'} icon="bookmark" selected={saved} onPress={() => savePlace(store.id)} />
+      <Pressable accessibilityRole="button" accessibilityLabel={(saved ? 'Remover ' : 'Salvar ') + store.name + ' em Quero Provar'}
+        accessibilityHint="Casas que você quer experimentar." accessibilityState={{ selected: saved }}
+        onPress={trigger} style={[design.touch, { borderRadius: 22, backgroundColor: p.raised }]}>
+        <NativeKomiSymbol name={saved ? 'guardar' : 'desmarcar'} signal={signal} color={saved ? p.accentText : p.textPrimary} detail={p.raised} size={21}/>
+      </Pressable>
       <Mark label={starred ? 'Favorito' : 'Favoritar'} icon="star" selected={starred} onPress={() => favorite(store.id)} />
     </View>
+    {sheet.canOrder && !outside && state.minimumCents!==null && <Copy kind="meta">{state.minimumCents===0?'Sem pedido mínimo':'Pedido mínimo · '+formatLocalMoney(state.minimumCents)}</Copy>}
+    {latest && <View testID="store-visit-memory" style={{borderWidth:1,borderColor:p.border,backgroundColor:p.panel,borderRadius:12,padding:12,gap:6}}>
+      <Copy kind="kicker">Sua história aqui</Copy>
+      <Copy kind="meta">Última visita · Privada</Copy>
+      <Copy kind="head" style={{fontSize:19}}>{latest.dishName || 'Visita registrada'}</Copy>
+      <Copy kind="meta">{formatVisitDate(latest.date)}{identity.details[latest.id]?.repeat?' · Repetiria':''}</Copy>
+      <View style={[design.wrap,{gap:6}]}>
+        <Action label="Abrir meu Diário" icon="journal" onPress={()=>navigate('/registrar')}/>
+      </View>
+    </View>}
     {!sheet.hasMenu && sheet.directions && <Action icon="pin" label="Como chegar" primary onPress={() => {
       if (sheet.directions) void Linking.openURL(sheet.directions).catch(() => Alert.alert('Como chegar', 'Não foi possível abrir o mapa.'));
     }} />}
@@ -133,6 +150,7 @@ export function Restaurant({ store }: Props) {
       <Copy>{info.address ?? [store.neighborhood, store.city].filter(Boolean).join(' · ')}</Copy>
       {!!store.hoursLabel && <Copy>{store.hoursLabel}</Copy>}
       {sheet.hasMenu && info.modalities.length > 0 && <Copy>{info.modalities.join(' · ')}</Copy>}
+      {info.minimumCents!==null && state.minimumCents===null && <Copy>{info.minimumCents===0?'Sem pedido mínimo':'Pedido mínimo · '+formatLocalMoney(info.minimumCents)}</Copy>}
       <Action label="Compartilhar lugar" onPress={() => sharePublic(store.name + ' · ' + store.city)} />
       {!store.isPartner && <Action label="Este lugar é meu" selected={claim} onPress={() => setClaim(!claim)} />}
       {claim && <Copy>O cadastro dependerá de comprovação de vínculo com a empresa e revisão humana. Esta prévia não recebe documentos.</Copy>}

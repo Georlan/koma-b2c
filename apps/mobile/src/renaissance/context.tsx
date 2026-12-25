@@ -26,7 +26,7 @@ export type Panel =
   | { type: 'creator'; reel: DiscoveryReel }
   | { type: 'activity' | 'mesa' | 'login' | 'settings' | 'city' | 'welcome' | 'profile' | 'taste' | 'badges' | 'saved' | 'passport' | 'privacy' | 'public' | 'payments' };
 type Destination = '/' | '/pedidos' | '/perfil' | '/explorar' | '/registrar' | '/clube';
-type Notice = { text: string; badge?: BadgeId };
+type Notice = { text: string; badge?: BadgeId; saved?: boolean };
 type Model = {
   notice?: Notice;
   unread: number;
@@ -148,7 +148,7 @@ export function Session({ children, guideStudy=renaissanceGuideStudy }: { childr
   }
   function savePlace(id: string) {
     if (!toggleSaved(id)) { setNotice(undefined); return false; }
-    setNotice({ text: savedIds.includes(id) ? 'Removido de Quero Provar' : 'Salvo em Quero Provar' });
+    setNotice({ text: savedIds.includes(id) ? 'Removido de Quero Provar' : 'Salvo em Quero Provar', saved: !savedIds.includes(id) });
     return true;
   }
   function erase() {

@@ -3,6 +3,7 @@ import { ArrowUpRight, ArrowRight, Search, Map, Bookmark, Star, BookOpen, Chevro
 import type { PrototypeRestaurant } from '@koma-b2c/domain';
 import { getHomeRestaurantRow } from '@koma-b2c/domain/prototype-home-restaurant-row';
 import { localEditorialMinute } from '@koma-b2c/domain/prototype-home-editorial';
+import { nextExperience } from '@koma-b2c/domain/next-experience';
 import { restaurantHome } from '@koma-b2c/domain/restaurant-home';
 import { renaissanceHomeCampaigns } from '@koma-b2c/domain/renaissance-home-campaigns';
 import { formatMoney } from '@/components/ds/formatMoney';
@@ -28,6 +29,7 @@ function Venue({ store, editorial }: { store: PrototypeRestaurant; editorial: bo
     : row.feeCents !== null ? 'Entrega ' + formatMoney(row.feeCents) : 'Entrega'].filter(Boolean).join(' · ')
     : row.availability === 'pedidos' && row.pickup && !row.dineIn ? 'Só retirada'
     : row.availability === 'pedidos' && row.pickup ? 'Retirada' : null;
+  const minimum = row.minimumCents === null ? null : row.minimumCents === 0 ? 'Sem mínimo' : 'Mín. '+formatMoney(row.minimumCents);
   return <div className="kr-venue">
     <button onClick={() => go('store', store.id)}>
       {editorial ? <Street id={store.id}/> : <StoreArt store={store}/>}
@@ -40,7 +42,7 @@ function Venue({ store, editorial }: { store: PrototypeRestaurant; editorial: bo
           </span>}
         </span>
         <span>{store.category} · {store.neighborhood}</span>
-        <span><Status store={store}/>{deliveryInfo && <span>{deliveryInfo}</span>}</span>
+        <span><Status store={store}/>{deliveryInfo && <span>{deliveryInfo}</span>}{minimum && <span className="kr-venue-minimum">{minimum}</span>}</span>
       </span>
     </button>
     <Save store={store} stamp/>
@@ -74,9 +76,12 @@ function CityHome() {
   }, [category]);
   const completed = data.tickets.filter(t => t.state === 'complete').map(t => t.order.restaurant_id);
   const campaigns = renaissanceHomeCampaigns(catalog, city);
-  const { sections, categories, canOrder, hasCatalog, filtered } = restaurantHome(catalog, {
-    city, minute, query, category, saved, completed, preferences: data.preferences,
+  const { sections, categories, canOrder, hasCatalog, filtered, emptyFiltered, recoveryStores } = restaurantHome(catalog, {
+    city, minute, query, category, saved, completed, preferences: data.preferences, partnersOnly: !guideStudy,
   });
+  const categoryLabel=categories.find(item=>item.id===category)?.label ?? category;
+  const clearFilters=()=>{setQuery('');setCategory('');input.current?.focus()};
+  const next = !filtered ? nextExperience(catalog,city,saved,data.identity,data.personal) : null;
   if (!hasCatalog) return <section className="kr-stack kr-nocity">
     <div className="kr-row">
       <span className="kr-city-mascot" aria-hidden="true"><Map size={22}/><MarmitinhaArt/></span>
@@ -88,6 +93,7 @@ function CityHome() {
       {guideStudy && <button className="kr-textlink" onClick={() => go('guide')}>Explorar o Guia <ArrowUpRight size={16}/></button>}
       <button className="kr-textlink" onClick={() => go('journal')}><BookOpen size={16} aria-hidden="true"/>Abrir meu Diário</button>
     </div>
+    {!guideStudy && <footer className="kr-caderno-colophon"><span>Caderno de sabores</span><strong>{city}</strong></footer>}
   </section>;
   return <>
     <div className="kr-home-filters">
@@ -108,10 +114,16 @@ function CityHome() {
         </button>;
       })}
     </div>
+    {!guideStudy && filtered && <div className="kr-recovery-filters" role="group" aria-label="Filtros aplicados">
+      {query.trim() && <button onClick={()=>{setQuery('');input.current?.focus()}} aria-label={'Remover busca '+query.trim()}>Busca: {query.trim()} <X size={15} aria-hidden="true"/></button>}
+      {category && <button onClick={()=>{setCategory('');input.current?.focus()}} aria-label={'Remover categoria '+categoryLabel}>{categoryLabel} <X size={15} aria-hidden="true"/></button>}
+    </div>}
     </div>
-    <RestaurantPosters campaigns={campaigns}/>
+    {guideStudy ? <RestaurantPosters campaigns={campaigns}/> : <div className="kr-posters-fold" data-collapsed={emptyFiltered} inert={emptyFiltered} aria-hidden={emptyFiltered || undefined}>
+      <div><RestaurantPosters campaigns={campaigns} suspended={emptyFiltered}/></div>
+    </div>}
     {!canOrder && <p className="kr-muted">{guideStudy ? 'Guia informativo · Sem pedidos disponíveis agora.' : 'Sem pedidos disponíveis agora.'}</p>}
-    {filtered && <span role="status" className="kr-read">{sections[0]?.stores.length ?? 0} restaurantes encontrados</span>}
+    {filtered && <span role="status" className="kr-read">{emptyFiltered?'Nenhum resultado para os filtros atuais.':(sections[0]?.stores.length ?? 0)+' restaurantes encontrados'}</span>}
     {sections.map(({ title, stores, editorial }, i) => <section key={title} className="kr-places" data-editorial={editorial || undefined} aria-label={title}>
       <div className="kr-row kr-spread">
         {i === 0 ? <h1>{title}</h1> : <h2>{title}</h2>}
@@ -119,14 +131,37 @@ function CityHome() {
       </div>
       {stores.map(store => <Venue key={store.id} store={store} editorial={editorial}/>)}
     </section>)}
-    {!sections.length && <section className="kr-stack">
+    {!sections.length && (guideStudy ? <section className="kr-stack">
       <h1>{category && !query ? 'Sem restaurantes desta categoria aqui' : 'Nenhum restaurante encontrado'}</h1>
-      <button className="kr-btn secondary" onClick={() => { setQuery(''); setCategory(''); input.current?.focus(); }}>Limpar busca e filtros</button>
-      {guideStudy && <button className="kr-textlink" onClick={() => go('guide')}>Ver Guia <ArrowUpRight size={16}/></button>}
-    </section>}
+      <button className="kr-btn secondary" onClick={clearFilters}>Limpar busca e filtros</button>
+      <button className="kr-textlink" onClick={() => go('guide')}>Ver Guia <ArrowUpRight size={16}/></button>
+    </section> : <section className="kr-discovery-empty" aria-label="Sem resultados">
+      <div className="kr-discovery-note">
+        <span aria-hidden="true" className="kr-discovery-mascot"><MarmitinhaArt/></span>
+        <div><span className="kr-label">Outra possibilidade</span>
+          <h1>{category && !query ? 'Sem restaurantes desta categoria aqui' : 'Nenhum restaurante encontrado'}</h1>
+          <p>{recoveryStores.length ? 'Que tal outra casa nesta cidade?' : 'Você pode ajustar a busca ou conhecer outra cidade.'}</p>
+        </div>
+      </div>
+      <button className="kr-btn secondary" onClick={clearFilters}>Limpar busca e filtros</button>
+      {!!recoveryStores.length ? <section className="kr-recovery-places" aria-label="Alternativas fora dos filtros">
+        <h2>Outras casas aceitando pedidos</h2>
+        <p className="kr-muted">Fora da sua busca · {city}</p>
+        {recoveryStores.map(store=><Venue key={store.id} store={store} editorial={false}/>)}
+      </section> : <button className="kr-textlink" onClick={()=>go('city')}>Trocar de cidade <ArrowRight size={16}/></button>}
+    </section>)}
     {!filtered && (saved.length > 0 ?
       <button className="kr-resume" onClick={() => go('saved')}><Bookmark size={22}/><span>Quero Provar · {saved.length}</span><ArrowRight size={19}/></button> :
       guideStudy && <button className="kr-resume" onClick={() => go('collections')}><BookOpen size={23}/><span>Roteiros e coleções</span><ArrowRight size={19}/></button>)}
+    {next && <section aria-label="Próxima experiência" style={{borderBlock:'1px solid var(--koma-r-line)',paddingBlock:10}}>
+      <span className="kr-label">Próxima experiência</span>
+      <button className="kr-row kr-spread kr-resume" style={{width:'100%'}} onClick={()=>go('store',next.store.id)}>
+        {next.source==='Quero Provar'?<Bookmark size={21}/>:<BookOpen size={21}/>}
+        <span style={{flex:1,textAlign:'left'}}><strong>{next.store.name}</strong><small className="kr-muted" style={{display:'block'}}>{next.source==='Quero Provar'?'Você guardou em Quero Provar':'Você marcou Repetiria no Diário'}</small></span>
+        <ArrowRight size={18}/>
+      </button>
+    </section>}
+    {!guideStudy && <footer className="kr-caderno-colophon"><span>Caderno de sabores</span><strong>{city}</strong></footer>}
   </>;
 }
 

@@ -60,9 +60,9 @@ body:has(.kr dialog[open]){overflow:hidden}
 .kr-save[aria-pressed=true]{color:var(--koma-r-accent)}
 .kr-save[aria-pressed=true]:not([data-stamp]) svg{animation:kr-mark .36s var(--koma-r-ease)}
 @media(prefers-reduced-motion:no-preference){
-  .kr-save[data-stamp=play] svg{animation:kr-save-stamp .3s var(--koma-r-ease)}
+  .kr-save[data-stamp=play] svg{animation:kr-save-stamp .2s var(--koma-r-ease)}
 }
-@keyframes kr-save-stamp{0%{scale:.88}47%{scale:1.18;rotate:-5deg}100%{scale:1;rotate:0deg}}
+@keyframes kr-save-stamp{0%{scale:1.15;opacity:.55}100%{scale:1;opacity:1}}
 .kr-storeart{width:56px;height:56px;border-radius:48%;background:var(--koma-r-palm);color:var(--koma-r-cream);display:grid;place-items:center;flex:none;overflow:hidden}
 .kr-storeart[data-venue=rest-03]{background:var(--koma-r-tomato)}
 .kr-storeart[data-venue=rest-04]{background:var(--koma-r-berry)}
@@ -85,6 +85,9 @@ body:has(.kr dialog[open]){overflow:hidden}
 .kr-street>svg:last-child{position:absolute;bottom:0;width:100%;height:20%}
 .kr[data-screen=explore] .kr-header{position:absolute;z-index:20;color:var(--koma-r-cream);background:linear-gradient(to bottom,var(--koma-r-black),transparent)}
 .kr[data-screen=explore] .kr-city small{color:inherit}
+/* O aviso de destino não é modal: seu texto não pode bloquear as ações da ficha. */
+.kr-notice { pointer-events: none; }
+.kr-notice > button { pointer-events: auto; }
 .kr-notice>button:not(.kr-icon){font-weight:780;text-decoration:underline;text-underline-offset:4px}
 .kr .kr-notice .kr-icon:hover,.kr[data-screen=explore] .kr-header .kr-icon:hover{background:transparent}
 .kr-count{font-weight:800}

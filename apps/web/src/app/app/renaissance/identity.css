@@ -320,3 +320,28 @@
 .ki-day-strip button[aria-pressed=true]{color:var(--koma-r-bg);background:var(--koma-r-ink)}
 .ki-day-strip button[aria-pressed=true] i{background:currentColor}
 @media(max-width:390px){.ki-calendar-switch,.ki-day-strip{padding-inline:10px}}
+
+/* Diary page: a single editorial surface, no simulated memories. Native date
+   semantics are kept, enclosed in an identifiable paper date stamp. */
+.ki-form .ki-form-head { align-items: center; flex-wrap: wrap; gap: 12px; }
+.ki-form .ki-form-head .ki-date-stamp { padding: 7px; border: 1px solid var(--koma-r-muted); border-radius: 2px; font-size: 11px; }
+.ki-date-stamp > span { display: flex; gap: 5px; align-items: center; color: var(--koma-r-accent); text-transform: uppercase; letter-spacing: .06em; }
+.ki-form .ki-form-head .ki-date-stamp input { padding: 4px; width: 140px; border: 0; min-height: 44px; font-variant-numeric: tabular-nums; }
+.ki-memory-boundary { font-size: 13px; color: var(--koma-r-ink); line-height: 1.5; padding: 10px 12px; border-left: 2px solid var(--koma-r-accent); background: var(--koma-r-tint); }
+.ki-form select { min-height: 44px; border: 0; border-bottom: 1px solid var(--koma-r-muted); border-radius: 0; background-color: transparent; padding-inline: 0; }
+.ki-form .ki-rating { border-top: 1px solid var(--koma-r-line); border-bottom: 1px solid var(--koma-r-line); padding: 10px 0; }
+.ki-form .ki-rating .ki-stars { margin: 0; gap: 5px; }
+.ki-form .ki-stars button { border: 1px solid var(--koma-r-line); border-radius: 3px; min-width: 44px; min-height: 44px; }
+.ki-form .ki-stars button[aria-pressed=true] { background: var(--koma-r-tint); border: 2px solid var(--koma-r-accent); animation: ki-page-stamp 190ms ease-out both; }
+.ki-form .ki-field.ki-note-paper textarea { line-height: 28px; padding: 0; min-height: 84px; background-image: repeating-linear-gradient(to bottom, transparent 0 27px, var(--koma-r-line) 27px 28px); }
+.ki-form-photo { display: grid; justify-items: start; gap: 4px; }
+.ki-polaroid { margin: 0; max-width: min(240px, 100%); border: 1px solid var(--koma-r-line); background: var(--koma-r-tint); padding: 8px 8px 13px; }
+.ki-polaroid img { width: 100%; display: block; aspect-ratio: 4/3; object-fit: cover; }
+.ki-polaroid figcaption { font: italic 550 14px/1.4 var(--koma-r-serif); margin-top: 8px; overflow-wrap: anywhere; }
+.ki-form .ki-camera { align-items: flex-start; flex-direction: column; gap: 4px; }
+.ki-photo-control { display: inline-flex; gap: 7px; align-items: center; min-height: 44px; padding: 8px 12px; border: 1px dashed var(--koma-r-muted); font-weight: 650; }
+.ki-photo-control input { width: 100%; }
+.ki-saved-stamp { width: 132px; aspect-ratio: 1; border: 3px double currentColor; border-radius: 50%; display: grid; place-content: center; justify-items: center; gap: 8px; color: var(--koma-r-accent); animation: ki-page-stamp 210ms ease-out both; }
+.ki-saved-stamp span { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
+@keyframes ki-page-stamp { from { opacity: .35; transform: scale(1.12); } to { opacity: 1; transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .ki-saved-stamp, .ki-form .ki-stars button[aria-pressed=true] { animation: none; } }

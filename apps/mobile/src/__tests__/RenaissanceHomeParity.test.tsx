@@ -78,6 +78,7 @@ test('dock usa marca superior só na aba ativa e bilhete decorativo do Clube sem
   expect(within(home).getByTestId('renaissance-dock-current-mark', decoration)).toBeTruthy();
   const club = screen.getByRole('tab', { name: 'Clube', selected: false });
   expect(within(club).getByTestId('renaissance-dock-ticket', decoration)).toBeTruthy();
+  expect(within(club).getByTestId('renaissance-dock-ticket-shape', decoration).props.fill).toBeNull();
   const touch = StyleSheet.flatten(club.props.style);
   expect(touch.minWidth).toBe(44);
   expect(touch.minHeight).toBeGreaterThanOrEqual(64);
@@ -86,7 +87,9 @@ test('dock usa marca superior só na aba ativa e bilhete decorativo do Clube sem
   expect(onHome).not.toHaveBeenCalled();
   await app.rerender(tabs(true));
   expect(screen.queryByTestId('renaissance-dock-current-mark', decoration)).toBeNull();
-  expect(screen.getByRole('tab', { name: 'Clube', selected: true })).toBeOnTheScreen();
+  const activeClub=screen.getByRole('tab', { name: 'Clube', selected: true });
+  expect(activeClub).toBeOnTheScreen();
+  expect(within(activeClub).getByTestId('renaissance-dock-ticket-shape', decoration).props.fill).not.toBeNull();
 });
 
 test('dock anima só ao trocar aba em 200ms, recolhe o ticket e mantém teclas estáveis', async () => {
@@ -159,3 +162,17 @@ test.each([{ width: 320, fontScale: 1, height: 64 }, { width: 390, fontScale: 1,
     }
   }
 );
+
+test('linha operacional mostra mínimo, prazo e taxa só quando catálogo fornece valores explícitos',async()=>{
+  const base=restaurant('rest-01');
+  const store={...base,marketplace:{...base.marketplace,deliveryEstimateMinutes:{min:20,max:35},deliveryFeeCents:0,commercialInfo:{minimumOrderCents:2500}}};
+  const app=await render(<HomeVenueRow store={store} editorial={false} saved={false} onOpen={jest.fn()} onSave={()=>true}/>);
+  expect(screen.getByText('20–35 min · Entrega grátis')).toBeOnTheScreen();
+  expect(screen.getByText(/Mín\. R[$]\s*25,00/)).toBeOnTheScreen();
+  const row=screen.getByRole('button',{name:/Ver cardápio de Brasa.*20–35 min.*Mín\. R[$]\s*25,00/});
+  expect(row).toBeOnTheScreen();
+  await app.rerender(<HomeVenueRow store={{...store,isOpen:false}} editorial={false} saved={false} onOpen={jest.fn()} onSave={()=>true}/>);
+  expect(screen.queryByText(/Mín\./)).toBeNull();expect(screen.queryByText(/20–35 min/)).toBeNull();
+  await app.rerender(<HomeVenueRow store={{...store,marketplace:{...store.marketplace,commercialInfo:{minimumOrderCents:0}}}} editorial={false} saved={false} onOpen={jest.fn()} onSave={()=>true}/>);
+  expect(screen.getByText('Sem mínimo')).toBeOnTheScreen();
+});

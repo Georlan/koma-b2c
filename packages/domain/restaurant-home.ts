@@ -6,15 +6,18 @@ import { FOOD_CUISINES, foodCuisine } from './renaissance-cuisines';
 type HomeOptions = {
   city: string; minute: number | null; query: string; category: string;
   saved?: readonly string[]; preferences?: readonly string[]; completed?: readonly string[];
+  partnersOnly?: boolean;
 };
 type Section = { title: string; stores: PrototypeRestaurant[]; editorial: boolean };
 
 export function restaurantHome(catalog: readonly PrototypeRestaurant[], {
-  city, minute, query, category, saved = [], preferences = [], completed = [],
+  city, minute, query, category, saved = [], preferences = [], completed = [], partnersOnly = false,
 }: HomeOptions) {
-  const local = catalog.filter(s => city === 'Todas' || city === 'Todas as cidades' || s.city === city);
+  const local = catalog.filter(s => (!partnersOnly || s.isPartner) &&
+    (city === 'Todas' || city === 'Todas as cidades' || s.city === city));
   const orderable = new Set(local.filter(s => getStoreStatus(s) === 'pedidos').map(s => s.category));
-  const categories = FOOD_CUISINES;
+  const localCuisines = new Set(local.map(store => foodCuisine(store.category)?.id));
+  const categories = partnersOnly ? FOOD_CUISINES.filter(cuisine => localCuisines.has(cuisine.id)) : FOOD_CUISINES;
   const term = normalizeExplore(query);
   const filtered = !!(term || category);
   const matches = local.filter(s => {
@@ -65,5 +68,10 @@ export function restaurantHome(catalog: readonly PrototypeRestaurant[], {
     section('Pedidos indisponíveis agora', matches.filter(s => getStoreStatus(s) === 'fechada'));
     section('Guia da cidade', guide);
   }
-  return { sections, categories, hasCatalog: !!local.length, canOrder, filtered };
+  const emptyFiltered = partnersOnly && filtered && sections.length === 0;
+  // Alternatives are not matches. Never suggest a paused, closed, or other-city store.
+  const recoveryStores = emptyFiltered && local.length ? [...new Map(local
+    .filter(store => store.city === city && getStoreStatus(store) === 'pedidos')
+    .map(store => [store.id, store])).values()].slice(0, 3) : [];
+  return { sections, categories, hasCatalog: !!local.length, canOrder, filtered, emptyFiltered, recoveryStores };
 }

@@ -181,6 +181,7 @@ test('a Marmitinha abre o Clube informativo sem convite em cidade descoberta', a
 test('visita manual mantém rascunho em falha, preserva conquistas e não se torna avaliação verificada', async () => {
   const app = await render(<Lab initial={3} />);
   await tap('Registrar experiência');
+  expect(screen.getByText(/Memória pessoal/)).toBeOnTheScreen();
   await fill('Nome do lugar', 'Café de teste');
   await fill('Prato (opcional)', 'Tapioca');
   await fill('Data da visita', '31/02/2026');
@@ -204,7 +205,7 @@ test('visita manual mantém rascunho em falha, preserva conquistas e não se tor
   await render(<Lab initial={3} />);
   expect(screen.getByText('Casquinha crocante.')).toBeOnTheScreen();
   await tap('Meu DNA');
-  expect(screen.getByText('Em formação · 1/3')).toBeOnTheScreen();
+  expect(screen.getByText('1 registro com sabores · mínimo de 3 para desenhar sua paleta.')).toBeOnTheScreen();
   await tap('Voltar');
   await tap('Insígnias');
   await tap('Da terra, conquistada');
@@ -245,7 +246,7 @@ test('controle de vídeo, intenção compartilhada e moderação local não alte
   expect(screen.getByText('Cores do almoço')).toBeOnTheScreen();
   await tab('Perfil');
   await tap('Favoritos');
-  expect(screen.getByText('Restaurantes · 0/4')).toBeOnTheScreen();
+  expect(screen.getByText('Restaurantes favoritos')).toBeOnTheScreen();
   await tap('Quero Provar (1)');
   expect(screen.getByText('Brasa do Vale Burger')).toBeOnTheScreen();
   await tap('Voltar');
@@ -343,6 +344,24 @@ test('isola visitante, criação, saída e retorno ao perfil local, sem apagar o
   await tab('Perfil');
   await tap('Quero Provar (1)');
   expect(screen.getByText('Brasa do Vale Burger')).toBeOnTheScreen();
+});
+
+test('sacola desfaz remoção local da última linha sem criar pedido', async () => {
+  jest.mocked(simulatePrototypeOrder).mockClear();
+  await render(<Lab />);
+  await tap(/Ver cardápio de Brasa do Vale Burger/);
+  await tap(/Smash Duplo da Casa.*Ver detalhes/);
+  await fireEvent.press(screen.getByRole('radio', { name: /Duplo 180g/ }));
+  await tap(/Adicionar à sacola/);
+  await tap(/Ver sacola/);
+  expect(screen.getByText('Pedido para')).toBeOnTheScreen();
+  await tap('Remover Smash Duplo da Casa');
+  expect(screen.getByText('Sacola vazia.')).toBeOnTheScreen();
+  await tap('Desfazer');
+  expect(screen.getByText('Pedido para')).toBeOnTheScreen();
+  expect(screen.queryByRole('button',{name:'Desfazer'})).toBeNull();
+  expect(screen.getByRole('button',{name:'Remover Smash Duplo da Casa'})).toBeOnTheScreen();
+  expect(simulatePrototypeOrder).not.toHaveBeenCalled();
 });
 
 test('checkout separa pagamento e preparo, respeita conflito, simula cancelamento e repete na sacola', async () => {
@@ -480,6 +499,8 @@ test('Home oferece mapa no lugar dos filtros e confirma somente a gravação de 
   mockStorageFailure = false;
   await tap('Salvar Brasa do Vale Burger em Quero Provar');
   expect(screen.getByText('Salvo em Quero Provar')).toBeOnTheScreen();
+  expect(screen.getByRole('button',{name:'Próxima experiência: Brasa do Vale Burger'})).toBeOnTheScreen();
+  expect(screen.getByText('Você guardou em Quero Provar')).toBeOnTheScreen();
   await tap('Dispensar aviso');
   expect(screen.queryByText('Salvo em Quero Provar')).toBeNull();
 });
@@ -1223,3 +1244,107 @@ test('Diário mostra foto local existente e não inventa imagem para registro se
   await fireEvent(image, 'error', { nativeEvent: { error: 'Indisponível' } });
   expect(screen.queryByTestId('journal-record-photo')).toBeNull();
 }, 15_000);
+
+test('Home de parceiros recolhe o cartaz no vazio e oferece alternativas explicitamente fora da busca', async () => {
+  await render(<Lab guideStudy={false}/>);
+  expect(screen.queryByRole('button',{name:'Sushi'})).toBeNull();
+  await fill('Buscar restaurante ou cozinha','nenhum-resultado-qa');
+  expect(screen.getByTestId('home-no-results')).toBeOnTheScreen();
+  const alternatives=within(screen.getByTestId('home-recovery-places'));
+  expect(alternatives.getByText('Fora da sua busca · Limoeiro do Norte')).toBeOnTheScreen();
+  expect(alternatives.getByRole('button',{name:/Ver cardápio de Brasa do Vale Burger/})).toBeOnTheScreen();
+  expect(alternatives.getByRole('button',{name:/Ver cardápio de Marmitaria Raiz/})).toBeOnTheScreen();
+  expect(alternatives.queryByText('Café Aloa')).toBeNull();
+  expect(screen.queryByTestId('restaurant-posters')).toBeNull();
+  await tap('Remover busca nenhum-resultado-qa');
+  expect(screen.queryByTestId('home-no-results')).toBeNull();
+  expect(screen.getByTestId('restaurant-posters')).toBeOnTheScreen();
+});
+
+test('recolhimento nativo da campanha usa a altura medida e movimento funcional', async () => {
+  mockReduced=false;
+  jest.mocked(withTiming).mockClear();
+  await render(<Lab guideStudy={false}/>);
+  await fireEvent(screen.getByTestId('restaurant-posters'),'layout',{nativeEvent:{layout:{x:0,y:128,width:354,height:154}}});
+  await fill('Buscar restaurante ou cozinha','nenhum-resultado-qa');
+  expect(jest.mocked(withTiming)).toHaveBeenCalledWith(0,expect.objectContaining({duration:180}));
+  await tap('Remover busca nenhum-resultado-qa');
+  expect(jest.mocked(withTiming)).toHaveBeenCalledWith(154,expect.objectContaining({duration:180}));
+});
+
+test('praça sem parceiros da Home normal oferece Diário e cidade sem sugerir pedidos',async()=>{
+  await render(<Lab guideStudy={false}/>);
+  await tap('Cidade, Limoeiro do Norte');
+  await tap('Tabuleiro do Norte');
+  expect(screen.getByText('Ainda não há restaurantes em Tabuleiro do Norte.')).toBeOnTheScreen();
+  expect(screen.queryByTestId('restaurant-posters')).toBeNull();
+  expect(screen.queryByTestId('home-recovery-places')).toBeNull();
+  await tap('Abrir meu Diário');
+  expect(screen.getByRole('tab',{name:'Diário'})).toBeSelected();
+});
+
+test('Quero Provar vazio recupera parceiros abertos e ficha guarda no mesmo destino', async () => {
+  await render(<Lab initial={4} />);
+  await tap('Quero Provar (0)');
+  expect(screen.getByText('Experimente hoje')).toBeOnTheScreen();
+  await tap(/Ver cardápio de Brasa do Vale Burger/);
+  await tap('Salvar Brasa do Vale Burger em Quero Provar');
+  expect(screen.getByText('Salvo em Quero Provar')).toBeOnTheScreen();
+  await tap('Ver Quero Provar');
+  expect(screen.getByText('Você guardou esta casa')).toBeOnTheScreen();
+  expect(screen.getByRole('button',{name:'Remover Brasa do Vale Burger em Quero Provar'})).toBeOnTheScreen();
+});
+
+test('ordem dos favoritos no caderno Expo persiste sem mudar as escolhas', async () => {
+  const app=await render(<Lab initial={0} guideStudy={false}/>);
+  await tap(/Ver cardápio de Brasa do Vale Burger/);
+  await tap('Favoritar');
+  await tap('Voltar');
+  await tap(/Ver cardápio de Marmitaria Raiz/);
+  await tap('Favoritar');
+  await tap('Voltar');
+  await tab('Perfil');
+  await tap('Favoritos');
+  await tap('Editar ordem de restaurantes favoritos');
+  await tap('Mover Marmitaria Raiz para cima');
+  await tap('Salvar ordem');
+  expect(screen.getByText('Ordem dos favoritos salva')).toBeOnTheScreen();
+  expect([...mockFiles.values()].some(raw=>raw.includes('"favoriteStores":["rest-02","rest-01"]'))).toBe(true);
+  await app.unmount();
+  await render(<Lab initial={4} guideStudy={false}/>);
+  await tap('Favoritos');
+  await tap('Editar ordem de restaurantes favoritos');
+  expect(screen.getByRole('button',{name:'Mover Marmitaria Raiz para cima'})).toBeDisabled();
+});
+
+test('ficha mostra Sua história aqui apenas após visita da casa e antes das avaliações',async()=>{
+  await render(<Lab guideStudy={false}/>);
+  await tap(/Ver cardápio de Brasa do Vale Burger/);
+  expect(screen.queryByTestId('store-visit-memory')).toBeNull();
+  await tap('Registrar visita');
+  await fill('Prato (opcional)','Memória QA da casa');
+  await fill('Impressões','Nota particular não pertence ao cabeçalho');
+  await tap('Salvar experiência');
+  await tab('Início');
+  await tap(/Ver cardápio de Brasa do Vale Burger/);
+  const memory=within(screen.getByTestId('store-visit-memory'));
+  expect(memory.getByText('Sua história aqui')).toBeOnTheScreen();
+  expect(memory.getByText('Memória QA da casa')).toBeOnTheScreen();
+  expect(memory.queryByText('Nota particular não pertence ao cabeçalho')).toBeNull();
+  await tap('Avaliações');
+  expect(screen.getAllByTestId('store-visit-memory')).toHaveLength(1);
+  await tap('Voltar');
+  await tap(/Ver cardápio de Marmitaria Raiz/);
+  expect(screen.queryByTestId('store-visit-memory')).toBeNull();
+});
+
+test('passaporte nativo tem folha real do piloto e insígnia seguinte verificável sem gastar', async () => {
+  await render(<Lab initial={4} guideStudy={false}/>);
+  await tap('Passaporte');
+  expect(screen.getByText('Cidade do piloto')).toBeOnTheScreen();
+  expect(screen.getByText('Aguardando seu registro')).toBeOnTheScreen();
+  await tap('Voltar');
+  await tap('Insígnias');
+  expect(screen.getByText('Sua próxima insígnia')).toBeOnTheScreen();
+  expect(screen.getByRole('button',{name:'Registrar próxima experiência'})).toBeOnTheScreen();
+});

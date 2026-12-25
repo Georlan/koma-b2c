@@ -123,9 +123,10 @@ export function HomeVenueRow({ store, editorial, saved, onOpen, onSave }: {
     : row.delivery ? [row.estimate, row.feeCents === 0 ? 'Entrega grátis'
       : row.feeCents === null ? 'Entrega' : 'Entrega ' + formatLocalMoney(row.feeCents)].filter(Boolean).join(' · ')
       : row.pickup ? row.dineIn ? 'Retirada' : 'Só retirada' : row.dineIn ? 'Salão' : null;
+  const minimum=row.minimumCents===null?null:row.minimumCents===0?'Sem mínimo':'Mín. '+formatLocalMoney(row.minimumCents);
   const rating = row.hasRating && store.verifiedRating !== null ? store.verifiedRating.toFixed(1).replace('.', ',') : null;
   const detail = [name, store.category, store.neighborhood, rating ? `Nota ${rating} de 5` : null,
-    delivery, row.availability === 'guia' ? row.stateDetail : null].filter(Boolean).join('. ');
+    delivery, minimum, row.availability === 'guia' ? row.stateDetail : null].filter(Boolean).join('. ');
   const widthArt = editorial ? Math.min(115, Math.max(84, width * .26)) : Math.min(68, Math.max(52, width * .16));
   function ring(which: 'open' | 'save') {
     return focus === which && { outlineWidth: 2, outlineColor: inks.accent, outlineOffset: -2 };
@@ -155,6 +156,7 @@ export function HomeVenueRow({ store, editorial, saved, onOpen, onSave }: {
             <Copy kind="label" color={statusInk} style={venueStyles.small}>{name}</Copy>
           </View>
           {delivery && <Copy kind="meta" color={inks.muted} style={venueStyles.small}>{delivery}</Copy>}
+          {minimum && <Copy kind="meta" color={inks.muted} style={venueStyles.small}>{minimum}</Copy>}
         </View>
       </View>
     </Pressable>
@@ -209,12 +211,16 @@ export function Details({ label, children, icon, hint }: {
 export function Feedback() {
   const { notice, dismiss, push, p } = useStudio();
   if (!notice) return null;
-  const { badge, text } = notice;
+  const { badge, text, saved } = notice;
   return <View style={[design.line, { backgroundColor: p.accentSoft, minHeight: 44, paddingHorizontal: 12 }]}>
     <KomaIcon name={badge ? 'verified' : 'checked'} color={p.accentText} size={21} />
     <Copy live kind="label" color={p.accentText} style={{ flex: 1 }}>{text}</Copy>
     {badge && <Pressable accessibilityRole="button" accessibilityLabel="Ver insígnia" style={design.touch}
       onPress={() => { dismiss(); push({ type: 'badge', id: badge }); }}>
+      <Copy kind="label" color={p.accentText}>Ver</Copy>
+    </Pressable>}
+    {saved && <Pressable accessibilityRole="button" accessibilityLabel="Ver Quero Provar" style={design.touch}
+      onPress={() => { dismiss(); push({ type: 'saved' }); }}>
       <Copy kind="label" color={p.accentText}>Ver</Copy>
     </Pressable>}
     <Pressable accessibilityRole="button" accessibilityLabel="Dispensar aviso" style={design.touch} onPress={dismiss}>
@@ -333,8 +339,8 @@ export function DockItem({ name, label, selected, onPress, center, reducedMotion
     ],
   }));
   const labelMotion = useAnimatedStyle(() => ({
-    opacity: progress.value,
-    transform: horizontal ? [{ translateX: -4 * (1 - progress.value) }] : [{ translateY: 4 * (1 - progress.value) }],
+    opacity: center ? 1 : progress.value,
+    transform: center ? [] : horizontal ? [{ translateX: -4 * (1 - progress.value) }] : [{ translateY: 4 * (1 - progress.value) }],
   }));
   const ticketMotion = useAnimatedStyle(() => ({ transform: [{ rotate: `${ticketTurn.value}deg` }] }));
 
@@ -371,7 +377,7 @@ export function DockItem({ name, label, selected, onPress, center, reducedMotion
       <View pointerEvents="none" style={[dockStyles.icon, { top: center ? 9 : height / 2 - 12 }]}>
         {center ? <View style={dockStyles.ticket}>
           <Animated.View style={[StyleSheet.absoluteFillObject, ticketMotion]}>
-            <HomeDockTicket color={selected ? RENAISSANCE.brand : inks.tint}/>
+            <HomeDockTicket color={selected ? RENAISSANCE.brand : inks.ink} filled={selected}/>
           </Animated.View>
           <View style={dockStyles.ticketStamp}><KomaIcon name={name} size={29} color={iconInk}/></View>
         </View> : <Animated.View style={iconMotion}>
@@ -384,7 +390,7 @@ export function DockItem({ name, label, selected, onPress, center, reducedMotion
         importantForAccessibility={selected ? 'auto' : 'no-hide-descendants'}
         style={[horizontal ? dockStyles.inlineLabel : dockStyles.bottomLabel,
           horizontal && { top: height / 2 - 11 }, labelMotion]}>
-        <Copy kind="label" numberOfLines={largeLabels ? 2 : 1} style={dockStyles.label} color={inks.accent}>{label}</Copy>
+        <Copy kind="label" numberOfLines={largeLabels ? 2 : 1} style={dockStyles.label} color={center && !selected ? inks.ink : inks.accent}>{label}</Copy>
       </Animated.View>
     </View>
   </Pressable>;

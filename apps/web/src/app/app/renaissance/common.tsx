@@ -24,11 +24,11 @@ export function Save({store,stamp,placement}: {store: PrototypeRestaurant;stamp?
   const selected = saved.includes(store.id);
   const [imprint,setImprint]=useState(0);
   function toggle(){
-    const savedOK=toggleSaved(store.id,{announce:placement!=='cover'});
-    if(stamp && savedOK && !selected)setImprint(n=>n+1);
+    const savedOK=toggleSaved(store.id);
+    if(savedOK && !selected)setImprint(n=>n+1);
   }
   return <button className={placement==='cover' ? "kr-icon kr-save kr-cover-save" : "kr-icon kr-save"} aria-pressed={selected} aria-label={(selected?'Remover ':'Salvar ')+store.name+' em Quero Provar'}
-    data-stamp={stamp ? selected && imprint ? 'play':'idle':undefined} onClick={toggle}>
+    data-stamp={selected && imprint ? 'play':'idle'} onClick={toggle}>
     <Bookmark key={selected ? 'saved-'+imprint:'unsaved'} size={21} fill={selected?'currentColor':'none'}/>
   </button>;
 }

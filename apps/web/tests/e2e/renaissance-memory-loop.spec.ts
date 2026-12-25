@@ -67,3 +67,26 @@ test('casa Só no Guia registra uma visita sem habilitar pedido', async ({page})
   await main.getByRole('button',{name:'Ver Diário',exact:true}).click();
   await expect(main.getByRole('article')).toContainText('Baião da casa');
 });
+
+test('uma memória real aparece uma única vez acima das avaliações, sem nota íntima no cabeçalho', async({page})=>{
+  await page.goto('/app/renaissance?estudo-guia=1#store/rest-01');
+  const main=page.getByRole('main');
+  const visit=main.getByRole('region',{name:'Meu Diário nesta casa'});
+  await expect(visit.getByText('Sua história aqui')).toHaveCount(0);
+  await visit.getByRole('button',{name:'Registrar visita',exact:true}).click();
+  await main.getByLabel('Prato ou bebida').fill('Memória QA do almoço');
+  await main.getByLabel('Impressões').fill('Observação particular QA');
+  await main.getByRole('button',{name:'Salvar registro'}).click();
+  await main.getByRole('button',{name:'Ver Diário',exact:true}).click();
+  await page.goto('/app/renaissance?estudo-guia=1#store/rest-01');
+  await main.getByRole('navigation',{name:'Restaurante'}).getByRole('button',{name:'Avaliações'}).click();
+  await expect(visit).toHaveCount(1);
+  await expect(visit).toContainText('Sua história aqui');
+  await expect(visit).toContainText('Memória QA do almoço');
+  await expect(visit).not.toContainText('Observação particular QA');
+  const precedes=await visit.evaluate(node=>!!(node.compareDocumentPosition(document.querySelector('.kr-ficha-content')!)&Node.DOCUMENT_POSITION_FOLLOWING));
+  expect(precedes).toBe(true);
+  await page.goto('/app/renaissance?estudo-guia=1#store/rest-02');
+  await expect(main.getByText('Sua história aqui')).toHaveCount(0);
+  await expect(main.getByText('Memória QA do almoço')).toHaveCount(0);
+});

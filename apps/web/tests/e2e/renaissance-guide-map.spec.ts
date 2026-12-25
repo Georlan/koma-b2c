@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 test.skip(process.env.KOMI_RENAISSANCE_QA !== '1', 'Prévia local Renaissance.');
 
 test('Explorar conecta o mapa ao cartão e ao Guia sem depender de GPS', async ({ page }) => {
-  await page.goto('/app/renaissance#home');
+  await page.goto('/app/renaissance?estudo-guia=1#home');
   await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: 'Explorar' }).click();
   const main = page.getByRole('main');
   const map = main.getByRole('region', { name: 'Mapa de restaurantes' });
@@ -23,7 +23,7 @@ test('Explorar conecta o mapa ao cartão e ao Guia sem depender de GPS', async (
 
 test('se o mapa não carregar, o Guia continua disponível', async ({ page }) => {
   await page.route('**/renaissance/atlas/limoeiro.json', route => route.abort());
-  await page.goto('/app/renaissance#guide');
+  await page.goto('/app/renaissance?estudo-guia=1#guide');
   await page.getByRole('button', { name: 'Abrir Guia', exact: true }).click();
   await expect(page.getByRole('region', { name: 'Restaurantes', exact: true })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Mapa de restaurantes', exact: true })).toHaveCount(0);
@@ -35,7 +35,7 @@ test('voltar da ficha preserva o pino; GPS negado preserva a cidade', async ({ p
       getCurrentPosition(_: unknown, reject: (error: { code: number }) => void) { reject({ code: 1 }); },
     } });
   });
-  await page.goto('/app/renaissance#guide');
+  await page.goto('/app/renaissance?estudo-guia=1#guide');
   const map = page.getByRole('region', { name: 'Mapa de restaurantes', exact: true });
   await map.getByRole('button', { name: 'Mostrar minha posição' }).click();
   await expect(map.getByRole('status')).toContainText('continua na cidade escolhida');
@@ -48,7 +48,7 @@ test('voltar da ficha preserva o pino; GPS negado preserva a cidade', async ({ p
 });
 
 test('cidade sem catálogo não baixa mapa nem herda pinos da cidade anterior', async ({ page }) => {
-  await page.goto('/app/renaissance#home');
+  await page.goto('/app/renaissance?estudo-guia=1#home');
   const atlas: string[] = [];
   page.on('request', request => {
     if (request.url().includes('/renaissance/atlas/')) atlas.push(request.url());
@@ -61,7 +61,7 @@ test('cidade sem catálogo não baixa mapa nem herda pinos da cidade anterior', 
 });
 
 test('Explorar mantém Só no Guia ao alternar mapa e lista', async ({ page }) => {
-  await page.goto('/app/renaissance#guide');
+  await page.goto('/app/renaissance?estudo-guia=1#guide');
   await expect(page.getByRole('heading', { name: 'Explorar', exact: true })).toBeVisible({ timeout: 3000 });
   await page.getByRole('banner').getByRole('button', { name: /^Escolher localização:/ }).click();
   await page.getByRole('dialog', { name: 'Sua localização' }).getByRole('button', { name: 'Russas', exact: true }).click();
@@ -78,7 +78,7 @@ test('Explorar mantém Só no Guia ao alternar mapa e lista', async ({ page }) =
 });
 
 test('Lista e Mapa têm seleção explícita e a dock não cobre a ação final', async ({ page }) => {
-  await page.goto('/app/renaissance#guide');
+  await page.goto('/app/renaissance?estudo-guia=1#guide');
   const modes = page.getByRole('group', { name: 'Modo de visualização' });
   await expect(modes.getByRole('button', { name: 'Mapa', exact: true })).toHaveAttribute('aria-pressed', 'true', { timeout: 3000 });
   await modes.getByRole('button', { name: 'Lista', exact: true }).click();
@@ -104,7 +104,7 @@ test('Lista e Mapa têm seleção explícita e a dock não cobre a ação final'
 });
 
 test('Avisos abre acima da dock e devolve o foco ao sino', async ({ page }) => {
-  await page.goto('/app/renaissance#guide');
+  await page.goto('/app/renaissance?estudo-guia=1#guide');
   const bell = page.getByRole('button', { name: /^Avisos e pedidos/ });
   await bell.click();
   const sheet = page.getByRole('dialog', { name: 'Avisos', exact: true });
@@ -118,7 +118,7 @@ test('Avisos abre acima da dock e devolve o foco ao sino', async ({ page }) => {
 });
 
 test('sem operação local, Início ainda dá acesso ao Diário pessoal', async ({ page }) => {
-  await page.goto('/app/renaissance#home');
+  await page.goto('/app/renaissance?estudo-guia=1#home');
   await page.getByRole('banner').getByRole('button', { name: /^Escolher localização:/ }).click();
   await page.getByRole('dialog', { name: 'Sua localização' }).getByRole('button', { name: 'Tabuleiro do Norte', exact: true }).click();
   const main = page.getByRole('main');

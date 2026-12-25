@@ -103,17 +103,17 @@ function Peek({ slide, side }: { slide: HomeBannerSlide; side: 'left' | 'right' 
   </span>;
 }
 
-export function RestaurantPosters({ campaigns, artwork = RENAISSANCE_HOME_BANNER_ART }: {
-  campaigns: readonly RestaurantCampaign[]; artwork?: readonly HomeBannerArt[];
+export function RestaurantPosters({ campaigns, artwork = RENAISSANCE_HOME_BANNER_ART, suspended = false }: {
+  campaigns: readonly RestaurantCampaign[]; artwork?: readonly HomeBannerArt[]; suspended?: boolean;
 }) {
-  const { go, catalog, city } = useKomi();
+  const { go, catalog, city, guideStudy } = useKomi();
   const { data: { staticBanners } } = useSession();
   const [selected, select] = useExploreField('poster', '');
   const [hover, setHover] = useState(false);
   const [failed, fail] = useState<string[]>([]);
   const drag = useRef<{ x: number; y: number } | null>(null);
   const swiped = useRef(false);
-  const filtered = homeBannerSlides(campaigns, artwork, catalog, city).filter(c => !('artwork' in c) || !failed.includes(c.key));
+  const filtered = homeBannerSlides(campaigns, guideStudy ? artwork : artwork.filter(art=>art.link!=='#guide'), catalog, city).filter(c => !('artwork' in c) || !failed.includes(c.key));
   const slides = filtered.length ? filtered : homeBannerSlides(campaigns, [], catalog, city);
   const count = slides.length;
   const { ref, exposed, canRotate, reduced } = useExposure(count > 0);
@@ -125,7 +125,7 @@ export function RestaurantPosters({ campaigns, artwork = RENAISSANCE_HOME_BANNER
   const inks = KOMI_CAMPAIGN_INKS.tiles[tone];
   const stage = useRef<HTMLButtonElement>(null);
   const players = useRef<Animation[]>([]);
-  const moving = exposed && !reduced && !staticBanners;
+  const moving = !suspended && exposed && !reduced && !staticBanners;
   const canPlay = useRef(false);
   useLayoutEffect(() => {
     canPlay.current = moving;
@@ -145,7 +145,7 @@ export function RestaurantPosters({ campaigns, artwork = RENAISSANCE_HOME_BANNER
     '--poster-brand': inks.brand, '--poster-paper': inks.paper, '--poster-mint': inks.mint,
     '--poster-button': inks.button, '--poster-button-ink': inks.buttonText,
   } as CSSProperties;
-  const running = count > 1 && canRotate && !hover && !reduced && !staticBanners;
+  const running = !suspended && count > 1 && canRotate && !hover && !reduced && !staticBanners;
   const next = slides[campaignIndex(index, 1, count)]?.key;
   useEffect(() => {
     if (!running || !next) return;

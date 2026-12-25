@@ -5,7 +5,7 @@ import {
   type TextInputProps, type TextStyle, type StyleProp, type ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Animated, { cancelAnimation, Easing, interpolate, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
+import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { type PrototypeRestaurant } from '@koma-b2c/domain';
 import { getHomeRestaurantRow } from '@koma-b2c/domain/prototype-home-restaurant-row';
 import { RENAISSANCE, RENAISSANCE_HOME_INKS } from '@koma-b2c/design-tokens/renaissance';
@@ -17,6 +17,7 @@ import { NativeKomiSymbol, useConfirmedSymbolFeedback } from '../components/Nati
 import { formatLocalMoney } from '../components/NativeLocalMenu';
 import { HomeAccentIcon, HomeDockMark, HomeDockTicket, HomeFacade } from './home-art';
 import { useStudio } from './context';
+import { HomeAccountMenu } from './home-account-menu';
 
 export const design = StyleSheet.create({
   scroll: { width: '100%', maxWidth: 690, alignSelf: 'center', paddingTop: 8, paddingHorizontal: 16, paddingBottom: 36, gap: 16 },
@@ -122,9 +123,10 @@ export function HomeVenueRow({ store, editorial, saved, onOpen, onSave }: {
     : row.delivery ? [row.estimate, row.feeCents === 0 ? 'Entrega grátis'
       : row.feeCents === null ? 'Entrega' : 'Entrega ' + formatLocalMoney(row.feeCents)].filter(Boolean).join(' · ')
       : row.pickup ? row.dineIn ? 'Retirada' : 'Só retirada' : row.dineIn ? 'Salão' : null;
+  const minimum=row.minimumCents===null?null:row.minimumCents===0?'Sem mínimo':'Mín. '+formatLocalMoney(row.minimumCents);
   const rating = row.hasRating && store.verifiedRating !== null ? store.verifiedRating.toFixed(1).replace('.', ',') : null;
   const detail = [name, store.category, store.neighborhood, rating ? `Nota ${rating} de 5` : null,
-    delivery, row.availability === 'guia' ? row.stateDetail : null].filter(Boolean).join('. ');
+    delivery, minimum, row.availability === 'guia' ? row.stateDetail : null].filter(Boolean).join('. ');
   const widthArt = editorial ? Math.min(115, Math.max(84, width * .26)) : Math.min(68, Math.max(52, width * .16));
   function ring(which: 'open' | 'save') {
     return focus === which && { outlineWidth: 2, outlineColor: inks.accent, outlineOffset: -2 };
@@ -154,6 +156,7 @@ export function HomeVenueRow({ store, editorial, saved, onOpen, onSave }: {
             <Copy kind="label" color={statusInk} style={venueStyles.small}>{name}</Copy>
           </View>
           {delivery && <Copy kind="meta" color={inks.muted} style={venueStyles.small}>{delivery}</Copy>}
+          {minimum && <Copy kind="meta" color={inks.muted} style={venueStyles.small}>{minimum}</Copy>}
         </View>
       </View>
     </Pressable>
@@ -208,12 +211,16 @@ export function Details({ label, children, icon, hint }: {
 export function Feedback() {
   const { notice, dismiss, push, p } = useStudio();
   if (!notice) return null;
-  const { badge, text } = notice;
+  const { badge, text, saved } = notice;
   return <View style={[design.line, { backgroundColor: p.accentSoft, minHeight: 44, paddingHorizontal: 12 }]}>
     <KomaIcon name={badge ? 'verified' : 'checked'} color={p.accentText} size={21} />
     <Copy live kind="label" color={p.accentText} style={{ flex: 1 }}>{text}</Copy>
     {badge && <Pressable accessibilityRole="button" accessibilityLabel="Ver insígnia" style={design.touch}
       onPress={() => { dismiss(); push({ type: 'badge', id: badge }); }}>
+      <Copy kind="label" color={p.accentText}>Ver</Copy>
+    </Pressable>}
+    {saved && <Pressable accessibilityRole="button" accessibilityLabel="Ver Quero Provar" style={design.touch}
+      onPress={() => { dismiss(); push({ type: 'saved' }); }}>
       <Copy kind="label" color={p.accentText}>Ver</Copy>
     </Pressable>}
     <Pressable accessibilityRole="button" accessibilityLabel="Dispensar aviso" style={design.touch} onPress={dismiss}>
@@ -225,15 +232,24 @@ export function Feedback() {
 export function TopBar({ home, orders, visible = true }: { home?: boolean; orders?: boolean; visible?: boolean }) {
   const { p, navigate, push, identity, unread, prefs, stores, commit, panel } = useStudio();
   const { bag, city, simulations } = usePrototype();
+  const { width, fontScale } = useWindowDimensions();
   const activity = home || !!simulations.receipts.length || !!identity.awards.length;
   const invitePending = Boolean(home && shouldShowClubHomeInvite(city, stores, prefs.clubCueRevision));
   const motion = useClubHomeMotion(invitePending && !panel && visible);
+  const compactInvite = Math.min(width, 690) < 420 + Math.max(0, fontScale - 1) * 144;
+  const actionsWidth = 98 + (invitePending ? (compactInvite ? 64 : 154) * fontScale : 0);
+  const identityWidth = 52 + 104 * fontScale;
+  const stackedHome = !!home && Math.min(width, 690) - 26 < actionsWidth + identityWidth + 5;
   function openClub() {
     if (invitePending) commit({ clubCueRevision: CLUB_HOME_INVITE_REVISION });
     navigate('/clube');
   }
-  return <View testID={home ? 'home-topbar' : undefined} style={design.topbar}>
-    <NativeLocationHeader home={home}/>
+  return <View testID={home ? 'home-topbar' : undefined} style={[design.topbar, home && { flexWrap: 'wrap', paddingVertical: 3 }]}>
+    {home ? <View style={[design.line, { flex: 1, minWidth: 0 }, stackedHome && { flexBasis: '100%', flexGrow: 1 }]}>
+      <HomeAccountMenu/>
+      <NativeLocationHeader home/>
+    </View> : <NativeLocationHeader/>}
+    <View style={[design.line, { gap: 5, flexShrink: 0 }, stackedHome && { width: '100%', justifyContent: 'flex-end' }]}>
     {activity ? <Pressable accessibilityRole="button" accessibilityLabel="Avisos"
       accessibilityValue={{ text: unread ? unread + (unread === 1 ? ' novo' : ' novos') : 'Em dia' }}
       onPress={() => push({ type: 'activity' })} style={[design.headerAction,{backgroundColor:p.accentSoft}]}>
@@ -247,6 +263,7 @@ export function TopBar({ home, orders, visible = true }: { home?: boolean; order
     </Pressable>}
     {invitePending && <ClubHomeInvite motion={motion} onPress={openClub}/>}
     {home && <ClubMascot motion={motion} onPress={openClub}/>}
+    </View>
   </View>;
 }
 
@@ -297,95 +314,97 @@ export function Mark({ icon, label, selected, onPress }: {
   </Pressable>;
 }
 
-export function DockItem({ name, label, selected, onPress, center, reducedMotion = false }: {
-  name: KomaIconName; label: string; selected: boolean; onPress: () => void; center: boolean; reducedMotion?: boolean;
+export function DockItem({ name, label, selected, onPress, center, reducedMotion = false, slotWidth = 96 }: {
+  name: KomaIconName; label: string; selected: boolean; onPress: () => void; center: boolean; reducedMotion?: boolean; slotWidth?: number;
 }) {
   const { theme } = useStudio();
   const inks = RENAISSANCE_HOME_INKS[theme];
+  const { fontScale } = useWindowDimensions();
   const [focused, setFocused] = useState(false);
+  const horizontal = !center && slotWidth >= 92 && fontScale <= 1.15;
+  const largeLabels = fontScale > 1.25;
+  const height = largeLabels ? 78 : 64;
   const iconInk = center ? selected ? RENAISSANCE.black : inks.ink : selected ? inks.accent : inks.muted;
-  const registered = useRef<boolean | null>(null);
-  const focusPose = useSharedValue(1);
-  const activeMark = useSharedValue(1);
+  const registered = useRef(selected);
+  const progress = useSharedValue(selected ? 1 : 0);
   const ticketTurn = useSharedValue(selected ? 12 : -9);
+  const pillMotion = useAnimatedStyle(() => ({
+    opacity: progress.value,
+    transform: [{ scaleX: .42 + .58 * progress.value }],
+  }));
   const iconMotion = useAnimatedStyle(() => ({
     transform: [
-      { translateY: interpolate(focusPose.value, [0, .6, 1], [3, -3, 0]) },
-      { scale: interpolate(focusPose.value, [0, .6, 1], [.9, 1.07, 1]) },
+      { translateX: horizontal ? -13 * progress.value : 0 },
+      { translateY: !horizontal && !center ? -9 * progress.value : 0 },
     ],
   }));
-  const markMotion = useAnimatedStyle(() => ({ transform: [{ scaleX: activeMark.value }] }));
+  const labelMotion = useAnimatedStyle(() => ({
+    opacity: center ? 1 : progress.value,
+    transform: center ? [] : horizontal ? [{ translateX: -4 * (1 - progress.value) }] : [{ translateY: 4 * (1 - progress.value) }],
+  }));
   const ticketMotion = useAnimatedStyle(() => ({ transform: [{ rotate: `${ticketTurn.value}deg` }] }));
 
   useEffect(() => {
     const previous = registered.current;
     registered.current = selected;
-    const selectionChanged = previous !== selected;
-    cancelAnimation(focusPose);
-    cancelAnimation(activeMark);
-    cancelAnimation(ticketTurn);
-
-    if (reducedMotion || !selected) {
-      focusPose.value = 1;
-      activeMark.value = 1;
-    }
     if (reducedMotion) {
+      cancelAnimation(progress); cancelAnimation(ticketTurn);
+      progress.value = selected ? 1 : 0;
       ticketTurn.value = selected ? 12 : -9;
       return;
     }
-    if (!selectionChanged) return;
-    const easing = Easing.bezier(.16, .72, .3, 1);
-    if (center && previous !== null) {
-      ticketTurn.value = withTiming(selected ? 12 : -9, { duration: 320, easing });
-    }
-    if (!selected) return;
-    // Same key poses and timings as the Renaissance browser dock. Only the
-    // marked/illustrated view moves: the label, tab and touch region stay put.
-    focusPose.value = 0;
-    focusPose.value = withSequence(withTiming(.6, { duration: 168, easing }), withTiming(1, { duration: 112, easing }));
-    if (!center) {
-      activeMark.value = .3;
-      activeMark.value = withTiming(1, { duration: 220, easing });
-    }
-  }, [center, selected, reducedMotion, focusPose, activeMark, ticketTurn]);
+    if (previous === selected) return;
+    const easing = Easing.bezier(.2, .75, .25, 1);
+    progress.value = withTiming(selected ? 1 : 0, { duration: 200, easing });
+    if (center) ticketTurn.value = withTiming(selected ? 12 : -9, { duration: 200, easing });
+  }, [center, selected, reducedMotion, progress, ticketTurn]);
   useEffect(() => () => {
-    registered.current = null;
-    cancelAnimation(focusPose);
-    cancelAnimation(activeMark);
-    cancelAnimation(ticketTurn);
-  }, [focusPose, activeMark, ticketTurn]);
+    cancelAnimation(progress); cancelAnimation(ticketTurn);
+  }, [progress, ticketTurn]);
 
   return <Pressable accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected }}
     onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} onPress={onPress}
-    style={({ pressed }) => [design.touch, dockStyles.tab, { opacity: pressed ? .7 : 1,
+    style={({ pressed }) => [design.touch, dockStyles.tab, { minHeight: height, opacity: pressed ? .72 : 1,
       outlineColor: inks.accent, outlineWidth: focused ? 2 : 0, outlineOffset: -2 }]}>
-    {!center && selected && <Animated.View pointerEvents="none" style={[dockStyles.mark, markMotion]}
-      importantForAccessibility="no-hide-descendants">
-      <HomeDockMark color={inks.accent}/>
-    </Animated.View>}
-    <View pointerEvents="none" style={dockStyles.icon}>
-      {center ? <View style={dockStyles.ticket}>
-        <Animated.View style={[StyleSheet.absoluteFillObject, ticketMotion]}>
-          <HomeDockTicket color={selected ? RENAISSANCE.brand : inks.tint}/>
-        </Animated.View>
-        <Animated.View style={iconMotion}>
+    <View testID="renaissance-dock-stage" pointerEvents="none" style={[dockStyles.stage, { height }]}>
+      <Animated.View testID="renaissance-dock-pill" pointerEvents="none" accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants" style={[dockStyles.pill, {
+          backgroundColor: inks.selected, height: horizontal ? 42 : height - 12, top: horizontal ? (height - 42) / 2 : 6,
+        }, pillMotion]}/>
+      {!center && selected && <View pointerEvents="none" style={dockStyles.mark} importantForAccessibility="no-hide-descendants">
+        <HomeDockMark color={inks.accent}/>
+      </View>}
+      <View pointerEvents="none" style={[dockStyles.icon, { top: center ? 9 : height / 2 - 12 }]}>
+        {center ? <View style={dockStyles.ticket}>
+          <Animated.View style={[StyleSheet.absoluteFillObject, ticketMotion]}>
+            <HomeDockTicket color={selected ? RENAISSANCE.brand : inks.ink} filled={selected}/>
+          </Animated.View>
           <View style={dockStyles.ticketStamp}><KomaIcon name={name} size={29} color={iconInk}/></View>
-        </Animated.View>
-      </View> : <Animated.View style={iconMotion}>
-        {name === 'explore' ? <HomeAccentIcon name="compass" color={iconInk}/>
-          : name === 'journal' ? <HomeAccentIcon name="book" color={iconInk}/>
-          : <KomaIcon name={name} color={iconInk} size={22}/>}
-      </Animated.View>}
+        </View> : <Animated.View style={iconMotion}>
+          {name === 'explore' ? <HomeAccentIcon name="compass" color={iconInk}/>
+            : name === 'journal' ? <HomeAccentIcon name="book" color={iconInk}/>
+            : <KomaIcon name={name} color={iconInk} size={22}/>}
+        </Animated.View>}
+      </View>
+      <Animated.View testID="renaissance-dock-label" accessibilityElementsHidden={!selected}
+        importantForAccessibility={selected ? 'auto' : 'no-hide-descendants'}
+        style={[horizontal ? dockStyles.inlineLabel : dockStyles.bottomLabel,
+          horizontal && { top: height / 2 - 11 }, labelMotion]}>
+        <Copy kind="label" numberOfLines={largeLabels ? 2 : 1} style={dockStyles.label} color={center && !selected ? inks.ink : inks.accent}>{label}</Copy>
+      </Animated.View>
     </View>
-    <Copy kind={selected ? 'label' : 'meta'} style={dockStyles.label} color={selected ? inks.accent : inks.muted}>{label}</Copy>
   </Pressable>;
 }
 
 const dockStyles = StyleSheet.create({
-  tab: { flex: 1, minHeight: 64, paddingTop: 9, paddingBottom: 4, gap: 3 },
-  icon: { width: 44, height: 24, justifyContent: 'center', alignItems: 'center' },
-  mark: { position: 'absolute', top: 4 },
+  tab: { flex: 1, minWidth: 44, minHeight: 64, borderRadius: 11 },
+  stage: { width: '100%', alignItems: 'center', position: 'relative' },
+  pill: { position: 'absolute', left: 4, right: 4, borderRadius: 24 },
+  icon: { position: 'absolute', alignSelf: 'center', width: 44, height: 24, justifyContent: 'center', alignItems: 'center' },
+  mark: { position: 'absolute', top: 3, alignSelf: 'center' },
   ticket: { position: 'absolute', top: -20, width: 54, height: 51, alignItems: 'center', justifyContent: 'center' },
   ticketStamp: { transform: [{ rotate: '-10deg' }] },
-  label: { fontSize: 11, lineHeight: 15, textAlign: 'center' },
+  inlineLabel: { position: 'absolute', left: '46%', right: 5, height: 22, justifyContent: 'center' },
+  bottomLabel: { position: 'absolute', left: 4, right: 4, bottom: 6, justifyContent: 'center' },
+  label: { fontSize: 11, lineHeight: 14, textAlign: 'center', flexShrink: 1 },
 });

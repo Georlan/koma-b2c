@@ -225,6 +225,22 @@ html[data-koma-theme=dark] .kr-cuisine-art{background:transparent;color:var(--ko
   font-weight:795;
 }
 .kr .kr-club-strip .kr-club-cue-surface::after { content:none; }
+/* Follow the Marmitinha's little hop; move only the highlight, never the target. */
+.kr-home-profile-header .kr-club-cue-shine::before {
+  background:linear-gradient(112deg,transparent 29%,
+    color-mix(in srgb,var(--koma-r-cream) 53%,transparent) 51%,transparent 73%);
+}
+@media(prefers-reduced-motion:no-preference) {
+  .kr-home-profile-header:not(:has(:focus-visible)) .kr-club-strip[data-attention=true] .kr-club-cue-shine::before {
+    animation:kr-club-invite-sweep 4.8s ease-in-out infinite;
+  }
+}
+@keyframes kr-club-invite-sweep {
+  0%,12% {opacity:0;transform:translateX(108%);}
+  16% {opacity:.94;}
+  34% {opacity:.78;}
+  40%,100% {opacity:0;transform:translateX(-108%);}
+}
 .kr-club-pointer {
   position:absolute; z-index:0; pointer-events:none;
   width:19px; height:10px; right:calc(56.5px + var(--kr-top-gap)); bottom:calc(100% - 1px);
@@ -268,3 +284,27 @@ html[data-koma-theme=dark] .kr-cuisine-art{background:transparent;color:var(--ko
   .kr-club-bubble-long { display:none; }
   .kr .kr-home-hello { font-size:15px; }
 }
+
+/* O vazio da busca é uma página curta, não uma lista falsa de resultados. */
+.kr-posters-fold{display:grid;grid-template-rows:1fr;min-width:0;transition:grid-template-rows 180ms ease-out}
+.kr-posters-fold>div{min-height:0;min-width:0}
+.kr-posters-fold[data-collapsed=true]{grid-template-rows:0fr;margin-block:-7px -14px}
+.kr-posters-fold[data-collapsed=true]>div{overflow:hidden}
+.kr-recovery-filters{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+.kr-recovery-filters button{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-height:44px;padding:6px 12px;overflow-wrap:anywhere;text-align:left;border:1px solid var(--koma-r-line);border-radius:8px;color:var(--koma-r-ink);background:var(--koma-r-tint);font-size:12px}
+.kr-recovery-filters button svg{flex:none}
+.kr-discovery-empty{display:grid;gap:8px;padding-block:4px}
+.kr-discovery-note{display:flex;gap:10px;align-items:flex-start;padding:12px 0 8px;border-block:1px solid var(--koma-r-line)}
+.kr-discovery-note>div{min-width:0}
+.kr-discovery-note h1{font:700 clamp(22px,5.8vw,30px)/1.1 var(--koma-r-serif);margin:4px 0;letter-spacing:-.04em}
+.kr-discovery-note p{font-size:13px;color:var(--koma-r-muted);margin:6px 0}
+.kr-discovery-mascot{width:58px;height:58px;flex:none;display:grid;place-items:center;color:var(--koma-r-accent)}
+.kr-discovery-mascot .kr-marmitinha{scale:1.3}
+.kr-recovery-places{padding-top:9px}
+.kr-recovery-places h2{font:670 20px/1.12 var(--koma-r-serif)}
+.kr-recovery-places>p{font-size:12px;margin-block:3px}
+.kr-caderno-colophon{display:grid;gap:2px;padding:18px 0 6px;text-align:center;border-top:1px solid var(--koma-r-line);color:var(--koma-r-muted)}
+.kr-caderno-colophon span{font-size:10px;text-transform:uppercase;letter-spacing:.12em}
+.kr-caderno-colophon strong{font:650 17px/1.25 var(--koma-r-serif);color:var(--koma-r-ink)}
+@media(prefers-reduced-motion:reduce){.kr-posters-fold{transition:none}}
+.kr-venue-minimum{font-variant-numeric:tabular-nums}

@@ -23,8 +23,8 @@ test('separa memória, nota, perfil público e conquistas permanentes', async ({
   await button('Com nota').click();
   await expect(main.getByRole('article')).toHaveCount(0);
   await dock.getByRole('button', { name: 'Perfil' }).click();
-  await expect(button(/Favoritos/)).toContainText('0');
-  await expect(button(/Quero Provar/)).toContainText('0');
+  await expect(button(/Favoritos/)).toContainText('Escolha seus quatro');
+  await expect(button(/Quero Provar/)).toContainText('Guarde onde quer experimentar');
   await button(/Insígnias/i).click();
   await button(/Primeira página/).click();
   await button('Destacar no Perfil').click();
@@ -93,7 +93,7 @@ test('reserva o lápis entre o caderno e a navegação e preserva sabores na edi
   await main.getByLabel('Prato ou bebida').fill('Bolo de milho');
   await button('Salvar registro').click();
   await expect(main.getByRole('article')).toContainText('Bolo de milho');
-  await expect(page.getByRole('status')).toContainText('Registro atualizado');
+  await expect(page.getByRole('status').filter({hasText:'Registro atualizado'})).toBeVisible();
   await checkPencil();
   await button('Mais opções do Diário').click();
   await button('Passaporte').click();

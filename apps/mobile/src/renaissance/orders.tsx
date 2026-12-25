@@ -1,3 +1,4 @@
+import { DEMO_PAYMENT_CARDS } from '@koma-b2c/domain/prototype-payment-methods';
 import { useEffect, useRef, useState } from 'react';
 import * as Location from 'expo-location';
 import { deliveryLocationMismatch } from '@koma-b2c/domain/prototype-browse-location';
@@ -17,9 +18,11 @@ import { KomaIcon } from '../components/KomaIcon';
 import { ongoing, phaseLabels } from './simulations';
 
 function Cart() {
-  const { p, theme } = useStudio();
+  const { p, theme, prefs } = useStudio();
   const { bag, city, homePersonal, setHomePersonal, modality, setModality, quantity, removeLine, checkout, busy, error } = usePrototype();
   const [addressOpen, toggle] = useState(false);
+  const [method,setMethod]=useState('Pix de teste');
+  const paymentOptions=['Pix de teste','Cartão de teste',...DEMO_PAYMENT_CARDS.filter(card=>prefs.demoPaymentCards.includes(card.id)).map(card=>card.label)];
   const [checking,setChecking]=useState(false);
   const [askAddress,setAskAddress]=useState<ReturnType<typeof deliveryLocationMismatch>>(null);
   const sequence=useRef(0);
@@ -58,7 +61,10 @@ function Cart() {
   return <>
     <View style={{ gap: 4 }}>
       <Copy kind="title">Sua sacola</Copy>
-      <Copy kind="label">{bag.restaurant.name} · {bag.restaurant.city}</Copy>
+      <View style={{ borderColor:p.border,borderWidth:1,borderRadius:8,padding:12,gap:3 }}>
+        <Copy kind="kicker">Pedido para</Copy>
+        <Copy kind="label">{bag.restaurant.name} · {bag.restaurant.city}</Copy>
+      </View>
       {city !== 'Todas as cidades' && city !== bag.restaurant.city &&
         <Copy kind="meta">A troca de cidade manteve sua sacola em {bag.restaurant.city}.</Copy>}
     </View>
@@ -82,7 +88,7 @@ function Cart() {
             </Pressable>)}
           </View>
           <Pressable accessibilityRole="button" accessibilityLabel={'Remover ' + line.item.name}
-            disabled={busy || checking} onPress={() => removeLine(line.id)} style={design.touch}>
+            disabled={busy || checking} onPress={() => removeLine(line.id, true)} style={design.touch}>
             <Copy kind="meta">Remover</Copy>
           </Pressable>
         </View>
@@ -99,9 +105,12 @@ function Cart() {
       {address && needsAddress && <Copy live>Este endereço fica em outra cidade.</Copy>}
       <LineLink icon="pin" label={address ? 'Trocar endereço' : 'Selecionar endereço'} disabled={busy || checking} onPress={() => toggle(true)} />
     </>}
-    <Copy kind="meta">Taxa de serviço · {formatLocalMoney(0)}{modality === 'delivery' ? ' · Frete não cotado' : ''}</Copy>
+    <Copy kind="meta">Taxa de serviço de teste · {formatLocalMoney(0)}</Copy>
+    {modality === 'delivery' && <Copy kind="meta">Frete não cotado. A entrega depende do endereço e da cotação da casa; não há cobrança nesta simulação.</Copy>}
     <Copy kind="head" live>Total dos itens · {formatLocalMoney(total)}</Copy>
-    <Copy kind="meta">Simulação local, sem pagamento.</Copy>
+    <Copy kind="head">Forma de pagamento simulada</Copy>
+    <View style={design.wrap}>{paymentOptions.map(option=><Action key={option} label={option} selected={(paymentOptions.includes(method)?method:paymentOptions[0])===option} disabled={busy || checking} onPress={()=>setMethod(option)}/>)}</View>
+    <Copy kind="meta">Seleção visual de teste. Simulação local, sem pagamento.</Copy>
     {!!error && <Copy live color={p.orderClosed}>{error}</Copy>}
     <Action label={checking ? 'Conferindo localização…' : busy ? 'Validando sacola…' : 'Finalizar pedido (simulado)'}
       primary disabled={busy || checking || needsAddress} onPress={() => void finalize()} />
@@ -183,15 +192,20 @@ function History() {
 }
 
 export function Orders() {
-  const { explore } = useStudio();
-  const { bag, simulations: { receipts, archive } } = usePrototype();
+  const { explore,navigate,guideStudy } = useStudio();
+  const { p } = useStudio();
+  const { bag, removedName, undoRemoval, busy, simulations: { receipts, archive } } = usePrototype();
   return <Page orders>
+    {removedName && <View style={[design.line, {paddingHorizontal:12,borderWidth:1,borderColor:p.border,borderRadius:8}]}>
+      <Copy live style={{flex:1}}>Item removido: {removedName}.</Copy>
+      <Action label="Desfazer" disabled={busy} onPress={()=>{undoRemoval();}}/>
+    </View>}
     {bag && <Cart />}
     {!bag && !receipts.length && !archive.length && <View style={{ alignItems: 'center', gap: 16, paddingVertical: 28 }}>
       <Copy kind="title">Pedidos</Copy>
       <Impressao size={172} />
       <Copy>Sacola vazia.</Copy>
-      <Action label="Explorar restaurantes" primary onPress={() => explore('Guia')} />
+      <Action label="Explorar restaurantes" primary onPress={() => guideStudy?explore('Guia'):navigate('/')} />
     </View>}
     {!!receipts.length && <History key={receipts[0].order.order_id} />}
     {!!archive.length && <View style={design.group}>

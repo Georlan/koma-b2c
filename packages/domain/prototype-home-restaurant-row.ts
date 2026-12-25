@@ -1,5 +1,6 @@
 import type { PrototypeRestaurant } from './index';
 import { getStoreStatus, hasVerifiedCatalogRating } from './prototype-explore';
+import { restaurantCommercialInfo } from './prototype-restaurant-menu';
 
 const DAY_MS = 86_400_000;
 
@@ -60,9 +61,11 @@ export function getHomeRestaurantRow(store: PrototypeRestaurant, nowMs = Date.no
   const estimate = hasEta ? (eta.min === eta.max ? `${eta.min} min` : `${eta.min}–${eta.max} min`) : null;
   const fee = liveDelivery ? store.marketplace?.deliveryFeeCents : undefined;
   const feeCents = typeof fee === 'number' && Number.isSafeInteger(fee) && fee >= 0 ? fee : null;
+  // The catalog must explicitly supply the minimum; zero is a confirmed no-minimum, not a fallback.
+  const minimumCents = availability === 'pedidos' && (delivery || pickup) ? restaurantCommercialInfo(store).minimumCents : null;
   const asset = store.marketplace?.storeImageUrl;
   // A menu hero can be a photo of an item. Only use a purpose-specific restaurant asset.
   const thumbnailUrl = asset && /^(?:https:\/\/|\/(?!\/))/.test(asset) ? asset : null;
-  return { status, availability, label, stateLabel, stateDetail, delivery, pickup, dineIn, estimate, feeCents, thumbnailUrl,
+  return { status, availability, label, stateLabel, stateDetail, delivery, pickup, dineIn, estimate, feeCents, minimumCents, thumbnailUrl,
     hasRating: hasVerifiedCatalogRating(store) };
 }

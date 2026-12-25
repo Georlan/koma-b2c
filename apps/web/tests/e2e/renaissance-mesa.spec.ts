@@ -10,7 +10,7 @@ test('Mesa a dois oculta os votos, cruza escolhas sem gravar e abre só o prato 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const writes: string[] = [];
   page.on('request', r => { if (r.method() !== 'GET') writes.push(r.url()); });
-  await page.goto('/app/renaissance#home');
+  await page.goto('/app/renaissance?estudo-guia=1#home');
   await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: 'Explorar' }).click();
   await page.getByRole('button', { name: /Ver lista do Guia/ }).click();
   await button(page, /^O que comer/).press('Enter');
@@ -41,7 +41,7 @@ test('Mesa a dois oculta os votos, cruza escolhas sem gravar e abre só o prato 
 
 test('rodada sem combinação, reinício, recarga e cidade sem cobertura', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
-  await page.goto('/app/renaissance#mesa');
+  await page.goto('/app/renaissance?estudo-guia=1#mesa');
   await button(page, burger).click();
   await page.reload();
   await expect(button(page, /^Terminei/)).toBeDisabled();
@@ -60,7 +60,7 @@ test('rodada sem combinação, reinício, recarga e cidade sem cobertura', async
   await expect(page).toHaveURL(/#home$/);
   await page.getByRole('banner').getByRole('button', { name: /^Escolher localização:/ }).click();
   await page.getByRole('dialog', { name: 'Sua localização' }).getByRole('button', { name: 'Tabuleiro do Norte', exact: true }).click();
-  await page.goto('/app/renaissance#mesa');
+  await page.goto('/app/renaissance?estudo-guia=1#mesa');
   await expect(page.locator('.kr-plate')).toHaveCount(0);
   await expect(page.getByText(/Faltam opções em Tabuleiro/)).toBeVisible();
 });

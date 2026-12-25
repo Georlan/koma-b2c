@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Alert, Share, useColorScheme } from 'react-native';
+import { Alert, Share, useColorScheme, type View } from 'react-native';
 import { useFonts } from 'expo-font';
 import { useRouter } from 'expo-router';
 import type { PrototypeRestaurant } from '@koma-b2c/domain';
@@ -11,18 +11,22 @@ import { KOMI_TOKENS } from '@koma-b2c/design-tokens/komi-consumer';
 import { RENAISSANCE } from '@koma-b2c/design-tokens/renaissance';
 import { usePrototype } from '../PrototypeContext';
 import { readPreferences, type Preferences } from './preferences';
+import { renaissanceGuideStudy } from './gate';
 
 export const catalog = RENAISSANCE_CATALOG;
+const partnerCatalog = catalog.filter(store=>store.isPartner);
 export type Section = 'Para você' | 'Seguindo' | 'Guia' | 'Mapa' | 'Coleções';
+// Ephemeral native view handles only. The stack is never persisted or sent to an API.
+export type DishMorphOrigin = { source: View | null; thumbnail: View | null };
 export type Panel =
   | { type: 'register'; store?: PrototypeRestaurant; itemId?: string; visitId?: string }
   | { type: 'store'; store: PrototypeRestaurant }
-  | { type: 'dish'; store: PrototypeRestaurant; itemId: string }
+  | { type: 'dish'; store: PrototypeRestaurant; itemId: string; origin?: DishMorphOrigin }
   | { type: 'badge'; id: BadgeId }
   | { type: 'creator'; reel: DiscoveryReel }
-  | { type: 'activity' | 'mesa' | 'login' | 'settings' | 'city' | 'welcome' | 'profile' | 'taste' | 'badges' | 'saved' | 'passport' | 'privacy' | 'public' };
+  | { type: 'activity' | 'mesa' | 'login' | 'settings' | 'city' | 'welcome' | 'profile' | 'taste' | 'badges' | 'saved' | 'passport' | 'privacy' | 'public' | 'payments' };
 type Destination = '/' | '/pedidos' | '/perfil' | '/explorar' | '/registrar' | '/clube';
-type Notice = { text: string; badge?: BadgeId };
+type Notice = { text: string; badge?: BadgeId; saved?: boolean };
 type Model = {
   notice?: Notice;
   unread: number;
@@ -43,6 +47,8 @@ type Model = {
   section: Section;
   reelId: string;
   stores: PrototypeRestaurant[];
+  visibleCatalog: readonly PrototypeRestaurant[];
+  guideStudy: boolean;
   prefs: Preferences;
   identity: Identity;
   commit: (prefs: Partial<Preferences>, identity?: Identity, message?: string) => boolean;
@@ -62,7 +68,8 @@ export function sharePublic(text: string) {
     .catch(() => Alert.alert('Compartilhamento indisponível', 'Tente novamente no aparelho.'));
 }
 
-export function Session({ children }: { children: ReactNode }) {
+export function Session({ children, guideStudy=renaissanceGuideStudy }: { children: ReactNode; guideStudy?:boolean }) {
+  const visibleCatalog=guideStudy?catalog:partnerCatalog;
   const router = useRouter();
   const { city, preferences, journal, savedIds, toggleSaved, simulations, saveRenaissance, eraseRenaissance } = usePrototype();
   const theme = useColorScheme() === 'dark' ? 'dark' : 'light';
@@ -86,7 +93,7 @@ export function Session({ children }: { children: ReactNode }) {
   const [sessionId, setSessionId] = useState(0);
   const identity = useMemo(() => readIdentity(journal), [journal]);
   const prefs = useMemo(() => readPreferences(preferences), [preferences]);
-  const stores = useMemo(() => catalog.filter(store => store.city === city || city === 'Todas as cidades'), [city]);
+  const stores = useMemo(() => visibleCatalog.filter(store => store.city === city || city === 'Todas as cidades'), [city,visibleCatalog]);
 
   // Order identifiers and read receipts stay in this profile's live session.
   const events = [
@@ -104,9 +111,10 @@ export function Session({ children }: { children: ReactNode }) {
   }
   function navigate(to: Destination) {
     setStack([]);
-    router.navigate(to);
+    router.navigate(!guideStudy && to==='/explorar' ? '/' : to);
   }
   function explore(next: Section, reel = '') {
+    if(!guideStudy){navigate('/');return;}
     setSection(next);
     setReelId(reel);
     navigate('/explorar');
@@ -140,7 +148,7 @@ export function Session({ children }: { children: ReactNode }) {
   }
   function savePlace(id: string) {
     if (!toggleSaved(id)) { setNotice(undefined); return false; }
-    setNotice({ text: savedIds.includes(id) ? 'Removido de Quero Provar' : 'Salvo em Quero Provar' });
+    setNotice({ text: savedIds.includes(id) ? 'Removido de Quero Provar' : 'Salvo em Quero Provar', saved: !savedIds.includes(id) });
     return true;
   }
   function erase() {
@@ -157,10 +165,11 @@ export function Session({ children }: { children: ReactNode }) {
     navigate('/');
   }
   return <Context.Provider value={{
-    p: { ...KOMI_TOKENS[theme], ...RENAISSANCE[theme] }, stack, theme, fonts, prefs, identity, stores, favorite, commit,
+    p: { ...KOMI_TOKENS[theme], ...RENAISSANCE[theme] }, stack, theme, fonts, prefs, identity, stores, visibleCatalog, guideStudy, favorite, commit,
     notice, unread, dismiss: () => setNotice(undefined), draft, collectionDraft, savePlace,
     section, reelId, explore, navigate, sessionId, erase, panel: stack.at(-1),
     push: panel => {
+      if(!guideStudy && (panel.type==='creator' || (panel.type==='store'||panel.type==='dish') && !panel.store.isPartner)){navigate('/');return;}
       if (panel.type === 'activity') markSeen(events);
       setNotice(undefined);
       setStack(list => [...list, panel]);

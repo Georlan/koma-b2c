@@ -20,7 +20,7 @@ import { TableInvite } from './table';
 
 const sections: Section[] = ['Para você', 'Seguindo', 'Guia', 'Mapa', 'Coleções'];
 export function Explore() {
-  const { section, explore, p, commit, prefs } = useStudio();
+  const { section, explore, p, commit, prefs, guideStudy, navigate } = useStudio();
   function changeSection(next: Section) {
     if (next === 'Para você' || next === 'Seguindo') {
       const followingOnly = next === 'Seguindo';
@@ -28,10 +28,12 @@ export function Explore() {
     }
     explore(next);
   }
-  const { guideIntent } = usePrototype();
+  const { guideIntent, setGuideIntent } = usePrototype();
   useEffect(() => {
+    if(!guideStudy){if(guideIntent)setGuideIntent(null);navigate('/');return;}
     if (guideIntent && section !== 'Guia') explore('Guia');
-  }, [guideIntent]);
+  }, [guideIntent,guideStudy]);
+  if(!guideStudy)return null;
   return <Page scroll={false}>
     {section !== 'Guia' && <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 4 }}
       style={{ flexGrow: 0, width: '100%', maxWidth: 690, alignSelf: 'center' }}>

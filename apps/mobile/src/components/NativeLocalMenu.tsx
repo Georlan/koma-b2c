@@ -4,7 +4,7 @@ import { filterRestaurantMenu, menuCategories, restaurantCommercialInfo } from '
 import { NativeMotionGlyph } from './NativeKomiMotion';
 import { NativeRestaurantInfoSheet } from './NativeRestaurantInfoSheet';
 import { NativeRestaurantAvatar } from './NativeRestaurantAvatar';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { AccessibilityInfo, findNodeHandle, Keyboard, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { cancelAnimation, runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -41,10 +41,11 @@ export function NativeDishRow({ theme, item, restaurantName, availabilityNotice,
   restaurantName?: string;
   availabilityNotice?: string;
   menuContext?: boolean;
-  onPress: (source: View | null) => void;
+  onPress: (source: View | null, thumbnail: View | null) => void;
 }) {
   const palette = KOMA_TOKENS[theme];
   const source = useRef<View>(null);
+  const thumbnail = useRef<View>(null);
   const unavailable = getPrototypeQuantityLimit(item) <= 0;
   const guidePrice = !menuContext ? getPrototypeMenuPriceFrom(item) : null;
   const price = menuContext ? formatLocalMoney(getPrototypeUnitPriceCents(item, {})) :
@@ -55,13 +56,14 @@ export function NativeDishRow({ theme, item, restaurantName, availabilityNotice,
   return (
     <Pressable
       ref={source}
+      collapsable={false}
       accessibilityRole="button"
       accessibilityLabel={[item.name, restaurantName, price,
         unavailable ? 'Indisponível para pedido' : status, 'Ver detalhes'].filter(Boolean).join('. ')}
-      onPress={() => onPress(source.current)}
+      onPress={() => onPress(source.current, thumbnail.current)}
       style={({ pressed }) => [styles.dishRow, { borderColor: palette.border, opacity: pressed ? 0.78 : 1 }]}
     >
-      <View style={[styles.dishThumb, { backgroundColor: palette.raised }]}>
+      <View ref={thumbnail} collapsable={false} style={[styles.dishThumb, { backgroundColor: palette.raised }]}>
         {item.imageUrl
           ? <KomaCatalogArt theme={theme} category={item.category} imageUrl={item.imageUrl} />
           : <KomaIcon name={komaCategoryIcon(item.category)} size={26} color={palette.accentText} />}
@@ -110,12 +112,14 @@ function Choice({ theme, option, checked, optional, onPress }: {
   );
 }
 
-export function DishForm({ theme, restaurant, item, onAdd, onRegister }: {
+export function DishForm({ theme, restaurant, item, onAdd, onRegister, heroRef, heroHidden }: {
   theme: LocalTheme;
   restaurant: PrototypeRestaurant;
   item: PrototypeMenuItem;
   onAdd: (configuration: PrototypeConfiguration, quantity: number) => void;
   onRegister?: () => void;
+  heroRef?: RefObject<View | null>;
+  heroHidden?: boolean;
 }) {
   const palette = KOMA_TOKENS[theme];
   const [sizeId, setSizeId] = useState(item.requiresConfiguration ? undefined : item.sizes?.[0]?.id);
@@ -142,7 +146,7 @@ export function DishForm({ theme, restaurant, item, onAdd, onRegister }: {
 
   return (
     <>
-      <View style={[styles.menuArt, { backgroundColor: palette.raised }]}>
+      <View ref={heroRef} collapsable={false} style={[styles.menuArt, { backgroundColor: palette.raised, opacity: heroHidden ? 0 : 1 }]}>
         <KomaCatalogArt theme={theme} category={item.category} imageUrl={item.imageUrl} />
       </View>
       <Text style={[styles.title, { color: palette.textPrimary }]} accessibilityRole="header">{item.name}</Text>

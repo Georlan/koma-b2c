@@ -4,17 +4,22 @@ import { useState } from 'react';
 import { KomandinhaLocal } from "@/components/ds/KomandinhaLocal";
 import {
   ArrowUpRight, BookOpen, Bookmark, ChevronRight, Ellipsis, Heart, Layers,
-  LockKeyhole, PencilLine, ReceiptText, Settings, UsersRound,
+  LockKeyhole, PencilLine, ReceiptText, Settings, UsersRound, CreditCard,
 } from 'lucide-react';
 import { DISCOVERY_CREATORS } from '@koma-b2c/domain/discovery-feed';
 import { BADGES, BADGE_SERIES, type Identity } from '@koma-b2c/domain/identity-engine';
-import { getJournalDish, MAX_FAVORITES } from '@koma-b2c/domain/prototype-journal';
+import { getStoreStatus } from '@koma-b2c/domain/prototype-explore';
+import { Favorites } from './IdentityFavorites';
 import { LinkRow, Save, Sheet, Status, StoreArt } from './common';
-import { useKomi } from './context';
+import { useKomi, useSession } from './context';
+import { HomeProfile } from './HomeProfile';
+import { LocationSelector } from './LocationSelector';
+import { ProfilePayments } from './ProfilePayments';
 import { BadgeArt, BadgeGallery, Passport, TasteProfile } from './IdentityProgress';
 import { Journal, Register } from './IdentityJournal';
 import { Boat, Seed, Sertao } from './IdentityPrint';
 import './identity.css';
+import './identity-caderno.css';
 
 function Portrait({ avatar, name }: { avatar: string; name: string }) {
   return <span className="ki-portrait" aria-hidden="true">
@@ -56,7 +61,7 @@ function Showcase({ identity, preview = false }: { identity: Identity; preview?:
   const content = <>
     <Sertao/>
     <span className="ki-band-copy">
-      <span className="kr-label">{preview ? 'Vitrine' : <>Insígnias · {identity.awards.length}/{BADGES.length}</>}</span>
+      <span className="kr-label">{preview ? 'Vitrine' : <>Insígnias · {identity.awards.length ? identity.awards.length + '/' + BADGES.length : 'Coleção a descobrir'}</>}</span>
       <strong>{BADGE_SERIES}</strong>
     </span>
     <span className="ki-fan">
@@ -69,19 +74,21 @@ function Showcase({ identity, preview = false }: { identity: Identity; preview?:
 }
 
 function Profile() {
-  const { identity, name, isPublic, saved, discovery, go, route } = useKomi();
+  const { identity, name, isPublic, saved, discovery, go, route, guideStudy } = useKomi();
   const [options, setOptions] = useState(false);
+  const {data} = useSession();
   const favorites = identity.favoriteStores.length + identity.favoriteDishes.length;
   const preview = route.id === 'public';
   if (route.id === 'edit') return <EditProfile/>;
+  if (route.id === 'payments') return <ProfilePayments/>;
   if (route.id === 'favorites') return <Favorites/>;
   if (route.id === 'following') return <Following/>;
   return <div className="kr-stack ki-cover">
     <div className="kr-row ki-profile-head">
-      <Portrait name={name} avatar={identity.avatar}/>
+      {preview ? <Portrait name={name} avatar={identity.avatar}/> : <HomeProfile profile/>}
       <div className="ki-grow">
         {(preview || name) && <span className="kr-label">{preview ? 'Prévia pública local' : isPublic ? 'Prévia pública' : 'Perfil privado'}</span>}
-        <h1 className="kr-title">{name || 'Visitante'}</h1>
+        <h1 className="kr-title">{(preview ? name : data.homeName || name) || 'Visitante'}</h1>
         {!preview && !name && <button className="ki-text-btn ki-login" onClick={() => go('login')}>Entrar <ArrowUpRight size={17}/></button>}
       </div>
       {!preview && <div className="kr-row">
@@ -95,22 +102,32 @@ function Profile() {
       <p className="kr-muted">{isPublic ? 'Apenas seu nome, ilustração, apresentação e vitrine aparecem aqui.' : 'Exemplo de perfil público.'} Nada foi publicado.</p>
       <LinkRow icon={<LockKeyhole/>} to="privacy">Privacidade</LinkRow>
     </> : <>
-      <div className="ki-stats">
-        <button onClick={() => go('journal')}><strong>{identity.entries.length}</strong>Diário</button>
-        <button onClick={() => go('profile', 'favorites')}><strong>{favorites}</strong>Favoritos</button>
-        <button onClick={() => go('saved')}><strong>{saved.length}</strong>Quero Provar</button>
+      <section className="ki-account-actions" aria-label="Sua conta">
+        <h2>Sua conta</h2>
+        <div>
+          <LinkRow icon={<ReceiptText/>} to="orders">Meus pedidos</LinkRow>
+          <LinkRow icon={<CreditCard/>} onClick={()=>go('profile','payments')} detail={data.demoPaymentCards.length ? `${data.demoPaymentCards.length} ${data.demoPaymentCards.length===1?'cartão de teste salvo':'cartões de teste salvos'}` : 'Cadastrar ou gerenciar'}>Formas de pagamento</LinkRow>
+          <LocationSelector account/>
+        </div>
+      </section>
+      <div className="ki-caderno-heading"><h2>Seu caderno</h2><span>Memórias e descobertas</span></div>
+      <div className="ki-caderno-index">
+        <button onClick={() => go('journal')}><BookOpen size={23}/><span><strong>Diário</strong><small>{identity.entries.length ? identity.entries.length + (identity.entries.length===1?' memória':' memórias') : 'Escreva a primeira página'}</small></span><ChevronRight size={19}/></button>
+        <button onClick={() => go('profile', 'favorites')}><Heart size={23}/><span><strong>Favoritos</strong><small>{favorites ? favorites + ' escolhidos' : 'Escolha seus quatro de cada tipo'}</small></span><ChevronRight size={19}/></button>
+        <button onClick={() => go('saved')}><Bookmark size={23}/><span><strong>Quero Provar</strong><small>{saved.length ? saved.length + (saved.length===1?' lugar guardado':' lugares guardados') : 'Guarde onde quer experimentar'}</small></span><ChevronRight size={19}/></button>
       </div>
+      <p className="ki-caderno-caption">Favoritos são o que você já ama. Quero Provar é o que ainda quer experimentar.</p>
       <Showcase identity={identity}/>
       <div className="ki-index">
         <button onClick={() => go('dna')}><Seed/>DNA gastronômico<ArrowUpRight/></button>
         <button onClick={() => go('passport')}><Boat/>Passaporte<ArrowUpRight/></button>
       </div>
+      <LinkRow icon={<BookOpen/>} onClick={()=>go('dna','year')}>Retrospectiva</LinkRow>
       {options && <Sheet title="Meu perfil" close={() => setOptions(false)}>
         <div>
           <LinkRow icon={<PencilLine/>} onClick={() => go('profile', 'edit')}>Editar perfil</LinkRow>
-          <LinkRow icon={<ReceiptText/>} to="orders">Pedidos</LinkRow>
-          <LinkRow icon={<Layers/>} to="collections">Coleções</LinkRow>
-          <LinkRow icon={<UsersRound/>} onClick={() => go('profile', 'following')}>Seguindo · {discovery.following.length}</LinkRow>
+          {guideStudy && <LinkRow icon={<Layers/>} to="collections">Coleções</LinkRow>}
+          {guideStudy && <LinkRow icon={<UsersRound/>} onClick={() => go('profile', 'following')}>Seguindo · {discovery.following.length}</LinkRow>}
           <LinkRow icon={<ArrowUpRight/>} onClick={() => go('profile', 'public')}>Prévia pública</LinkRow>
           <LinkRow icon={<LockKeyhole/>} to="privacy">Privacidade</LinkRow>
         </div>
@@ -127,45 +144,23 @@ function Following() {
     <div>{discovery.following.map(id => <LinkRow key={id} onClick={() => go('creator', id)} detail={DISCOVERY_CREATORS[id].bio}>
       {DISCOVERY_CREATORS[id].name}
     </LinkRow>)}</div>
-    <button className="kr-btn secondary" onClick={() => go('explore')}>Descobrir criadores</button>
+    <button className="kr-btn secondary" onClick={() => go('home')}>Ver restaurantes</button>
     <small className="kr-muted">Lista privada neste dispositivo.</small>
   </div>;
 }
 
-function Favorites() {
-  const { identity, catalog, go, favorite } = useKomi();
-  const stores = catalog.filter(store => identity.favoriteStores.includes(store.id));
-  const dishes = identity.favoriteDishes.flatMap(key => getJournalDish(key) ?? []);
-  return <div className="kr-stack">
-    <h1 className="kr-title">Favoritos</h1>
-    {(['Pratos', 'Restaurantes'] as const).map((section, index) => {
-      const count = index ? stores.length : dishes.length;
-      return <section className="ki-section" key={section}>
-        <div className="kr-row kr-spread"><h2>{section}</h2><span className="kr-muted">{count}/{MAX_FAVORITES}</span></div>
-        {!count && <p className="kr-muted">Use o coração {index ? 'no restaurante' : 'no prato'} para guardar aqui.</p>}
-        {index ? stores.map(store => <div className="kr-row" key={store.id}>
-          <LinkRow icon={<StoreArt store={store}/>} onClick={() => go('store', store.id)}>{store.name}</LinkRow>
-          <button className="kr-icon ki-accent" onClick={() => favorite(store.id)} aria-label={'Remover ' + store.name + ' dos favoritos'}><Heart fill="currentColor"/></button>
-        </div>) : dishes.map(({ restaurant, item }) => <div className="kr-row" key={restaurant.id + item.id}>
-          <LinkRow detail={restaurant.name} onClick={() => go('dish', restaurant.id, item.id)}>{item.name}</LinkRow>
-          <button className="kr-icon ki-accent" onClick={() => favorite(restaurant.id, item.id)} aria-label={'Remover ' + item.name + ' dos favoritos'}><Heart fill="currentColor"/></button>
-        </div>)}
-      </section>;
-    })}
-    <button className="kr-btn" onClick={() => go('guide')}>Escolher no Guia</button>
-  </div>;
-}
-
 function Saved() {
-  const { saved, catalog, go } = useKomi();
+  const { saved, catalog, go, guideStudy, city } = useKomi();
   const stores = catalog.filter(store => saved.includes(store.id));
+  const open = catalog.filter(store => store.isPartner && (city === "Todas as cidades" || store.city === city) && getStoreStatus(store) === "pedidos").slice(0, 3);
   return <div className="kr-stack">
     <h1 className="kr-title">Quero Provar</h1>
+    <p className="kr-muted">Casas que você quer experimentar. Seus quatro favoritos ficam separados no Perfil: são o que você já ama.</p>
     {stores.length ? <div>
       {stores.map(store => <div className="kr-row ki-saved" key={store.id}>
         <button className="kr-row ki-grow" onClick={() => go('store', store.id)}>
           <StoreArt store={store}/>
-          <span className="ki-grow"><strong>{store.name}</strong><small>{store.city}</small><Status store={store}/></span>
+          <span className="ki-grow"><strong>{store.name}</strong><small>{store.city} · Você guardou esta casa</small><Status store={store}/></span>
           <ChevronRight size={18}/>
         </button>
         <Save store={store}/>
@@ -173,8 +168,15 @@ function Saved() {
     </div> : <div className="ki-empty"><Bookmark size={32}/><h2>{saved.length ? 'Catálogo indisponível' : 'Próxima saída'}</h2>
       <p>{saved.length ? 'Seus salvos continuam guardados.' : 'Use o marcador para guardar lugares aqui.'}</p>
     </div>}
-    <button className="kr-btn" onClick={() => go('guide')}>Abrir Guia</button>
-    {stores.length > 0 && <LinkRow icon={<BookOpen/>} to="collections">Organizar em coleções</LinkRow>}
+    {!saved.length && !!open.length && <section className="ki-section" aria-label="Casas aceitando pedidos">
+      <h2>Experimente hoje</h2><p className="kr-muted">{city === 'Todas as cidades' ? 'Casas aceitando pedidos no catálogo.' : 'Casas aceitando pedidos em ' + city + '.'}</p>
+      {open.map(store => <div key={store.id} className="kr-row ki-saved">
+        <button className="kr-row ki-grow" onClick={() => go('store', store.id)}><StoreArt store={store}/><span className="ki-grow"><strong>{store.name}</strong><small>{store.city}</small><Status store={store}/></span><ChevronRight size={18}/></button>
+        <Save store={store}/>
+      </div>)}
+    </section>}
+    <button className="kr-btn" onClick={() => go('home')}>Ver restaurantes</button>
+    {guideStudy && stores.length > 0 && <LinkRow icon={<BookOpen/>} to="collections">Organizar em coleções</LinkRow>}
   </div>;
 }
 

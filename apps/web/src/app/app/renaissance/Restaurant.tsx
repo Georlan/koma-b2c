@@ -1,4 +1,4 @@
-import { privateReviews } from '@koma-b2c/domain/consumer-profile';
+import { latestRestaurantVisit, privateReviews } from '@koma-b2c/domain/consumer-profile';
 import { useState, useEffect, useRef, type CSSProperties, type MouseEvent } from 'react';
 import { ArrowLeft, ArrowUpRight, Ellipsis, Heart, Share2, Star, Search, MapPin, BookOpen, Play, Clock, ShoppingBag, ChevronRight, Store, Utensils, Plus, Minus, Trash2, Check, ChevronDown } from 'lucide-react';
 import {
@@ -16,6 +16,7 @@ import { useKomi, useSession } from './context';
 import type { Bag } from '../useConsumerCart';
 import { Save, LinkRow, Sheet } from './common';
 import { Street, LunchPrint } from './Prints';
+import { DishMorphDialog } from './DishMorphDialog';
 
 function Tools({store,item}:{store:PrototypeRestaurant;item?:PrototypeMenuItem}){
   const {favorite,identity,go,back,share}=useKomi();
@@ -32,7 +33,7 @@ function Tools({store,item}:{store:PrototypeRestaurant;item?:PrototypeMenuItem})
     <button className="kr-icon" aria-label={'Opções do '+label} aria-haspopup="dialog" onClick={()=>setOpen(true)}><Ellipsis size={22}/></button>
     {open && <Sheet title={item?.name??store.name} close={()=>setOpen(false)}>
       <div>
-        {!item&&<LinkRow icon={<Heart fill={pressed?'currentColor':'none'}/>} onClick={()=>{setOpen(false);favorite(store.id)}}>{fav}</LinkRow>}
+        {!item&&<LinkRow icon={<Heart fill={pressed?'currentColor':'none'}/>} detail="Favoritos são as casas que você já ama." onClick={()=>{setOpen(false);favorite(store.id)}}>{fav}</LinkRow>}
         <LinkRow icon={<BookOpen/>} onClick={()=>go('register',store.id,item?.id)}>Registrar no Diário</LinkRow>
         {item&&<LinkRow icon={<Utensils/>} onClick={()=>go('store',store.id)}>Ver cardápio</LinkRow>}
         <LinkRow icon={<Share2/>} onClick={()=>{
@@ -44,14 +45,13 @@ function Tools({store,item}:{store:PrototypeRestaurant;item?:PrototypeMenuItem})
     </Sheet>}
   </div>;
 }
-function VisitMemory({store}:{store:PrototypeRestaurant}){
+function VisitMemory({store,latest}:{store:PrototypeRestaurant;latest:ReturnType<typeof latestRestaurantVisit>}){
   const {identity,go}=useKomi();
-  const latest=identity.entries.reduce<(typeof identity.entries)[number] | undefined>((current,entry)=>
-    entry.restaurantId===store.id && (!current || entry.date>current.date) ? entry : current, undefined);
   return <section className="kr-visit-memory" aria-label="Meu Diário nesta casa">
     {latest ? <>
       <div className="kr-visit-memory-copy">
-        <span className="kr-label">Última visita · Privada</span>
+        <span className="kr-label">Sua história aqui</span>
+        <small>Última visita · Privada</small>
         <strong>{latest.dishName || 'Visita registrada'}</strong>
         <small>{formatVisitDate(latest.date)}{identity.details[latest.id]?.repeat ? ' · Repetiria' : ''}</small>
       </div>
@@ -78,8 +78,8 @@ function Reviews({store}:{store:PrototypeRestaurant}){
   </div>;
 }
 function Content({store}:{store:PrototypeRestaurant}){
-  const {go,discovery}=useKomi();
-  const reels=discoveryFeed([store],store.city,discovery.blocked);
+  const {go,discovery,guideStudy}=useKomi();
+  const reels=guideStudy ? discoveryFeed([store],store.city,discovery.blocked) : [];
   return <div className="kr-stack">
     <h2>Da cozinha</h2>
     {reels.length?<div className="kr-stories">
@@ -87,11 +87,11 @@ function Content({store}:{store:PrototypeRestaurant}){
         <img src={r.poster} alt=""/><span><Play fill="currentColor" size={16}/>{r.title}</span>
       </button>)}
     </div>:<p className="kr-muted">Sem vídeos editoriais disponíveis para esta casa.</p>}
-    <LinkRow to="explore" icon={<Play size={18}/>}>Ver mais no Explorar</LinkRow>
+    {guideStudy && <LinkRow to="explore" icon={<Play size={18}/>}>Ver mais no Explorar</LinkRow>}
   </div>;
 }
 function About({store}:{store:PrototypeRestaurant}){
-  const {go,city}=useKomi();
+  const {go,city,guideStudy}=useKomi();
   const info=restaurantCommercialInfo(store);
   return <div className="kr-stack">
     <div className="kr-row"><MapPin size={20}/>{info.address ?? store.neighborhood+' · '+store.city}</div>
@@ -99,12 +99,12 @@ function About({store}:{store:PrototypeRestaurant}){
     {info.hours.length>0 && <details className="kr-details"><summary>Horários da semana</summary>
       {info.hours.map(h=><div className="kr-row kr-spread" key={h.day}><span>{h.day}</span><strong>{h.summary}</strong></div>)}
     </details>}
-    {info.minimumCents!==null && <p>Pedido mínimo de {formatMoney(info.minimumCents)}</p>}
+    {info.minimumCents!==null && <p>{info.minimumCents===0?'Sem pedido mínimo':'Pedido mínimo de '+formatMoney(info.minimumCents)}</p>}
     {info.conditions.map(text=><p key={text}>{text}</p>)}
     {!!info.modalities.length && <div className="kr-row"><Utensils size={20}/>{info.modalities.join(' · ')}</div>}
     <p className="kr-muted">Estabelecimento fictício. Fotos e vídeos ilustrativos. Sem benefícios ativos do Clube.</p>
     <div>
-      {!info.address && city===store.city && store.marketplace?.location && <LinkRow icon={<MapPin size={20}/>} onClick={()=>go('map','all',store.id)}>Ver no mapa</LinkRow>}
+      {guideStudy && !info.address && city===store.city && store.marketplace?.location && <LinkRow icon={<MapPin size={20}/>} onClick={()=>go('map','all',store.id)}>Ver no mapa</LinkRow>}
       {!store.isPartner && <LinkRow icon={<Store size={20}/>} onClick={()=>go('claim',store.id)}>Reivindicar estabelecimento</LinkRow>}
     </div>
   </div>;
@@ -117,12 +117,15 @@ function Menu({store,notice,canOrder}:{store:PrototypeRestaurant;notice:string|n
   const [filter,setFilter]=useState(false);
   const {cart}=useSession();
   const [selection,setSelection]=useState<{item:PrototypeMenuItem;lineId?:string;choose?:boolean}>();
+  const origin=useRef<HTMLButtonElement|null>(null);
+  const dismiss=useRef<(()=>void)|undefined>(undefined);
   const currentLines=cart.bag?.restaurant.id===store.id?cart.bag.lines:[];
   const selected=selection?.item;
   const selectedLine=selection?.lineId?currentLines.find(line=>line.id===selection.lineId):undefined;
   const variants=selected?currentLines.filter(line=>line.itemId===selected.id):[];
   function open(event:MouseEvent<HTMLButtonElement>,item:PrototypeMenuItem,lines:Bag['lines']){
     event.currentTarget.focus({preventScroll:true});
+    origin.current=event.currentTarget;
     setSelection({item,lineId:lines.length===1?lines[0].id:undefined,choose:lines.length>1});
   }
 
@@ -182,7 +185,8 @@ function Menu({store,notice,canOrder}:{store:PrototypeRestaurant;notice:string|n
       <p>Não encontramos esse prato com os filtros escolhidos.</p>
       <button className="kr-btn secondary" onClick={()=>{setSearch('');setCategory('Todas')}}>Limpar busca e filtros</button>
     </div>}
-    {selected && <Sheet title={selected.name} close={()=>setSelection(undefined)} variant="product">
+    {selected && origin.current && <DishMorphDialog title={selected.name} anchor={origin.current} onClose={()=>setSelection(undefined)} dismissRef={dismiss}
+      photo={selected.imageUrl?<img src={selected.imageUrl} alt=""/>:selected.id==='item-03'?<LunchPrint/>:<Utensils size={46} strokeWidth={1.5}/>}>
       {selection.choose && variants.length>0 ? <div className="kr-stack kr-menu-variants">
         <p className="kr-muted">Qual versão você quer mudar?</p>
         {variants.map(line=><div className="kr-variant-line" key={line.id}>
@@ -194,8 +198,8 @@ function Menu({store,notice,canOrder}:{store:PrototypeRestaurant;notice:string|n
         </div>)}
         <button type="button" className="kr-btn" onClick={()=>setSelection({item:selected})}>Adicionar outra versão</button>
       </div> : <Dish key={selectedLine?.id??selected.id} store={store} item={selected} editing={selectedLine}
-        onAdded={()=>setSelection(undefined)} onNewVersion={selectedLine?()=>setSelection({item:selected}):undefined}/>}
-    </Sheet>}
+        morph onAdded={()=>dismiss.current?.()} onNewVersion={selectedLine?()=>setSelection({item:selected}):undefined}/>}
+    </DishMorphDialog>}
   </div>;
 }
 function StoreRating({value,count}:{value:number;count:number}){
@@ -216,15 +220,16 @@ function StoreRating({value,count}:{value:number;count:number}){
 }
 
 export function Restaurant({store}:{store:PrototypeRestaurant}){
-  const {go,city}=useKomi();
+  const {go,city,guideStudy,identity}=useKomi();
   const {cart}=useSession();
+  const latest=latestRestaurantVisit(identity,store.id);
   const [remembered,setTab]=useState<RestaurantSection|undefined>(()=>
     history.state?.krStoreSection?.id===store.id ? history.state.krStoreSection.section : undefined);
-  const sheet=restaurantSheet(store, remembered);
+  const sheet=restaurantSheet(store, !guideStudy && remembered==='Conteúdo' ? undefined : remembered);
   const tab=sheet.selected;
   const summary=getHomeRestaurantRow(store);
   const commercial=restaurantCommercialInfo(store);
-  const hasMap=city===store.city && !!store.marketplace?.location;
+  const hasMap=guideStudy && city===store.city && !!store.marketplace?.location;
   const deliveryModes=[summary.delivery?'Entrega':null,summary.pickup?'Retirada':null,summary.dineIn?'Salão':null].filter(Boolean);
   const hasRating=hasVerifiedCatalogRating(store);
   const split=store.name.trim().lastIndexOf(' ');
@@ -274,14 +279,14 @@ export function Restaurant({store}:{store:PrototypeRestaurant}){
             {!!deliveryModes.length && <div><dt>Atendimento</dt><dd>{deliveryModes.join(' · ')}</dd></div>}
           </dl>}
         </div>
-        {!sheet.canOrder && <VisitMemory store={store}/>}
+        {(latest || !sheet.canOrder) && <VisitMemory store={store} latest={latest}/>}
       </header>
-      <nav aria-label="Restaurante" className="kr-store-tabs">{sheet.sections.map(section=>
+      <nav aria-label="Restaurante" className="kr-store-tabs">{sheet.sections.filter(section=>guideStudy || section!=='Conteúdo').map(section=>
         <button key={section} aria-current={section===tab?'page':undefined} onClick={()=>select(section)}>{section}</button>)}</nav>
       <div tabIndex={-1} className="kr-ficha-content" role="region" aria-label={tab}>
         {tab==='Cardápio'?<Menu key={store.id} store={store} notice={sheet.notice} canOrder={sheet.canOrder}/>:tab==='Conteúdo'?<Content store={store}/>:tab==='Avaliações'?<Reviews store={store}/>:<About store={store}/>}
       </div>
-      {sheet.canOrder && <VisitMemory store={store}/>}
+      {sheet.canOrder && !latest && <VisitMemory store={store} latest={latest}/>}
       {sheet.canOrder && !!cart.totalCount && store.id===cart.bag?.restaurant.id &&
         <button className="kr-btn kr-floor" onClick={()=>go('cart')}><ShoppingBag size={18}/> <span aria-live="polite">Ver sacola · {formatMoney(cart.totalCents)}</span></button>}
     </div>
@@ -302,7 +307,7 @@ function ChoiceStatus({state}:{state:'pending'|'done'|'optional'}){
     {state==='pending'?'Falta 1':state==='done'?'Pronto':'Opcional'}
   </small>;
 }
-export function Dish({store,item,onAdded,editing,onNewVersion}:{store:PrototypeRestaurant;item:PrototypeMenuItem;onAdded?:()=>void;editing?:Bag['lines'][number];onNewVersion?:()=>void}){
+export function Dish({store,item,onAdded,editing,onNewVersion,morph=false}:{store:PrototypeRestaurant;item:PrototypeMenuItem;onAdded?:()=>void;editing?:Bag['lines'][number];onNewVersion?:()=>void;morph?:boolean}){
   const {cart,update}=useSession();
   const {go,city}=useKomi();
   const [quantity,setQuantity]=useState(editing?.quantity??1);
@@ -332,7 +337,7 @@ export function Dish({store,item,onAdded,editing,onNewVersion}:{store:PrototypeR
       </div>}
       <div className="kr-page kr-stack">
         {onAdded ? <div className="kr-quick-dish-intro">
-          {item.imageUrl && <img src={item.imageUrl} alt="" width={88} height={88}/>}
+          {!morph && item.imageUrl && <img src={item.imageUrl} alt="" width={88} height={88}/>}
           <div>
             <p className="kr-muted">{item.description}</p>
             {editing && onNewVersion

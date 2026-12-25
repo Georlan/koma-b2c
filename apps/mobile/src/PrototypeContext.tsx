@@ -51,7 +51,9 @@ interface PrototypeState {
   toggleSaved: (id: string) => boolean;
   bag: Bag | null;
   addToCart: (restaurant: PrototypeRestaurant, item: PrototypeMenuItem, configuration: PrototypeConfiguration, quantity?: number) => boolean;
-  removeLine: (id: string) => void;
+  removeLine: (id: string, reversible?: boolean) => void;
+  removedName: string | null;
+  undoRemoval: () => boolean;
   quantity: (id: string, step: 1 | -1) => void;
   reorder: (store: PrototypeRestaurant, order: PrototypeOrderResult) => void;
   simulations: ReturnType<typeof useSimulations>;
@@ -131,6 +133,9 @@ function ConsumerSession({ children, profile, changeProfile }: {
     }
   }, [city, journal, homePersonal, preferences, profile, history]);
   const bagRef = useRef<Bag | null>(null);
+  const [removedName, setRemovedName] = useState<string | null>(null);
+  const removal = useRef<{ before: Bag; after: Bag | null; mode: PrototypeFulfillmentModality } | null>(null);
+  function clearRemoval() { removal.current = null; setRemovedName(null); }
   const lastTap = useRef<{ id: string; at: number } | null>(null);
   const changingStore = useRef(false);
   const checkoutLock = useRef(false);
@@ -187,6 +192,7 @@ function ConsumerSession({ children, profile, changeProfile }: {
   }
 
   function changeBag(next: Bag | null) {
+    clearRemoval();
     bagRef.current = next;
     setBag(next);
     retry.current = null;
@@ -251,11 +257,25 @@ function ConsumerSession({ children, profile, changeProfile }: {
     return true;
   }
 
-  function removeLine(id: string) {
+  function removeLine(id: string, reversible = false) {
     const current = bagRef.current;
     if (!current || checkoutLock.current || changingStore.current) return;
+    const line = current.lines.find(entry => entry.id === id);
+    if (!line) return;
     const lines = current.lines.filter((entry) => entry.id !== id);
-    changeBag(lines.length ? { ...current, lines } : null);
+    const next = lines.length ? { ...current, lines } : null;
+    changeBag(next);
+    if (reversible) {
+      removal.current = { before: current, after: next, mode: modality };
+      setRemovedName(line.item.name);
+    }
+  }
+
+  function undoRemoval() {
+    const saved = removal.current;
+    if (!saved || !renaissanceQA || checkoutLock.current || changingStore.current || bagRef.current !== saved.after || modality !== saved.mode) return false;
+    changeBag(saved.before);
+    return true;
   }
 
   function quantity(id: string, step: 1 | -1) {
@@ -294,6 +314,7 @@ function ConsumerSession({ children, profile, changeProfile }: {
       setError('Escolha um endereço de demonstração na cidade do restaurante.');
       return;
     }
+    clearRemoval();
     checkoutLock.current = true;
     setBusy(true);
     setError('');
@@ -355,7 +376,8 @@ function ConsumerSession({ children, profile, changeProfile }: {
 
   return (
     <PrototypeContext.Provider value={{ city, setCity,
-      savedIds, toggleSaved, bag, addToCart, removeLine, quantity, reorder, simulations, modality, setModality,
+      savedIds, toggleSaved, bag, addToCart, removeLine, removedName, undoRemoval, quantity, reorder, simulations, modality,
+      setModality(value) { if (checkoutLock.current || changingStore.current) return; if (value !== modality) clearRemoval(); setModality(value); },
       checkout, busy, error, order, viewOrderReceipt, setViewOrderReceipt, homePersonal, setHomePersonal,
       signedIn: profile !== VISITOR, changeProfile, preferences, saveRenaissance, eraseRenaissance,
       rememberRestaurant, guideIntent, setGuideIntent, journal, journalSelection, setJournalSelection, addVisit, toggleFavorite,

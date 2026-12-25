@@ -1,0 +1,131 @@
+/* A physical demo card in the existing Renaissance wallet. Material effects
+   belong only to the card; the application keeps the original paper tokens. */
+.kr-sheet:has(.ki-card-editor){max-width:min(100vw,800px);max-height:94dvh}
+.kr-sheet:has(.ki-card-editor)>.kr-page{gap:12px}
+.kr-sheet:has(.ki-card-editor)>.kr-page>.kr-row h2{font-size:clamp(23px,6vw,30px);letter-spacing:-.045em}
+.ki-card-editor{display:grid;gap:16px;min-width:0}
+.ki-card-editor-intro{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap}
+.ki-card-demo{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:550;color:var(--koma-r-muted);line-height:1.35}
+.ki-card-editor-intro p{font-size:12px;line-height:1.4;margin:0}
+.ki-card-layout{display:grid;gap:16px;align-items:start;grid-template-columns:minmax(0,1fr)}
+.ki-card-stage{display:grid;gap:9px;justify-items:center;min-width:0}
+.ki-card-perspective{width:100%;max-width:370px;aspect-ratio:1.586;perspective:1000px}
+.ki-card-rotor{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform 360ms cubic-bezier(.35,.05,.25,1)}
+.ki-card-perspective[data-side=back] .ki-card-rotor{transform:rotateY(180deg)}
+.ki-card-face{
+ position:absolute;inset:0;overflow:hidden;border:1px solid color-mix(in srgb,var(--koma-r-black) 84%,var(--koma-r-cream));
+ border-radius:clamp(10px,3vw,13px);background:
+ repeating-linear-gradient(0deg,transparent 0 1px,color-mix(in srgb,var(--koma-r-cream) .8%,transparent) 1.5px 2px),
+ linear-gradient(118deg,color-mix(in srgb,var(--koma-r-black) 88%,var(--koma-r-cream)),var(--koma-r-black) 43%,color-mix(in srgb,var(--koma-r-black) 98%,black) 70%,color-mix(in srgb,var(--koma-r-black) 94%,var(--koma-r-corn)));
+ color:var(--koma-r-cream);backface-visibility:hidden;
+ box-shadow:inset 0 1px 0 color-mix(in srgb,var(--koma-r-cream) 14%,transparent),inset 0 -1px 0 color-mix(in srgb,var(--koma-r-black) 35%,transparent),0 5px 12px color-mix(in srgb,var(--koma-r-black) 17%,transparent);
+ transition:visibility 0s linear 180ms
+}
+.ki-card-front{display:grid;grid-template-rows:auto 1fr auto auto;gap:5px;padding:clamp(14px,4.8vw,21px)}
+.ki-card-top,.ki-card-bottom,.ki-card-hardware,.ki-card-back-top{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
+.ki-card-wordmark{font:750 italic clamp(19px,6vw,25px)/1 var(--koma-r-serif);letter-spacing:-.055em;color:var(--koma-r-cream)}
+.ki-card-specimen{font-size:8px;letter-spacing:.09em;font-weight:650;color:var(--koma-r-cream);opacity:.83;white-space:nowrap}
+.ki-card-hardware{justify-content:flex-start;align-self:center;gap:8px;color:var(--koma-r-cream)}
+.ki-card-chip{width:clamp(34px,11vw,45px);height:auto;color:color-mix(in srgb,var(--koma-r-corn) 52%,var(--koma-r-cream));filter:drop-shadow(0 1px 0 color-mix(in srgb,var(--koma-r-black) 40%,transparent))}
+.ki-card-contactless{width:22px;height:22px;opacity:.9}
+.ki-card-number{display:block;white-space:nowrap;font:500 clamp(14px,4.65vw,19px)/1.1 ui-monospace,monospace;letter-spacing:.075em;font-variant-numeric:tabular-nums;text-shadow:0 1px 1px color-mix(in srgb,var(--koma-r-black) 50%,transparent)}
+.ki-card-highlight{min-width:0;border-bottom:1px solid transparent;border-radius:2px;padding:3px 2px;transition:border-color 160ms ease-out,background-color 160ms ease-out}
+.ki-card-highlight[data-active=true]{border-color:var(--koma-r-corn);background:color-mix(in srgb,var(--koma-r-cream) 7%,transparent)}
+.ki-card-bottom{align-items:flex-end;gap:8px}
+.ki-card-owner{flex:1;min-width:0}
+.ki-card-validity{flex:none;min-width:35px}
+.ki-card-editor .ki-card-bottom small,.ki-card-bottom strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25;color:var(--koma-r-cream)}
+.ki-card-editor .ki-card-bottom small{font-size:8px;letter-spacing:.065em;text-transform:uppercase;font-weight:500}
+.ki-card-bottom strong{font-size:11px;letter-spacing:.035em;font-weight:650;text-transform:uppercase;font-variant-numeric:tabular-nums}
+.ki-card-brand{font:750 italic clamp(13px,4.4vw,20px)/1 var(--koma-font-body);letter-spacing:-.06em;flex:none;align-self:flex-end;color:var(--koma-r-cream);padding-bottom:3px}
+.ki-card-brand[data-brand=Mastercard]{font-size:clamp(11px,3.4vw,15px);font-style:normal;letter-spacing:-.035em}
+.ki-card-brand[data-brand=none]{font:550 11px/1 var(--koma-font-body);letter-spacing:0}
+.ki-card-back{transform:rotateY(180deg);display:grid;grid-template-rows:auto 24% auto auto;gap:8px;padding-block:12px}
+.ki-card-back-top,.ki-card-back-details,.ki-card-back-footer{padding-inline:clamp(14px,4.8vw,21px)}
+.ki-card-back-top .ki-card-wordmark{font-size:17px}
+.ki-card-magnetic{background:color-mix(in srgb,var(--koma-r-black) 55%,black);border-block:1px solid color-mix(in srgb,var(--koma-r-cream) 10%,transparent);width:100%}
+.ki-card-back-details{display:grid;grid-template-columns:minmax(0,1fr) 64px;gap:5px;align-items:end}
+.ki-card-signature,.ki-card-security{display:grid;gap:3px;min-width:0}
+.ki-card-signature>span,.ki-card-security>span{font-size:8px;letter-spacing:.08em;font-weight:600}
+.ki-card-signature>div,.ki-card-code{height:28px;border-radius:2px;background:var(--koma-r-cream);border:1px solid color-mix(in srgb,var(--koma-r-cream) 65%,var(--koma-r-black))}
+.ki-card-signature>div{background:repeating-linear-gradient(145deg,var(--koma-r-cream) 0 4px,color-mix(in srgb,var(--koma-r-cream) 92%,var(--koma-r-black)) 5px 6px)}
+.ki-card-code{display:flex;align-items:center;justify-content:center;color:var(--koma-r-black);font-weight:700;letter-spacing:.16em}
+.ki-card-back-footer{display:flex;justify-content:space-between;align-items:flex-end;gap:6px;font-size:9px;line-height:1.2}
+.ki-card-back-footer>span:last-child{font-weight:700}
+.ki-card-stage-note{display:flex;align-items:center;gap:7px;color:var(--koma-r-muted);font-size:11px}
+.ki-card-face-index{display:flex;gap:4px}
+.ki-card-face-index i{width:12px;height:3px;background:var(--koma-r-line);border-radius:2px}
+.ki-card-face-index i[data-active=true]{background:var(--koma-r-accent)}
+.ki-card-fields{display:grid;gap:11px;min-width:0}
+.ki-card-fields .kr-field{gap:5px;font-size:12px;min-width:0;font-weight:650}
+.ki-card-fields .kr-field input,.ki-card-fields .kr-field select{min-height:44px;padding:8px 11px;border-color:var(--koma-r-line);border-radius:7px;font-size:16px;font-variant-numeric:tabular-nums;font-weight:500}
+.ki-card-fields .kr-field input:focus,.ki-card-fields .kr-field select:focus{border-color:var(--koma-r-accent);outline:2px solid var(--koma-r-accent);outline-offset:1px;box-shadow:none}
+.ki-card-presets{display:grid;gap:5px}
+.ki-card-presets>span{font-size:11px;color:var(--koma-r-muted)}
+.ki-card-presets>div{display:flex;gap:7px;flex-wrap:wrap}
+.ki-card-preset{display:flex;align-items:center;gap:7px;flex:1;min-width:0;border:1px solid var(--koma-r-line);border-radius:7px;padding:5px 8px;font-size:12px;min-height:49px;text-align:left}
+.ki-card-preset>span{display:grid;flex:1;gap:1px;font-weight:650}
+.ki-card-editor .ki-card-preset small{font-size:10px;color:var(--koma-r-muted);font-weight:450;font-variant-numeric:tabular-nums}
+.ki-card-preset[aria-pressed=true]{border-color:var(--koma-r-accent);background:var(--koma-r-tint)}
+.ki-card-preset[aria-pressed=true]>svg:last-child{color:var(--koma-r-accent);flex:none}
+.ki-card-expiry-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ki-card-editor .ki-card-code-field small{font-size:11px;color:var(--koma-r-muted);font-weight:450}
+.ki-card-error{color:var(--koma-r-red);font-size:12px;margin:0}
+.ki-card-save{width:100%;min-height:48px;transition:background-color 180ms ease-out,opacity 180ms ease-out}
+.ki-card-save:disabled{background:var(--koma-r-tint);color:var(--koma-r-muted);opacity:1}
+.ki-payment-symbol.ki-payment-mini{width:56px;height:36px;border-radius:5px;background:var(--koma-r-black);color:var(--koma-r-cream);border-color:color-mix(in srgb,var(--koma-r-black) 65%,var(--koma-r-cream));font-size:11px;font-weight:740}
+.ki-payment-symbol.ki-payment-placeholder{border-style:dashed;background:var(--koma-r-tint);color:var(--koma-r-muted)}
+.ki-card-perspective[data-side=front] .ki-card-back,.ki-card-perspective[data-side=back] .ki-card-front{visibility:hidden}
+.ki-card-perspective[data-side=front] .ki-card-front,.ki-card-perspective[data-side=back] .ki-card-back{visibility:visible}
+@media(min-width:640px){.ki-card-layout{grid-template-columns:minmax(0,.94fr) minmax(0,1fr);gap:26px;align-items:center}.ki-card-stage{align-self:center}}
+@media(max-width:639px){
+ .kr-sheet:has(.ki-card-editor){height:100dvh;max-height:100dvh;border-radius:0}
+ .kr-sheet:has(.ki-card-editor)>.kr-page{padding-top:max(10px,env(safe-area-inset-top));padding-bottom:max(12px,env(safe-area-inset-bottom));gap:10px}
+ .kr-sheet:has(.ki-card-editor)>.kr-page>.kr-row:first-child{position:sticky;top:0;z-index:2;background:var(--koma-r-paper);min-height:44px}
+ .ki-card-perspective{max-width:318px}
+ .ki-card-editor,.ki-card-layout{gap:10px}
+ .ki-card-fields{gap:8px}
+ .ki-card-stage{gap:6px}
+}
+@media(prefers-reduced-motion:reduce){.ki-card-rotor,.ki-card-highlight,.ki-card-save,.ki-card-face{transition:none!important}}
+
+/* Compact the editable fields, not the text. Main action and the preview
+   remain in reach on a 360px device. A short contextual wallet header avoids
+   presenting unrelated location controls in this private account task. */
+.ki-card-fields .kr-field{font-size:13px;font-weight:560}
+.ki-card-presets>span{font-weight:550;font-size:12px}
+.ki-card-preset{min-height:44px;font-size:13px;padding:4px 8px}
+.ki-card-preset>span{font-weight:650;gap:0}
+.ki-card-editor .ki-card-preset small{font-size:11px}
+.ki-card-expiry-row{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ki-card-expiry-row .kr-field{min-width:0}
+.ki-card-expiry-row .kr-field input,.ki-card-expiry-row .kr-field select{width:100%;min-width:0}
+.ki-card-fields .kr-field input::placeholder{color:var(--koma-r-muted);opacity:1}
+.ki-card-fields .kr-field [aria-invalid=true]{border-color:var(--koma-r-red)}
+.ki-card-fields .kr-field [aria-invalid=true]:focus{outline-color:var(--koma-r-red)}
+.ki-card-help{color:var(--koma-r-muted);font-size:11px;margin:0}
+.ki-payment-context{flex:1;min-width:0;font-size:15px;font-weight:650}
+.ki-payments{gap:22px}
+.ki-payment-heading{gap:7px}
+.ki-payment-heading .kr-title{font-size:clamp(26px,7.4vw,33px);line-height:1.09}
+.ki-payment-heading p{font-size:14px;line-height:1.45}
+.ki-payment-group{gap:8px}
+.ki-payment-group h2{display:flex;justify-content:space-between;align-items:center;font-size:16px;font-weight:650}
+.ki-payment-all-saved{color:var(--koma-r-muted);font-size:12px;margin:4px 0}
+.ki-payment-count{font-size:12px;color:var(--koma-r-muted);font-weight:500;font-variant-numeric:tabular-nums}
+.ki-payment-empty,.ki-payment-card,.ki-payment-info{gap:12px;min-height:64px;padding-block:11px}
+.ki-payments .ki-payment-empty{border-top:0}
+.ki-payments .ki-payment-info{border-bottom:0}
+.ki-payment-empty>div,.ki-payment-card>div,.ki-payment-info>div{flex:1;min-width:0}
+.ki-payment-empty p,.ki-payment-card small,.ki-payment-info small{font-size:13px;line-height:1.4}
+.ki-payment-empty strong,.ki-payment-card strong,.ki-payment-info strong{font-size:15px;font-weight:650;line-height:1.3}
+.ki-payment-card .ki-payment-mini,.ki-payment-empty .ki-payment-mini{width:56px;height:36px}
+.ki-payment-card .ki-payment-mini{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;padding:4px 5px;font-size:9px;line-height:1}
+.ki-payment-card .ki-payment-mini>span:last-child{align-self:flex-end}
+.ki-payment-mini-chip{display:block;width:10px;height:7px;border-radius:2px;background:var(--koma-r-corn)}
+.ki-payment-info .ki-payment-symbol{width:56px;height:36px;font-size:14px;font-weight:650;border:0;background:var(--koma-r-tint)}
+.ki-payment-notice{display:flex;gap:11px;align-items:flex-start;padding:12px 0;color:var(--koma-r-muted);border-top:1px solid var(--koma-r-line)}
+.ki-payment-notice>svg{flex:none;margin-top:2px}
+.ki-payment-notice strong{font-size:13px;font-weight:650;color:var(--koma-r-ink)}
+.ki-payment-notice p{font-size:12px;line-height:1.45;margin:4px 0 0}
+@media(min-width:640px){.ki-payment-add{width:auto;justify-self:end;min-width:235px}.ki-card-stage{align-self:center}}

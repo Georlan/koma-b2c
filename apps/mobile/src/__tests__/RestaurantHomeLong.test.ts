@@ -38,3 +38,22 @@ test('mantém restaurante salvo ou visitado apenas uma vez e não transforma a v
   expect(sections.find(section => section.title === 'Peça de novo')?.stores).toContain(orderable);
   expect(sections.find(section => section.title === 'Da sua lista Quero Provar')?.stores).toContain(guide);
 });
+
+test("Home de parceiros só oferece cozinhas presentes na praça e recuperação verificável pelo catálogo", () => {
+  const open = local.find(store => getStoreStatus(store) === "pedidos")!;
+  const paused = { ...open, id: "qa-pausado", category: "Sushi", marketplace: { onlineOrdersPaused: true } };
+  const closed = { ...open, id: "qa-fechado", category: "Pizzaria", isOpen: false };
+  const elsewhere = { ...open, id: "qa-outra-cidade", city: "Russas", category: "Açaí" };
+  const guide = { ...open, id: "qa-guia", category: "Padaria", isPartner: false };
+  const catalog = [open, paused, closed, elsewhere, guide, { ...open }];
+  const result = restaurantHome(catalog, { ...options, query: "inexistente", partnersOnly: true });
+  expect(result.sections).toEqual([]);
+  expect(result.categories.map(c => c.id)).toContain("Sushi");
+  expect(result.categories.map(c => c.id)).not.toContain("Açaí");
+  expect(result.categories.map(c => c.id)).not.toContain("Padaria");
+  expect(result.recoveryStores.map(store => store.id)).toEqual([open.id]);
+  expect(result.emptyFiltered).toBe(true);
+  expect(restaurantHome([closed, paused, guide], { ...options, query: "inexistente", partnersOnly: true }).recoveryStores).toEqual([]);
+  expect(restaurantHome([elsewhere], { ...options, query: "inexistente", partnersOnly: true }).hasCatalog).toBe(false);
+  expect(restaurantHome(catalog, { ...options, partnersOnly: true }).recoveryStores).toEqual([]);
+});
